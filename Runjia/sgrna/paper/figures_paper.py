@@ -91,19 +91,26 @@ def _tune_symmetric_gains():
 def fig_reach():
     _style()
     fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.92, 2.25))
-    d = _seed41_gains("displacement")
+    d = _seed41_gains("displacement")                                    # only its aligned arm (`family A shifted 0`) is used here: the aligned family
     d["shift"] = d.arm.str.extract(r"(\d+)$").astype(float)
     d = d.sort_values("shift")
-    x = np.where(d["shift"] == 0, 30, d["shift"])
-    _sd_bars(ax[0], x, d.gain, d.gain_sd_over_folds, BLUE, "o", "family A read from DNA the given distance away")
     full = d[d["shift"] == 0].gain.iloc[0]
+    r = _seed41_gains("reach")                                           # the flank cut from the genome at the exact offset, one step per decade from 1 bp to 1 Mb
+    r["shift"] = r.arm.str.extract(r"(\d+)$").astype(float)
+    r = r.sort_values("shift")
+    x0 = 0.3                                                             # where the aligned family is drawn on the logarithmic axis
+    xr = np.concatenate([[x0], r["shift"]])
+    _sd_bars(ax[0], xr, np.concatenate([[full], r.gain]), np.concatenate([[d[d["shift"] == 0].gain_sd_over_folds.iloc[0]], r.gain_sd_over_folds]), BLUE, "o", None)
     ax[0].axhline(0, color=INK2, lw=0.5)
     ax[0].set_xscale("log")
-    ax[0].set_xticks([30, 100, 300, 1000, 3000, 1e4, 1e5, 1e6])
-    ax[0].set_xticklabels(["0\n(aligned)", "100", "300", "1 kb", "3 kb", "10 kb", "100 kb", "1 Mb"], fontsize=6.3)
+    ax[0].set_xticks([x0, 1, 10, 100, 1000, 1e4, 1e5, 1e6])
+    ax[0].set_xticklabels(["0\n(aligned)", "1 bp", "10 bp", "100 bp", "1 kb", "10 kb", "100 kb", "1 Mb"], fontsize=6.0)
     ax[0].set_xlabel("distance from the guide to the DNA its flank features are read from", fontsize=6.6)
     ax[0].set_ylabel("gain in ρ over the 20-mer alone")
-    ax[0].annotate(f"aligned: +{full:.3f}", (x[0], full), xytext=(60, full - 0.01), fontsize=6.5, color=INK)
+    ax[0].annotate(f"aligned: +{full:.3f}", (x0, full), xytext=(0.5, full + 0.004), fontsize=6.5, color=INK)
+    sec = ax[0].secondary_yaxis("right", functions=(lambda g: 100 * g / full, lambda q: q * full / 100))   # the same gain as a share of the aligned gain: the retention
+    sec.set_ylabel("share of the aligned gain kept (%)", fontsize=6.6)
+    sec.tick_params(labelsize=6.0)
     _clean(ax[0])
     w = _seed41_gains("window")
     w["W"] = w.arm.str.extract(r"W=(\d+)").astype(float)
