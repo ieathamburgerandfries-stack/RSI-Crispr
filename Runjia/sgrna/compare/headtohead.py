@@ -28,6 +28,39 @@ crisprHAL 2's reported *E. coli* SpCas9 5-fold CV Spearman of 0.697
     python -m sgrna.compare.headtohead --run       # the three arms
 
 Report section: Part 5.
+
+Run:
+    ./run_ext.sh sgrna.compare.headtohead --index [--time-budget SECONDS]          # step 1: locate the curated guides and cut their flanks
+    ./run_ext.sh sgrna.compare.headtohead --flank [--time-budget SECONDS]          # step 2: family A for the located guides
+    ./run_ext.sh sgrna.compare.headtohead --run [--arms ARM ...] [--model NAME] [--seed N] [--folds N] [--time-budget SECONDS]  # step 3: cross-validate, then print the summary
+
+Flags:
+    --index             locate each curated crisprHAL guide in NC_000913.2 and cut 1,000 nt of flank each side (a guide not in the genome keeps the 189 nt
+                        before and 166 nt after of crisprHAL's own context); appends to the index file, skips guides already in it, and stops after 12,000 new
+                        guides per call, so run it again until it reports 0 to do
+    --flank             build family A (the `a_flank` columns) for every guide of the index, 4,000 at a time, and append to the family A file; skips guides
+                        already in it
+    --run               cross-validation (`--folds`, default five) of the arms below on crisprHAL 2's curated label, one result row per arm and fold, resuming
+                        from the rows already in the result file; prints the per-arm summary (mean and standard deviation of Spearman over folds, rows, columns,
+                        the difference from crisprHAL 2's 0.697) when it ends
+    --arms ARM [ARM ...]   which arms `--run` fits (default published_rows curated_all curated_flank). The three above, and three that split family A by reach,
+                           all on the curated rows: curated_local (columns near the cut: `.seq.` and `.qct.`), curated_longrange (windowed composition: `.comp.`
+                           and `.win.`), curated_matched (near-cut columns plus the 50 nt windows, all inside crisprHAL's 189 + 166 nt input). Any other name is
+                           fitted as `curated_all` (the base features on every curated row).
+    --model NAME        the learner fitted on the 300 selected columns of each fold (default lightgbm): a name of `sgrna.harness.evaluate._make`, i.e. xgboost,
+                        lightgbm, catboost, random_forest, extra_trees, ridge, elastic_net, mlp, hist_gbm, dart, lgbm_huber, svr_rbf, knn, pls, nystroem_ridge
+                        or stack; the name is stored in the `model` column and an unknown name raises ValueError; resuming looks only at arm, seed and fold, so
+                        a second model on a finished arm and seed is skipped
+    --seed N            seed of the fold split and of the column selector (default 41)
+    --folds N           number of cross-validation folds (default 5)
+    --time-budget S     stop after S seconds (default none): `--index` stops after the guide in hand, `--flank` after the 4,000-guide chunk in hand, `--run`
+                        before the next fold; the work done so far is saved, and a later call continues
+
+Reads:   crisprHAL's WT-SpCas9 training and test files (external_data/crisprHAL/data), the genome (through `sgrna.build.genome`),
+         data/interim/curated_guide_index.csv (`--index` resumes from it, `--flank` reads it), data/interim/expanded_X.npy and expanded_meta.json (the base
+         features, labels and the `in_published` flag), data/interim/features/a_flank_curated.csv (the three arms with family A)
+Writes:  data/interim/curated_guide_index.csv (`--index`), data/interim/features/a_flank_curated.csv (`--flank`), and headtohead.csv in the main project's
+         results/ (`config.RESULTS`, which `run_ext.sh` does not redirect; one row per arm, model, seed and fold: n_rows, n_cols, spearman, r2, pick_percentile)
 """
 
 from __future__ import annotations

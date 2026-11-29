@@ -4,7 +4,7 @@ Four parts, in the order the argument was built (all Finding 5), each its own fi
 
   agreement      XGBoost's two importance methods rank its own top features at rho -0.02 and LightGBM's agree at +0.44, though the models score within 0.001: aggregated to twelve semantic blocks, do they agree?   importance_agreement.csv, importance_blocks.csv
   models         "you only tried two boosted trees, and split gain is crude": five tree families, penalised linear models, native importance, SHAP and permutation    importance_model_pairs.csv, _methods.csv, _blocks.csv
-  attribution    two models, different features, same score: are they disagreeing about biology? (low overlap, but a close correlate for every column the other picked)     attribution.csv, attribution_summary.csv
+  attribution    two models, different features, same score: are they disagreeing about biology? (low overlap, but a close correlate for every column the other picked)     attribution_shap.csv, attribution_summary_shap.csv (with `--importance native`: attribution.csv, attribution_summary.csv)
   faithfulness   dropping a model's top columns costs nothing: is that because they are interchangeable? Remove the quantity (a column and its correlates), not the columns     faithfulness_groups.csv, faithfulness_clusters.csv (+ _reduced)
 
     python -m sgrna.interpret.importance --parts agreement models attribution faithfulness [--summary-only]
@@ -150,6 +150,62 @@ The second is the one that matters: it removes the same amount of *structure*,
 just not the structure the ranking pointed at.
 
 Report section: Finding 5.
+
+------------------------------------------------------------------------------------------------------------------------------
+usage
+------------------------------------------------------------------------------------------------------------------------------
+Every part works on the published matrix with family A joined (the base columns of `data/interim/base_X.npy`, 13,880 guides, plus the columns of `a_flank`) and
+imputes inside each training fold. The folds are shuffled K-fold over rows (seed 41), not whole genes. `--parts` names which of the four to run, in the order given;
+the other flags each belong to one or two parts and are ignored by the rest.
+
+Run:
+    ./run_ext.sh sgrna.interpret.importance --parts agreement models attribution faithfulness      # all four parts, in the order of the argument
+    ./run_ext.sh sgrna.interpret.importance --parts attribution --importance native --top 50      # one part, with its own flags
+    ./run_ext.sh sgrna.interpret.importance --parts agreement models faithfulness --summary-only  # print the stored summaries and fit nothing
+    ./run_ext.sh sgrna.interpret.importance --parts faithfulness --reduced --fixed 5 15 30        # faithfulness on the reduced representation
+
+Flags:
+    --parts NAME [NAME ...]   which parts to run, in the order given (required); choices agreement, models, attribution, faithfulness, each described in its section above
+      agreement      XGBoost against LightGBM: each model's gain importance and the permutation importance of its top 300 columns (3 repeats), compared at the level
+                     of columns and of the twelve blocks of `block_of`, per fold. Writes results/importance_agreement.csv and results/importance_blocks.csv, then
+                     prints the means over folds and the share of gain per block.
+      models         seven model families (XGBoost, LightGBM, random forest, extra-trees, ridge, elastic net, and CatBoost when installed) with native importance,
+                     TreeSHAP (the tree models) and permutation importance (the model's top 300 columns, 2 repeats): agreement between methods within a model and
+                     between models within a method, and the share per block. Writes results/importance_model_pairs.csv, results/importance_model_methods.csv and
+                     results/importance_model_blocks.csv, then prints the summaries.
+      attribution    one fold (the first of a five-fold shuffled split): XGBoost and LightGBM each pick their top 300 columns by `--importance`; the top `--top` of
+                     each are compared (how many are shared; |correlation| of each column only XGBoost picked with its closest column in the LightGBM set, against
+                     random columns as a null; share of importance by kind of column). Always fits (ignores `--summary-only`). Writes results/attribution_shap.csv
+                     (one row per column only XGBoost picked) and results/attribution_summary_shap.csv (share by kind); with `--importance native` the files are
+                     results/attribution.csv and results/attribution_summary.csv.
+      faithfulness   remove from XGBoost and from LightGBM their top SHAP-ranked "quantities" (a column together with every column correlated with it at |r| >=
+                     `--tau`; 1, 2, 3 and 5 of them), refit and measure the change in held-out rho, against three controls of the same size (random columns; random
+                     whole clusters; the same number of top single columns), and the original test at fixed counts of top and random columns (`--fixed`). Writes
+                     results/faithfulness_groups.csv (fold, model, arm, things_removed, n_columns_removed, spearman, delta) and results/faithfulness_clusters.csv
+                     (the clusters themselves), then prints the summaries.
+    --summary-only   agreement, models, faithfulness: print the stored summary from the result files and fit nothing (default: compute, then print)
+    --folds N        agreement, models, faithfulness: number of cross-validation folds (default 3)
+    --shap-rows N    models: validation rows sampled for SHAP (default 1000)
+    --top N          attribution: how many of each model's top columns are compared (default 50)
+    --seed N         attribution: seed of the fold split, the models and the random control (default 41); the other parts always use 41
+    --importance {native,shap}   attribution: how each model ranks its columns, native split gain or mean |SHAP| over the validation rows (default shap); also
+                                 decides the file names above
+    --tau R          faithfulness: |correlation| above which two columns count as the same quantity (default 0.7)
+    --fixed N [N ...]   faithfulness: the column counts of the original drop-the-top-N test, each against N random columns (default 20 50 100); counts of at least
+                        the matrix width are skipped, so pass counts that are matched fractions of the width when comparing representations of different widths
+    --reduced        faithfulness: run on the reduced representation (the 364 mono- and di-nucleotide indicators, the hand-named leftovers and family A) instead of
+                     all columns; writes results/faithfulness_groups_reduced.csv and results/faithfulness_clusters_reduced.csv instead
+
+Other modules import `block_of(name)` (the block of a column name), `shap_importance(model, X, n_rows, seed, linear_std)` (mean |SHAP| per column, or None) and `kuncheva(a, b, n_total)`
+(chance-corrected overlap of two selections); the private `_models`, `_native`, `_shap`, `IS_TREE` and `_v_positions` are used by `compact_model` and `tuned_settings`. The importers are
+`harness/evaluate`, `interpret/mechanism`, `interpret/tuned_settings`, `interpret/interp_extra`, `interpret/compact_model` and `interpret/vs_crisprhal_interpret`.
+
+Reads:   data/interim/base_X.npy and base_meta.json (the published matrix, cached from data/raw/ecoli_feature_matrix.csv on first use),
+         data/interim/features/a_flank.csv, data/interim/v_column_mapping.json (which guide position each indicator column V... stands for), and for the summaries
+         the result files named above
+Writes:  results/importance_agreement.csv, results/importance_blocks.csv, results/importance_model_pairs.csv, results/importance_model_methods.csv,
+         results/importance_model_blocks.csv, results/attribution_shap.csv, results/attribution_summary_shap.csv (or results/attribution.csv,
+         results/attribution_summary.csv), results/faithfulness_groups.csv, results/faithfulness_clusters.csv (and the `_reduced` pair with `--reduced`)
 """
 from __future__ import annotations
 

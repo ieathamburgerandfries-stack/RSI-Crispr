@@ -18,6 +18,47 @@ was timed in, and `cost_repeats_machine.json` the processor and library versions
     .venv-crisprhal/bin/python -m sgrna.cost.cost_repeats hal_fit          # crisprHAL 2 fit times on this CPU, TensorFlow environment
     OMP_NUM_THREADS=1 python -m sgrna.cost.cost_repeats featurisers         # the original featurisers against the array ones, alternating, one session
     python -m sgrna.cost.cost_repeats summary
+
+Run:
+    (the part is the first command-line word; there are no `--` flags; the two crisprHAL 2 parts need the TensorFlow interpreter, `PY=<project>/.venv-crisprhal/bin/python
+    ./run_ext.sh ...`, as `cost_chain.sh` does)
+    ./run_ext.sh sgrna.cost.cost_repeats inference        # SLICER default and tuned, raw 20-mer plus flanks to score, one thread
+    PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost_repeats hal          # crisprHAL 2 inference, one thread
+    ./run_ext.sh sgrna.cost.cost_repeats fit              # SLICER fit times
+    PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost_repeats hal_fit      # crisprHAL 2 fit times, three fits of about 17 minutes
+    ./run_ext.sh sgrna.cost.cost_repeats featurisers      # original against array featurisers
+    ./run_ext.sh sgrna.cost.cost_repeats summary          # print the distributions and the crisprHAL 2 / SLICER ratios; writes nothing
+    ./run_ext.sh sgrna.cost.cost_repeats                  # no part, or an unknown one: prints this text
+
+Flags: none; the first command-line word selects the part (`sys.argv[1]`):
+    inference           SLICER default (configuration `champion`) and SLICER tuned (`d099x`), as `latency._make_models` builds them (trained on random data of
+                        the real width and tree count): the featurisers `base_fast.matrix_fast` and `a_flank_fast.build_matrix` on the first b curated guides, then the model;
+                        batches b = 1, 100 and 10,000 with 300, 60 and 15 repeats
+    featurisers         the SLICER default model scored through the original featurisers (`featurise.matrix`, `features.a_flank.build`) and through the array
+                        ones, alternating repeat by repeat (100, 20 and 3 repeats at batches 1, 100 and 10,000); stops with an AssertionError if the two paths do not give the
+                        same scores (atol 1e-5)
+    hal                 crisprHAL 2 (the shipped WT-SPCAS9 Keras model) on random 378-nt contexts, one-hot encoded and predicted, with 200, 40 and 8 repeats at
+                        batches 1, 100 and 10,000
+    fit                 SLICER default (10 fits) and tuned (5 fits) on the training part of the first fold of a five-fold split with seed 41 (26,853 guides):
+                        process CPU seconds and wall seconds per fit
+    hal_fit             crisprHAL 2's published configuration (48 epochs, batch 1,024) fitted 3 times on the same training part, wall and process CPU seconds;
+                        every thread TensorFlow chooses is used
+    summary             per model and batch the number of repeats, median, mean, sd and 2.5% and 97.5% quantiles of the ms per guide, and crisprHAL 2 / SLICER
+                        time ratios (median and 95% range of 4,000 random pairings)
+Environment: for `inference`, `hal` and `featurisers` the module sets OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, VECLIB_MAXIMUM_THREADS and MKL_NUM_THREADS to 1
+    before importing anything (whatever the caller set); `hal` and `hal_fit` set TF_CPP_MIN_LOG_LEVEL to 3; environment variable EXT_OUT names the folder of
+    every file below (default `Runjia/results`).
+
+Imported by: compare.boostmec, which uses `INF`, `SESSION`, `load1()` (the one-minute load average), `machine(extra)` (append the processor and library versions
+    to the machine file) and `save_fit(rows)` (write fit timings, keeping the rows of the other models).
+
+Reads:   data/interim/curated_guide_index.csv, qct_lookup_tables.json and v_column_mapping.json (`inference`, `featurisers`); results/tune_configs.json,
+         tune_stage2.csv and mix_finalists.csv (the models of `inference`, `fit`); data/interim/expanded_X.npy, expanded_meta.json and
+         features/a_flank_curated.csv (`fit`); external_data/crisprHAL/models/WT-SPCAS9.keras (`hal`); external_data/crisprHAL/data/WT-SpCas9_training_data.csv
+         and WT-SpCas9_testing_data.csv with data/interim/expanded_meta.json (`hal_fit`); results/cost_repeats_inference.csv (`summary`)
+Writes:  results/cost_repeats_inference.csv (`inference`, `hal`: one row per repeat; the rows of the models run are replaced, others kept),
+         results/cost_repeats_fit.csv (`fit`, `hal_fit`; same rule), results/cost_repeats_featurisers.csv (`featurisers`), and for every part but `summary` one
+         more entry appended to results/cost_repeats_machine.json
 """
 import os
 import sys

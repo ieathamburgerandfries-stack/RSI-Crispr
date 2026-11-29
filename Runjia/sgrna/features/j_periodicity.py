@@ -33,6 +33,23 @@ where in the window the periodicity starts, and a guide's flank has no
 privileged phase origin.
 
     python -m sgrna.build.build_features --families j_periodicity
+
+Run:
+    ./run_ext.sh sgrna.build.build_features --families j_periodicity                    # builds this family for the 13,880 published guides
+    ./run_ext.sh sgrna.build.build_features --cohort curated --families j_periodicity   # the same for the 33,567 curated guides
+
+Library: no command line; `build` is called through `REGISTRY` by `sgrna.build.build_features` and `sgrna.compare.strand`, and no module imports this one by
+  name.
+
+Reads:   data/interim/guide_index.csv (located, upstream, downstream; the curated index for `--cohort curated`); data/reference/dinucleotide_shape_scales.tsv
+         (the `bend_major` row)
+Writes:  nothing itself; `build_features` saves data/interim/features/j_periodicity.csv (`j_periodicity_curated.csv` for the curated cohort) with columns
+         `eng.per.skew.<side><w>`, `eng.per.atphase.<side><w>` and `eng.per.bendphase.<side><w>` for the upstream (`up`) and downstream (`dn`) flank at windows
+         of 50, 250, 500 and 1,000 nt
+
+Provides: `build(index, verbose=True)` returns the family-J DataFrame, with one row per located guide (guides whose `located` is false are absent, unlike the
+  other families, which keep an empty row). All three columns are NaN when the flank is shorter than the window; `skew` is also NaN when the window holds no G
+  or C, and `bendphase` when fewer than 32 finite dinucleotide steps remain. Constants `WINDOWS`, `HELICAL_LO`, `HELICAL_HI`.
 """
 
 from __future__ import annotations

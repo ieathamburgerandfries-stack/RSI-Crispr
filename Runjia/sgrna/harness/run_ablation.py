@@ -33,6 +33,47 @@ Four things decide whether a family earned its place:
 
 A family whose delta is inside the permuted band did not work, however many
 of its columns got selected. Run with --permute before claiming anything.
+
+Run:
+    ./run_ext.sh sgrna.harness.run_ablation --baseline-only
+    ./run_ext.sh sgrna.harness.run_ablation --families a_flank --tag a_flank_check
+    ./run_ext.sh sgrna.harness.run_ablation --families a_flank b_energy --together
+    ./run_ext.sh sgrna.harness.run_ablation --families d_supercoiling --group bin100k --permute
+
+Flags:
+    --families [FAMILY ...]          the feature families to test, added to the published base columns (choices: a_flank, b_energy, c_folding, d_mechanics,
+      d_supercoiling, e_nucleoid, f_methylation, g_transcription, h_offtarget, i_shape, j_periodicity; default none, which runs the baseline alone). Each
+      family is tested on its own against the baseline unless --together is given.
+    --together                       stack all the named families into one experiment (named `a+b`) instead of one experiment per family.
+    --permute                        also run, for each family experiment, a control in which the rows of its engineered columns are shuffled (seed 0),
+      recorded as `<name> (permuted)` with the same folds: the noise floor of the family.
+    --baseline-only                  run only the baseline (the published base columns, no family) and ignore --families; the same as naming no family.
+    --n-features N                   how many columns the selector keeps in each training split (default: config.N_FEATURES, 300).
+    --seeds [N ...]                  the seeds of the cross-validation (default: config.SEEDS, 41 42 43 44 45).
+    --folds N                        the number of folds per seed (default: config.N_SPLITS, 5).
+    --tag TAG                        names the output files results/ablation_<TAG>.csv, ablation_<TAG>_settings.json and the fold checkpoint folds_<TAG>.csv;
+      rerunning with the same tag resumes and adds to them (default: the start time as YYYYmmdd-HHMMSS, which makes a new set of files each run).
+    --force                          ignore the summary rows already in ablation_<TAG>.csv and rebuild the rows of the experiments named in this call (the
+      file is rewritten with only those rows). Folds already stored in folds_<TAG>.csv are not refitted: to recompute them, use a new tag or remove that file.
+    --label NAME                     replace the published label by the alternative target in data/interim/labels/NAME.csv (columns sgRNAID, y); guides
+      without a value are dropped from every experiment, baseline included (default: the published cut score).
+    --time-budget SECONDS            stop cleanly once this many seconds have passed, counted over the whole call; repeat the same command to resume (default:
+      no limit). An experiment cut short is not written to the summary until all its folds are done.
+    --group {gene,bin5k,bin100k,bin500k,arc5}   hold out whole groups of guides instead of random rows, by the host gene (b-number), by 5 kb, 100 kb or 500 kb
+      bins of the guide's position, or by one of five contiguous arcs of the chromosome (arc5, which forces extrapolation); applies to the baseline, the
+      families and the permuted controls alike (default: random rows). Needed before believing any positional family.
+
+The summary table (one row per experiment) has the columns experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson, mse, selected_from_family (mean
+  number of engineered columns among the selected ones), folds_done, complete, seconds, permuted, d_r2 and d_spearman (against the baseline of the same file).
+
+Also imported as a library by about fifty modules and Colab scripts: `cross_validate` (one resumable, leakage-safe cross-validation, checkpointed to
+  folds_<tag>.csv), `make_selector`, `selector_params`, `champion_params`, `grouped_folds`, `load_groups` and `run`.
+
+Reads:   the published matrix cache data/interim/base_X.npy and base_meta.json (built from data/raw/ecoli_feature_matrix.csv on first use);
+         data/interim/features/<family>.csv; data/interim/guide_index.csv (with --group; arc5 also data/reference/NC_000913.2.fasta for the chromosome
+         length); data/interim/labels/<NAME>.csv (with --label)
+Writes:  results/ablation_<TAG>.csv, results/ablation_<TAG>_settings.json (the arguments of the run and the frozen baseline), results/folds_<TAG>.csv (one row
+         per experiment, seed and fold), in config.RESULTS (the results/ folder of RSI09_ROOT, the main project, not the fork's Runjia/results)
 """
 
 from __future__ import annotations

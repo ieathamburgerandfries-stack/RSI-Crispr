@@ -1,12 +1,17 @@
 {
- "n_modules": 188,
- "n_skipped": 2,
+ "n_modules": 131,
+ "n_skipped": 1,
  "fails": [],
  "files_in_results": 678,
  "files_changed_by_import": 0,
  "changed": [],
  "excluded": {
-  "sgrna.compare.vs_crisprhal_wt_hal": "reads sys.argv[1] at the top level and needs the TensorFlow venv",
   "sgrna.interpret.hal_readout": "reads sys.argv at the top level and needs the TensorFlow venv"
+ },
+ "static": {
+  "undefined": [],
+  "bad_calls": [],
+  "duplicates": [],
+  "undocumented": []
  }
 }

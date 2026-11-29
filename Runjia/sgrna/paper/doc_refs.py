@@ -29,6 +29,22 @@ What is exempt, and why
     ./run_ext.sh sgrna.paper.doc_refs --fix      # repair the ones whose target is unambiguous
 
 Report section: Part 4.
+
+Run:
+    ./run_ext.sh sgrna.paper.doc_refs            # print the count of stale references and each one as file:line, kind, reference; exit 1 if there is any
+    ./run_ext.sh sgrna.paper.doc_refs --fix      # first rewrite the files that hold a repairable reference, then print what is left
+
+Flags:
+    --fix    repair, in place, each stale `sgrna.<stem>[.attr]` or `sgrna/<stem>.py` whose stem is exactly one module of the package today (an
+             `sgrna.ext.<stem>` prefix is dropped); a reference with no single target is only listed
+
+Reads:   every `.md`, `.py` and `.sh` file under the folder that holds `sgrna/` and `results/` (`Runjia/`), except `REMOVED.md`, this file and
+         `results/RESULTS_archive_*.md`; REMOVED.md (the paths it lists as removed are not stale); the module tree of `sgrna/`
+Writes:  nothing; with `--fix`, the files that hold a repaired reference
+
+Provides: `scan()` returns (file, line, kind, reference) for every reference that does not resolve (kind is `path`, `dotted` or `colab`); `fix(bad)` repairs
+  them and returns (number repaired, unresolved); `stems()` maps each module stem to its dotted paths; `main(argv=None)` is the command above. `verify_numbers`
+  calls `scan()` (section 22.4).
 """
 from __future__ import annotations
 

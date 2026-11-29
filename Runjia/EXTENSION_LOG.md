@@ -2109,4 +2109,68 @@ Left alone on purpose: `tuned_settings`, `compact_model`, `interp_extra`, `vs_cr
 
 **Also changed.** `cost_repeats.RESULTS` follows `EXT_OUT` as `model_size` does (a scratch run of the timing parts would otherwise have overwritten the tracked timings); `inspect` leaves the stored image record alone when the digest is the same (Docker 29 reports the unpacked 4.13 GB for the image, the record holds the 1.2 GB the report quotes). New `reproduce` cases: `diagnose-floors`, `diagnose-no-information`, `diagnose-redundancy-ceiling`, `boostmec-oracle`, `boostmec-size`, `boostmec-compare`, `vs-crisprhal-final-compare`, `vs-crisprhal-transfer-report`, `cui-final-exam-compare`, `crisprhal-width-assemble`.
 
-**Reading the TensorFlow results.** Full 48-epoch fits of crisprHAL 2 on this CPU are bit-reproducible (the `their_split` fit, the tuning draw and the 23 nt width arm equal their stored rows to the last digit, and two runs of `transfer-tf` equal each other), so a stored crisprHAL 2 number that a rerun does not reproduce means a different input, not noise. That is the one open point of this section: `euk_crisprhal.csv` (the 23-nt model on the eleven eukaryotic tables) came from an earlier version of `ecoli_23.csv`, and the median in the report (-0.015 for crisprHAL 2 against -0.041 for SLICER's base) is -0.022 when recomputed from the present inputs. It is the user's call whether the stored file, and the sentence of the report that quotes it, are kept or replaced; nothing was changed.
+**Reading the TensorFlow results.** Full 48-epoch fits of crisprHAL 2 on this CPU are bit-reproducible (the `their_split` fit, the tuning draw and the 23 nt width arm equal their stored rows to the last digit, and two runs of `transfer-tf` equal each other), so a stored crisprHAL 2 number that a rerun does not reproduce means a different input, not noise. That is the one open point of this section: `euk_crisprhal.csv` (the 23-nt model on the eleven eukaryotic tables) came from an earlier version of `ecoli_23.csv`, and the median in the report (-0.015 for crisprHAL 2 against -0.041 for SLICER's base) is -0.022 when recomputed from the present inputs. It is the user's call whether the stored file, and the sentence of the report that quotes it, are kept or replaced; nothing was changed. **Resolved on 29 Nov (section 49): the user chose to replace it; the stored file, `transfer_vs_crisprhal_kingdom.csv`, the figure and the report sentence now carry the rerun.**
+
+
+## 49. The crisprHAL 2 cross-kingdom file replaced by its rerun; every module header documents its flags; `PAPER_FLOW.md` deleted, `CODE_OVERVIEW.md` merged into `CODE_MAP.md`, the README rewritten as a step-by-step guide (29 Nov; the user: "replace the euk_crisprhal.csv with the rerun and update the report. also, try to write a bit of documentation for all code blocks--maybe a list of flags and what they do at the start of each file or something", then "delete paper_flow. merge code_map and code_overview. also, change the readme to be like, proper documentation for a step-by-step guide on how to run the model", then "update the merged file too")
+
+**`euk_crisprhal.csv` replaced.** `data/interim/post_freeze/transfer_vs_crisprhal/euk_crisprhal.csv` (outside the repository; the 23-nt crisprHAL 2 scored on the eleven eukaryotic tables) is now the file written by `vs_crisprhal --condition transfer-tf` from the present inputs (`ecoli_23.csv`, `euk_23.csv`, `esp_contexts.csv`, all byte-equal to the ones the rerun read; two independent runs equal each other to the last digit). `--condition transfer-report` then rewrote `transfer_vs_crisprhal_kingdom.csv` (only the two crisprHAL columns changed: `crisprhal_core23` by up to 0.0225, `crisprhal_retained` by up to 0.0435; the nuclease file is byte-equal) and `./run_ext.sh sgrna.paper.figures_paper --fig transfer` redrew `p_fig3_transfer` (panel b; the squares moved by at most 0.02).
+
+| number quoted | before | after |
+|---|---|---|
+| median rho of crisprHAL 2 (23 nt) on the eleven eukaryotic datasets | -0.0148 (-0.015) | -0.0216 (-0.022) |
+| datasets with a positive rho | 5 of 11 | 4 of 11 (Wang 2015 moves from +0.002 to -0.0005) |
+| largest rho | +0.137 | +0.138 |
+| SLICER's 20-mer features, same datasets | -0.0408, 2 of 11, +0.108 | unchanged |
+| crisprHAL 2 above SLICER on a dataset | 11 of 11 | 11 of 11 |
+
+The reading does not change: nothing transfers across kingdom for either model and crisprHAL 2's architecture is the less negative of the two on every dataset. Updated: `PROGRESS_REPORT.md` (the cross-kingdom bullet), `results/RESULTS.md` (the summary table), the three checks in `paper/paper_numbers_D.py`, `results/INDEX.md` (regenerated). Not touched: the Google Doc (the tabs are the teammate's; a search of its text as read on 24 Nov found neither -0.015, 0.137 nor "23 nt", so it did not quote this median then; it was not read again). The old file is not kept in the repository because it lives under `data/`; its eleven values are the `crisprhal_core23` column of `transfer_vs_crisprhal_kingdom.csv` at fork commit 4b42267.
+
+**Header documentation.** Every module under `sgrna/` (120 of them) now ends its docstring with `Run:` (the command lines), `Flags:` (every option, positional argument and environment variable, with what it changes and its default; parts, conditions and
+arms one per line with the file each writes), `Reads:` and `Writes:`, or `Library:` and `Provides:` for a module that is only imported. Five delegated passes wrote them, one per group of packages, each reading the code that uses every flag; I
+checked them mechanically: only module docstrings changed (the syntax tree without docstrings equals the one at the previous commit for every file, and the first paragraph, which is the module's line in `CODE_MAP.md`, is unchanged), the 74 flags that have
+a non-trivial default all state it in their entry, `doc_refs` finds no stale pointer. **The audit now keeps it true**: `import_check.static_scan` has a fourth scan, `undocumented`, which fails (check 22.4 of `verify_numbers`) when an `add_argument` option or positional,
+an environment variable read, or the run line of a runnable module is not named in the docstring. 140 gaps when it was added, 0 after the passes. Where the old header contradicted the code the agents corrected it and said so in their reports (examples:
+`rederive`'s "everything cheap" runs eleven re-derivations of which six fit models; `strand`'s "reruns in seconds" is false for five parts whose checkpoints hold no out-of-fold predictions; `mechanism` has eleven tests, not twelve;
+`mix_ecoli`'s draw counts were 14, 4, 4 and are 30, 3, 8; `vs_crisprhal_interpret` named a `--step` that argparse rejects).
+
+**Things the headers made visible, not changed** (they are written as the code behaves): many modules write to `config.RESULTS`, the project's `results/`, not to the fork's `Runjia/results` that `run_ext.sh` sets (`headtohead`, `transfer`, `cui_screen`, `crispri_screens`,
+`noshay_replicate`, `sample_complexity`, `tune`, `xgb_knobs`, `interp_extra`, `redescription`, every `folds_*.csv` checkpoint, and the `preds_*` files of the crisprHAL 2 modules); `run_ablation --force` does not refit folds already in `folds_<tag>.csv`;
+`crispri_screens --family-a` overwrites its result file for each screen, so the default (Rousset, Wang) leaves only Wang's rows, which is what the stored file holds; `headtohead` resumes on arm, seed and fold only, so a second `--model` on a finished arm is skipped;
+`selector_audit.redundancy()` is defined after the `__main__` guard and cannot be reached from the command line; `tuned_ablation --arms` with fewer than the four arms of the design fits and then fails in the summary; `build/make_diagnostic_blocks.py` prints a
+`run_ablation --families z_abundance_all` command that argparse rejects; the docstring of `notebook.interpretability()` names a result file the function does not write.
+
+**Documents.** `PAPER_FLOW.md` deleted and `CODE_OVERVIEW.md` merged into `CODE_MAP.md` (`REMOVED.md`, section 29 November): the hand-written part of `CODE_MAP.md` is now the project in a paragraph, the terms, the pipeline diagram, the layers, the ten blocks (module names corrected to the
+merged ones), how to read a module, how to run one, and the settings and caveats for anyone changing code that were in the README; the generated tables are unchanged. The audit check that every number of the overview appears in the project's documents reads that
+hand-written part. `README.md` is rewritten as a step-by-step guide (design a guide, the family A table, rebuild the features and models from the raw data, reproduce the headline numbers, the comparisons, the checks, troubleshooting); `requirements.txt` and
+`requirements-crisprhal.txt` pin the two environments.
+
+**Running the guide from nothing** (a clean export of the tracked files, an empty `data/interim/`, symbolic links to the three raw inputs; each output compared with the stored file):
+
+| step | command | time | result |
+|---|---|---|---|
+| 3.2 | `build.build_guide_index` | 20 s | `guide_index.csv`, `qct_lookup_tables.json`, `qct_columns.csv`: same bytes |
+| 3.3 | `build.decode_v_columns` | 4 s | `v_column_mapping.json`: same bytes |
+| 3.4 | `build.curated_matrix` | 1 s | `expanded_X.npy`, `expanded_meta.json`: same bytes (the curated guide index: see below) |
+| 3.5 | `build.build_features --cohort curated --families a_flank` | 5 s | `a_flank_curated.csv`: every value equal (max difference 0.0; the text differs in float formatting) |
+| 3.6 | `design.train_model` | 29 s + 17 s | `models/slicer_{tuned,default}.{ubj,json}`: same bytes, so the shipped models are exactly what the command makes |
+| 3.7 | `design.check_design` | a few seconds | 600 of 600 guides identical, maximum difference 0.0; `design_check.csv` equals the stored file |
+| 4.1 | `build.build_matrix --cache`, `harness.run_ablation --baseline-only` | 1 min, 2.5 min | cache: same bytes; R² 0.2934, rho 0.5272 (stored baseline 0.2937, 0.5273) |
+| 4.2 | `cohorts.tuned_ablation --design family_a --seeds 41 --folds 1` | 3 min | all 8 rows equal the stored rows (maximum difference 0.0) |
+| 1, 2 | `design.design_guide`, `design.family_a_table` from a clean export with no `RSI09_ROOT` | under 1 s | work; `design_guide` leaves an empty `.slicer_root/` (ignored by git) |
+
+**Two defects of the from-nothing path, found by running it.** (1) No module wrote `data/interim/curated_guide_index.csv`, which every curated-cohort step reads; `build_features` named the missing file and said to build it "from `curated_matrix.load_crisprhal()` and
+`genome.locate()`", which no command did. `curated_matrix` now builds it when it is missing (the same calls `build_guide_index` uses for the published guides); rebuilt from nothing, every column equals the stored file when read back (largest difference in `score` 0.0); only the text of 57 of the 33,567
+scores differs, in the last printed digit (the stored text has 16 significant digits, the new 17). (2) `features/i_shape.py` looked for its scales table at `<repository root>/data/reference/`, a folder that exists in the author's working copy (a link to the project's `data/`) and not in a clone, so a
+clone could not import it, and `build_features` imports every family; it now reads `data/reference/` of the project, as `j_periodicity` does, and falls back to the copy that ships beside the module (byte-equal to the project's).
+
+**An accident, and what was checked.** One of the delegated passes ran `./run_ext.sh sgrna.build.make_diagnostic_blocks --help` to confirm a flag list. The module had no argument parser, so `main()` ran and rewrote five files in the real `data/interim/features/`
+(`z_signal_only`, `z_control_only`, `z_abundance_all`, `z_sc_enrichment`, `z_dosage`, at 12:29 on 29 Nov); their previous bytes are gone and there was no backup. What is known: each is a pure function of `d_supercoiling.csv` (last written 12 Sep) and `guide_index.csv` (byte-equal
+to a rebuild from nothing, step 3.2 above); the functions that build them (`BLOCKS`, `build_dosage`, `build_all`) are syntax-tree identical between the first commit that held them (3 Oct) and now; their widths (4, 4, 16, 10, 4 columns) equal the widths recorded in
+`dissection_supercoiling.csv`; and nothing audited reads them (the audit reads `dissection_supercoiling.csv`, which `controls/rederive.py` re-derives from `d_supercoiling.csv` directly, not through these files). As a test of their effect I re-ran the dissection with the
+regenerated blocks in a scratch project (`run_ablation`, `bin100k` blocks, seeds 41 to 43, five folds): R² 0.3048, 0.3028, 0.3014, 0.2955 and 0.3405 for the five arms against 0.3051, 0.3034, 0.3015, 0.2964 and 0.3377 stored (baseline 0.2922 against 0.2924), and rho within 0.002 of the stored
+(baseline 0.5291 against 0.5281, so the same size as the drift of the baseline alone). That is agreement in size and order, not equality: the stored run's fold assignment evidently differs in detail from the current code's, so it cannot show that the regenerated files are
+byte-equal to the lost ones. **The consequence is nil for the report** (no stored number depends on those files) **and unproven for the files themselves**; they are regenerable at any time with the same command. The cause was a probe, not the module: five modules took any
+argument as "run" (`make_diagnostic_blocks`, `check_design`, `check_family_a_table`, `design_benchmark`, and `cost/model_size`, which ran its default part for an unknown word; `cost/cost_repeats` already printed its header); the first four now parse their (empty) argument list, so `--help` prints the first
+line of the header and any other argument is an error, and `model_size` prints its header for an unknown word. Tested: `--help` on each, in a scratch project, writes nothing.
+

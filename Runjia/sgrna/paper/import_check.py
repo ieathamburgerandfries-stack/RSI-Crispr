@@ -17,6 +17,9 @@ What it asserts
    imports from another module of the package, has arguments that do not fit the signature; no function or class is defined twice in a module. Importing a module cannot find these, because a name used only inside a function
    is looked up when the function runs: on 28 November 2026 two parts that had not run since a consolidation (`released` of the BoostMEC retraining, `--paper-folds` of the curated ablation) called a loader with the wrong number of
    arguments, and a merged module defined `paired` twice, the second hiding the first. None of them was found by the audit, which reads result files, or by the import sweep.
+4. A fourth static scan checks documentation: the header of every module says how to use it (`static_scan`, key `undocumented`): each command-line option and positional argument that a module defines with `add_argument` is named in the module docstring, each
+   environment variable it reads (`os.environ.get`, `os.getenv`, `os.environ[...]` read) is named there, and a module that can be run (it has an `if __name__ == "__main__"` guard) names its own `sgrna.<package>.<module>`
+   so the run line is there. A flag added later without a line in the header fails the audit, so the flag lists written at the top of the files cannot drift from the code.
 
 The sweep runs in a subprocess, because the whole point is that an unsafe module may call `SystemExit` or write a file, and
 neither should be able to reach the caller. `EXCLUDE` names the modules that are legitimately not importable, with the
@@ -25,6 +28,21 @@ reason; anything else that fails is a defect.
     ./run_ext.sh sgrna.paper.import_check
 
 Report section: Part 4.
+
+Run:
+    ./run_ext.sh sgrna.paper.import_check            # the sweep, the three source scans and the documentation scan; exit 1 if any of them finds something
+    ./run_ext.sh sgrna.paper.import_check --quiet    # same, prints nothing
+
+Flags:
+    --quiet    print nothing; only the exit status (0 clean, 1 a module failed to import, `results/` changed, or a static scan found something)
+
+Provides:
+    static_scan(root=None)   the four source scans as {'undefined', 'bad_calls', 'duplicates', 'undocumented'}: lists of "file:line: what" strings
+    run(verbose=True, write=True)   the whole check as a dict; `write=False` leaves the stored receipt alone (the audit calls it that way)
+    EXCLUDE   modules that cannot be imported on purpose, with the reason (the audit checks that this table and the sweep agree)
+
+Reads:   every `.py` under `sgrna/`; the hash of every file under `results/` before and after the sweep.
+Writes:  `results/import_check.json` (the receipt of the last run; not with `write=False`).
 """
 from __future__ import annotations
 
@@ -65,9 +83,10 @@ print("@@" + json.dumps(dict(n_modules=len(names), n_skipped=len(exclude), fails
 
 
 def static_scan(root: Path | None = None) -> dict:
-    """{'undefined': [...], 'bad_calls': [...], 'duplicates': [...]} for every module under `sgrna/` (see the module docstring); each entry is a line of text naming file, line and the name."""
+    """{'undefined': [...], 'bad_calls': [...], 'duplicates': [...], 'undocumented': [...]} for every module under `sgrna/` (see the module docstring); each entry is a line of text naming file, line and the name."""
     import ast
     import builtins
+    import re
     import symtable
 
     root = Path(root or Path(__file__).resolve().parents[1])
@@ -169,7 +188,30 @@ def static_scan(root: Path | None = None) -> dict:
                     why.append(f"missing {missing}")
                 if why:
                     bad.append(f"{rel}:{c.lineno}: {tn}(...) of {tm}: {'; '.join(why)}")
-    return dict(undefined=undefined, bad_calls=bad, duplicates=dup)
+    # 4. the header of each module documents its command line, its environment switches and how to run it
+    undoc = []
+    for p, t in trees.items():
+        if p.name == "__init__.py":
+            continue
+        rel, doc = p.relative_to(root.parent), ast.get_docstring(t) or ""
+        for c in ast.walk(t):
+            if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute) and c.func.attr == "add_argument":
+                for a in (x.value for x in c.args if isinstance(x, ast.Constant) and isinstance(x.value, str)):
+                    if (a.startswith("-") and a not in doc) or (not a.startswith("-") and not re.search(rf"\b{re.escape(a)}\b", doc)):
+                        undoc.append(f"{rel}:{c.lineno}: argument {a} is not named in the docstring")
+            env = None
+            if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute) and c.func.attr in ("get", "getenv") and c.args and isinstance(c.args[0], ast.Constant) and isinstance(c.args[0].value, str):
+                v = c.func.value
+                if (isinstance(v, ast.Attribute) and v.attr == "environ") or (isinstance(v, ast.Name) and v.id == "os" and c.func.attr == "getenv"):
+                    env = c.args[0].value
+            elif isinstance(c, ast.Subscript) and isinstance(c.ctx, ast.Load) and isinstance(c.value, ast.Attribute) and c.value.attr == "environ" and isinstance(c.slice, ast.Constant) and isinstance(c.slice.value, str):
+                env = c.slice.value
+            if env and env not in doc:
+                undoc.append(f"{rel}:{c.lineno}: environment variable {env} is read and not named in the docstring")
+        runnable = any(isinstance(n, ast.If) and isinstance(n.test, ast.Compare) and isinstance(n.test.left, ast.Name) and n.test.left.id == "__name__" for n in t.body)
+        if runnable and modname(p) not in doc:
+            undoc.append(f"{rel}: the module can be run but its docstring does not name {modname(p)}")
+    return dict(undefined=undefined, bad_calls=bad, duplicates=dup, undocumented=undoc)
 
 
 def _hash_tree(root: Path) -> dict[str, str]:
@@ -205,7 +247,7 @@ def run(verbose: bool = True, write: bool = True) -> dict:
               f"{info['files_changed_by_import']} changed by the sweep")
         for c in changed:
             print(f"    CHANGED {c}")
-        for k, label in (("undefined", "name bound nowhere"), ("bad_calls", "call that does not fit"), ("duplicates", "defined twice")):
+        for k, label in (("undefined", "name bound nowhere"), ("bad_calls", "call that does not fit"), ("duplicates", "defined twice"), ("undocumented", "flag, environment variable or run line missing from a header")):
             print(f"  static scan: {len(info['static'][k])} {label}")
             for line in info["static"][k]:
                 print(f"    {line}")

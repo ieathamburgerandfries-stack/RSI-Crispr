@@ -31,7 +31,25 @@ eng.nuc.radius.r*       number of bins within radius r
 eng.nuc.contacts.*      total, short-range and long-range contact counts
 eng.nuc.insulation      directional index -- domain boundary strength
 eng.nuc.dep.<protein>   log2(wild type / mutant) contact ratio for the bin
-eng.nuc.xyz.*           raw 3D coordinates and distance from the centroid
+eng.nuc.xyz.from_centroid   distance from the centroid of the 3D model (the raw x, y, z are not emitted)
+
+Run:
+    ./run_ext.sh sgrna.features.e_nucleoid               # builds the block for the 13,880 published guides and prints its shape
+
+Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints its size. Every guide takes the values of the 5 kb bin
+  that holds its `left` coordinate; a guide with no `left` coordinate gets NaN everywhere. The 3D, contact and dependency parts are each skipped when their file
+  is missing (the build fails only if both the 3D model and the wild-type matrix are missing); the dependency columns need a mutant matrix and its matching wild
+  type of the same shape. Besides the columns above the block carries `eng.nuc.bin` (index of the 5 kb bin) and `eng.nuc.offset_in_bin` (position of the guide
+  inside its bin, 0 to 1).
+
+Reads:   data/interim/guide_index.csv (left); external_data/E_coli_analysis/data/3Dcoor_ecoli_5kb_3_3_copie.xyz (the 3D model) and
+         external_data/E_coli_analysis/data/matrices_5kb/ (Hi-C maps of wild type, H-NS, HU, Fis, MatP and MukB, with the wild type that matches each mutant's
+         growth condition; file names in `WT_MATRIX`, `MUTANT_MATRICES`, `MUTANT_REFERENCE`)
+Writes:  data/interim/features/e_nucleoid.csv (one row per sgRNAID, columns `eng.nuc.*`)
+
+Provides: `load_matrix(name)` returns a Hi-C matrix from the 5 kb matrix folder (None if the file is missing); `load_coordinates()` returns the 3D model's
+  coordinates (None if missing); `build(index)` returns the family-E DataFrame; `main()` is the bare command. Called through `REGISTRY` by
+  `sgrna.build.build_features` and `sgrna.compare.strand`; no module imports it by name.
 """
 
 from __future__ import annotations

@@ -7,9 +7,9 @@ folds, and is judged on the same held-out CONFIRM genes:
 
   xgb    the tuned finalists (from `tune_ecoli`)
   lgb    LightGBM (leaf-wise trees), 40 draws
-  cat    CatBoost (symmetric, oblivious trees), 14 draws
-  et     extra-trees (bagged, unboosted), 4 draws
-  mlp    a small neural network on the selected columns, 4 draws
+  cat    CatBoost (symmetric, oblivious trees), 30 draws
+  et     extra-trees (bagged, unboosted), 3 draws
+  mlp    a small neural network on the selected columns, 8 draws
   ridge  linear model on all 6,517 columns (the additive baseline)
 
 Selection of columns is the same fixed selector ranking as before (top `nf` of the cached ranking), except ridge, which sees all
@@ -21,6 +21,42 @@ predictions only; the CONFIRM genes are used once, at the end.
     python -m sgrna.tuning.mix_ecoli --blend
 
 Report section: Part 5.
+
+The three steps run in this order (`--search`, then `--finalize`, then `--blend`) when several are given in one command; each needs the one before it to have run
+once. Every command first loads the cohort and the DEV / CONFIRM gene split of `tune_ecoli`, and a command with none of the three flags only loads it and exits.
+`--finalize` and `--blend` also need `tune_ecoli --stage 1`, `--stage 2` and `--confirm` to have run: the XGBoost finalists, the cached column rankings and the
+champion's CONFIRM predictions come from them.
+
+Run:
+    ./run_ext.sh sgrna.tuning.mix_ecoli --search lgb --draws 40     # step 1, once per family: lgb, cat, et, mlp, ridge
+    ./run_ext.sh sgrna.tuning.mix_ecoli --finalize                  # step 2: out-of-fold predictions on DEV and predictions on CONFIRM for the finalists
+    ./run_ext.sh sgrna.tuning.mix_ecoli --blend                     # step 3: blends scored on CONFIRM
+
+Flags:
+    --search {lgb,cat,et,mlp,ridge}   step 1: random search of one model family. For each draw it samples a configuration (a fixed stream per family) and scores it
+                                      on the five DEV gene-grouped folds of seed 41, at several tree counts for lgb (200 to 3,000) and cat (200 to 2,000) and once
+                                      for the others; resumable (draws already in the result file are skipped). ridge ignores `--draws` and runs one configuration,
+                                      on all columns. Writes results/mix_configs_{kind}.json (the configurations) and results/mix_{kind}_stage1.csv (draw, seed,
+                                      fold, k, rho per row).
+    --draws N       number of configurations `--search` draws (default 20); has no other effect
+    --finalize      step 2: takes the finalists (the 2 best lgb draws, 2 best cat, 1 each of et, mlp and ridge by mean stage-1 rho, plus the 5 best XGBoost finalists
+                    of `tune_ecoli` stage 2; a family with no stage-1 file is skipped), saves their out-of-fold predictions on the DEV genes (the seed-42 folds, for
+                    the blend weights) and their predictions on the CONFIRM genes after training on all of DEV (seeds 41, 42, 43; ridge seed 41 only). Existing
+                    prediction files are reused. Writes results/mix_finalists.csv (kind, name, k, stage1_rho) and the prediction files named under Writes.
+    --blend         step 3: scores on the CONFIRM genes the champion, the XGBoost average of five, each family alone (its best draw, and the average of its
+                    finalists), the equal-weight blends xgb+lgb, xgb+cat, xgb+lgb+cat, xgb+lgb+cat+et, xgb+lgb+cat+et+mlp and all families, and a blend whose family
+                    weights come from non-negative least squares on the DEV out-of-fold predictions. Intervals and differences from the champion and from the XGBoost
+                    average are bootstrapped over genes (1,000 resamples). Prints the table and writes results/mix_confirm.csv, results/mix_nnls_weights.csv,
+                    results/mix_residual_corr.csv (correlation of the families' out-of-fold residuals) and results/mix_pred_corr.csv (Spearman correlation of their
+                    predictions).
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json (the base columns), data/interim/features/a_flank_curated.csv, results/tune_configs.json and
+         results/tune_stage2.csv (the XGBoost finalists), results/mix_configs_{kind}.json and results/mix_{kind}_stage1.csv (steps 2 and 3),
+         results/mix_finalists.csv (step 3), data/interim/post_freeze/tune/rank_dev_s{seed}.npz and rank_devall_s{seed}.npy (column rankings from `tune_ecoli`),
+         conf_champion_k400_s{seed}.npy (the champion's CONFIRM predictions)
+Writes:  results/mix_configs_{kind}.json, results/mix_{kind}_stage1.csv, results/mix_finalists.csv, results/mix_confirm.csv, results/mix_nnls_weights.csv,
+         results/mix_residual_corr.csv, results/mix_pred_corr.csv, data/interim/post_freeze/tune/mixoof_{name}_s42.npy and mixconf_{name}_k{k}_s{seed}.npy (the
+         predictions of step 2; `rank_dev_s{seed}.npz` is also written if it does not exist yet)
 """
 from __future__ import annotations
 

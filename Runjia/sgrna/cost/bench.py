@@ -20,6 +20,29 @@ precaution behind `timing_controlled.csv`.
 
     python -m sgrna.cost.bench --what memory
     python -m sgrna.cost.bench --what netcost
+
+Run:
+    ./run_ext.sh sgrna.cost.bench [--what memory|netcost|both] [--reps 3]     # both measurements by default; every configuration runs in a fresh child process
+
+Flags:
+    --what {memory,netcost,both}   which measurement to run (default both): `memory` is the peak resident memory of one fold of the pipeline in seven
+                        configurations (imports only; all columns, reduced columns and reduced columns stored as such, each with the XGBoost and the LightGBM
+                        selector); `netcost` is the training time and peak memory of a dense network on all columns and on the reduced columns (needs PyTorch)
+    --reps N            repetitions of each `memory` configuration, each in its own process (default 3); `netcost` runs each configuration once, so it ignores
+                        this
+
+Environment: none is read. Every child process is started with OMP_NUM_THREADS, OPENBLAS_NUM_THREADS and MKL_NUM_THREADS set to 4 and PYTHONWARNINGS=ignore (the
+    dict `ENV`), so the machine does not swap.
+Each child puts `<project root>/src` first on its import path and imports `sgrna.compare.headtohead` and `sgrna.harness.run_ablation` from there. Under
+`run_ext.sh` that folder is the project's original flat `src/sgrna`, which has no `compare` package, so the children of every case except "imports only" cannot
+import it and the run stops with "child produced no result".
+
+Reads:   data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv and v_column_mapping.json (the curated matrix with family A, through
+         `compare.headtohead._assemble`); data/interim/bench_reduced_X.npy and bench_reduced_meta.json (the stored reduced matrix, made by the first "stored
+         reduced" child if absent)
+Writes:  memory_comparison.csv (one row per configuration: columns, median, min and max peak GB, selection seconds, rho, repetitions),
+         memory_comparison_runs.csv (one row per repetition) and net_cost.csv, in `config.RESULTS` (the project root's results/ folder, not `EXT_OUT`);
+         data/interim/bench_reduced_X.npy and bench_reduced_meta.json when they do not exist
 """
 
 from __future__ import annotations

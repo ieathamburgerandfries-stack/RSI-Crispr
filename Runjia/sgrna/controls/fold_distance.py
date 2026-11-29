@@ -17,6 +17,18 @@ For every validation guide, the minimum Hamming distance to any training guide, 
     python -m sgrna.controls.fold_distance
 
 Report section: Part 5.
+
+Run:
+    ./run_ext.sh sgrna.controls.fold_distance
+
+Flags: none. The bare command computes the statistic for the four fold schemes listed above (5 folds, seed 41), prints each result as it finishes, and writes
+  the table. The statistic of a scheme is taken over all validation guides of its five folds: the smallest minimum distance, the 1st percentile, the median,
+  and the shares of guides at distance 0 and at distance 2 or less. Curated gene groups come from the `gene` column of the guide index (each guide is its own
+  group if that column is missing); human twin groups are the distinct protospacers.
+
+Reads:   data/interim/curated_guide_index.csv; the human protospacers decoded from the human matrix (data/interim/human/decoded.csv, which
+         `sgrna.compare.human_shape.decode` builds from data/raw/human_feature_matrix.csv when it is absent)
+Writes:  results/fold_distance.csv (one row per scheme: scheme, n_guides, guide_len, min, p1, median, frac_identical, frac_le_2)
 """
 from __future__ import annotations
 

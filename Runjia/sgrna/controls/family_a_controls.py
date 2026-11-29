@@ -137,6 +137,49 @@ is approached from one side. So:
      supported.
 
 Report section: Appendix B2a.
+
+Run:
+    ./run_ext.sh sgrna.controls.family_a_controls --parts rows windows shift chi          # the four parts, in the order named
+    ./run_ext.sh sgrna.controls.family_a_controls --parts chi                             # one part (chi fits no model)
+    ./run_ext.sh sgrna.controls.family_a_controls --parts shift --summary-only            # print the stored shift_null.csv
+
+Flags:
+    --parts PART [PART ...]   which controls to run (choices: rows, windows, shift, chi; required). They run in the order named, one entry per part:
+        rows      the gain of each family of --families (default family A and d_mechanics) on random subsamples of the curated cohort (33,567 guides), one
+          subsample per --sub-seeds value, each cross-validated on seeds 41-45 with 5 folds of random rows and the top 300 columns, as a baseline and then one
+          arm per family. Writes results/why_inflation.csv (sub_seed, n_rows, family, spearman, d_spearman) and the fold checkpoints
+          folds_whyinf<sub_seed>_<baseline|family>.csv (config.RESULTS), so a repeated call resumes.
+        windows   family A rebuilt with the windows 75, 300, 600 and 1,200 nt and cross-validated on the curated cohort (seeds 41-45, 5 random-row folds, top
+          300 columns, checkpoint folds_altwin_a_flank.csv), compared with the gain of the original windows read from results/ablation_curated.csv
+          (config.RESULTS, the rows `baseline` and `a_flank`). The alternative block is built once and kept as
+          data/interim/features/a_flank_altwin_curated.csv. Writes results/window_robustness.csv (arm, n_cols, spearman, spearman_sd, d_spearman,
+          d_published_windows, difference). It takes no flag of its own.
+        shift     the published 13,880-guide cohort with the family A block read from a circularly shifted position, for each shift of 0, 1 kb, 10 kb, 100 kb,
+          500 kb, 1 Mb and 2 Mb (each guide takes the flank row of the guide nearest to its position plus the shift), cross-validated with whole 100 kb blocks
+          held out and 5 folds. Seeds are --seeds (default 41 42 43). Writes results/shift_null.csv (shift_bp, n_flank_cols, spearman, spearman_sd, r2),
+          updated after each shift, and the checkpoints folds_shift<shift_bp>.csv (config.RESULTS); then prints the table with its difference from the aligned
+          row (shift 0).
+        chi       no model is fitted. On the curated guide index, for flank windows of 250, 500 and 1,000 nt: the Spearman of the total count of the Chi site
+          GCTGGTGG (both orientations, upstream and downstream) with the label, its coefficient alone and with the GC content of both flanks held fixed, the
+          four orientation-specific counts entered together, and, at 1,000 nt, the same GC-adjusted coefficient for 200 random octamers of the same GC count
+          (6 of 8, Chi and its reverse complement excluded; octamers found fewer than 50 times in all are dropped) as the null. Writes results/chi_sites.csv
+          (window, test, rho, beta_alone, se_alone, beta_gc_adjusted, se_gc_adjusted, n_with_site); the control row holds the mean and standard deviation of
+          the control coefficients and their number.
+    --families [FAMILY ...]   rows only: the feature families added to the base, one arm each (default a_flank d_mechanics). The names are read as
+      data/interim/features/<family>_curated.csv and are not checked against a list.
+    --n-sub N                 rows only: the number of guides in each random subsample, drawn without replacement (default 13,880, the size of the published
+      matrix).
+    --sub-seeds [N ...]       rows only: the random seeds of the subsample draws; one subsample per value (default 0 1 2).
+    --seeds [N ...]           shift only: the cross-validation seeds (default 41 42 43). The rows and windows parts use seeds 41-45, and chi uses none.
+    --summary-only            shift only: do not fit; print the table already stored in results/shift_null.csv.
+
+Reads:   data/interim/base_X.npy and base_meta.json, data/interim/guide_index.csv, data/interim/features/a_flank.csv (shift: the published cohort);
+         data/interim/expanded_X.npy and expanded_meta.json (the curated base; rows, windows) with features/<family>_curated.csv (rows);
+         data/interim/curated_guide_index.csv (windows, chi) and data/reference/NC_000913.2.fasta (the window rebuild); results/ablation_curated.csv (windows,
+         config.RESULTS)
+Writes:  results/why_inflation.csv, results/window_robustness.csv, results/shift_null.csv, results/chi_sites.csv;
+         data/interim/features/a_flank_altwin_curated.csv; the fold checkpoints named above (config.RESULTS). Unmarked results/ is EXT_OUT (the fork's
+         Runjia/results); config.RESULTS is the results/ folder of RSI09_ROOT, the main project.
 """
 from __future__ import annotations
 

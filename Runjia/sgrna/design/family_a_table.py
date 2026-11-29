@@ -22,6 +22,37 @@ protospacer or PAM's N holds one is not a guide and is dropped. A record is read
 
 The lookup tables that turn a k-mer into its quantum-chemical value are `models/resources/qct_lookup_tables.json` (the values published by Noshay et al. 2023; the release holds the
 same file). Only numpy and pandas are needed. The E. coli genome (4.6 Mb) has 541,810 sites and takes about a minute; its table is 1.25 GB as plain CSV and 246 MB as `.csv.gz`, so write `.csv.gz`.
+
+Run:
+    ./run_ext.sh sgrna.design.family_a_table --genome genome.fasta --out family_A_genome.csv.gz          # every NGG guide of every record; more examples above
+
+Flags:
+    --genome FILE       FASTA file, plain or gzip-compressed (required); every record of at least 2,023 nt is used, shorter ones are skipped with a note
+    --out FILE          CSV to write (required); a name ending in `.gz` is gzip-compressed. Columns: contig, left, right, strand, protospacer, pam,
+                        n_genome_copies, then the 348 family A columns
+    --contig NAME [NAME ...]   read only these records (default: all); the other records are skipped as the file is read, and `n_genome_copies` counts within
+                        the records read
+    --start N           only guides whose 1-based `left` is at least N (default: from the record's start); needs exactly one record read and no --guides file
+    --end N             only guides whose 1-based `left` is at most N (default: to the record's end); the same condition as --start
+    --guides FILE       featurise only the guides listed in this CSV instead of every NGG site: columns `left` (1-based plus-strand start of the protospacer)
+                        and `strand` (+ or -), and `contig` (optional when the FASTA holds one record); a guide outside the record, past its end with --linear,
+                        or with a base other than A, C, G, T in the protospacer is an error
+    --linear            treat the records as linear, as eukaryotic chromosomes are: a guide within about 1 kb of an end gets windows cut to the DNA that exists
+                        (default: circular, as a bacterial chromosome, flanks wrap)
+    --tables FILE       the quantum lookup tables (JSON) to use (default `models/resources/qct_lookup_tables.json`)
+
+The exit status is 2 after an error message (bad file, missing record or column, no record long enough).
+
+Imported by: design.check_family_a_table.
+
+Provides: `build_table(genome, out, contigs=None, start=None, end=None, guides=None, circular=True, tables_path=None, chunk=100000, verbose=True)` (the command;
+    returns rows, columns, seconds and the records skipped); `scan(codes, circular=True)` and `sites(codes, circular=True)` (the NGG guides of one record:
+    0-based starts, strands, and for `scan` the 20-mer keys); `normalise(seq)` (sequence with every non-ACGT character turned into N, and its base codes);
+    `flank_matrix(seq, codes, left0, sign, tables, circular=True)` (the 348 columns for guides of one record); `copies_of(keys, counted)`; `pam_codes`,
+    `to_strings`, `spacer_keys` (array helpers); constants ID_COLUMNS, MIN_LENGTH (2,023), CHUNK, TABLES.
+
+Reads:   --genome, --guides and the lookup tables (`models/resources/qct_lookup_tables.json` under `Runjia/`, or --tables)
+Writes:  --out only
 """
 from __future__ import annotations
 

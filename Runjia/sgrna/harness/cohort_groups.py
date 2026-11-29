@@ -20,6 +20,22 @@ three decimals (0.843 against 0.844), which is the check that the change below
 is the cohort and not the method.
 
     python -m sgrna.harness.cohort_groups
+
+Run:
+    ./run_ext.sh sgrna.harness.cohort_groups
+
+Flags: none. The bare command computes, for each cohort and grouping, the share of the label's total variance that lies within groups (1 minus the share that
+  the group's mean explains), prints the table and writes it. The cohorts are the published matrix (label `cut_score`) and the curated cohort (label `score`,
+  33,567 guides); each row of the table uses the guides that have a position and the label, and for the gene grouping a host gene (guides outside every gene
+  drop out of those rows, so `n` differs between rows). The groupings are the host gene by coordinate (`gene`) and 100 kb blocks of the chromosome
+  (`100kb_block`), plus one check row for the published cohort grouped by Noshay's own gene annotation.
+
+Reads:   data/interim/guide_index.csv (published cohort); data/interim/curated_guide_index.csv with the gene table data/reference/genes_NC_000913.2.tsv
+         (curated cohort, through `sgrna.build.build_features.load_curated_index`)
+Writes:  results/cohort_groups.csv (columns cohort, grouping, n, n_groups, guides_per_group, within_share), in config.RESULTS (the results/ folder of
+         RSI09_ROOT, the main project, not the fork's Runjia/results)
+
+Also imported by sgrna.paper.hooks (`BLOCK`, the block width of 100,000 bp); `run(verbose=True)` returns the table as a DataFrame.
 """
 
 from __future__ import annotations

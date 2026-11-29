@@ -42,6 +42,34 @@ Timings follow `cost_repeats.py`: one thread, the load average beside every conf
     ./run_ext.sh sgrna.compare.boostmec oracle                 # or: size, inference, fit
     ./run_ext.sh sgrna.compare.boostmec check                  # or: inspect, time [--reps 5 5 3], stages, rnafold, cohort
     ./run_ext.sh sgrna.compare.boostmec released [--seeds 41 42 43]            # or: search, compare, report
+
+Run:
+    ./run_ext.sh sgrna.compare.boostmec PART [--seeds N ...] [--features {shipped,python}] [--reps N N N]  # the three lines above are this command with different parts
+
+Flags:
+    PART                one of `released`, `time` or a key of `PARTS` (positional, required): oracle, size, inference, fit, inspect, check, stages, rnafold,
+                        cohort, search, compare, report. The table above says what each part computes and which file it writes; `released` is the retraining arm
+                        with the released hyperparameters and `time` is the whole-pipeline timing in the image (`boostmec_shipped_timings.csv`).
+    --seeds N [N ...]   `released` only: the seeds of the five-fold whole-gene cross-validation (default 41 42 43); no other part reads it (`search` uses its
+                        own seed 2026 and confirms with seeds 41, 42, 43)
+    --features NAME     `released`, `search` and `fit`, the parts that call `build`: `shipped` takes the 149 features from the authors' own pipeline's output on
+                        the cohort, `python` recomputes them with `features` (choices shipped, python; default none, which keeps the module's setting: the
+                        environment variable `BOOSTMEC_FEATURES`, and `shipped` when that is unset)
+    --reps N N N        `time` only: how many times to run the whole pipeline at batches of 10, 100 and 10,000 guides (default 5 5 3); no other part reads it
+                        (`fit` always repeats 5 times)
+    environment variable BOOSTMEC_FEATURES   the same switch as `--features` (default shipped); `--features` overrides it, and any value other than `shipped`
+                        makes `build` compute the Python features
+    environment variable OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, VECLIB_MAXIMUM_THREADS, MKL_NUM_THREADS   set to 1 by the module itself when the part is
+                        `inference`, so that the timing is single-threaded
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json (the curated E. coli cohort and its labels), data/interim/curated_guide_index.csv (the flanks that
+         complete each 30-mer); external_data/BoostMEC/repo/model/ (model.txt, rules.rds, the pipeline scripts); external_data/BoostMEC/work/ (inputs and
+         outputs of the container runs, e.g. cohort-with-features.csv); `search` and `compare` also read data/interim/features/a_flank_curated.csv,
+         results/tune_stage2.csv and the held-out predictions data/interim/post_freeze/tune/conf_*.npy of `sgrna.tuning.tune_ecoli`
+Writes:  results/boostmec_{oracle,released,searched,search_trace,vs_slicer_confirm}.csv and results/boostmec_shipped_{check,timings,stages,rnafold,cohort}.csv and
+         results/boostmec_shipped_image.txt (the part-to-file table above gives the names), results/model_size.csv, results/cost_repeats_inference.csv and
+         results/cost_repeats_fit.csv (only the BoostMEC rows are replaced), data/interim/post_freeze/tune/conf_boostmec_searched_s{seed}.npy (the held-out
+         predictions of the searched arm, seeds 41-43), and the inputs and logs of the container runs in external_data/BoostMEC/work/
 """
 from __future__ import annotations
 

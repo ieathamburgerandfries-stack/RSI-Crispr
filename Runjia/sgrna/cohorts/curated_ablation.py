@@ -102,6 +102,67 @@ representation that *does* contain the effect.
 Same registry (`evaluate._make`), same folds, curated cohort, every model given
 base + family A. One seed × five folds, because the question is the *spread*
 across classes and not a per-class estimate to three decimals.
+
+Run:
+    (one design per command; if several design flags are given, only the first in this order runs: --joint, --ladder, --interactions, --model-classes, --paper-folds,
+    --shape-audit)
+    ./run_ext.sh sgrna.cohorts.curated_ablation [--families b_energy c_folding ...] [--grouping gene]
+        # no design flag: base against base + one family, rows added to ablation_curated.csv
+    ./run_ext.sh sgrna.cohorts.curated_ablation --shape-audit
+        # no fits: how many dense continuous columns each family supplies, against its measured gain
+    ./run_ext.sh sgrna.cohorts.curated_ablation --paper-folds [--threads 9] [--seeds 41 42 43] [--summary-only]
+        # the ablation on the paper's own whole-gene folds
+    ./run_ext.sh sgrna.cohorts.curated_ablation --joint [--arms a_flank+i_shape ...]     # how the family gains combine
+    ./run_ext.sh sgrna.cohorts.curated_ablation --ladder                         # reduced representations with no column selection
+    ./run_ext.sh sgrna.cohorts.curated_ablation --interactions                   # the transcription family: interaction columns against their parents
+    ./run_ext.sh sgrna.cohorts.curated_ablation --model-classes [--models xgboost ridge ...]   # eight model classes with family A in the representation
+
+Flags:
+    --families [NAME ...]  families to ablate in the default design (the eleven names of FAMILIES, a_flank to j_periodicity; default all eleven); a family with
+                        no `<family>_curated.csv` block is skipped with a message; rows of families not named stay in the result file
+    --all               accepted and ignored: with no --families the default design already runs all eleven families
+    --seeds [N ...]     cross-validation seeds (default 41 42 43 44 45 for the default design, --joint and --interactions; 41 42 43 for --ladder and
+                        --paper-folds; ignored by --model-classes, which uses seed 41, and by --shape-audit)
+    --n-features N      columns kept by the selection fitted inside each training split, default design only (default 300; --joint, --interactions and
+                        --paper-folds use 300, --ladder keeps every column)
+    --grouping {gene,block100k}   default design only: hold out whole genes, or 100 kb blocks of the chromosome, instead of random rows (default: random rows);
+                        guides outside every annotated gene are left out of every arm in both groupings, and the table is written to ablation_curated_gene.csv
+                        or ablation_curated_block.csv
+    --shape-audit       skip the fits: read ablation_curated.csv and each `<family>_curated.csv`, count the columns with more than ten distinct values, and
+                        write the count against the family's measured gain
+    --force-baseline    default design only: measure the base representation again instead of reusing the `baseline` row already in the result file
+    --paper-folds       the `paper_folds` design (see the comment block above `run_paper_folds`): the 20-mer with 300 selected columns, the 20-mer plus each of
+                        ten families, and d_mechanics split into its guide columns and its flank columns, on the paper's whole-gene folds (guides outside genes
+                        in 100 kb blocks), seeds 41 to 43; arms already in the result file are not refitted
+    --threads N         paper-folds only: parallel jobs inside each fit (default 9)
+    --summary-only      paper-folds only: do not fit; rebuild the summary table from the per-fold file and `flank_scale.csv` (the family A arm and the 20-mer
+                        without selection are read from there)
+    --joint             the joint design: base plus several families at once, against the sum of their single gains; arms already in `curated_joint.csv` are not
+                        refitted; needs `ablation_curated.csv`
+    --arms [NAME ...]   --joint only: run only these arms (default all six: a_flank+i_shape, a_flank+d_supercoiling, d_supercoiling+e_nucleoid+g_transcription,
+                        a_flank+d_supercoiling+i_shape, guide_only_three = b_energy + c_folding + f_methylation, all_eleven); a name that is not one of these is
+                        ignored
+    --ladder            the ladder design: nine arms, each fitted on all of its columns with no selection: mono (one-base indicators), mono_di (adds two-base),
+                        mono_di_tri (adds three-base), all_kmers (adds four-base: every indicator, no quantum-table columns), base_full (the 6,169 base
+                        columns), and the last four again with family A added (mono_di+a_flank, mono_di_tri+a_flank, all_kmers+a_flank, base_full+a_flank);
+                        column counts 74, 364, 1,510, 5,853, 6,169 and 712, 1,858, 6,201, 6,517 as stored in `curated_ladder.csv`
+    --interactions      the interactions design: base plus part of the g_transcription block; arms marginals (the 15 columns without `.ix.`), interactions (the
+                        4 `.ix.` columns), both (all 19), and three controls for the assay: essential_only (the `.expr.essential` column), expression_only (the
+                        5 columns with `.expr.` in the name) and no_expression (the 10 that are neither expression nor interaction); needs
+                        `ablation_curated.csv` for the base score
+    --model-classes     the model-class design: seed 41, five random-row folds, base + family A, 300 columns selected inside each fold, each class fitted on
+                        them; classes already in `curated_models.csv` are skipped
+    --models [NAME ...] --model-classes only: run only these classes (default all eight: xgboost, lightgbm, random_forest, extra_trees, ridge, elastic_net, knn,
+                        pls)
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json (the 33,567-guide base, through `harness.curated.load_base`);
+         data/interim/features/<family>_curated.csv (the family blocks); data/interim/curated_guide_index.csv (groups, `--grouping`, `--paper-folds`);
+         data/interim/v_column_mapping.json (--ladder); ablation_curated.csv (--joint, --interactions, --shape-audit); results/flank_scale.csv (--paper-folds)
+Writes:  ablation_curated.csv, ablation_curated_gene.csv, ablation_curated_block.csv, ablation_curated_shape.csv in `config.RESULTS` (the project root's
+         results/ folder, not `EXT_OUT`), with the fold checkpoints `folds_curabl_<family>.csv`, `folds_curablgene_<family>.csv` and
+         `folds_curablbloc_<family>.csv` (and `folds_joint_*`, `folds_ladder_*`, `folds_txnix_*` for the other designs) beside them, which `cross_validate`
+         reads back to resume; in `EXT_OUT` (this fork's results/): ablation_paper_folds.csv (one row per arm, seed and fold), ablation_paper_folds_summary.csv,
+         curated_joint.csv, curated_ladder.csv, txn_interactions.csv, curated_models.csv
 """
 
 from __future__ import annotations

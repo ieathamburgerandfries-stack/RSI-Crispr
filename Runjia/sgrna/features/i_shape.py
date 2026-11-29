@@ -58,6 +58,24 @@ that a 2 nt-step physical scale is a better-shaped variable than letter
 composition. `d_mechanics` beating raw GC (+0.020 against the same
 information) is the precedent for that being possible, and the redundancy
 diagnostic is what decides it.
+
+Run:
+    ./run_ext.sh sgrna.features.i_shape                  # builds the block for the 13,880 published guides and prints its shape
+
+Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints its size. The scale table is read once, at import
+  (`SCALES`), so the module does not import without it. Windows are 10, 25, 50 and 250 nt outward from the protospacer/PAM edge on each side (`up`, `dn`); a
+  window that is shorter than 2 nt or holds a non-ACGT base is left empty. A guide with neither flank string keeps every column empty.
+
+Reads:   data/interim/guide_index.csv (upstream, downstream); the scale table `dinucleotide_shape_scales.tsv`, as `SCALE_PATH`: `data/reference/` of the project (the same file
+         `j_periodicity` reads) when it is there, otherwise the byte-equal copy that ships beside this module in `sgrna/features/` (so a clone imports it)
+Writes:  data/interim/features/i_shape.csv (one row per sgRNAID; columns `eng.shape.<scale>.<side><width>.{mean,sd}` for every scale of the table except
+         `stiff_roll`, and `eng.shape.curv.<side><width>`)
+
+Provides: `load_scales(path)` returns the dinucleotide scales with `stiff_roll` dropped and `bend_major`, `bend_minor` symmetrised; `profile(seq, scale)`
+  returns the scale value at each dinucleotide step; `phased_bend(seq, repeat)` returns the coherent-curvature proxy of a segment;
+  `features_for_guide(upstream, downstream)` returns the `eng.shape.*` values of one guide; `build(index)` returns the family-I DataFrame; `main()` is the bare
+  command; constants `SCALES`, `SCALE_NAMES`, `WINDOWS`. Called through `REGISTRY` by `sgrna.build.build_features` and `sgrna.compare.strand`; no module imports
+  it by name.
 """
 
 from __future__ import annotations
@@ -73,10 +91,9 @@ from ..io_utils import save_block
 
 PREFIX = "eng.shape"
 
-SCALE_PATH = (
-    pathlib.Path(__file__).resolve().parents[3]
-    / "data" / "reference" / "dinucleotide_shape_scales.tsv"
-)
+SCALE_PATH = config.REFERENCE / "dinucleotide_shape_scales.tsv"
+if not SCALE_PATH.exists():       # a clone has no project data folder: use the copy that ships beside this module (byte-equal)
+    SCALE_PATH = pathlib.Path(__file__).with_name("dinucleotide_shape_scales.tsv")
 
 # See the module docstring: corrupt in the source table.
 EXCLUDED_SCALES = ("stiff_roll",)

@@ -21,6 +21,30 @@ Sentences with a number the repository cannot source are listed in the report th
 
 Checks whose label says "cohort guard" or "paper says ... here" are deliberate: the paper's number is right for one cohort or protocol
 and the sentence names another, so the check is written against the quantity the sentence names and is expected to fail.
+
+Run:
+    ./run_ext.sh sgrna.paper.paper_numbers_A      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` runs the same checks through `paper_numbers.run`, so `./run_audit.sh` covers them.
+
+Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv, ablation_jper.csv, ablation_jper_joint.csv, ablation_main.csv,
+         ablation_shape_joint.csv, clean_vs_hal.csv, cohort_groups.csv, complexity.json, curated_joint.csv, curated_ladder.csv, curation_variance.csv,
+         cut_within_gene_summary.csv, dissection_supercoiling.csv, eukaryote_orientation.csv, family_a_at_tuned_summary.csv, gc_strata_ablation.csv,
+         gc_strata_corr_curated.csv, hypotheses_audit_scale.csv, hypotheses_followup_concentration.csv, hypotheses_followup_expression_partial.csv,
+         hypotheses_followup_hinge.csv, hypotheses_h1_contrasts.csv, hypotheses_h1_strata.csv, hypotheses_h3_pam_density.csv, mechanism_distance_profile.csv,
+         mechanism_pairs_blocks.csv, mechanism_position_base.csv, mechanism_position_base_compare.csv, no_information.csv, novel_resolution.csv,
+         portability.csv, portability_audit.csv, redescription_nonlinear.csv, redescription_random.csv, sealed_holdout.csv, shift_null.csv, tune_configs.json,
+         tune_fullcv.csv, txn_interactions.csv, vs_crisprhal_espcas9.csv, vs_crisprhal_wt.csv
+         folds_shift_baseline.csv (the fork's copy if it exists, else the main project's results/)
+         data/raw/ecoli_feature_matrix.csv (header), data/interim/guide_index.csv, base_meta.json, curated_guide_index.csv, expanded_meta.json,
+         v_column_mapping.json, qct_columns.csv,
+         data/interim/features/a_flank_curated.csv; external_data/crisprHAL/data/{WT-SpCas9,eSpCas9}_{training,testing}_data.csv; the source text of
+         `sgrna/compare/vs_crisprhal.py` and `sgrna/interpret/mechanism.py`; the audit's hooks `MIN_BIG`, `load_curated_index`, `SPLIT_SEED`, `BLOCK`,
+         `SEAL_FRACTION` and `_seal`
+Writes:  nothing
+
+Provides: `run(chk)` makes the checks of the paper's claims [0] to [19] and [35] to [45] (data sets and methods, the flank effect, its mechanism, the appendix
+  constraints); labels start "paper A: ".
 """
 from __future__ import annotations
 

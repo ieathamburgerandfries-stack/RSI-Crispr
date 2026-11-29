@@ -22,6 +22,27 @@ direction, defined in a frame attached to the cut, that a window mean cannot exp
 Controls (`control=`): `block` shuffles each arm's bases inside consecutive 25-nt blocks
 (keeps composition at the 25-nt scale, destroys local structure); `arm` shuffles each arm
 whole (keeps only the arm's composition).
+
+The control `tw` leaves the sequence as it is and adds `twist_offset(source)` to every step's twist, so that the source's mean step twist is the B-DNA consensus
+(34.3 degrees, 10.5 bp per turn).
+
+Library: no command line; imported by `sgrna.features.shape_build` (the caches of the curated cohort), `sgrna.cohorts.shape_ablate` and
+  `sgrna.compare.human_shape` (which call `compute`, `composition` and `dinuc_composition` on their own guide indexes).
+
+Reads:   external_data/dnashaper_tables/TableCompiler.cpp (the pentamer table, through `sgrna.features.dnashape`)
+Writes:  nothing; the callers save the arrays.
+
+Provides: the constants `W` = 500 (the nt kept on each side of the guide), `STEP_ORDER`, `INTRA_ORDER`, `GYR_NAMES`. The guide index passed to the functions below needs the columns
+  `upstream`, `protospacer`, `pam`, `downstream`.
+  `encode(seqs)`: returns the sequences as an (n, L) array of base codes (A 0, C 1, G 2, T 3, anything else 4).
+  `locus_codes(idx, control=None, seed=0)`: returns the codes of upstream (last W nt) + protospacer + PAM + downstream (first W nt) for every row, with the shuffle control applied.
+  `tracks(codes, source)`: returns the per-bp shape features (n, L-4, 7) and per-step features (n, L-5, 6) from the pentamer table of one source (`mc`, `md` or `xrc`).
+  `step_matrices(step)`: turns step parameters into rotations and translations; `chain(step)` composes them into frame rotations and origins along the locus.
+  `describe(bp, step, source)`: returns the three blocks `mean`, `vec` and `geom` of one chunk, each as (array, column names).
+  `twist_offset(source, target=34.3)`: returns the twist shift used by the `tw` control.
+  `compute(idx, source, control=None, chunk=1500, seed=0, verbose=True)`: returns {"mean", "vec", "geom"} -> (float32 array, column names) for a guide index and one source.
+  `composition(idx, control=None, seed=0)`: returns (array, names) of A/C/G/T fractions and GC per arm and window (the letter-composition reference to the `mean` block).
+  `dinuc_composition(idx, control=None, seed=0)`: returns the 16 dinucleotide fractions per arm and window.
 """
 from __future__ import annotations
 

@@ -5,9 +5,27 @@ costs 4.3 ms) and does a dictionary lookup per guide and column. Here every (uni
 index once, indicators are an integer comparison, and tensors are a dense-array lookup; windows with a non-ACGT character give
 all-zero indicators and NaN tensors, as in the original.
 
-    python -m sgrna.build.base_fast      # equality against `featurise.matrix` on all curated guides, and timing
+    python -m sgrna.build.base_fast      # equality against `featurise.matrix` on the first 3,000 curated guides, and timing
 
 Report section: Part 5.
+
+Run:
+    ./run_ext.sh sgrna.build.base_fast       # `check()`: all curated guides with `matrix_fast`; the first 3,000 compared with `featurise.matrix`; prints the result and timing
+
+Flags: none. The bare command runs `check(n=None)`, which uses every curated guide for the fast build and the first 3,000 for the comparison.
+
+Imported by: build.curated_matrix, compare.eukaryote_rules, compare.vs_crisprhal, controls.equiv_check, cost.cost_repeats, cost.latency, design.design_guide,
+    interpret.vs_crisprhal_interpret.
+
+Provides:
+    matrix_fast(protospacers, v_mapping=None, tables=None, codes=None)   (n, 6,169) float32 matrix of the 20-mers and the column names, equal to
+        `featurise.matrix`; `codes` (an (n, 20) uint8 array of 0-3 base codes) skips the string step
+    check(n=None)                                                         the command above; returns (whether the first 3,000 rows are identical to
+        `featurise.matrix`, the matrix of all the guides used)
+
+Reads:   data/interim/v_column_mapping.json and data/interim/qct_lookup_tables.json (the column definitions); the curated cohort's protospacer list
+         (data/interim/expanded_meta.json)
+Writes:  nothing (one printed line)
 """
 from __future__ import annotations
 

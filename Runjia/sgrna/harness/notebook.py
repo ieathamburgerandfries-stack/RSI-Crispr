@@ -14,6 +14,56 @@ summary and hands back a DataFrame you can look at.
 
 Nothing here duplicates logic -- every function delegates to the module that
 owns the step, so a change there shows up here automatically.
+
+Library: no command line; no module under sgrna/ or colab/ imports it. It is imported as `nb` by the walkthrough notebooks of the main project
+  (RSI09_pipeline.ipynb and RSI09_quickstart.ipynb in its notebooks/ folder, and notebooks/colab_setup.py), which still use the module path it had before the
+  reorganisation (without `harness`), and by the code cells in README.md (`import sgrna.harness.notebook as nb`). Call `setup()` first: every other function
+  raises RuntimeError until it has run.
+
+Flags: none (no command line). One environment variable:
+    environment variable RSI09_ROOT   written, not read, by `setup()`: it is set to the project root it found (the folder holding data/ and external_data/) so
+      that `sgrna.config`, which reads it when it is imported, uses the same root. `setup()` also puts `<root>/src` on sys.path, so a fork laid out as
+      Runjia/sgrna needs PYTHONPATH to name Runjia (run_ext.sh sets it).
+
+Provides:
+    setup(root=None, install=True, drive_path="/content/drive/MyDrive/RSI09")   finds the project root (the argument, else a walk up from the working
+      directory; on a hosted Colab VM it mounts Drive and uses `drive_path`), sets RSI09_ROOT, installs missing packages (pandas, numpy, scipy, scikit-learn,
+      xgboost, viennarna, biopython) with pip, imports `sgrna.config`, prints its description and returns the root as a Path
+    install_requirements(quiet=True)   pip-installs the packages of REQUIREMENTS that cannot be imported and returns the list of names it installed
+    status()   DataFrame of which steps are ready: guide index, QCT tables, matrix cache and each feature family built
+    build_index(flank=None, rebuild=False, qct_tables=True)   the guide index as a DataFrame: the saved data/interim/guide_index.csv unless `rebuild=True`,
+      otherwise located afresh (a few minutes), saved there, with the QCT lookup tables saved to data/interim/qct_lookup_tables.json
+    guide_index()   the saved guide index as a DataFrame
+    families()   the tuple `ALL` of the eleven family names, from `sgrna.features`
+    build_features(which="all", rebuild=False)   builds the named families ("all", "self-contained", one name or a list; blocks already built are skipped
+      unless `rebuild=True`) into data/interim/features/<family>.csv and returns a DataFrame (family, features, guides, built) for all eleven
+    feature_block(family)   one built family block as a DataFrame
+    make_diagnostic_blocks()   builds the five blocks z_signal_only, z_control_only, z_abundance_all, z_sc_enrichment and z_dosage
+      (data/interim/features/z_*.csv) that decompose d_supercoiling, and returns {block name: number of columns}; a block name can be passed to `ablate()` but
+      not to the --families flag of run_ablation, which accepts only the eleven families
+    cache_matrix(force=False)   caches the published matrix as data/interim/base_X.npy and base_meta.json (about a minute the first time) and returns (X,
+      meta)
+    export_csv(families_, path=None)   writes the published matrix merged with the named blocks as a CSV shaped like the original (default
+      data/processed/matrix_<families>.csv) and returns its path
+    ablate(families_=None, group=None, seeds=(41, 42, 43), folds=5, permute=False, together=False, tag="notebook", n_features=None, force=False)
+      `sgrna.harness.run_ablation.run`: the leakage-safe ablation (see the flags of that module), results in results/ablation_<tag>.csv (default tag
+      `notebook`), returned as a DataFrame; prints a rough time estimate first. `group` takes the same values as --group there
+    compare_models(families_=("a_flank",), models=None, seeds=(41, 42, 43), folds=5, n_features=None, verbose=True)   `sgrna.harness.evaluate.compare`: the
+      same folds and selected columns for every predictor (default: the eight of `evaluate.MODELS`); returns the rows computed in this call and appends them
+      to results/model_comparison.csv
+    interpretability(families_=("a_flank",), models=("lightgbm", "random_forest"), seed=41, folds=3, n_features=None, verbose=True)
+      `sgrna.harness.evaluate.interpretability`: stability, concentration, method agreement, faithfulness and direction of each model's own importances, with
+      the native importance; returns a DataFrame and does not write a file
+    headtohead(step="run", arms=None, seed=41, folds=5, model="lightgbm", minutes=None, verbose=True)   the comparison against crisprHAL 2 on the curated
+      guides, in the steps "index" (locate the guides and cut +/-1 kb flanks), "flank" (build family A for them), "run" (cross-validate the arms, then return
+      the summary) and "summary"; `minutes` stops cleanly and the next call resumes (`sgrna.compare.headtohead`)
+    diagnose(what="all", families_=("a_flank",), k_max=2, verbose=True)   the ceiling, redundancy and headroom parts of `sgrna.controls.diagnose` (`what` is
+      "all", "ceiling", "redundancy" or "headroom"; the floors and no-information parts are not offered here); returns a dict of what ran
+    results(tag=None)   the table of results/ablation_<tag>.csv, or all ablation tables stacked with a `tag` column
+    summary(tag="notebook")   the table of `results(tag)` cut to experiment, n_columns, r2, d_r2, spearman, d_spearman, selected_from_family and seconds,
+      sorted by d_spearman
+    display_or_print(obj)   shows a DataFrame with IPython's display in a notebook, prints it otherwise
+    REQUIREMENTS, RUNTIME_HINT   the package list that `setup()` checks, and the rough minutes per family that `ablate()` prints
 """
 
 from __future__ import annotations

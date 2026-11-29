@@ -34,6 +34,21 @@ eng.offt.le3               sites within 3 mismatches
 eng.offt.min_mismatch      distance to the closest non-self site
 eng.offt.weighted_burden   sum of 1/4^k over near-cognate sites
 eng.offt.multi_copy        does the protospacer occur more than once
+
+Run:
+    ./run_ext.sh sgrna.features.h_offtarget              # builds the block for the published guides (about two minutes); prints the multi-copy count and the median `min_mismatch`
+
+Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints its size, the number of guides with `multi_copy` set
+  and the median distance to the nearest other site. Each guide is compared with every NGG-flanked genomic protospacer (`sgrna.build.genome.protospacer_sites`,
+  both strands), counting mismatches over the 20 nt (up to 4) and, separately, sites whose 12 PAM-proximal nucleotides (`SEED_LENGTH`) match exactly. A guide
+  whose protospacer is not 20 nt or contains an N gets NaN in every column.
+
+Reads:   data/interim/guide_index.csv (protospacer); data/reference/NC_000913.2.fasta (through `sgrna.build.genome`)
+Writes:  data/interim/features/h_offtarget.csv (one row per sgRNAID; columns `eng.offt.copies`, `mm1` to `mm4`, `seed_exact_mm1` to `seed_exact_mm4`, `le3`,
+         `min_mismatch`, `weighted_burden`, `multi_copy`)
+
+Provides: `build(index, verbose=True)` returns the family-H DataFrame; `main()` is the bare command. Called through `REGISTRY` by `sgrna.build.build_features`
+  and `sgrna.compare.strand`; no module imports it by name.
 """
 
 from __future__ import annotations

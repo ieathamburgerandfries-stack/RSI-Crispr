@@ -26,6 +26,32 @@ intervals over test guides.
     python -m sgrna.compare.panel --parts topk seeds blend
 
 Report section: Part 5.
+
+Run:
+    ./run_ext.sh sgrna.compare.panel --parts splits
+    ./run_ext.sh sgrna.compare.panel --parts raw [--splits SPLIT ...] [--mix GROUPS] [--no-train]
+    ./run_ext.sh sgrna.compare.panel --parts topk seeds blend          # after `raw` has saved both splits
+
+Flags:
+    --parts PART [PART ...]   which panels to build, in the order given (required; choices folds, splits, raw, topk, seeds, blend). The table above says what
+                              each answers and its file. `folds` also needs crisprHAL 2's stored out-of-fold predictions
+                              preds_crisprhal_{default,tuned}_fold*.csv in the main project's results/ (an arm without them is skipped) and fits SLICER's own
+                              out-of-fold predictions; `splits`, `raw` and `seeds` fit SLICER on crisprHAL 2's training files through `vs_crisprhal.hal_split`;
+                              `topk`, `seeds` and `blend` read both splits' saved files whatever `--splits` says
+    --splits SPLIT [SPLIT ...]   `raw` only: which of crisprHAL 2's two splits to process, `espcas9` or `wt` (default both)
+    --mix GROUPS        `raw` only: members of the "mixed ensemble" arm as groups of member names `g1a,g1b;g2a,g2b`, each group averaged and then the groups
+                        averaged (default "d099x,d077x,d021x,d080x,d000x;lgb011,lgb018;cat015,cat023"); the members trained are these, the champion and the five
+                        XGBoost models
+    --no-train          `raw` only: do not fit the members again, reuse the raw predictions already saved for the split (every member the mix names must be in
+                        the saved file)
+
+Reads:   `folds`: the curated cohort and family A (data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv), the per-fold tuned settings
+         in `tuning.csv` of the main project's results/, data/interim/guide_index.csv (gene names), the stored crisprHAL 2 predictions; `splits`, `raw`,
+         `seeds`: the inputs of `vs_crisprhal.hal_split` (eSpCas9 cache data/interim/transfer_eSpCas9, the curated cohort, and preds_final_espcas9_crisprhal.csv
+         and preds_final_wt_crisprhal.csv in the main project's results/) and the tuned configurations of `sgrna.tuning`; `topk`, `seeds`, `blend`: the files
+         `raw` saved
+Writes:  results/metric_panel.csv (folds), metrics_panel.csv (splits), panel_espcas9.csv and panel_wt.csv (raw), topk_panel.csv, seed_stability.csv,
+         blend_with_hal.csv; and data/interim/post_freeze/panel/<split>.npz (raw: the saved raw test predictions of every member and crisprHAL 2's, per split)
 """
 from __future__ import annotations
 

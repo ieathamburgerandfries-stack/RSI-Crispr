@@ -52,6 +52,24 @@ starved-tree effect and nothing to do with the reduced basis. Compare iRF across
 column counts at **matched absolute `mtry`**, never at matched sqrt(p).
 
     python -m sgrna.compare.noshay_replicate --run
+
+Run:
+    ./run_ext.sh sgrna.compare.noshay_replicate --run [--trees N] [--iterations N] [--folds N] [--jobs N]      # fit (resumes), then print the summary
+    ./run_ext.sh sgrna.compare.noshay_replicate                                                    # no fitting: print the summary of the stored result file
+
+Flags:
+    --run               fit the reimplemented iRF on each fold of a random five-fold split (seed 41) of the published matrix and record Pearson, Spearman, R2,
+                        fit time and peak memory; without it the command only prints the summary of the result file (and fails if the file does not exist). A
+                        fold already in the file is skipped whatever its settings, so changing the flags below needs a fresh file.
+    --trees N           trees per forest (default 1000, the paper's value)
+    --iterations N      iterations of the reweighted forest (default 10, the paper's value)
+    --folds N           number of cross-validation folds (default 5)
+    --jobs N            worker processes that grow the trees in parallel (default -1, every core)
+
+Reads:   data/interim/base_X.npy and base_meta.json (the published E. coli matrix, 13,880 guides, cached from data/raw/ecoli_feature_matrix.csv, which is read
+         if the cache is absent)
+Writes:  noshay_replication.csv in the main project's results/ (`config.RESULTS`, which `run_ext.sh` does not redirect): one row per fold (Pearson, Spearman,
+         R2, fit seconds, peak memory in GB)
 """
 
 from __future__ import annotations

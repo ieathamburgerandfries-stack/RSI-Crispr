@@ -23,6 +23,33 @@ Predictions, written before the run:
   P5  The model's flank contribution is a step at the AT-rich end, as the response curve of Finding 7 is.
 
     python -m sgrna.interpret.compact_model
+
+The three analyses run one after another on the 30,203 genic guides; each prints its table and writes its files.
+
+  accuracy    the four arms above and the reference recipe, gene-grouped five-fold CV (genes are dealt to folds at random from the seed), seeds 41 42 43. The arms
+              are fitted with the champion XGBoost settings on all their columns; the reference is `compare.vs_crisprhal.train_predict` with the champion member
+              (selector, top 300 columns, champion settings). The table gives the mean rho over seeds, its sd over seeds and each arm's share of the reference.
+              Writes compact_model_accuracy_folds.csv (one row per seed and fold), compact_model_accuracy.csv
+  stability   on the 104 columns, the five tree families of `importance._models` (XGBoost, LightGBM, random forest, extra-trees and CatBoost when installed) are
+              fitted on the first training fold of three gene-grouped splits; their native importances and their SHAP importances (1,000 validation rows) are
+              compared pairwise by Spearman correlation per column and per block (28 blocks: the 20 guide positions and the 8 side-by-window groups of flank
+              composition), averaged over family pairs. Writes compact_model_stability.csv
+  readout     the compact XGBoost model is fitted on one gene-grouped split (seed 7) and SHAP values are computed on its held-out fold. (i) For each position and
+              base (cells with at least 20 guides), the mean SHAP summed over the four indicators at that position, in label standard deviations, is correlated with
+              the model-free effect of `mechanism --test bases` (prediction P4). (ii) The summed SHAP of the 24 flank columns is averaged within deciles of flank GC
+              (250 nt, both sides averaged), the curve of P5. (iii) The columns are ranked by mean |SHAP|. Writes compact_model_shap_vs_model_free.csv,
+              compact_model_flank_shap_by_decile.csv, compact_model_shap_columns.csv
+
+Run:
+    ./run_ext.sh sgrna.interpret.compact_model                       # accuracy, stability and readout, in that order
+
+Flags: none. The bare command runs all three analyses; it takes no options.
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json, data/interim/features/a_flank_curated.csv, data/interim/curated_guide_index.csv (the gene of each
+         guide), results/tune_configs.json, results/tune_stage2.csv, results/mix_finalists.csv and results/mix_configs_*.json (the champion's settings and tree
+         count, for the reference recipe), and for the readout results/mechanism_position_base.csv (written by `sgrna.interpret.mechanism --test bases`)
+Writes:  results/compact_model_accuracy_folds.csv, results/compact_model_accuracy.csv, results/compact_model_stability.csv,
+         results/compact_model_shap_vs_model_free.csv, results/compact_model_flank_shap_by_decile.csv, results/compact_model_shap_columns.csv
 """
 from __future__ import annotations
 

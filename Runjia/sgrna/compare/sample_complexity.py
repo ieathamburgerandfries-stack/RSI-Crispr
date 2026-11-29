@@ -21,13 +21,38 @@ Protocol, identical for both models so the curves are comparable:
     defaults. Tuning at every size would measure tuning, not sample complexity.
 
     python -m sgrna.compare.sample_complexity --model slicer
-    .venv-crisprhal/bin/python src/sgrna/sample_complexity.py --model crisprhal
+    .venv-crisprhal/bin/python -m sgrna.compare.sample_complexity --model crisprhal
 
 `--model tuned` is the same curve again with the tuned model (`data_efficiency.csv`): fold k of the same split, the same nested subsets of 4,000 to 26,853 guides (seed 41), selection refitted at every size, against
 crisprHAL 2's stored curve above (seed 41). Its arms are the champion, the tuned XGBoost d099x, and a size-scaled variant that keeps the tuned settings but sets the tree count by a 10% inner validation split (early
 stopping), since 4,000 trees at a small n may overfit:
 
     python -m sgrna.compare.sample_complexity --model tuned [--folds 1 2] [--sizes 4000 8000]
+
+Run:
+    ./run_ext.sh sgrna.compare.sample_complexity --model slicer [--seeds N ...] [--folds N ...]
+    PY=../../.venv-crisprhal/bin/python ./run_ext.sh sgrna.compare.sample_complexity --model crisprhal [--seeds N ...] [--folds N ...]  # TensorFlow interpreter
+    ./run_ext.sh sgrna.compare.sample_complexity --model tuned [--folds N ...] [--sizes N ...]
+    ./run_ext.sh sgrna.compare.sample_complexity                                                           # the bare command is `--model none`: only prints the summary
+
+Flags:
+    --model {slicer,crisprhal,tuned,none}   which curve to fit (default none, which fits nothing and prints the summary of the stored file). `slicer`: SLICER's
+                        default LightGBM, column selection refitted at every size, on the curated rows with family A. `crisprhal`: their architecture at its
+                        published defaults (their model-specific epochs, batch 1,024; needs TensorFlow). `tuned`: champion, tuned d099x and d099x with early
+                        stopping on a 10% inner split, all XGBoost, at seed 41. `slicer` and `crisprhal` skip rows already in the file and end by printing the
+                        summary; `tuned` ends by printing its own table beside crisprHAL 2's stored seed-41 curve
+    --seeds N [N ...]   `slicer` and `crisprhal` only: the seeds of the nested subsets and of the model (default 41 42 for `slicer`, 41 for `crisprhal`);
+                        ignored by `tuned`, which uses 41
+    --folds N [N ...]   which folds of `KFold(5, shuffle=True, random_state=41)` are the test sets, 1 to 5 (default all five)
+    --sizes N [N ...]   `tuned` only: the training sizes (default 4000 8000 13880 20000 26853, the sizes of the other two curves); `slicer` and `crisprhal`
+                        always use the default sizes and drop any larger than the training fold
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json (the curated cohort and its order), data/interim/features/a_flank_curated.csv (family A);
+         `crisprhal`: external_data/crisprHAL (their model code and the WT-SpCas9 files); `tuned`: results/tune_configs.json, results/tune_stage2.csv (through
+         `sgrna.tuning.tune_ecoli`) and sample_complexity.csv
+Writes:  sample_complexity.csv in the main project's results/ (`config.RESULTS`, which `run_ext.sh` does not redirect; `slicer` and `crisprhal`: one row per
+         model, seed, fold and training size, replacing a row with the same key); results/data_efficiency.csv (`tuned`: one row per arm, fold and size,
+         rewritten after every size)
 """
 
 from __future__ import annotations

@@ -53,7 +53,50 @@ in-silico substitution map: the mean change in a model's prediction when one gui
 no attribution method. For the shipped SLICER the edited 20-mer is re-featurised (`base_fast.matrix_fast`, the generator the 6,169 base
 columns came from), so the shipped model is read at the same unit as the network.
 
-    python -m sgrna.interpret.vs_crisprhal_interpret --step <hal_collect|slicer|readable|assemble>
+    python -m sgrna.interpret.vs_crisprhal_interpret --step <slicer|readable|assemble>
+
+The comparison has two halves that run in two Python environments and meet in a cache folder of small files. crisprHAL 2's half (its readings, from the shipped
+weights and from refits) is made by `hal_readout.py`, which needs TensorFlow and is run with the interpreter of `.venv-crisprhal`; SLICER's half and the assembly are
+made here, in the main environment. Order of work: `hal_readout.py ... shipped` (it also writes the list of 1,500 shared guides, which `--step slicer` reads),
+`hal_readout.py ... refit <tag>` for each refit, then `--step slicer`, `--step readable` and `--step assemble`. The fits are named by tag: `shipped` (all training
+rows, seed 41 for SLICER), `full1` and `full2` (all training rows, other seeds), `halfA1`, `halfB1`, `halfA2`, `halfB2` (disjoint random halves of the training rows,
+two splits). The cache folder is the environment variable `HAL_CACHE` when set, else `results/interp_hal_cache`.
+
+Run:
+    ./run_ext.sh sgrna.interpret.vs_crisprhal_interpret --step slicer [--tags shipped,full1]     # SLICER's readings (an existing cache file is not recomputed)
+    ./run_ext.sh sgrna.interpret.vs_crisprhal_interpret --step readable                           # question 4
+    ./run_ext.sh sgrna.interpret.vs_crisprhal_interpret --step assemble                           # questions 1 to 3 and the flank edits, from the cache; prints every table
+
+Flags:
+    --step {slicer,readable,assemble}   which stage to run (required)
+      slicer     for each tag of `--tags`, fits SLICER as shipped (d099x: base + family A, 450 of the 900 gain-ranked columns, 4,000 trees) and SLICER-104 on the WT
+                 training rows (all of them, or one random half), reads them on the first 1,000 shared guides (TreeSHAP importance, block importance, and the
+                 in-silico substitution map: every guide base set to each base, the shipped model by re-featurising the edited 20-mer), and saves them under the
+                 cache folder as slicer_full_<tag>.npz and slicer_compact_<tag>.npz. For `shipped` it also runs sensitivity-n on 100 guides
+                 (slicer_full_sensitivity_n.csv, slicer_compact_sensitivity_n.csv) and the seven flank edits of Finding 5 on the 1,500 guides
+                 (slicer_flank_edits.csv).
+      readable   question 4: a surrogate (an additive ridge model, and boosted trees with the champion settings) on the 104 readable columns is fitted by
+                 gene-grouped five-fold cross-validation to each model's own predictions, in two populations (the WT test partition with the shipped models, and the
+                 five curated folds out of fold); reports fidelity and the share of the model's Spearman with the label that the surrogate keeps, with bootstrap
+                 differences (1,000 resamples). SLICER's out-of-fold predictions are fitted here and cached (slicer_oof_folds.npz). Writes
+                 results/interp_compare_readable.csv.
+      assemble   joins the cache into the tables of questions 1 to 3 and prints them, with the fits and the flank edits: interp_compare_fits.csv (fit, training rows,
+                 test rho), interp_compare_faithfulness.csv and interp_compare_faithfulness_diff.csv (question 1, sensitivity-n), interp_compare_stability.csv
+                 (question 2, agreement between refits, between random halves and between two Monte Carlo draws), interp_compare_validity.csv and
+                 interp_compare_validity_diff.csv (question 3, read-outs against the model-free map), interp_compare_cross_model.csv (the models' substitution maps
+                 against each other) and interp_compare_flank_edits.csv; also prints interp_compare_readable.csv when it exists. Needs the cache files of both
+                 halves.
+    --tags LIST      `--step slicer` only: comma-separated fits to make (default shipped,full1,full2,halfA1,halfB1,halfA2,halfB2)
+
+Reads:   data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv, curated_guide_index.csv, guide_index.csv, v_column_mapping.json and
+         qct_lookup_tables.json (the curated cohort and the featuriser); external_data/crisprHAL/data/WT-SpCas9_training_data.csv and WT-SpCas9_testing_data.csv;
+         results/tune_configs.json, tune_stage2.csv and mix_finalists.csv (the d099x settings); the cache folder (guides_1500.csv and hal_*.npz from
+         `hal_readout.py`); results/mechanism_position_base.csv (`assemble`); crisprHAL 2's stored predictions preds_final_wt_crisprhal.csv and
+         preds_crisprhal_default_fold*.csv in the main project's results folder (`readable`)
+Writes:  results/interp_compare_readable.csv, interp_compare_fits.csv, interp_compare_faithfulness.csv, interp_compare_faithfulness_diff.csv,
+         interp_compare_stability.csv, interp_compare_validity.csv, interp_compare_validity_diff.csv, interp_compare_cross_model.csv, interp_compare_flank_edits.csv,
+         and in the cache folder slicer_full_<tag>.npz, slicer_compact_<tag>.npz, slicer_full_sensitivity_n.csv, slicer_compact_sensitivity_n.csv,
+         slicer_flank_edits.csv, slicer_oof_folds.npz
 """
 from __future__ import annotations
 

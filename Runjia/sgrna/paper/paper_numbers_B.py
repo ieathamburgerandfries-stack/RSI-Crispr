@@ -11,6 +11,23 @@ agreement; -0.20 is the published matrix's target-GC correlation and -0.147 the 
 A check that fails here is a number in the paper that its file does not support; the paper value is left as written.
 Quantities taken from outside the repository (replicate correlations 0.71 to 0.77 of Haeussler et al., the field's "about 0.7" of
 Konstantakos et al.) are not checked; the values derived from them by arithmetic are.
+
+Run:
+    ./run_ext.sh sgrna.paper.paper_numbers_B      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` runs the same checks through `paper_numbers.run`, so `./run_audit.sh` covers them.
+
+Reads:   results/ (the fork's): ablation_curated.csv, ceiling_parametric.csv, compact_model_accuracy.csv, compact_model_shap_columns.csv,
+         compact_model_stability.csv, curated_ceiling.json, eukaryote_contrast_g_minus_t.csv, eukaryote_map_pairs.csv, eukaryote_orientation.csv,
+         family_a_at_tuned_summary.csv, gc_strata_corr.csv, gc_strata_corr_curated.csv, human_baseline.csv, interp_compare_cross_model.csv,
+         interp_compare_faithfulness.csv, kingdom_transfer_boot.csv, mechanism_position_base.csv, mechanism_position_base_compare.csv, representation.csv,
+         representation_headroom.csv, transfer.csv, transfer_model.csv, and `vs_crisprhal_{espcas9,wt}.csv` and `panel_{espcas9,wt}.csv`
+         data/interim/post_freeze/human/decoded.csv (the decoded human matrix, for the human target-GC correlation; that check returns NaN, and so fails, when
+         the file is absent)
+Writes:  nothing
+
+Provides: `run(chk)` makes the checks of the paper's claims [20] to [28], [32] to [34] and [49] (group B: transfer, design rules across kingdoms, the label's
+  ceiling, interpretability); labels start "paper B: ".
 """
 from __future__ import annotations
 

@@ -29,6 +29,33 @@ is silent, so it applies to both cohorts.
 Family A is built by `a_flank_fast`, which gives the same columns as `features.a_flank` (maximum absolute difference 0.0 on all
 33,567 guides; `controls/equiv_check.py`) about twenty times faster. The curated index also gets the columns the published one
 carries and crisprHAL's files do not (`augment`): family G needs `ori_distance`, `replichore`, `leading_strand` and `b_number`.
+
+Run:
+    ./run_ext.sh sgrna.build.build_features --all                          # all eleven families on the published rows
+    ./run_ext.sh sgrna.build.build_features --families a_flank c_folding   # just these
+    ./run_ext.sh sgrna.build.build_features --self-contained --cohort curated   # the families that need only the genome, on the 33,567 curated guides
+One of --all, --self-contained and --families is required. The exit status is 1 if any family failed (a family skipped for a missing input does not count as
+    failed).
+
+Flags:
+    --cohort {published,curated}   which guides to build for: the 13,880 published rows (`data/interim/guide_index.csv`) or the 33,567 curated guides
+                        (`data/interim/curated_guide_index.csv`, with the columns family G needs added); curated blocks are written as `<family>_curated.csv`
+                        (default published)
+    --all               build every family: a_flank, b_energy, c_folding, d_mechanics, d_supercoiling, e_nucleoid, f_methylation, g_transcription, h_offtarget,
+                        i_shape, j_periodicity (`ALL` in the `features` package)
+    --self-contained    build only the families that need nothing but the genome: a_flank, c_folding, d_mechanics, f_methylation, h_offtarget, i_shape,
+                        j_periodicity (`SELF_CONTAINED` in the `features` package)
+    --families NAME [NAME ...]   build just the named families (choices: the names in `ALL`)
+
+Imported by: `load_curated_index` by cohorts.curation, controls.sealed, family_a_controls and mappability_stratum, design.check_design and design_benchmark,
+    harness.curated, interpret.flank_scale, flank_signal, interp_extra, mechanism and vs_crisprhal_interpret, compare.boostmec, eukaryote_rules and
+    vs_crisprhal; `augment` by compare.strand; `_b_numbers` by controls.sealed and harness.cohort_groups; harness.notebook (`build_features` calls `run`).
+
+Reads:   data/interim/guide_index.csv (published) or data/interim/curated_guide_index.csv (curated); data/interim/qct_lookup_tables.json (family A); for the
+         curated cohort also data/reference/NC_000913.2.fasta, data/reference/genes_NC_000913.2.tsv and external_data/precise1k/data/annotation/gene_info.csv
+         (to add ori_distance, replichore, leading_strand and b_number); and whatever each family reads (see its module in `features/`)
+Writes:  data/interim/features/<family>.csv, or data/interim/features/<family>_curated.csv with --cohort curated, one file per family built; a block with no
+         populated feature column is not written, and the family is reported as failed
 """
 
 from __future__ import annotations

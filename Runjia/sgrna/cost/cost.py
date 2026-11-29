@@ -19,8 +19,31 @@ which was never chosen for speed: it uses an XGBoost ranking pass over 6,517
 columns to pick 300, on a matrix that section 10 shows is 7% information. Strip
 every avoidable cost and measure what is left.
 
-    python -m sgrna.cost --what cpu      # measured CPU-seconds per configuration
-    python -m sgrna.cost --what flops    # analytic FLOP counts
+    python -m sgrna.cost.cost --what cpu      # measured CPU-seconds per configuration
+    python -m sgrna.cost.cost --what flops    # analytic FLOP counts
+
+Run:
+    ./run_ext.sh sgrna.cost.cost [--what cpu|flops|panel|both] [--reps 3]     # default both: the analytic FLOP counts, then the measured CPU-seconds
+
+Flags:
+    --what {cpu,flops,panel,both}   what to compute (default both): `flops` is the analytic training FLOPs of crisprHAL 2 (published and tuned) and of SLICER
+                        (as published and reduced without selection), from the architecture; `cpu` is the measured CPU-seconds, wall seconds and peak memory of
+                        one fold in five configurations (imports only; all columns with XGBoost selection and fit; all columns with LightGBM; reduced columns
+                        with LightGBM and no selection; reduced columns with ridge), each in a fresh child process; `panel` is the combined table, in which the
+                        CPU-seconds, wall seconds and peak memory are numbers typed into the function, not measured by this command, and only the FLOPs and
+                        bytes are computed (it runs neither of the other two); `both` is flops then cpu
+    --reps N            repetitions of each `cpu` configuration, each in its own process (default 3); the other values of --what ignore it
+
+Environment: none is read. Every `cpu` child is started with OMP_NUM_THREADS, OPENBLAS_NUM_THREADS and MKL_NUM_THREADS set to 8 and PYTHONWARNINGS=ignore (the
+    dict `ENV`).
+The children put `<project root>/src` first on their import path and import `sgrna.compare.headtohead` and `sgrna.harness.run_ablation` from there; under
+`run_ext.sh` that folder is the project's original flat `src/sgrna`, which has no `compare` package, so every `cpu` child except "imports only" fails to import
+it and the run stops with "no result". `flops` and `panel` start no child.
+
+Reads:   for `cpu` only: data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv and v_column_mapping.json (the curated matrix with family
+         A, through `compare.headtohead._assemble`)
+Writes:  cost_cpu_seconds.csv (`cpu`), cost_flops.csv (`flops`) and cost_panel.csv (`panel`), in `config.RESULTS` (the project root's results/ folder, not
+         `EXT_OUT`)
 """
 
 from __future__ import annotations

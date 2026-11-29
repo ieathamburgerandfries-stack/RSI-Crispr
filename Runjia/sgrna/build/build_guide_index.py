@@ -26,6 +26,22 @@ Run from a notebook cell (the usual way):
 or from a terminal:
 
     python -m sgrna.build.build_guide_index
+
+Run:
+    ./run_ext.sh sgrna.build.build_guide_index                       # build the guide index and the QCT lookup tables
+    ./run_ext.sh sgrna.build.build_guide_index --skip-qct-tables     # the guide index only
+
+Flags:
+    --flank N           nt of flanking sequence stored on each side of every protospacer, in the `upstream` and `downstream` columns (default 1000,
+                        `config.FLANK`)
+    --skip-qct-tables   write the guide index but do not learn or rewrite the QCT k-mer lookup tables (default: learn them from the guide index and the
+                        published matrix, and write them)
+
+Imported by: harness.notebook (`build_index` calls this module's `build(flank, verbose)`, which returns the guide index as a DataFrame without writing it).
+
+Reads:   data/raw/ecoli_feature_matrix.csv (once, to make the cache data/interim/qct_columns.csv; later runs read the cache); data/reference/NC_000913.2.fasta
+Writes:  data/interim/guide_index.csv (one row per guide: location, strand, PAM, copy number, replication landmarks, flanks);
+         data/interim/qct_lookup_tables.json (unless --skip-qct-tables); data/interim/qct_columns.csv (the cache, when it did not exist)
 """
 
 from __future__ import annotations

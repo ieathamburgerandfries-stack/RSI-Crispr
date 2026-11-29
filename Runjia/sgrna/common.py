@@ -3,6 +3,27 @@
 The experiment modules read the pipeline and write only under `results/` (this repository's tracked results, all in one folder) and
 `data/interim/post_freeze/` (caches in the project's data folder, which is not in the repository; the name records when that work was done).
 Run with:  RSI09_ROOT=<project root with data/>  PYTHONPATH=<fork>/Runjia
+
+Run: none (a library; `./run_ext.sh <module>` sets the two variables above and EXT_OUT for the module you start).
+
+Flags: none. One environment variable is read at import:
+    environment variable EXT_OUT   the folder that `OUT` points to (default: `config.RESULTS`, the `results/` folder under the project root; `run_ext.sh` sets
+        it to this fork's `Runjia/results`)
+
+Library: no command line; imported by 64 modules: build.flank_locus, five of the seven cohorts modules (all but data_ablation and replicate_weight),
+    cost.latency, design.check_design, check_family_a_table, design_benchmark and train_model, many modules of compare, controls and interpret,
+    features.dnashape/geom/shape_build, tuning.mix_ecoli and tune_ecoli, and the paper modules (figures, paper numbers, report checks, verify_numbers, code_map,
+    doc_refs, import_check, reproduce).
+
+Provides:
+    OUT           Path of the folder that experiment modules write their CSV results into (created at import)
+    INTERIM       Path of `data/interim/post_freeze/`, the cache folder for work done after the freeze (created at import)
+    MAIN_RESULTS  Path of the main project's results folder (the one that holds crisprHAL's stored predictions); found at import, not checked for existence
+    EXTERNAL      Path of `external_data/` under the project root
+    stored(pattern)   sorted list of files in MAIN_RESULTS that match the glob; raises FileNotFoundError, saying what is missing, if there are none
+
+Reads:   nothing (existence checks in MAIN_RESULTS only)
+Writes:  nothing but empty folders (OUT, `data/interim/post_freeze/`), created at import if absent
 """
 from __future__ import annotations
 

@@ -12,6 +12,24 @@ or no `located` flag -- are handed to the original builder, so the output is the
     python -m sgrna.build.a_flank_fast          # equality check and timing on 300 curated guides
 
 Report section: Part 5.
+
+Run:
+    ./run_ext.sh sgrna.build.a_flank_fast          # `check()`: family A for 300 curated guides built both ways; prints whether they agree and the ms per guide of each
+
+Flags: none. The bare command runs `check(n=300, seed=0)`; the seed argument is accepted and not used.
+
+Imported by: build.base_fast (the lookup `LUT` and `_dense`), build.build_features, build.flank_locus, cohorts.tuned_ablation, controls.equiv_check,
+    cost.cost_repeats, cost.latency, design.design_guide and design.family_a_table.
+
+Provides:
+    build_matrix(index, tables=None)   (n, 348) float array in the column order of `features.a_flank.build`, and the column names (without sgRNAID); rows that
+        do not fit the fast path go to the original builder
+    build_fast(index, tables=None)     the same as a DataFrame with the sgRNAID column first
+    check(n=300, seed=0)               the command above; returns (max relative difference, same NaN pattern, original ms per guide, fast ms per guide)
+
+Reads:   data/interim/curated_guide_index.csv (the first 300 curated guides, with their 1,000-nt flanks); data/interim/qct_lookup_tables.json; the curated
+         cohort's protospacer list (data/interim/expanded_meta.json)
+Writes:  nothing (one printed line)
 """
 from __future__ import annotations
 

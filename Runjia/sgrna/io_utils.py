@@ -4,6 +4,25 @@ A *feature block* is one CSV per family in `data/interim/features/`, keyed by
 sgRNAID, whose other columns all start with `eng.`. Blocks are built
 independently and joined only at the last moment, so a family can be rebuilt
 or dropped without touching anything else.
+
+Library: no command line; imported by 27 modules: build.build_features, build_matrix, curated_matrix, decode_v_columns, featurise and make_diagnostic_blocks;
+    cohorts.curation; compare.transfer; controls.family_a_controls and rederive; the ten feature-family modules features.a_flank, b_energy, c_folding,
+    d_mechanics, d_supercoiling, e_nucleoid, f_methylation, g_transcription, h_offtarget and i_shape; harness.notebook and run_ablation; interpret.flank_signal;
+    paper.report_checks_R1, R2, R5 and R7. `save_block` is called by the feature-family modules, compare.transfer, build.build_features and
+    build.make_diagnostic_blocks; the other importers call the loaders.
+
+Provides:
+    block_path(family)           Path of the block CSV for a family: `data/interim/features/<family>.csv`
+    save_block(df, family)       write the block and return its path; raises ValueError unless the frame has an sgRNAID column, every other column starts with
+        `eng.` and no sgRNAID is repeated
+    load_block(family)           read a family's block CSV; raises FileNotFoundError, naming the build command, if it has not been built
+    available_blocks()           sorted names of the blocks that exist in `data/interim/features/`
+    load_guide_index()           the guide index (`data/interim/guide_index.csv`) as a DataFrame; raises FileNotFoundError if `sgrna.build.build_guide_index`
+        has not been run
+    load_base_matrix(usecols=None, nrows=None)   the published base matrix (`data/raw/ecoli_feature_matrix.csv`), skipping its title row
+
+Reads:   data/interim/features/<family>.csv; data/interim/guide_index.csv; data/raw/ecoli_feature_matrix.csv
+Writes:  data/interim/features/<family>.csv (`save_block` only)
 """
 
 from __future__ import annotations

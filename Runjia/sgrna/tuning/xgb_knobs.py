@@ -27,6 +27,30 @@ here -- the selector is its own fixed XGBoost -- so the 300 columns are chosen
 once per fold and reused by every arm, which is what makes the sweep cheap.
 
     python -m sgrna.tuning.xgb_knobs
+
+Two modes. The bare command is the sweep: the champion model, then the same model with one knob changed at a time (the values in `SWEEP`, plus three grow policies in
+`GROW`), 25 arms in all counting the champion, each scored by the mean Spearman rho over the same five shuffled row folds (seed 41; the 300 columns are chosen once
+per fold). `--verify` is the follow-up: the sweep's best arm (`lossguide-63`, +0.0069 in the stored sweep), a capacity control (`depthwise-d6`) and `parallel-tree-4`
+(the best of the other knobs, +0.0025 in the stored sweep) are re-scored against the champion on fold partitions of other seeds, paired by fold (`VERIFY`).
+
+Run:
+    ./run_ext.sh sgrna.tuning.xgb_knobs                              # the sweep (family A included)
+    ./run_ext.sh sgrna.tuning.xgb_knobs --base-only                  # the sweep on the base columns only
+    ./run_ext.sh sgrna.tuning.xgb_knobs --verify --seeds 41 42 43    # the paired re-test
+
+Flags:
+    --base-only     leave out family A: the matrix is the 6,169 base columns instead of base plus the a_flank columns (default: family A included); applies to both
+                    modes
+    --verify        run the paired re-test instead of the sweep: for each seed, the champion and the three arms of `VERIFY` (lossguide with 63 leaves, depth 6 with
+                    the default policy, four parallel trees per round) are scored on the same five folds; prints each arm's mean difference from the champion with a
+                    95% bootstrap interval over the fold differences (20,000 resamples) and the number of folds that went up. Writes results/xgb_knobs_verify.csv
+                    (seed, fold, arm, rho, d_rho). Default: off, the sweep runs.
+    --seeds N [N ...]   `--verify` only: seeds of the fold partitions, the column selector and the models (default 41 42 43); the sweep ignores it and always uses
+                        seed 41
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json (base columns and label), data/interim/features/a_flank_curated.csv (unless `--base-only`)
+Writes:  results/xgb_knobs.csv (sweep: knob, value, spearman, spearman_sd, d_spearman, is_default; rewritten after every arm) and results/xgb_knobs_verify.csv
+         (`--verify`). Both go to `config.RESULTS`, the `results/` folder of the project root (`RSI09_ROOT`), not to the `EXT_OUT` folder that most modules use.
 """
 
 from __future__ import annotations

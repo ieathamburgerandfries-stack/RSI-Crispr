@@ -39,6 +39,28 @@ equivalent at all:
   * **how much of the model a straight line reproduces** -- 95.6% of rho on a
     decorrelated basis (Appendix B), which says the fitted function is mostly a
     sum of one-dimensional effects and can be read as one.
+
+Run:
+    (the part is the first command-line word, `sys.argv[1]`; there are no `--` flags; with no word it runs `slicer`, with `slicer`, `hal` or `complexity` that part, and with any other word, `--help` included, it prints this header and runs nothing)
+    OMP_NUM_THREADS=2 ./run_ext.sh sgrna.cost.model_size                                  # `slicer`, the default
+    PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.model_size hal       # crisprHAL 2, TensorFlow interpreter (as `cost_chain.sh` runs it)
+    ./run_ext.sh sgrna.cost.model_size complexity                                         # the default model on the whole cohort
+
+Flags: none; the first command-line word selects the part:
+    slicer              (default) SLICER's default (`champion`) and tuned (`d099x`) models fitted on the training part of the first fold of a five-fold split
+                        with seed 41, then counted: trees, nodes, leaves, inner nodes, columns used and offered, maximum depth, and the bytes of the saved XGBoost file (UBJ),
+                        its JSON form and the gzipped UBJ; replaces those two rows of `model_size.csv`
+    hal                 crisprHAL 2's released Keras file `WT-SPCAS9.keras`: parameter count, bytes and gzipped bytes; replaces its row of `model_size.csv`
+    complexity          the champion model fitted on the whole cohort (base + family A, 300 columns selected): trees, leaves, internal nodes, parameter counts
+                        with and without structure, how many columns it ever splits on, how many carry half the gain, the share of the top ten, with crisprHAL 2's parameter
+                        counts beside them (`HAL_PARAMS`, typed in); writes `complexity.json`
+Environment: environment variable EXT_OUT names the folder of both files (default `Runjia/results`); `hal` sets TF_CPP_MIN_LOG_LEVEL to 3.
+
+Reads:   data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (`slicer`, `complexity`); results/tune_configs.json, tune_stage2.csv
+         and mix_finalists.csv (`slicer`, for the configurations and tree counts); external_data/crisprHAL/models/WT-SPCAS9.keras (`hal`);
+         results/model_size.csv (to keep the other models' rows)
+Writes:  results/model_size.csv (`slicer`, `hal`; one row per model, the rows of other models, such as BoostMEC's, are kept) and results/complexity.json
+         (`complexity`)
 """
 from __future__ import annotations
 
@@ -190,4 +212,4 @@ def complexity(seed: int = 41, verbose: bool = True):
 
 
 if __name__ == "__main__":
-    {"hal": hal, "complexity": complexity}.get(sys.argv[1] if len(sys.argv) > 1 else "", slicer)()
+    {"slicer": slicer, "hal": hal, "complexity": complexity}.get(sys.argv[1] if len(sys.argv) > 1 else "slicer", lambda: print(__doc__))()      # an unknown word, `--help` included, prints this header and starts nothing

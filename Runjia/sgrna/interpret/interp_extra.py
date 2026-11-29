@@ -22,6 +22,36 @@ has never seen. None refits the model.
             edits that preserve composition are the controls.
 
     python -m sgrna.interpret.interp_extra --sens --inter --cf
+
+Each probe refits the model and then reads only its held-out fold, so `--sens --inter --cf` fits it three times. With none of the three flags the command does
+nothing. `paper_groups` (the gene of a guide, else its 100-kb block, as the fold groups of `harness.folds`) is imported by `design/design_benchmark`, and `_edit`
+(one flank edit) by `interpret/vs_crisprhal_interpret`.
+
+Run:
+    ./run_ext.sh sgrna.interpret.interp_extra --sens --inter --cf        # any one, two or all three
+
+Flags:
+    --sens    sensitivity-n of SHAP. On 100 held-out guides with 50 training guides as background, the correlation (Pearson, across subsets, averaged over guides,
+              with a standard error) between the summed attributions of a random subset of columns and the fall in prediction when that subset is replaced by
+              background values. Column subsets of 1, 3, 10, 30 and 100 columns (60 subsets each) and block subsets of 1, 2, 3, 4 and 6 of the blocks of
+              `importance.block_of` (40 each), for three attributions: TreeSHAP, a ridge surrogate, and the SHAP values with the columns permuted within each guide
+              (the control). Writes results/interp_sensitivity_n.csv (unit, n, attribution, pearson, se, subsets, rows).
+    --inter   SHAP interaction values on 400 held-out guides: the variance of the prediction that is main effects and the variance that is interactions, the share of
+              absolute mass off the diagonal, the block-by-block mean |interaction| matrix and the 15 column pairs with the largest mean |interaction|. Writes
+              results/interp_interactions.csv (one row: rows, columns, var_total, var_main, var_interaction, share_variance_interaction, share_variance_main,
+              share_abs_mass_offdiagonal, corr_main_vs_total), results/interp_interaction_blocks.csv (the matrix) and results/interp_interaction_pairs.csv (col_i,
+              col_j, mean_abs_interaction).
+    --cf      counterfactual flank edits on up to 1,500 held-out guides: the DNA more than 20 nt from the protospacer is edited, family A is rebuilt by
+              `features.a_flank.build`, and the change in the model's prediction is reported with a bootstrap 95% interval (2,000 resamples). The seven edits are GC
+              +5 and +10 points on both flanks, GC -5 and -10 points, the order of the far flank shuffled with its composition kept, and 5% and 20% of the far bases
+              swapped within A/T and within G/C (GC kept). Prints how far the rebuilt unedited prediction is from the stored one. Writes
+              results/interp_counterfactual.csv (edit, mean_change, ci_lo, ci_hi, sd_across_guides, guides, label_sd).
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json, data/interim/features/a_flank_curated.csv, data/interim/curated_guide_index.csv (genes, and for `--cf`
+         the flank sequences), data/interim/qct_lookup_tables.json (the k-mer tables of `features.a_flank.build`, `--cf`)
+Writes:  results/interp_sensitivity_n.csv, results/interp_interactions.csv, results/interp_interaction_blocks.csv, results/interp_interaction_pairs.csv,
+         results/interp_counterfactual.csv. These go to `config.RESULTS`, the `results/` folder of the project root (`RSI09_ROOT`), not to the `EXT_OUT` folder that
+         most modules use.
 """
 
 from __future__ import annotations

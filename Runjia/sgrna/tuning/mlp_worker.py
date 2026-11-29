@@ -6,6 +6,28 @@ This worker imports only numpy and torch: it reads arrays from an .npz, writes p
     python -m sgrna.tuning.mlp_worker in.npz cfg.json out.npy seed
 
 Report section: Part 5.
+
+This is a subprocess worker, not a command to run by hand: `_mlp` in `sgrna/tuning/mix_ecoli.py` writes the three inputs into a temporary folder, starts
+`[sys.executable, "-m", "sgrna.tuning.mlp_worker", <tmp>/in.npz, <tmp>/cfg.json, <tmp>/out.npy, <seed>]` with `check=True, timeout=1800`, and reads `out.npy` back.
+The network is a stack of `Linear -> ReLU -> Dropout` blocks (widths `cfg["hidden"]`) and a one-unit output layer, trained with AdamW on mean squared error on the
+standardised label; 10% of the training rows (chosen at random from `seed`) are held out, batches have 256 rows, and training stops after 8 epochs without a
+validation improvement of more than 1e-5 (or at `cfg["epochs"]`), keeping the best epoch. Features are standardised with the training mean and standard deviation.
+The predictions are on the standardised-label scale (the label's training mean is not added back), which suits the caller because it z-scores every member's
+predictions before blending.
+
+Run:
+    python -m sgrna.tuning.mlp_worker in.npz cfg.json out.npy SEED       # started by `mix_ecoli.py` (`--search mlp`, `--finalize`); the same call works by hand
+
+Flags:
+    in.npz      (argv 1) numpy archive with three arrays: X_tr (training rows by selected columns), y_tr (training labels) and X_te (rows to predict, same columns)
+    cfg.json    (argv 2) JSON object with the network settings: hidden (list of layer widths), dropout, lr, weight_decay, epochs
+    out.npy     (argv 3) path the predictions for the rows of X_te are saved to (a float32 vector, one value per row)
+    SEED        (argv 4) integer seed of the weight initialisation, of the validation split and of the batch order
+  There are no options. `run(cfg, X_tr, y_tr, X_te, seed, threads=4)` is the function behind it; the thread count (PyTorch's, 4) is not settable from the command
+  line.
+
+Reads:   the in.npz and cfg.json paths given (temporary files made by `mix_ecoli._mlp`)
+Writes:  the out.npy path given
 """
 import json
 import sys

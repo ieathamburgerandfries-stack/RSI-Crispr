@@ -39,6 +39,26 @@ this reliability information is therefore spent before we see it, which predicts
 a smaller effect than the spread of disagreement suggests.
 
     python -m sgrna.cohorts.replicate_weight
+
+Run:
+    ./run_ext.sh sgrna.cohorts.replicate_weight [--arms unweighted inverse_variance ...]     # the weighting arms, scored on the released label
+    ./run_ext.sh sgrna.cohorts.replicate_weight --raw-label                                  # the same weighting question on the raw CPM log-ratio label
+
+Flags:
+    --arms [NAME ...]   which weighting arms to run (default all seven: unweighted, inverse_variance, inverse_variance_permuted, inverse_variance_flat_in_y,
+                        depth, trim_worst_decile, trim_random_decile; inverse_variance_flat_in_y, the inverse-variance weights renormalised to mean 1 inside
+                        each of 20 equal-count bins of |y|, is not in the list above); an unknown name raises ValueError; ignored with --raw-label
+    --raw-label         run the raw-label design instead: the target is the mean of the two plain CPM log-ratios (pseudocount 0.5) rather than the released
+                        ALDEx2 label, with the arms unweighted, inverse_variance and inverse_variance_permuted; only weighted against unweighted on that same
+                        target is comparable (default: the released label)
+
+Both designs: base + family A (6,517 columns) on the curated cohort, random-row five-fold CV, seeds 41 42 43, champion XGBoost on 300 columns selected inside
+each training split with the arm's weights; validation rows are never weighted or dropped (apart from guides with no raw label, in the raw-label design).
+
+Reads:   external_data/crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv (the per-replicate counts); data/interim/expanded_X.npy, expanded_meta.json and
+         features/a_flank_curated.csv
+Writes:  replicate_weight.csv (one row per arm: fits, Spearman rho and sd over folds, training rows, largest-to-smallest weight ratio) or
+         replicate_weight_raw.csv (--raw-label), both in `config.RESULTS` (the project root's results/ folder, not `EXT_OUT`)
 """
 
 from __future__ import annotations

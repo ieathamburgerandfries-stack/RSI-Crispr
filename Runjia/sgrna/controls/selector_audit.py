@@ -27,6 +27,31 @@ consequences:
                 leaving something on the table since September.
 
     python -m sgrna.controls.selector_audit
+
+Run:
+    ./run_ext.sh sgrna.controls.selector_audit [--n-features N]                           # composition and cost of the gain- and SHAP-selected columns
+    python -c "from sgrna.controls.selector_audit import redundancy; redundancy()"       # the selection-rule test (environment as set by run_ext.sh)
+
+Flags:
+    --n-features N   how many columns each ranking keeps, and the size of the column set handed to the champion in the cost step (default: config.N_FEATURES,
+      300). The only flag.
+    (bare command)   runs `run`, the first of the two analyses in the module: one XGBoost selector (the pipeline's `make_selector` settings, seed 41) fitted
+      on all 33,567 curated guides with the 6,517 columns of the base plus family A; the columns ranked by its split gain and by mean absolute TreeSHAP over
+      3,000 random rows; for each ranking, the top --n-features columns: how many are binary, how many belong to family A, and how many columns the two
+      selections share (composition). Each frozen selection is then given to the champion with selection switched off and cross-validated (seeds 41, 42, 43; 5
+      random-row folds; fold checkpoints folds_selaudit_gain.csv and folds_selaudit_shap.csv in config.RESULTS) to see whether the choice of ranking costs
+      accuracy (cost). Because the selectors see every row, the Spearman levels are selection-leaked and only the difference between the two arms is
+      meaningful. Writes results/selector_audit_ranks.csv (column, family, binary, gain, shap) and results/selector_audit.csv (metric, n_selected,
+      binary_cols, binary_share, a_flank_cols, dense_cols, spearman, spearman_sd, overlap_cols), both in config.RESULTS.
+    redundancy()     the second analysis, a redundancy-penalised selection rule. It is defined after the `__main__` guard, so the command cannot reach it:
+      call it from Python as in the Run line above (no flags). Inside each training fold (seeds 41, 42, 43; 5 folds; 300 columns), compare taking the top 300
+      columns by gain (`gain_top_k`) with a greedy rule (`mrmr`) that scores each column as its gain divided by 1 plus its largest absolute correlation with
+      the columns already chosen, then fit the champion on the chosen columns. Writes results/selector_redundancy.csv (rule, k, lam, spearman, spearman_sd,
+      binary_cols, a_flank_cols, mean_max_abs_corr), in config.RESULTS.
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json (the curated base); data/interim/features/a_flank_curated.csv
+Writes:  results/selector_audit.csv, results/selector_audit_ranks.csv, results/selector_redundancy.csv and the fold checkpoints named above, all in
+         config.RESULTS (the results/ folder of RSI09_ROOT, the main project, not the fork's Runjia/results)
 """
 
 from __future__ import annotations

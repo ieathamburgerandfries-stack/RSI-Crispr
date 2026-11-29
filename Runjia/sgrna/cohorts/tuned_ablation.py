@@ -28,6 +28,24 @@ identity of every position family A does not reach out to +-50 nt: u50..u11 and 
 guides, the budget control, because 300 new candidates could dilute a fixed selector budget whatever they contain). The bound does not cover the wide windows, where a shape predictor
 would enter as a window average; Appendix B4 measured rho 0.998 between window tensor means and flank GC, so averaging collapses them onto composition. Run at the tuned configuration
 as well as the champion, because the champion under-uses flank columns and a bound measured at a capacity that cannot use the columns would be worthless.
+
+Run: the four commands above; `--design` is required.
+
+Flags:
+    --design {family_a,local_sequence}   which question to run (required); family_a: matrices base and base+A, arms champion, depth6, d099x, d077x;
+                        local_sequence: matrices base+A, base+A+loc50 and base+A+loc50shuf, arms d099x and champion
+    --arms NAMES        comma-separated configurations of `tuning.tune_ecoli` to run, names that are rows of `results/tune_stage2.csv` and keys of
+                        `results/tune_configs.json` (default: the design's own arms, as above)
+    --seeds [N ...]     seeds of the gene-grouped five-fold CV (default 41 42 43, so 15 folds per matrix and arm)
+    --folds N           stop after the first N folds of each seed, for a smoke test (default: all five)
+    --summarise-only    do not fit; print and write the summary from the rows already in the design's result file (default: fit what is missing, then summarise)
+
+Reads:   data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (the cohort, through `harness.curated`);
+         data/interim/curated_guide_index.csv (gene groups; for local_sequence also the stored flanks); results/tune_configs.json and results/tune_stage2.csv
+         (the tuned configurations and their tree counts, through `tuning.tune_ecoli`); the design's result file when resuming
+Writes:  results/family_a_at_tuned.csv or results/local_sequence_bound.csv (one row per matrix, arm, seed and fold: rho, columns selected; a rerun fits only the
+         rows that are missing) and results/family_a_at_tuned_summary.csv or results/local_sequence_bound_summary.csv (paired differences over the 15 folds with
+         bootstrap intervals; for family_a also the best-of-four bound and the tuning gain on each matrix)
 """
 from __future__ import annotations
 

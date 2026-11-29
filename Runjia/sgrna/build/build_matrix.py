@@ -18,6 +18,29 @@ or from a terminal:
 `--export csv` writes a merged CSV in the same shape as the original (title
 row included) so it can be dropped straight into the team's existing Colab
 scripts by changing DATA_PATH.
+
+Run:
+    ./run_ext.sh sgrna.build.build_matrix                          # no flags: build the numpy cache of the published matrix if it is not there yet
+    ./run_ext.sh sgrna.build.build_matrix --cache [--force]        # the same, rebuilding the cache with --force
+    ./run_ext.sh sgrna.build.build_matrix --families a_flank [--export csv]     # load base + those blocks and print the shape; --export also writes the merged CSV
+
+Flags:
+    --families [NAME ...]   feature families to join to the base matrix (choices: the eleven names in `ALL` of the `features` package, a_flank to j_periodicity;
+                        default none, which builds the cache only)
+    --cache             build the cache first, before anything named by --families is loaded (the cache is built anyway when no family is named, and by the
+                        loader when it is missing, so the flag changes the outcome only when --force is also given with --families)
+    --force             rebuild the cache from the published CSV even if it exists; read only when the cache builder is called by --cache or because no family
+                        is named
+    --export {csv}      also write the merged CSV (the base matrix with every named block joined on sgRNAID, title row kept); ignored when no family is named
+
+Imported by: build.decode_v_columns, build.featurise, controls.family_a_controls and harness.notebook (`build_cache`); harness.notebook (`export_csv`);
+    compare.noshay_replicate, controls.diagnose, family_a_controls and rederive, harness.evaluate, harness.run_ablation, interpret.flank_signal, importance and
+    representation (`load_dataset`: base matrix plus blocks, aligned on sgRNAID).
+
+Reads:   data/raw/ecoli_feature_matrix.csv (only to make the cache, about a minute); data/interim/base_X.npy and data/interim/base_meta.json (the cache);
+         data/interim/features/<family>.csv for each family named
+Writes:  data/interim/base_X.npy and data/interim/base_meta.json (the cache: float32 matrix, ids, label, column names); data/processed/matrix_<families joined
+         by _>.csv (--export csv)
 """
 
 from __future__ import annotations

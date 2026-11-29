@@ -15,6 +15,24 @@ What is checked here, and on which cohort / protocol (a number can occur for a d
           no result file stores): G minus the mean of A and C at guide position 20, in SD of the screen's label, guide-level bootstrap (300 draws, seed 41).
 
     ./run_ext.sh sgrna.paper.report_checks_R4
+
+Run:
+    ./run_ext.sh sgrna.paper.report_checks_R4      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`, so `./run_audit.sh` covers them.
+
+Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv, eukaryote_contrast_g_minus_t.csv, eukaryote_flank_step.csv,
+         eukaryote_map_pairs.csv, eukaryote_orientation.csv, eukaryote_transfer.csv, hypotheses_followup_expression.csv, hypotheses_followup_top_genes.csv,
+         hypotheses_h1_contrasts.csv, interpret_position_profile.csv, mechanism_position_base.csv, mechanism_position_base_compare.csv, novel_resolution.csv
+         data/interim/transfer_{TevSpCas9,eSpCas9,WT-SpCas9}/meta.json (the position-20 contrast); external_data/crispor_effdata/*.scores.tab (counted); the
+         curated index and flank frames through the audit's hooks `_frame_curated` and `_strata`;
+         RSI-Crispr/Jacky/orientation-controls/results/intergenic_orientation_controls_delta_ci.csv (a teammate's file in the shared repository next to the
+         fork; skipped when absent)
+Writes:  nothing
+
+Provides: `run(chk)` makes the checks of Finding 7 (what the signal is made of): per-base effects and the gain by position (d), the CRISPOR tables and the
+  orientation rule (P1-P5), the orientation effect against a curated TSS (b), H1 to H3 and the strata (e, f), family H and the resolution experiment (c), and
+  the position-20 contrast of the two bacterial transfer screens (g); labels start "report R4: ".
 """
 from __future__ import annotations
 

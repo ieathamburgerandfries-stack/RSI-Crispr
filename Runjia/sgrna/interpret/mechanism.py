@@ -1,6 +1,6 @@
 """What the flank effect physically is can be asked of the cohort directly, without a model: flank GC and the seed base act in synergy and not as compensation, the dependence on flank GC is concentrated at the AT-rich end between genes (roughly linear within them), and it is composition and not PAM density.
 
-Finding 5 says that on a matrix where 99% of columns regenerate from the 20-mer, column-level importance is a statement about the selector, so every reading here is a marginal or stratified statistic, a fitted arm or an enumeration of paths, never a model's importance. Twelve tests in three
+Finding 5 says that on a matrix where 99% of columns regenerate from the 20-mer, column-level importance is a statement about the selector, so every reading here is a marginal or stratified statistic, a fitted arm or an enumeration of paths, never a model's importance. Eleven tests in three
 groups, run with `--test` (several allowed; `all` runs every one):
 
   where the signal sits (Finding 5 and 7)
@@ -105,6 +105,71 @@ but nobody in it has asked.
               as well as telling us how cheap the featuriser could be.
 
 Report section: Finding 7.
+
+The tests are independent except where a line below says otherwise. Whatever order `--test` lists them in, they run in a fixed order: distance, bases, human, pairs;
+then h1, h2, h3, followups, audit, which share one table of the 30,203 genic guides and each draw their bootstrap from a generator seeded 41; then resolution,
+relative. `human` reads the file `bases` writes, so `--test human` alone needs it to exist.
+
+Run:
+    ./run_ext.sh sgrna.interpret.mechanism --test bases distance           # a few named tests
+    ./run_ext.sh sgrna.interpret.mechanism --test h1 h2 h3                 # the three pre-registered hypotheses (about half a minute)
+    ./run_ext.sh sgrna.interpret.mechanism --test all                      # every test (the default when `--test` is not given)
+
+Flags:
+    --test NAME [NAME ...]   which tests to run; choices all, bases, distance, human, pairs, h1, h2, h3, followups, audit, resolution, relative (default all). Files
+                             are in results/.
+      bases        for each of the 20 guide positions and each base with at least 50 guides, the mean label of the guides carrying it minus the overall mean, in
+                   label SDs, with a normal 95% interval and whether it clears zero. Cohort: the 33,567 curated guides. Writes mechanism_position_base.csv (position,
+                   base, n, effect_sd, lo, hi, clear_of_zero)
+      distance     for the family-A GC and purine fractions of each window (50, 250, 500, 1,000 nt) and side (up, dn): the marginal Spearman correlation with the
+                   label and the partial correlation given the guide's own GC. Writes mechanism_distance_profile.csv (side, window_nt, statistic, n, marginal,
+                   partial_given_target_gc)
+      human        the `bases` estimator on the human matrix (decoded guides, duplicates averaged), then the two position x base maps side by side: rank correlation,
+                   and the cells clear of zero in both with opposite signs. Needs mechanism_position_base.csv (run `bases` first). Writes
+                   mechanism_position_base_human.csv, mechanism_position_base_compare.csv (ecoli, human, ecoli_clear, human_clear, inverts)
+      pairs        a depth-2 XGBoost (the tuned d099x settings, 4,000 trees, its column selection) fitted on the development genes; every (root, child) pair of
+                   columns on a tree's paths is weighted by gain, and the shares are reported by pair of blocks and for the 20 largest column pairs. Writes
+                   mechanism_pairs_blocks.csv (block_pair, gain_share), mechanism_pairs_columns.csv (col_pair, gain_share)
+      h1           H1, on the 30,203 genic guides: Spearman correlation of the label with flank GC (250 nt, both sides) within each base at guide position 20 and at
+                   position 18, with gene-bootstrap intervals (400 resamples), and the contrasts steepest-minus-shallowest and T-minus-G. Writes
+                   hypotheses_h1_strata.csv (position, base, n, mean_label, rho, ols_slope, lo, hi), hypotheses_h1_contrasts.csv (position, steepest, shallowest,
+                   difference, lo, hi)
+      h2           H2: the OLS slope of the label on flank GC among the lowest third and among the highest third of the guides by flank GC, and their difference,
+                   pooled and within genes (both variables centred on the gene mean), with gene-bootstrap intervals, and the mean label in ten bins of flank GC.
+                   Writes hypotheses_h2_thirds.csv (kind, slope_low_third, slope_high_third, slope_all, low_minus_high and intervals), hypotheses_h2_curve.csv (kind,
+                   bin, flank_gc, mean_label, n)
+      h3           H3: partial Spearman correlation of PAM-site density (the four NGG trimer classes, strand-collapsed so CCN counts, in both 250-nt flanks) with the
+                   label given flank GC, and of GC given PAM density, against 5,000 random sums of four of the 32 trimer classes as the null; then every class on its
+                   own. Writes hypotheses_h3_pam_density.csv, hypotheses_h3_trimer_classes.csv (class, partial_given_gc)
+      followups    exploratory, after H2. (a) mean label across 20 bins of flank GC at 250 and 500 nt: hypotheses_followup_curve20.csv; (b) Spearman correlation
+                   below and above a flank-GC threshold at the 5, 10, 15, 20, 30 and 50% quantiles: hypotheses_followup_hinge.csv; (g) within-gene correlation once
+                   the lowest 0, 10, 15 and 20% of flank GC is set aside: hypotheses_followup_within.csv; (c) the lowest decile's deficit (its mean label minus the
+                   rest) with a gene bootstrap, how many genes it comes from and how much the 10 largest contribute, and the deficit without them:
+                   hypotheses_followup_concentration.csv, hypotheses_followup_top_genes.csv; (d) the same deficit in E. coli WT SpCas9, E. coli eSpCas9 and C.
+                   rodentium TevSpCas9, bootstrapped over 100-kb blocks: hypotheses_followup_replication.csv; (e) the deficit within three equal bands of the gene's
+                   expression, and the partial correlations of flank GC and expression with the label: hypotheses_followup_expression.csv,
+                   hypotheses_followup_expression_partial.csv; (f) E. coli's absolute decile threshold applied to C. rodentium: hypotheses_followup_absolute.csv
+      audit        (a) the lowest-decile deficit and the correlations below and above it, with flank GC measured over 50, 250, 500 and 1,000 nt:
+                   hypotheses_audit_scale.csv; (b) per base at position 20, the label's SD, its share in the lowest quartile and the flank-GC correlation among
+                   guides above the global lower quartile: hypotheses_audit_gate.csv
+      resolution   cross-validated rho (gene-grouped, five folds, seeds 41 42 43, the tuned d099x settings, column selection inside each fold) of nine arms: the base
+                   alone; base plus the 24 family-A composition columns; base plus all of family A; base plus GC and purine fractions of the 1,000 nt on each side
+                   cut into 1, 2, 4, 8, 20 or 50 equal bins (4, 8, 16, 32, 80, 200 columns). novel_resolution.csv (arm, n_cols, rho, sd, n_fits)
+      relative     the d099x model trained on E. coli and scored on C. rodentium TevSpCas9, once with family A's raw GC and purine fractions and once with each
+                   replaced by its percentile among the windows of its own genome (seed 41), with the E. coli gene-grouped five-fold rho of the same columns as the
+                   check that the change is a no-op at home. novel_relative_composition.csv (columns, crod_rho, home_cv_rho, n_crod, n_home)
+      all          every test above
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json, data/interim/features/a_flank_curated.csv and data/interim/curated_guide_index.csv (the curated cohort
+         and its flank sequences), data/interim/features/g_transcription_curated.csv (followups, expression),
+         data/interim/transfer_{WT-SpCas9,eSpCas9,TevSpCas9}/meta.json and data/interim/features/a_flank_{WT-SpCas9,eSpCas9,TevSpCas9}.csv (followups) and
+         transfer_TevSpCas9/X.npy (relative), data/interim/post_freeze/human/decoded.csv (human; decoded from data/raw/human_feature_matrix.csv if absent),
+         data/reference/NC_000913.2.fasta and external_data/C_rodentium/NC_013716.1.fasta (relative), results/tune_configs.json and results/tune_stage2.csv (pairs,
+         resolution, relative), data/interim/post_freeze/tune/rank_devall_s41.npy (pairs)
+Writes:  results/mechanism_position_base.csv, mechanism_distance_profile.csv, mechanism_position_base_human.csv, mechanism_position_base_compare.csv,
+         mechanism_pairs_blocks.csv, mechanism_pairs_columns.csv, hypotheses_h1_strata.csv, hypotheses_h1_contrasts.csv, hypotheses_h2_thirds.csv,
+         hypotheses_h2_curve.csv, hypotheses_h3_pam_density.csv, hypotheses_h3_trimer_classes.csv, the nine hypotheses_followup_*.csv files named above,
+         hypotheses_audit_scale.csv, hypotheses_audit_gate.csv, novel_resolution.csv, novel_relative_composition.csv
 """
 from __future__ import annotations
 

@@ -66,6 +66,46 @@ five measurements test that instinct instead of trusting it.
 no-information, or `all`.
 
 Report section: Finding 1, Finding 4, Appendix A.
+
+Run:
+    ./run_ext.sh sgrna.controls.diagnose --what all                              # all five parts, in the order ceiling, redundancy, headroom, floors, no-information
+    ./run_ext.sh sgrna.controls.diagnose --what floors no-information            # any subset of the parts
+    ./run_ext.sh sgrna.controls.diagnose --what headroom --families a_flank b_energy
+
+Flags:
+    --what PART [PART ...]   which parts to run (choices: all, ceiling, redundancy, headroom, floors, no-information; default all). Whatever order they are
+      named in, the parts run in the order of the Run line above. One entry per part:
+        ceiling          the cross-screen ceiling: Spearman between the WT-SpCas9 and eSpCas9 screens on their shared protospacers, its square root as the
+          implied ceiling for any model, the published label's Spearman against each screen, and the share of label variance that lies within genes (genes
+          with 5 or more guides). Writes results/ceiling.json (keys n_shared_protospacers, cross_screen_spearman, implied_ceiling_spearman, n_of_ours_in_both,
+          published_vs_wt_spearman, published_vs_esp_spearman, genes_with_5plus_guides, within_gene_variance_share). Fits nothing.
+        redundancy       for every column of each of the 11 feature families (a_flank to j_periodicity), the out-of-fold R-squared of a ridge regression
+          (alpha 1, 5 folds, seed 41) from the position-specific 1-mer and 2-mer indicators of the 20-mer. A family whose block is not built is skipped.
+          Writes results/redundancy.csv (family, column, r2_from_protospacer); the per-family summary (median, 90th percentile, share above 0.9) is printed,
+          not written.
+        headroom         the out-of-fold residuals of the champion model (seed 41, 5 folds, top 300 columns picked inside each training fold) fitted on the
+          published base columns plus the families named by --families; then the Spearman of every column, used or held back, with the residual and with the
+          label. The held-back families are those of b_energy, c_folding, d_mechanics, d_supercoiling, e_nucleoid, f_methylation, g_transcription and
+          h_offtarget that --families does not name. Writes results/headroom.csv (column, family, used, rho_with_residual, rho_with_label, abs_resid), sorted
+          by the size of rho_with_residual.
+        floors           per family, the gain in Spearman and R-squared over the baseline paired on (seed, fold), the gain of the same family with its rows
+          shuffled, their ratio and a verdict (ratio below 1.5 'indistinguishable from noise', below 5 'marginal', else 'clear of the floor'; 'no control run'
+          when there is no permuted arm). Reads results/folds_main.csv (config.RESULTS) and fits nothing. Writes results/permutation_floors.csv.
+        no-information   the baseline and the three arms of the d_mechanics decomposition over the curated base (top 300 columns, seeds 41-45, 5 folds, random
+          rows): guide_only (22 columns), flank_only (8) and full (30). Every fold is checkpointed and a completed arm is not refitted
+          (folds_curabl_baseline.csv for the baseline, folds_noinfo_<arm>.csv for the arms, in config.RESULTS). Writes results/no_information.csv (arm,
+          n_family_cols, spearman, spearman_sd, d_spearman).
+    --families [FAMILY ...]   headroom only: the families the model may use besides the published base columns (default a_flank). With no value the model gets
+      the base alone. The names are not checked against a list, and a family whose block is not built stops the run.
+    --k-max N                 redundancy only: the longest k-mer of the sequence basis; 1 gives mononucleotide indicators per position, 2 adds dinucleotides
+      (default 2).
+
+Reads:   data/interim/guide_index.csv; data/interim/features/<family>.csv (redundancy, headroom); data/interim/base_X.npy and base_meta.json (headroom, the
+         published matrix); external_data/crisprHAL/data/{WT-SpCas9,eSpCas9}_{training,testing}_data.csv (ceiling); results/folds_main.csv (floors,
+         config.RESULTS); data/interim/expanded_X.npy, expanded_meta.json and features/d_mechanics_curated.csv (no-information, the curated cohort)
+Writes:  results/ceiling.json, results/redundancy.csv, results/headroom.csv, results/permutation_floors.csv, results/no_information.csv, and the fold
+         checkpoints named above (config.RESULTS). Unmarked results/ is EXT_OUT (the fork's Runjia/results); config.RESULTS is the results/ folder of
+         RSI09_ROOT, the main project.
 """
 
 from __future__ import annotations

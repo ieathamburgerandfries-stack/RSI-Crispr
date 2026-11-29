@@ -36,6 +36,32 @@ this is also the path a design tool takes: coordinates in, columns out, no per-g
     ./run_ext.sh sgrna.build.flank_locus --bench    # timings only
 
 Report section: Part 5.
+
+Run:
+    ./run_ext.sh sgrna.build.flank_locus [--check-n N]    # `check` against `a_flank_fast` on N located curated guides (AssertionError on any difference), then `bench`
+    ./run_ext.sh sgrna.build.flank_locus --bench          # `bench` only: ms per guide of both paths at design density (one NGG site per 8.6 nt), stretches of 1 kb to 1 Mb
+
+Flags:
+    --bench             skip the equality check and run the timings only (default: check, then time; the timings always run and always write the CSV)
+    --check-n N         how many located curated guides the equality check uses (default 4000; 0 uses every located guide); ignored with --bench
+
+Imported by: cost.latency and design.family_a_table (they use `build_matrix`, `genome_codes`, `ngg_sites`, `protospacer_codes` and the constant `MARGIN`).
+
+Provides:
+    Locus(codes, origin, tables=None, plan=None)   cumulative tracks over one stretch of chromosome; `.matrix(left0, right0, plus)` returns the 348 family-A
+        columns for the guides inside it (`.position_block`: the 104 one-hot and 156 per-position columns; `.window_block`: the 88 composition and window
+        columns)
+    build_matrix(left0, strand, codes=None, tables=None, block=100_000, names=True)   family A for guides given as plus-strand 0-based protospacer starts and
+        '+'/'-' strands: (n, 348) matrix, and the names unless names=False
+    genome_codes(genome=None)       the chromosome as 0-3 base codes (255 for any other character)
+    region(codes, lo, hi)           `codes[lo:hi]` on a circular chromosome (wraps past the origin)
+    protospacer_codes(codes, left0, plus)   (n, 20) base codes of each protospacer in guide orientation, gathered from the chromosome array
+    ngg_sites(codes, lo=0, hi=None)   plus-strand 0-based starts and strand signs (+1/-1) of every NGG-flanked 20-mer starting in [lo, hi)
+    check(n=4000, tol=1e-9)         the equality check above; returns a dict of the counts and the largest relative difference
+    bench(widths=(1_000, 10_000, 100_000, 1_000_000), reps=3)   the timings above, as a DataFrame, written to the CSV below
+
+Reads:   data/interim/curated_guide_index.csv (`check` only); data/interim/qct_lookup_tables.json; data/reference/NC_000913.2.fasta
+Writes:  results/flank_locus_bench.csv (`bench`: per width, the sites, ms per guide of `a_flank_fast` and `flank_locus`, precompute and query cost, speed-up)
 """
 from __future__ import annotations
 

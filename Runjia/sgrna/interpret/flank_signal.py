@@ -51,10 +51,10 @@ target GC in disguise.
 
 Two arms, cheap then expensive:
 
-  --corr    Spearman of flank GC against the label within each target-GC
+  gc-corr   Spearman of flank GC against the label within each target-GC
             stratum, plus the partial correlation controlling target GC.
             Seconds.
-  --run     The full ablation inside each stratum: baseline against
+  gc-ablation  The full ablation inside each stratum: baseline against
             baseline + family A, grouped CV in 100 kb blocks (the same
             precaution as `family_a_controls.py` (part shift) -- a positional feature under random
             KFold can score by locus recognition). Minutes to an hour.
@@ -84,6 +84,50 @@ Those give two tests. One of them **cannot be run on this screen**, and finding
 that out is the first thing this module reports; the other can.
 
 Report section: Finding 7.
+
+Run:
+    ./run_ext.sh sgrna.interpret.flank_signal --parts profile gate gc-corr asym-audit        # the quick parts (seconds to a few minutes)
+    ./run_ext.sh sgrna.interpret.flank_signal --parts gc-ablation asym-run --seeds 41 42 43 --folds 5    # the two cross-validated parts (minutes to an hour)
+    ./run_ext.sh sgrna.interpret.flank_signal --parts gc-corr --cohort published             # the published cohort's version of the cheap arm
+
+Flags:
+    --parts NAME [NAME ...]   which parts to run, in the order given (required); choices profile, gate, gc-corr, gc-ablation, asym-audit, asym-run
+      profile       the three tables and the correlation table of the figure on the 33,567 curated guides (flank GC is the mean over both sides of the GC of the 250
+                    nt flank). The third table needs `mappability_stratum_oof.csv`. Bootstraps resample genes (400 resamples for the deciles, 300 for the slopes).
+                    Writes signal_decile.csv (mean label by decile of flank GC with intervals, and the gap of the lowest decile to the rest), signal_slope.csv (Spearman of
+                    flank GC with the label for each base at guide position 20, with an interval, and the mean label by quintile of flank GC), signal_target_gc.csv
+                    (family A's gain over the base inside quintiles of target GC, from the stored out-of-fold predictions), signal_corr.csv (for windows of 10 nt to
+                    5 kb on each side: the marginal and the partial-given-target-GC Spearman correlation of the label with the fraction of A, C, G, T, GC and purine)
+      gate          two least-squares fits on the base model's out-of-fold score (`mappability_stratum_oof.csv`) and flank GC (250 nt, both sides averaged) and the
+                    indicator of its lowest decile, additive against with the two interaction terms, scored by Spearman rho and R^2 on whole genes held out (five
+                    folds, seeds 41 42 43; fixed, not set by `--seeds`). Writes gate_test.csv (model, seed, fold, rho, r2); prints the mean difference and the coefficients
+      gc-corr       Spearman of flank GC against the label within five equal-count strata of target GC, and the partial correlation controlling target GC. The flank
+                    GC of this part is the mean of the 500 nt upstream and downstream GC columns of family A. Writes gc_strata_corr_curated.csv (`--cohort curated`)
+                    or gc_strata_corr.csv (`--cohort published`)
+      gc-ablation   baseline against baseline plus family A, inside each of the five target-GC strata (a stratum with fewer than 500 guides is skipped),
+                    cross-validated in 100-kb blocks with the 300-column selection inside each fold, on the published cohort whatever `--cohort` says. Writes
+                    gc_strata_ablation.csv (stratum, arm, n, gc_lo, gc_hi, spearman, spearman_sd) and, as the cross-validation resumes from them, one
+                    `folds_gcstrat{stratum}_{arm}.csv` per stratum and arm
+      asym-audit    counts the guides on the gene's sense and template strand, two ways (the guide index joined to the gene table; the `eng.txn.gene.template_strand`
+                    column of family G), to show that the orientation test has no variation to use. Writes asymmetry_strand_audit.csv (source, orientation, guides)
+      asym-run      the expression-conditioned test of the asymmetry: the guides are split into three equal-count bands of their gene's median log expression
+                    (`eng.txn.expr.median_log_tpm`), and in each band five arms are cross-validated (base alone; base plus upstream family A columns; base plus
+                    downstream; base plus a downstream sample as large as the upstream set; base plus both), seed 41, `--folds` folds. Then prints the gain of each
+                    arm over the base per band and the downstream-minus-upstream asymmetry. Writes asymmetry_expression.csv (band, group, n_guides, median_log_tpm,
+                    arm, spearman, r2) and the resuming `folds_asymexpr_b{band}_{arm}.csv`
+    --cohort {curated,published}   gc-corr only: which cohort the correlations are computed on, the 33,567 curated guides or the 13,880 published rows (default
+                                   curated)
+    --seeds N [N ...]   gc-ablation only: seeds of the cross-validation (default 41 42 43)
+    --folds N           asym-run only: number of cross-validation folds (default 5)
+
+Reads:   data/interim/curated_guide_index.csv, data/interim/expanded_X.npy and expanded_meta.json (curated cohort), data/interim/base_X.npy and base_meta.json and
+         data/interim/guide_index.csv (published cohort), data/interim/features/a_flank.csv, a_flank_curated.csv and g_transcription.csv,
+         data/reference/NC_000913.2.fasta and the gene table (`config.GENE_TABLE`), and results/mappability_stratum_oof.csv (written by
+         `sgrna.controls.mappability_stratum`; `profile` and `gate`)
+Writes:  results/signal_decile.csv, signal_slope.csv, signal_target_gc.csv, signal_corr.csv, gate_test.csv, gc_strata_corr_curated.csv, gc_strata_corr.csv,
+         gc_strata_ablation.csv, asymmetry_strand_audit.csv, asymmetry_expression.csv; and the fold checkpoints `folds_gcstrat{stratum}_{arm}.csv` and
+         `folds_asymexpr_b{band}_{arm}.csv`, which `cross_validate` writes to `config.RESULTS`, the `results/` folder of the project root (`RSI09_ROOT`), not to the
+         `EXT_OUT` folder
 """
 from __future__ import annotations
 

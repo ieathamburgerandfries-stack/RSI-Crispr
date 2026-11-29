@@ -12,6 +12,36 @@ results/ (`config.RESULTS`); Jacky's orientation tables from `RSI-Crispr/Jacky/o
 on this machine is skipped with a message, never adjusted.
 
 `run(chk)` is called by `verify_numbers` through `paper_numbers`, and the harness at the bottom runs the module alone.
+
+Run:
+    ./run_ext.sh sgrna.paper.report_checks_R7      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`, so `./run_audit.sh` covers them.
+
+Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv, ablation_grouped.csv, ablation_jper.csv, ablation_jper_joint.csv,
+         ablation_main.csv, ablation_shape_joint.csv, additivity_reduced.csv, ceiling.json, chi_sites.csv, cohort_groups.csv, cost_panel.csv,
+         crisprhal_matched_folds.csv, crisprhal_rerun.csv, crisprhal_tuned_folds.csv, crisprhal_wide_window.csv, curated_ceiling.json, curated_ladder.csv,
+         curated_models.csv, d_mechanics_reconstructibility.csv, dissection_supercoiling.csv, family_a_at_tuned_summary.csv, final_eval_espcas9.csv,
+         final_eval_metric_bootstrap.csv, gc_strata_corr.csv, gc_strata_corr_curated.csv, human_additivity_twin_summary.csv, interp_sensitivity_n.csv,
+         interpret_depth.csv, kmer_order_paired.csv, mix_cat_stage1.csv, mix_lgb_stage1.csv, mix_residual_corr.csv, model_comparison.csv, no_information.csv,
+         permutation_floors.csv, recoverability_percolumn.csv, recoverability_trend.csv, redescription_family_split.csv, redescription_folds.csv,
+         redescription_nonlinear.csv, redescription_random.csv, redescription_taxonomy.csv, replicate_weight.csv, replicate_weight_raw.csv, sealed_holdout.csv,
+         selector_audit.csv, selector_comparison.csv, selector_control.csv, selector_redundancy.csv, shift_null.csv, their_split_slicer.csv, tune_external.csv,
+         tune_fullcv.csv, tune_stage2.csv, tuning.csv, txn_interactions.csv, vs_crisprhal_wt.csv, window_robustness.csv, xgb_knobs.csv, xgb_knobs_verify.csv
+         the main project's results/ (`config.RESULTS`): folds_shift_baseline.csv, ablation_nfeat600.csv, ablation_nfeat1200.csv (a check is skipped when its
+         file is absent)
+         data/interim/guide_index.csv, curated_guide_index.csv, expanded_meta.json and, when present, the cached matrix base_X.npy, base_meta.json;
+         external_data/crisprHAL/data/ (WT-SpCas9 and eSpCas9 files) and
+         external_data/crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv (the replicate counts; skipped when absent); the audit's hooks `_b_numbers`,
+         `_shifted_block`, `load_base`, `load_block`, `load_groups`, `load_dataset` and `tune_ecoli`;
+         RSI-Crispr/Jacky/orientation-controls/results/intergenic_orientation_controls_delta_ci.csv and intergenic_orientation_delta_ci.csv (a teammate's
+         tables; skipped when absent)
+Writes:  nothing
+
+Provides: `run(chk)` makes the checks of Appendix A (the permutation floor, the texture-preserving null, the negative control from the source experiment,
+  grouped cross-validation, matching and instruments, orientation controls, what the comparison on their splits holds equal, the reconstructibility probe, the
+  attenuation ceiling, the inventory of nulls) and of Appendix B up to 'Why rho, and why R2' (search effort, the knob sweep, the human baseline, recoverability
+  and re-description, Chi sites, cost spread, the second gene split); labels start "report R7: ".
 """
 from __future__ import annotations
 

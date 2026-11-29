@@ -120,6 +120,62 @@ the base gained *summary shape*, not because it gained *information*.
     base + a_flank       0.7084      Δ +0.164
     base + summaries                 Δ ?
     base + summaries + a_flank       Δ(a_flank | summaries) = ?
+
+The flags below choose one analysis. When several are given, the first that applies in this order is run and the rest are ignored: `--portability`, `--handnamed`,
+`--base-enrichment`, `--headroom`, `--residual`, `--depth`, `--run`. With none of them the command only prints the stored `representation.csv`. Unless a flag says otherwise the analyses
+use the published matrix (13,880 guides, from `build.build_matrix.load_dataset`) and its cross-validation: shuffled five-fold over rows, seeds 41 to 45, the champion
+XGBoost on the top 300 columns, selection inside each fold, each fold checkpointed in `folds_<tag>.csv` so that an interrupted run resumes. `column_sets(names)`
+(index arrays of the representations named above) is imported by `controls/rederive` and `interpret/importance`.
+
+Run:
+    ./run_ext.sh sgrna.interpret.representation --run [--seeds 41 42] [--folds 5] [--no-flank]       # the seven arms of the table above (and the two with family A)
+    ./run_ext.sh sgrna.interpret.representation                                                     # print the stored representation.csv with its difference from the full matrix
+    ./run_ext.sh sgrna.interpret.representation --base-enrichment [--published]
+    ./run_ext.sh sgrna.interpret.representation --portability [--audit] [--run]
+    ./run_ext.sh sgrna.interpret.representation --handnamed
+    ./run_ext.sh sgrna.interpret.representation --headroom | --residual | --depth
+
+Flags:
+    --run          the arms published_full, v_onehot_only, qct_only, hand_named_only, mono_74 and mono_di_364 and, unless `--no-flank`, mono_74+a_flank and
+                   published_full+a_flank; then prints the table. Writes results/representation.csv (arm, n_columns, spearman, spearman_sd, r2, r2_sd, complete).
+                   Combined with `--portability` it has the meaning given there.
+    --seeds N [N ...]   seeds of the cross-validation for `--run`, `--residual` and `--depth` (default 41 42 43 44 45); `--headroom` always uses seed 41, and the
+                        other modes use the default
+    --folds N      number of folds for `--run`, `--residual`, `--depth` and `--headroom` (default 5)
+    --no-flank     `--run` only: leave out the two arms that add family A
+    --headroom     does the 427-column subset (364 mono- and di-nucleotide indicators plus the 63 hand-named columns) leave information unused? Four arms (that
+                   subset, the full matrix, and each plus family A; always with family A, seed 41): the out-of-fold residuals of each arm are correlated, column by
+                   column, with every column of the matrix, those given to the model and those dropped. Prints the largest |rho| per group. Writes
+                   results/representation_headroom.csv (arm, column, group, rho_with_residual, and a `__oof_rho__` summary row per arm).
+    --residual     the arms mono_74+hand_63, mono_di_364+hand_63 and qct_316+hand_63: is the full matrix's advantage over 74 columns the 63 leftover columns? Writes
+                   results/representation_residual.csv (arm, n_columns, spearman, spearman_sd, r2, complete).
+    --depth        the k-mer ladder: mono_74, mono_di_364, mono_di_tri (those plus the trimer indicators) at tree depth 4, 6, 8 and 12, and published_full at depth 4
+                   only; tests whether a lossless encoding's gap is a depth limit. Writes results/representation_depth.csv (arm, n_columns, max_depth, spearman,
+                   spearman_sd, r2, complete) and prints it as a table.
+    --base-enrichment   does a base with dense summary columns shrink family A's gain? On the curated cohort: base, base + a_flank, base + the 41 dense guide-only
+                        columns of b_energy, c_folding and d_mechanics (flank columns removed), and base + both; 300 columns selected inside each fold. The first two
+                        resume from the fold files of the curated ablation. Writes results/base_enrichment.csv (arm, n_cols, spearman, spearman_sd) and prints family
+                        A's gain over each base.
+    --published    `--base-enrichment` only: ask it on the published cohort with the real 63 hand-named columns instead (arms sparse base, sparse base + a_flank,
+                   published base, published base + a_flank). Writes results/base_enrichment_published.csv.
+    --portability  can the 427-column set be computed from an arbitrary 20-mer and the genome? Without `--run` it only runs the audit; with `--run` it scores three
+                   arms (reduced_427, portable = 427 minus the columns that are neither computable nor reconstructible from the 20-mer, and published_full) and
+                   writes results/portability.csv (arm, n_columns, spearman, spearman_sd, r2); the blockers are found by the audit, which is rerun.
+    --audit        `--portability` only: classify the 63 hand-named columns (guide k-mer count, PAM base, GC, Tm, RNA structure, positional, undecoded V) and fit
+                   each undecoded one on the mono and di-nucleotide indicators in sample (reconstructible at R^2 of 0.95 or more); runs by default when `--run` is
+                   absent. Writes results/portability_audit.csv (column, kind, r2_from_20mer, portable).
+    --handnamed    the 63 hand-named columns split into computable (46) and not (17): the 364 indicators alone, plus each group, plus all 63, without column
+                   selection. Needs results/portability_audit.csv (run `--portability` first). Writes results/handnamed_split.csv (arm, n_columns, spearman,
+                   spearman_sd).
+
+Reads:   data/interim/base_X.npy and base_meta.json (the published matrix; built from data/raw/ecoli_feature_matrix.csv if absent),
+         data/interim/features/a_flank.csv, data/interim/v_column_mapping.json (which position and k-mer each indicator column stands for); for the curated
+         `--base-enrichment`: data/interim/expanded_X.npy, expanded_meta.json and features/{a_flank,b_energy,c_folding,d_mechanics}_curated.csv;
+         results/portability_audit.csv (`--handnamed`)
+Writes:  results/representation.csv, representation_depth.csv, representation_residual.csv and representation_headroom.csv (these four go to `config.RESULTS`, the
+         `results/` folder of the project root, not to `EXT_OUT`), results/base_enrichment.csv, base_enrichment_published.csv, portability.csv,
+         portability_audit.csv, handnamed_split.csv, and the fold checkpoints `folds_<tag>.csv` (`repr_<arm>`, `reprdepth_<arm>_d<depth>`, `reprres_<arm>`,
+         `curabl_baseline`, `curabl_a_flank`, `enrich_*`, `enrpub_*`, `port_<arm>`, `hns_<arm>`) in `config.RESULTS`
 """
 
 from __future__ import annotations

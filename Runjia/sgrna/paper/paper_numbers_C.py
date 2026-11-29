@@ -22,6 +22,26 @@ Which cohort and protocol each claim sits on (a value can occur for a different 
     [53]  transfer with LightGBM, base + family A, no retraining (`transfer*.csv`, three seeds), and the eukaryote transfer table.
 
     ./run_ext.sh sgrna.paper.paper_numbers_C
+
+Run:
+    ./run_ext.sh sgrna.paper.paper_numbers_C      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` runs the same checks through `paper_numbers.run`, so `./run_audit.sh` covers them.
+
+Reads:   results/ (the fork's): ablation_curated.csv, ablation_label_curated.csv, ablation_label_published.csv, ablation_main.csv, blend_with_hal.csv,
+         clean_vs_hal.csv, complexity.json, cost_crisprhal.csv, cost_panel.csv, cost_slicer.csv, crisprhal_rerun.csv, crisprhal_wide_window.csv,
+         curation_variance.csv, data_efficiency.csv, e2e_crisprhal.csv, e2e_slicer.csv, e2e_slicer_locus.csv, eukaryote_transfer.csv, family_a_at_tuned.csv,
+         family_a_at_tuned_summary.csv, headtohead.csv, heldout_compare.csv, hypotheses_followup_hinge.csv, hypotheses_followup_replication.csv,
+         hypotheses_followup_within.csv, hypotheses_h2_curve.csv, panel_espcas9.csv, panel_wt.csv, sample_complexity.csv, sealed_holdout.csv,
+         sealed_organism.csv, seed_stability.csv, topend_confirm.csv, transfer.csv, transfer_model.csv, vs_crisprhal_espcas9.csv, vs_crisprhal_folds.csv,
+         vs_crisprhal_wt.csv, why_inflation.csv
+         the main project's results/ (`config.RESULTS`): folds_ladder_base_full+a_flank.csv
+         data/interim/guide_index.csv and curated_guide_index.csv (protospacer column); external_data/crisprHAL/data/WT-SpCas9_training_data.csv (first 2,000
+         rows)
+Writes:  nothing
+
+Provides: `run(chk)` makes the checks of the paper's claims [29] to [31], [46] to [48] and [50] to [55] (group C: the comparison with crisprHAL 2, cost,
+  adaptive overfitting, the family A numbers across cohorts); labels start "paper C: ".
 """
 from __future__ import annotations
 

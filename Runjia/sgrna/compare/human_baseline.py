@@ -42,10 +42,38 @@ So: both directions, at both settings, on the columns the two matrices share by
 name -- no change of representation, which is what makes the comparison a
 statement about kingdoms rather than about feature engineering.
 
-`arms`, `knobs` and `additivity` rewrite their file from scratch; `twin-additivity` resumes from `human_additivity_twin.csv` (one row per arm and fold) and then writes the summary and the claim (ridge over
+`arms` and `additivity` rewrite their file from scratch, `knobs` replaces the rows of the arms it ran and keeps the others; `twin-additivity` resumes from `human_additivity_twin.csv` (one row per arm and fold) and then writes the summary and the claim (ridge over
 boosting, and the depth effect with its bootstrap interval) under each scheme.
 
 Report section: Part 2.
+
+Run:
+    ./run_ext.sh sgrna.compare.human_baseline --parts arms knobs additivity twin
+    ./run_ext.sh sgrna.compare.human_baseline --parts twin-additivity [--seeds N ...] [--summarise-only]
+    ./run_ext.sh sgrna.compare.human_baseline --parts kingdom kingdom-bootstrap
+    ./run_ext.sh sgrna.compare.human_baseline --parts knobs --knobs-only plus_depth plus_lr          # one or two knobs only
+
+Flags:
+    --parts PART [PART ...]   which parts to run, in the order given (required; choices arms, knobs, additivity, twin, twin-additivity, kingdom,
+                              kingdom-bootstrap). The table above says what each computes and writes; `twin-additivity` writes the three files
+                              human_additivity_twin.csv (one row per scheme, arm, seed and fold), human_additivity_twin_summary.csv (mean, sd and count per
+                              scheme and arm) and human_additivity_twin_claim.csv (ridge over the best boosting arm, and the depth effect with a bootstrap
+                              interval, per scheme). `kingdom` fits three seeds per direction and setting; `kingdom-bootstrap` averages the three seeds'
+                              predictions and resamples the test rows 2,000 times (95% interval; `excludes_zero` is true only when the whole interval is below
+                              zero)
+    --knobs-only [ARM ...]    `knobs` only: run only these arms of plus_trees, plus_shape, plus_nosubsample, plus_depth, plus_lr (default all five); the file
+                              keeps the rows of the arms not run
+    --summarise-only          `twin-additivity` only: write the summary and the claim files from the rows already in human_additivity_twin.csv and fit nothing
+                              (the file must exist)
+    --seeds N [N ...]         `twin-additivity` only: the seeds of the five-fold splits (default 41 42 43); finished (scheme, arm, seed, fold) rows are skipped,
+                              and the summary covers every seed in the file
+
+Reads:   data/raw/human_feature_matrix.csv (all parts); data/raw/ecoli_feature_matrix.csv (`kingdom`, `kingdom-bootstrap`); `twin`, `twin-additivity`: the
+         decoded protospacers, data/interim/post_freeze/human/decoded.csv (written from the human matrix by `sgrna.compare.human_shape.decode` if absent);
+         results/human_additivity_twin.csv (`twin-additivity`, to resume or summarise)
+Writes:  results/human_baseline.csv (arms), human_baseline_knobs.csv (knobs), human_additivity.csv (additivity), human_twin_check.csv (twin),
+         human_additivity_twin.csv, human_additivity_twin_summary.csv, human_additivity_twin_claim.csv (twin-additivity), kingdom_transfer.csv (kingdom),
+         kingdom_transfer_boot.csv (kingdom-bootstrap)
 """
 from __future__ import annotations
 

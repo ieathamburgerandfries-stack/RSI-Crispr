@@ -85,6 +85,25 @@ predictable from sequence -- but those are two different enzymes, so that is exp
 whether replicates are independent. Finding 6 avoids the question by using crisprHAL's released per-replicate counts.)
 
 Report section: Finding 6.
+
+Run:
+    ./run_ext.sh sgrna.cohorts.ceiling --parts measured table [--k 2]     # both parts
+    ./run_ext.sh sgrna.cohorts.ceiling --parts measured
+        # the measured ceiling only (needs the counts file; 2,000 bootstrap draws per replicate pairing)
+    ./run_ext.sh sgrna.cohorts.ceiling --parts table --k 3                # the arithmetic table only, printing the k = 3 rows
+
+Flags:
+    --parts {measured,table} [...]   which parts to run (required); `measured` writes `curated_ceiling.json`, `table` writes `ceiling_parametric.csv`
+    --k N               table only: the replicate count whose rows are printed as the summary (default 2); the CSV always holds every k in (1, 2, 3, 4, 6)
+
+Imported by: no module. Functions other modules could use: `spearman_brown(r, k)` (reliability of the mean of k replicates of reliability r), `ceiling(r, k=2)`
+    (its square root), `single_from_aggregate(r_agg, k)` (the inverse), `table(r_grid, k_grid)`, `parametric(k=2)` and `measured(n_boot=2000, seed=0,
+    verbose=True)`.
+
+Reads:   external_data/crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv and data/interim/expanded_meta.json (`measured` only)
+Writes:  results/curated_ceiling.json (`measured`: replicate agreement, reliability and ceiling with a 95% bootstrap interval for each of the two replicate
+         pairings, and the correlation of a plain log-ratio with the released label); results/ceiling_parametric.csv (`table`: ceiling for each replicate
+         agreement r and replicate count k)
 """
 from __future__ import annotations
 

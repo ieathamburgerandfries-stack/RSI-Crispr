@@ -29,6 +29,19 @@ eng.fold.duplex_stability    best spacer:scaffold hybrid energy (RNAduplex)
 eng.fold.seed_accessibility  mean unpaired probability over the seed
 eng.fold.spacer_paired_frac  fraction of spacer bases paired in the full fold
 eng.fold.below_*             the two published thresholds, as indicators
+
+Run:
+    ./run_ext.sh sgrna.features.c_folding                # builds the block for the published guides, prints how many fall past each threshold (needs ViennaRNA's `RNA` module)
+
+Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints the number of guides below the spacer threshold (MFE
+  under -5 kcal/mol) and below the duplex threshold (under -15 kcal/mol). A guide with no protospacer string, or with an N in it, keeps every column empty.
+
+Reads:   data/interim/guide_index.csv (protospacer); the scaffold sequence `SPCAS9_SCAFFOLD` of `sgrna/config.py`
+Writes:  data/interim/features/c_folding.csv (one row per sgRNAID; columns `eng.fold.spacer_mfe`, `full_mfe`, `scaffold_delta`, `duplex_stability`,
+         `seed_accessibility`, `spacer_accessibility`, `spacer_paired_frac`, `below_spacer_threshold`, `below_duplex_threshold`)
+
+Provides: `features_for_spacer(spacer_dna)` returns the nine `eng.fold.*` values for one 20-nt spacer; `build(index)` returns the family-C DataFrame; `main()`
+  is the bare command. Called through `REGISTRY` by `sgrna.build.build_features` and `sgrna.compare.strand`; no module imports it by name.
 """
 
 from __future__ import annotations

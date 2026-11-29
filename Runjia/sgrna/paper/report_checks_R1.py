@@ -12,6 +12,26 @@ otherwise; "300-column budget" = `cross_validate` resolves n_features=None to co
 column count (no selection).
 
 `run(chk)` is called by `verify_numbers` through `paper_numbers`, and the harness at the bottom runs the module alone.
+
+Run:
+    ./run_ext.sh sgrna.paper.report_checks_R1      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`, so `./run_audit.sh` covers them.
+
+Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv, ablation_main.csv, cost_panel.csv, curated_joint.csv, curated_ladder.csv,
+         curated_models.csv, d_mechanics_reconstructibility.csv, gc_strata_corr_curated.csv, handnamed_split.csv, interp_compare_faithfulness.csv,
+         interp_compare_readable.csv, interp_compare_stability.csv, interp_compare_validity_diff.csv, kmer_order_paired.csv, model_comparison.csv,
+         no_information.csv, portability.csv, portability_364.csv, portability_audit.csv, redescription_nonlinear.csv, redescription_random.csv,
+         redescription_taxonomy.csv, representation_headroom.csv, sealed_holdout.csv, selector_control.csv
+         the main project's results/ (`config.RESULTS`, files the fork does not track): folds_port_mono_di_364.csv, folds_port_portable.csv,
+         folds_port_published_full.csv, folds_port_reduced_427.csv, ablation_nfeat1200.csv
+         data/interim/guide_index.csv, v_column_mapping.json, transfer_{WT-SpCas9,eSpCas9,TevSpCas9}/meta.json; base_X.npy and base_meta.json when present (then
+         the published matrix is rebuilt from the 20-mers with `featurise` and compared, never written); the source text of `sgrna/harness/run_ablation.py` and
+         `sgrna/interpret/representation.py`
+Writes:  nothing
+
+Provides: `run(chk)` makes the checks of the Summary (claims 2, 4, 6, 7), 'What earns a place' and Finding 1 (regeneration of the published matrix, the 63
+  hand-named columns, the curated ladder, reduced sets, re-description); labels start "report R1: ".
 """
 from __future__ import annotations
 

@@ -10,6 +10,28 @@ between the markers and are never touched.
     ./run_ext.sh sgrna.paper.code_map --check    # exit 1 if a module is missing from the map (the audit runs this)
 
 Report section: Part 4.
+
+Run:
+    ./run_ext.sh sgrna.paper.code_map            # rewrite the generated part of CODE_MAP.md and the whole of results/INDEX.md
+    ./run_ext.sh sgrna.paper.code_map --check    # write nothing; print how many modules are on disk and which are missing from CODE_MAP.md, exit 1 if any is
+
+Flags:
+    --check    do not write: only compare the modules on disk with the rows of CODE_MAP.md and exit 1 if a module has no row (the audit's use); the tables are
+               still computed, so it needs git and PROGRESS_REPORT.md
+
+Reads:   CODE_MAP.md (its markers, and the rows that `--check` looks for); the source of every module under `sgrna/` (its docstring, its string literals that
+         name a file of `results/`, its line count) and the `__init__.py` of `sgrna/tuning/` and `sgrna/paper/` (their blurbs); `git ls-files results` and
+         `git log` (it must run inside the repository);
+         PROGRESS_REPORT.md (the section that cites each module or file), results/RESULTS.md, EXTENSION_LOG.md, README.md, results/README.md,
+         and the hand-written part of CODE_MAP.md (to give each result file its role), sgrna/paper/verify_numbers.py (to find the audited files), the first line of every tracked
+         `results/*.csv`, the main project's results/ (the list of files the fork lacks)
+Writes:  CODE_MAP.md (only the text between its `<!-- generated:begin -->` and `<!-- generated:end -->` markers; the hand-written parts are untouched);
+         results/INDEX.md (the whole file)
+
+Provides: `rows()` returns the per-package table rows (module, lines, first sentence of its docstring, result files it names, report section); `render(data)`
+  returns the generated part of CODE_MAP.md; `results_index(data)` returns the text of results/INDEX.md; `by_section(data)`, `untracked_summaries()`, `moved()`
+  return the other generated tables; `PACKAGES` lists the package folders and their blurbs (the audit checks that it matches the folders on disk);
+  `TEAMMATE_RESULTS` lists the file-name prefixes of teammates' results that the index skips; `main(argv=None)` is the command above.
 """
 from __future__ import annotations
 
@@ -317,8 +339,8 @@ def _csv_cols(f: Path) -> str:
 def results_index(data: dict[str, list[dict]]) -> str:
     report = (RUNJIA / "PROGRESS_REPORT.md").read_text()
     hs = _headings(report)
-    docs = {f: (RUNJIA / f).read_text() for f in ("PROGRESS_REPORT.md", "results/RESULTS.md", "EXTENSION_LOG.md", "README.md",
-                                                  "results/README.md", "PAPER_FLOW.md", "CODE_OVERVIEW.md")}
+    docs = {f: (RUNJIA / f).read_text() for f in ("PROGRESS_REPORT.md", "results/RESULTS.md", "EXTENSION_LOG.md", "README.md", "results/README.md")}
+    docs["CODE_MAP.md"] = (RUNJIA / "CODE_MAP.md").read_text().split(BEGIN)[0]          # the hand-written tour, not the generated tables that name every file
     audit = (PKG / "paper" / "verify_numbers.py").read_text()
     made_by: dict[str, list[dict]] = {}
     for items in data.values():

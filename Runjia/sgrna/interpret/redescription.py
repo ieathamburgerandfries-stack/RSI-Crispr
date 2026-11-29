@@ -34,6 +34,49 @@ order. Difficulty without meaning buys nothing.
     python -m sgrna.interpret.redescription --arm random
     python -m sgrna.interpret.redescription --arm taxonomy
     python -m sgrna.interpret.redescription --arm nonlinear
+
+Every arm adds columns to the 6,169 base columns of the curated cohort and scores the result with the same instrument: shuffled five-fold cross-validation over rows
+(not whole genes), the champion XGBoost on the 300 top-ranked columns, column selection inside each training fold; the gain is the mean Spearman rho minus the
+base's. "Recoverability" is the out-of-fold R^2 of a least-squares fit of a column on the guide's own indicators (20 x 4 mono-nucleotide plus 19 x 16 di-nucleotide).
+The arms beyond the three above (`families`, `provenance`, `folds`, `trend`, `percolumn`) are defined by `family_split`, `provenance_split`, `random_folds`,
+`recoverability_trend` and `per_column`, further down the file.
+
+Run:
+    ./run_ext.sh sgrna.interpret.redescription --arm taxonomy        # or: random, families, provenance, folds, nonlinear, trend, percolumn, both
+
+Flags:
+    --arm NAME   which analysis to run (default both); each prints its table and writes one file in `config.RESULTS`
+      both          `taxonomy`, then `random` (the default)
+      random        `random_tables`: base plus 4, 16, 64 or 256 random tables (a random weight for each position and base, summed over the guide), three draws of
+                    tables each, model seeds 41 and 42. redescription_random.csv (arm, n_random, table_seed, spearman, spearman_sd, d_spearman)
+      taxonomy      `column_taxonomy`: every column of the eleven families split by recoverability (at least 0.99: determined by the guide; at most 0.50: outside the
+                    guide; between: partly determined; no variance: constant), then each class and all of them added to the base (model seeds 41 42 43).
+                    redescription_columns.csv (family, column, oof_r2_from_guide, kind) and redescription_taxonomy.csv (arm, n_cols, spearman, spearman_sd,
+                    d_spearman)
+      families      `family_split`: a_flank, b_energy, c_folding, d_mechanics, f_methylation and h_offtarget, each added as its guide-explained columns
+                    (recoverability above 0.50), its outside columns, its constant columns and as a whole. Writes redescription_family_split.csv (family, part,
+                    n_cols, spearman, spearman_sd, d_spearman)
+      provenance    `provenance_split`: d_mechanics split by what its columns read: `eng.mech.flank.*` (DNA outside the 20-mer), `eng.mech.slide.strongest_from_pam`
+                    and `eng.mech.stack.min` (a non-linear function of the guide alone), and both together. Writes redescription_provenance.csv (family, part,
+                    n_cols, spearman, spearman_sd, d_spearman)
+      folds         `random_folds`, model seed 41: the real self-folding energy (`eng.dg.guide_selffold`), the c_folding block, the minimum free energy recomputed
+                    with ViennaRNA (needs the `RNA` module), the same energy with the 20 positions permuted by a fixed permutation (3 permutations), and for 3 random
+                    pairing-energy tables a Nussinov minimum-energy fold and a plain sum of the same energies. Writes redescription_folds.csv (arm, kind, n_cols,
+                    table_seed, spearman, spearman_sd, d_spearman)
+      nonlinear     `random_nonlinear`, model seed 41: the real `eng.dg.guide_selffold` and, for interaction orders 1, 2, 3, 4, 6 and 8 (3 tables each), a column
+                    that sums 200 random weights over random position tuples of that order, each with its recoverability. Writes redescription_nonlinear.csv (arm,
+                    order, table_seed, n_terms, oof_r2, spearman, spearman_sd, d_spearman)
+      trend         `recoverability_trend`, seed 41: the family columns grouped into six bands of recoverability (up to 0.01, 0.05, 0.20, 0.50, 0.99, above 0.99);
+                    each band's size, mean recoverability, mean and largest |rho| with the label, gain when added to the base, and its main families. Writes
+                    recoverability_trend.csv
+      percolumn     `per_column`, seed 41: each family column with recoverability above 0.99 added alone to the base. Writes recoverability_percolumn.csv (column,
+                    family, oof_r2, abs_rho, spearman, d_spearman)
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json (the base columns), data/interim/features/<family>_curated.csv for the families named above (all eleven
+         for `taxonomy`, `trend`, `percolumn`)
+Writes:  results/redescription_random.csv, redescription_columns.csv, redescription_taxonomy.csv, redescription_family_split.csv, redescription_provenance.csv,
+         redescription_folds.csv, redescription_nonlinear.csv, recoverability_trend.csv, recoverability_percolumn.csv. All go to `config.RESULTS`, the `results/`
+         folder of the project root (`RSI09_ROOT`), not to the `EXT_OUT` folder.
 """
 
 from __future__ import annotations

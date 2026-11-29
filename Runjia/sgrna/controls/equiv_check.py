@@ -7,6 +7,20 @@ the fast ones; the largest absolute difference is recorded.
     python -m sgrna.controls.equiv_check
 
 Report section: Part 5.
+
+Run:
+    ./run_ext.sh sgrna.controls.equiv_check
+
+Flags: none. The bare command rebuilds the base and family A matrices of the curated cohort with the array-based featurisers, compares them with the stored
+  ones, fits the champion and d099x models (the selected tree count of each, from the stage-2 tuning table) on the first 24,000 guides with the stored
+  features, predicts guides 24,000 to 26,999 from the stored and from the fast features, and writes the record. Importing the module does nothing; the work is
+  in main().
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json (the stored base matrix); data/interim/features/a_flank_curated.csv (the stored family A block);
+         data/interim/curated_guide_index.csv; data/interim/qct_lookup_tables.json; data/interim/v_column_mapping.json; results/tune_configs.json and
+         results/tune_stage2.csv (the model settings and their tree counts)
+Writes:  results/featuriser_equivalence.csv (columns item, value: name equality, NaN-pattern equality and largest absolute difference of the base and family A
+         columns, the number of guides, milliseconds per guide of each featuriser, and the largest absolute prediction difference of each model)
 """
 import json
 import time

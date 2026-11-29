@@ -52,6 +52,52 @@ organism. Interval spanning 0: inconclusive. Upper bound below 0: tuning hurt ou
 Replaced `sealed_holdout`, `sealed_holdout_gene`, `sealed_crossscreen` and `compare/sealed_organism`; the fold helpers they shared (and nine other modules imported from `sealed_holdout_gene`) are `harness/folds.py`.
 
 Report section: Part 4.
+
+Run:
+    ./run_ext.sh sgrna.controls.sealed --parts holdout --seal-seeds 20261016 20261017
+    OMP_NUM_THREADS=3 ./run_ext.sh sgrna.controls.sealed --parts gene [--max-draws N] [--arms base_only frozen dev_tuned]
+    OMP_NUM_THREADS=6 ./run_ext.sh sgrna.controls.sealed --parts crossscreen [--max-draws N] [--threads T]
+    ./run_ext.sh sgrna.controls.sealed --parts organism
+
+Flags:
+    --parts PART [PART ...]   which steps to run (choices: holdout, gene, crossscreen, organism; required). They run in the order named, so `holdout` has to
+      come before `gene` and `crossscreen` the first time, because those two read results/sealed_holdout.csv. One entry per step (the questions are above):
+        holdout       for each value of --seal-seeds, seal whole genes until about 20% of the 33,567 curated guides are sealed (guides outside any gene stay
+          in the development pool), then for each arm of --arms compute the 5-fold random-row cross-validated Spearman inside the pool (seed 41) and the
+          Spearman on the sealed guides of one fit on the pool, and their difference (gap). Arms: base_only (6,169 base columns, champion settings, no column
+          selection), frozen (base plus family A, champion settings, 300 columns selected inside each training set), dev_tuned (as frozen, with settings
+          picked by an 8-draw search on one inner split of the pool: draw 0 is the default settings, draws 1 to 7 are random from a grid of six
+          hyperparameters). Writes results/sealed_holdout.csv (arm, seal_seed, n_cols, n_dev, n_sealed, cv_in_pool, sealed, gap, params), updated after each
+          arm; a row for the same arm and seed is replaced.
+        gene          reads results/sealed_holdout.csv and, for its first --max-draws sealing draws and each arm of --arms, repeats only the pool
+          cross-validation with whole genes held out (guides outside any gene grouped by 100 kb block; seed 41) using the settings stored in that file; the
+          sealed scores are copied from it. A draw and arm already in the output are skipped, so a repeated call resumes. Writes
+          results/sealed_holdout_gene.csv (arm, seal_seed, cv_gene, cv_random, sealed, gap_gene, gap_random, n_dev, params).
+        crossscreen   for the first --max-draws sealing draws of results/sealed_holdout.csv (a draw already in the output is skipped), train on the WT-SpCas9
+          labels of the development pool (base alone with no selection; base plus family A with 300 selected columns; champion settings, seed 41) and score
+          the eSpCas9 labels of every eSpCas9 guide in a sealed gene. Reads the eSpCas9 matrix cached in data/interim/transfer_eSpCas9/
+          (`sgrna.compare.transfer.build` makes it on first use). Writes results/sealed_crossscreen.csv (seal_seed, n_sealed_genes, n_esp_guides, rho_base,
+          rho_A, gain_esp, wt_base, wt_A, gain_wt) and prints the mean gain and the number of positive draws.
+        organism      train on the E. coli WT-SpCas9 matrix and score the C. rodentium TevSpCas9 guides zero-shot (matrices cached in
+          data/interim/transfer_WT-SpCas9/ and transfer_TevSpCas9/), with three arms (the champion, the tuned XGBoost d099x, and the average of the z-scored
+          predictions of d099x, d077x, d021x, d080x and d000x), seeds 41, 42 and 43 averaged; the differences from the champion carry a 95% interval from
+          1,000 resamples of 100 kb blocks. Takes no flag and writes results/sealed_organism.csv (arm, rho_seed_mean, rho_seed_sd, rho_of_seed_average,
+          minus_champion, lo, hi).
+    --seal-seeds [N ...]    holdout only: the seeds of the sealing draws, one draw (one set of sealed genes) per value (default 20261016).
+    --no-match-train-size   holdout only: fit the sealed-set model on all development rows instead of a random 80% of them (the 80% matches what each
+      cross-validation fold trains on); this reproduces the first, confounded version (default: matched).
+    --arms [ARM ...]        holdout and gene: which arms to run (default base_only frozen dev_tuned). The names are not checked; an unknown name stops the
+      run.
+    --max-draws N           gene and crossscreen: use only the first N sealing draws (smallest seeds first) found in results/sealed_holdout.csv (default: all
+      of them).
+    --threads T             gene and crossscreen: threads of every XGBoost fit (default: 3 for gene, 6 for crossscreen). Holdout fits use all cores whatever
+      the value, and organism does not read it.
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json (the curated base); data/interim/features/a_flank_curated.csv;
+         data/interim/curated_guide_index.csv (host genes and positions); results/sealed_holdout.csv (gene, crossscreen); data/interim/transfer_eSpCas9/,
+         transfer_WT-SpCas9/ and transfer_TevSpCas9/ (X.npy, meta.json); results/tune_configs.json, results/tune_stage2.csv, results/mix_finalists.csv and
+         results/mix_configs_*.json (the model settings of organism)
+Writes:  results/sealed_holdout.csv, results/sealed_holdout_gene.csv, results/sealed_crossscreen.csv, results/sealed_organism.csv
 """
 from __future__ import annotations
 

@@ -22,6 +22,36 @@ smaller training set), with an interval from resampling genes. A third arm adds 
 carried by uniqueness, family A would add little on top of them.
 
     OMP_NUM_THREADS=3 python -m sgrna.controls.mappability_stratum [--features-only] [--seeds 41 42 43]
+
+Run:
+    OMP_NUM_THREADS=3 ./run_ext.sh sgrna.controls.mappability_stratum [--seeds 41 42 43]      # features, out-of-fold predictions of four arms, strata table
+    ./run_ext.sh sgrna.controls.mappability_stratum --features-only                             # only the per-guide uniqueness and depth features
+    ./run_ext.sh sgrna.controls.mappability_stratum --strata-only                               # recompute the strata table from the stored predictions
+    ./run_ext.sh sgrna.controls.mappability_stratum --depth                                     # the read-depth control (needs the stored predictions)
+
+Flags:
+    --features-only   compute the per-guide features (or read them if already stored), print their summary statistics, and stop without fitting anything.
+    --force           recompute the per-guide features even when results/mappability_stratum_guides.csv exists (default: reuse it).
+    --seeds [N ...]   the cross-validation seeds, whose out-of-fold predictions are averaged (default 41 42 43). The predictions of each seed are kept in
+      data/interim/post_freeze/mappability/oof_seed<N>.npz (oof_depth_seed<N>.npz with --depth) and a seed already there is not refitted.
+    --threads N       threads of every model fit, set as `sgrna.harness.folds.N_JOBS` (default 6).
+    --depth           the read-depth control: two further arms, base + ctl_depth and base + ctl_depth + family A, on the same folds and seeds. It reads the
+      predictions stored by the main run (results/mappability_stratum_oof.csv), adds the two arms to that file, and writes the table of family A's gain by
+      tertile of control depth and on top of the depth column (results/mappability_depth.csv); the strata table is not recomputed.
+    --strata-only     read the stored predictions (results/mappability_stratum_oof.csv) instead of computing them, recompute the strata table and write it;
+      fits nothing.
+
+    (none of the three)   the bare command builds the features if they are not stored, fits four arms with gene-grouped five-fold CV on the 33,567 curated
+      guides (base and base + 4 uniqueness columns without column selection; base + family A and base + uniqueness + family A through the 300-column
+      selector), and writes the predictions and the strata table. The strata table has one row per stratum (all guides, strict and repeat-signal strata,
+      published-matrix genes and others): n, genes, the Spearman of each arm, gain_A (base + A minus base) with a 95% interval from 1,000 resamples of genes
+      (left empty below 300 guides), and gain_A_given_U (base + U + A minus base + U).
+
+Reads:   data/interim/curated_guide_index.csv and the genome (data/reference/NC_000913.2.fasta); external_data/crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv
+         (the dead-nuclease counts behind ctl_depth); data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv;
+         data/raw/ecoli_feature_matrix.csv (gene names of the published matrix); the stored predictions for --strata-only and --depth
+Writes:  results/mappability_stratum_guides.csv (per guide: u250, u1000, seed_dup, copies, ctl_depth), results/mappability_stratum_oof.csv (out-of-fold
+         predictions of each arm), results/mappability_stratum.csv (the strata table), results/mappability_depth.csv (--depth); the .npz caches named above
 """
 from __future__ import annotations
 

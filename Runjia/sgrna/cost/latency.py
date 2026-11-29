@@ -21,6 +21,40 @@ The two `hal-*` parts write to `<project root>/RSI-Crispr-fork/Runjia/results/` 
 byte, so no `reproduce` case covers this module (`--quick` checks the code path and the columns, not the numbers). It replaced `cost_bench`, `e2e_bench` and `inference_cost`.
 
 Report section: Part 5.
+
+Run:
+    ./run_ext.sh sgrna.cost.latency --parts model featurise e2e locus [--members d099x,...]     # the SLICER parts, one thread, in one process
+    ./run_ext.sh sgrna.cost.latency --parts inference [--reps 5]
+        # the single-fit part (runs at the libraries' default thread counts when it is the only part)
+    ./run_ext.sh sgrna.cost.latency --parts model --quick                                       # smoke test
+    <project>/.venv-crisprhal/bin/python sgrna/cost/latency.py --parts hal-model hal-e2e --hal <project root>
+        # the TensorFlow parts, as a script under the TensorFlow interpreter, from `Runjia/`
+
+Flags:
+    --parts PART [PART ...]   which measurements to run (required; choices model, featurise, e2e, locus, inference, hal-model, hal-e2e); what each computes and
+                        which file it writes is in the table above; the parts run in the order given; the `hal-*` parts need the TensorFlow interpreter and
+                        import nothing else of the package
+    --members NAMES     comma-separated finalists of the mixed ensemble, configuration names from `results/tune_configs.json` or `results/mix_finalists.csv`
+                        (default none); adds a fourth model, "mixed ensemble", to the model, e2e and locus parts, next to "original champion" (champion), "tuned
+                        XGBoost (d099x)" and "XGBoost average of 5" (d099x, d077x, d021x, d080x, d000x)
+    --hal ROOT          the project root (the folder that holds `external_data/` and `RSI-Crispr-fork/`), needed by hal-model and hal-e2e, which read
+                        `<ROOT>/external_data/crisprHAL` and write into `<ROOT>/RSI-Crispr-fork/Runjia/results/` (default empty: those parts stop with an error)
+    --reps N            repeats of the inference part (default 5); the other parts use fixed repeat counts
+    --quick             one repeat per measurement, batches 1 and 100 only (not 10,000), the two narrower loci (1,000 nt and 100,000 nt), 30 guides for
+                        featurise and scoring of 1 and 100 guides for inference: a smoke test that writes the same columns as the full run (default: off)
+
+Environment: the module sets OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, VECLIB_MAXIMUM_THREADS and MKL_NUM_THREADS to 1 before numpy loads, except when `inference`
+    is the only part named on the command line; the `hal-*` parts set TF_CPP_MIN_LOG_LEVEL to 3; the output folder is `EXT_OUT` as everywhere (through
+    `common.OUT`).
+
+Imported by: cost.cost_repeats (`_make_models`: the SLICER models fitted on random data of the real width and tree count).
+
+Reads:   results/tune_configs.json, tune_stage2.csv and mix_finalists.csv (the configurations and tree counts; mix_finalists.csv is optional for `model`);
+         data/interim/curated_guide_index.csv (featurise, e2e); data/interim/qct_lookup_tables.json and v_column_mapping.json (featurise, e2e, locus);
+         data/reference/NC_000913.2.fasta (locus); data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (featurise, inference);
+         external_data/crisprHAL/models/WT-SPCAS9.keras (hal-*)
+Writes:  results/cost_slicer.csv, cost_featurise.csv, e2e_slicer.csv, e2e_slicer_locus.csv, inference_cost.csv (one per part, as in the table); the `hal-*`
+         parts write cost_crisprhal.csv and e2e_crisprhal.csv to `<ROOT>/RSI-Crispr-fork/Runjia/results/`
 """
 import os
 import sys

@@ -11,6 +11,18 @@ are the ones PROGRESS_REPORT.md carries after the citation corrections.
     crisprHAL files    `external_data/crisprHAL/data`: the released WT-SpCas9 and eSpCas9 files and the input-length line of its README.
 
     ./run_ext.sh sgrna.paper.report_checks_CIT
+
+Run:
+    ./run_ext.sh sgrna.paper.report_checks_CIT      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`, so `./run_audit.sh` covers them.
+
+Reads:   data/raw/ecoli_feature_matrix.csv and data/raw/human_feature_matrix.csv (header and first column only); results/noshay_replication.csv;
+         external_data/crisprHAL/data/{WT-SpCas9,eSpCas9}_{training,testing}_data.csv (first column only) and external_data/crisprHAL/README.md
+Writes:  nothing
+
+Provides: `run(chk)` makes the citation-related checks of the report (labels start "report CIT: "): the row and column counts of the two published matrices, the
+  iRF reimplementation's five-fold means (Pearson, R2, Spearman), and the row counts and input lengths of crisprHAL 2's released files.
 """
 from __future__ import annotations
 

@@ -14,6 +14,27 @@ the report writes it. The report's claims here sit on four different protocols, 
   the ceiling                                                  crisprHAL 2's per-replicate counts (`curated_ceiling.json`)
 
     ./run_ext.sh sgrna.paper.report_checks_R3
+
+Run:
+    ./run_ext.sh sgrna.paper.report_checks_R3      # this module's checks alone: one line per check, then the totals; exit 1 on a mismatch (about two minutes: it refits)
+
+Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`, so `./run_audit.sh` covers them.
+
+Reads:   results/ (the fork's): additivity_reduced.csv, compact_model_shap_columns.csv, curated_ceiling.json, faithfulness_groups.csv,
+         faithfulness_groups_reduced.csv, faithfulness_top20_full.csv, family_a_at_tuned_summary.csv, importance_model_blocks.csv, importance_model_pairs.csv,
+         interp_compare_faithfulness.csv, interp_compare_faithfulness_diff.csv, interp_compare_flank_edits.csv, interp_compare_readable.csv,
+         interp_compare_stability.csv, interp_compare_validity.csv, interp_compare_validity_diff.csv, interp_counterfactual.csv, interp_interaction_blocks.csv,
+         interp_interaction_pairs.csv, interp_interactions.csv, interp_sensitivity_n.csv, interpretability.csv, tune_confirm.csv
+         the main project's results/ (`config.RESULTS`): attribution_summary.csv, attribution_summary_shap.csv, faithfulness_shap_share.csv
+         external_data/crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv and external_data/crisprHAL/data/WT-SpCas9_{training,testing}_data.csv (the ceiling);
+         data/interim/expanded_X.npy and expanded_meta.json
+         the checks that refit or recompute go through the audit's hooks (`a_flank`, `interp_extra`, `vs_crisprhal_interpret`, `load_curated_index`, `_edit`,
+         `load_dataset`, `reduced_columns`), which read the curated index and the cached matrices
+Writes:  nothing
+
+Provides: `run(chk)` makes the checks of Finding 5 (the gain artefact and the faithfulness probe, the three tests that need no refit, the shuffle edit by column
+  group, SLICER against crisprHAL 2 with protocol and interval labels) and Finding 6 (the label's ceiling, re-derived from crisprHAL 2's replicate counts);
+  labels start "report R3: ".
 """
 from __future__ import annotations
 

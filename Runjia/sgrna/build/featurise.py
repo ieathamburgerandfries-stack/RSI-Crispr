@@ -31,6 +31,19 @@ by the same code. `build_expanded_dataset` does exactly that.
 
     from sgrna.build import featurise
     X, names = featurise.matrix(["ACGT...", "TTGC..."])
+
+Library: no command line; imported by 8 modules: build.base_fast, compare.crispri_screens, compare.cui_screen, compare.human_shape, compare.transfer,
+    controls.equiv_check, cost.cost_repeats and cost.latency.
+
+Provides:
+    feature_names(v_mapping=None, tables=None)    (names of the identified V columns, names of the QCT columns), each in the order `matrix` uses
+    matrix(protospacers, v_mapping=None, tables=None, verbose=True)   (n, 6,169) float32 matrix for 20-nt protospacers and its column names: V indicators first,
+        then QCT values (NaN for a k-mer with a non-ACGT base)
+    verify_against_published(n=500, verbose=True)    rebuild the first n guides of the published matrix and return {columns, guides, agreement}, the fraction of
+        identical values
+
+Reads:   data/interim/v_column_mapping.json (from `decode_v_columns`) and data/interim/qct_lookup_tables.json (from `build_guide_index`);
+         `verify_against_published` also reads the matrix cache (data/interim/base_X.npy, base_meta.json) and data/interim/guide_index.csv
 """
 
 from __future__ import annotations

@@ -13,6 +13,35 @@ What a reading is (all on the same 1,000 test guides, drawn once):
   ism_delta        the prediction change when one guide base is set to each other base (in-silico substitution), guide x position x base
 The 378 nt are split into 25 blocks: the 20 guide positions, the PAM, the 20 nt before the protospacer, the rest upstream, the 17 nt after
 the PAM, the rest downstream. The flank edits keep the three blocks beside the cut and rewrite the two far ones, as `interp_extra._edit` does.
+
+This file is a script, not a library: there is no `if __name__ == "__main__"` guard, so importing it runs `main()` on `sys.argv` and starts TensorFlow. It is not run
+through `run_ext.sh` (that script uses the main environment, which has no TensorFlow). It changes the working directory to the crisprHAL folder and imports `models`
+and `processing` from there.
+
+Run:
+    /Users/runjia/Claude/Projects/RSI09/.venv-crisprhal/bin/python sgrna/interpret/hal_readout.py /Users/runjia/Claude/Projects/RSI09 shipped
+    /Users/runjia/Claude/Projects/RSI09/.venv-crisprhal/bin/python sgrna/interpret/hal_readout.py /Users/runjia/Claude/Projects/RSI09 refit halfA1       # from Runjia/; any tag listed above
+    HAL_CACHE=/some/folder .venv-crisprhal/bin/python sgrna/interpret/hal_readout.py <project root> egdraws                                                # the expected-gradient draws control
+
+Flags: none (no options); three positional arguments and one environment variable.
+    <project root>   (argv 1, required) the folder that holds `external_data/` (the project root, `RSI09_ROOT` of the other modules); crisprHAL's code and data are
+                     read from `<project root>/external_data/crisprHAL`
+    step             (argv 2, required) what to do:
+      shipped        the shipped WT-SpCas9 weights: their test rho, the three readings on 1,000 test guides (two Monte Carlo draws of the attribution, the second as
+                     a noise floor), sensitivity-n on 100 guides, and the seven flank edits on 1,500 guides. Always recomputed.
+      refit          retrain the network with crisprHAL's own code (48 epochs, batch 1,024) on all training rows (tags full1, full2) or on one random half (halfA1,
+                     halfB1, halfA2, halfB2), then take the three readings; needs the tag, and does nothing if `hal_<tag>.npz` already exists
+      egdraws        sensitivity-n at 50, 200 and 800 expected-gradient draws on the shipped weights, to show whether the gap in sensitivity-n is the estimator's
+                     Monte Carlo noise
+    tag              (argv 3, `refit` only) which refit: full1, full2 (all rows; seeds 101, 102), halfA1, halfB1, halfA2, halfB2 (the two halves of two random
+                     splits; seeds 120, 121, 130, 131)
+    environment variable HAL_CACHE   folder the files below are written to (default `<project root>/RSI-Crispr-fork/Runjia/results/interp_hal_cache`);
+                                     `vs_crisprhal_interpret.py` reads the same folder when it has the same variable set
+
+Reads:   <project root>/external_data/crisprHAL/data/WT-SpCas9_training_data.csv and WT-SpCas9_testing_data.csv, models/WT-SPCAS9.keras (`shipped`, `egdraws`), and
+         crisprHAL's `models.py` and `processing.py`
+Writes:  in the cache folder: guides_1500.csv (the 1,500 shared test guides, every run); `shipped`: hal_shipped.npz (readings), hal_sensitivity_n.csv,
+         hal_flank_edits.csv; `refit <tag>`: hal_<tag>.npz and hal_<tag>_fit.csv (training rows, seconds, test rho, seed); `egdraws`: hal_eg_draws_control.csv
 """
 import os
 import sys

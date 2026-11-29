@@ -7,6 +7,19 @@ or a move changes that, this table is the one place to edit, and the audit's las
     ./run_ext.sh sgrna.paper.hooks            # list the entries that do not resolve, exit 1 if any
 
 Report section: Part 4.
+
+Run:
+    ./run_ext.sh sgrna.paper.hooks            # import every hook; print `unresolved: <entry>` for each failure, then "<n> hooks, <m> unresolved"; exit 1 if m > 0
+
+Flags: none. The check imports every module in `HOOKS`, so it takes as long as importing those modules (the audit calls it as its last check, `hooks.check()`).
+
+Reads:   the modules named in `HOOKS` (it imports them; it reads no data file itself)
+Writes:  nothing
+
+Provides: `HOOKS` is the table audit-facing name -> (module under `sgrna`, attribute or None for the module itself). `from .hooks import name` imports the
+  target on first use (module-level `__getattr__`), which is how `paper_numbers_A`, `paper_numbers_D` and `report_checks_R1`, `R2`, `R3`, `R4`, `R5`, `R7` and
+  `R8` reach experiment code. `check()` returns the entries that do not resolve as "name -> module.attr: error" strings (`verify_numbers` calls it); `main()` is
+  the command above.
 """
 from __future__ import annotations
 

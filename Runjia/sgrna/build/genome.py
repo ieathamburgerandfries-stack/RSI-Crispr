@@ -13,6 +13,31 @@ A guide record means:
     start, end        1-based inclusive span of the 20 nt protospacer
     strand            '+' if the protospacer matches the plus strand as given
     pam               the 3 nt immediately 3' of the protospacer, same strand
+
+Library: no command line; imported by 19 modules: build.build_features, build_guide_index, flank_locus and make_diagnostic_blocks; cohorts.curation and
+    shape_ablate; compare.crispri_screens, cui_screen, headtohead, human_shape, strand and transfer; controls.mappability_stratum and rederive;
+    features.d_supercoiling, g_transcription and h_offtarget; harness.run_ablation; interpret.flank_scale.
+
+Provides:
+    revcomp(seq)                                     reverse complement (A, C, G, T, N, either case)
+    load_genome(path=None)                           the chromosome as one upper-case string (default `data/reference/NC_000913.2.fasta`; cached after the first
+        call)
+    genome_length()                                  length of that string (4,639,675)
+    slice_circular(start, end, genome=None)          1-based inclusive slice that wraps past the origin
+    circular_distance(a, b, n=None)                  shortest distance between two 1-based positions on the circle
+    protospacer_sites(length=20)                     every NGG-flanked protospacer on both strands, as (sequences in guide orientation, 1-based left edges,
+        strands +1/-1); cached
+    protospacer_index(length=20)                     dict from each protospacer sequence to the row numbers of its occurrences in `protospacer_sites`
+    locate_protospacer(proto, genome=None)           one dict per genomic copy of a protospacer (strand, left, right, start, end, pam, n_genome_copies, pos,
+        genome_length)
+    guide_context(left, right, strand, flank, genome=None)   dict of upstream, protospacer, pam and downstream sequence in guide orientation, `flank` nt each
+        side
+    replication_landmarks()                          dict with ori and terminus positions (minimum and maximum of the cumulative G minus C skew) and the genome
+        length
+    replichore(pos)                                  'right' (clockwise from the origin to the terminus) or 'left'
+    replication_fork_direction(pos)                  +1 on the right replichore, -1 on the left
+
+Reads:   data/reference/NC_000913.2.fasta
 """
 
 from __future__ import annotations

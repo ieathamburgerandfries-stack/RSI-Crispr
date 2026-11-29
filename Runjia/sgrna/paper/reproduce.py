@@ -19,6 +19,35 @@ are re-summarised from stored folds and so agree to floating-point rounding (abo
 To add a case: append a dict to `CASES` with the command, the result files it writes (relative to `results/`, written out in full), and run it; if it differs, it does not belong.
 
 Report section: Part 4.
+
+Run:
+    ./run_ext.sh sgrna.paper.reproduce                     # every case in `CASES`, one line each: ok with its seconds, or FAIL with the reason; exit 1 if any failed
+    ./run_ext.sh sgrna.paper.reproduce --only tune         # the cases whose name contains `tune`
+    ./run_ext.sh sgrna.paper.reproduce --list              # print each case as `name  python -m <cmd>` and exit, running nothing
+    ./run_audit.sh --reproduce [--only ...] [--list]       # the same through the audit's launcher
+
+Flags:
+    --only WORD [WORD ...]   run only the cases whose `name` contains at least one of these words (default: every case; no word means every case)
+    --list                   print the selected cases and exit without running them
+    environment variable EXT_OUT, RSI09_ROOT   not read from the caller: this module sets EXT_OUT to the scratch results folder of each case, and RSI09_ROOT to
+                                               the scratch project root of a `project=True` case; the rest of the caller's environment is passed to the case
+
+A case is a dict in `CASES` with these keys:
+    name      str, the label printed and matched by `--only`
+    cmd       list, a module name and its arguments, run as `python -m <module> <args>` from `Runjia/` in the interpreter that runs this module
+    writes    list of file names relative to `results/` that the case must rewrite (checked by modification time, then compared with the tracked file)
+    stdout    file name relative to `results/` that the case's printed output must equal byte for byte (for a command that prints instead of writing)
+    project   True: run against a scratch copy of the whole project root (`data/` and `external_data/` linked, `results/` copied), for modules that resume from
+              fold checkpoints kept in the main project's `results/`
+    rtol      float: compare the `writes` files as numbers within this relative tolerance instead of byte for byte (re-summarised results agree to about 1e-14)
+    fresh     list of file names deleted from the scratch copy before the run, for a module that resumes from its own result file and would otherwise do nothing
+
+Reads:   results/ (the tracked result files: copied into a scratch folder for each case, and the reference every rewritten file is compared with); for
+         `project=True` cases, the project root's results/ is copied and its data/ and external_data/ are linked; whatever each case's module reads
+Writes:  nothing under the tracked results/: each case writes into a temporary folder that is deleted afterwards, and the files named in its `writes` are the
+         ones that must come out identical
+
+Provides: `CASES` is the list of cases above; `run_case(case)` returns (passed, one-line detail) for one case; `main(argv=None)` is the command above.
 """
 from __future__ import annotations
 

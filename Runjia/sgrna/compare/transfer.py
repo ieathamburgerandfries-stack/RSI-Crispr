@@ -7,12 +7,12 @@ with. Only one of them can answer without new data:
 
     WT-SpCas9    E. coli,       SpCas9       378 nt context   -- done (headtohead)
     eSpCas9      E. coli,       eSpCas9      406 nt context   -- this module
-    TevSpCas9    C. rodentium,  TevSpCas9     37 nt context   -- not possible
-    TevSaCas9    C. rodentium,  TevSaCas9     29 nt context   -- not possible
+    TevSpCas9    C. rodentium,  TevSpCas9     37 nt context   -- needs --genome
+    TevSaCas9    C. rodentium,  TevSaCas9     29 nt context   -- needs --genome
 
 The two *C. rodentium* sets ship only the target and a few flanking bases, so
 testing the cross-species question needs the C. rodentium genome to recover
-flanks -- a download, and therefore out of scope here. What is available is the
+flanks -- a download, passed with `--genome`. What is available without it is the
 cleaner half of the comparison anyway: eSpCas9 is a different nuclease in the
 *same* organism, so a result there isolates the enzyme from the genome. If
 windowed flank composition helps for eSpCas9 too, the effect belongs to the
@@ -30,6 +30,44 @@ gain fitted inside the training split, LightGBM, 5-fold CV.
 
     python -m sgrna.compare.transfer --dataset eSpCas9 --build
     python -m sgrna.compare.transfer --dataset eSpCas9 --run
+
+Run:
+    ./run_ext.sh sgrna.compare.transfer --dataset eSpCas9 --build                                                          # features and family A of one dataset, cached
+    ./run_ext.sh sgrna.compare.transfer --dataset eSpCas9 --run [--seed N]                                                 # the four arms, five random folds
+    ./run_ext.sh sgrna.compare.transfer --dataset TevSpCas9 --build --genome external_data/C_rodentium/NC_013716.1.fasta   # a dataset with too little context
+    ./run_ext.sh sgrna.compare.transfer [--summary]                                                                        # the bare command is `--summary`
+
+Flags:
+    --dataset NAME      the crisprHAL dataset to use: the stem of `<NAME>_training_data.csv` and `<NAME>_testing_data.csv` in external_data/crisprHAL/data, i.e.
+                        eSpCas9, WT-SpCas9, TevSpCas9 or TevSaCas9 (default eSpCas9); also names the cache folder data/interim/transfer_<NAME>. `--summary`
+                        ignores it and prints every dataset
+    --build             regenerate the base features from the protospacers, build family A from the dataset's own context (or from the genome given by
+                        `--genome`) and cache both (data/interim/transfer_<NAME>/X.npy and meta.json, data/interim/features/a_flank_<NAME>.csv); a dataset
+                        already cached is only loaded
+    --run               five-fold cross-validation with random folds (LightGBM, 300 columns selected inside each training split) of four arms, base, base+local
+                        (the `.seq.` and `.qct.` columns of family A, the immediate flank), base+longrange (its `.comp.` and `.win.` columns, windowed
+                        composition) and base+a_flank, one result row per arm and fold, skipping rows already in the file; builds the cache first if it is
+                        missing. The grouped schemes behind the `arc5` and `bin10k` rows of `transfer.csv` are the `group_by` argument of `run`, which no flag
+                        reaches
+    --summary           print the mean Spearman, its standard deviation, R2, pick percentile and fold count per dataset and arm from the result file; this is
+                        also what the bare command does
+    --seed N            seed of the fold split and of the column selector for `--run` (default 41)
+    --genome FASTA      a genome FASTA for datasets whose shipped context is shorter than 100 nt on a side (TevSpCas9 and TevSaCas9: C. rodentium,
+                        external_data/C_rodentium/NC_013716.1.fasta); each guide is searched on both strands and its 1,000 nt flanks are cut from the genome,
+                        and guides with no site or more than one are dropped (default none, which raises an error for such a dataset)
+
+Library: the module also provides, for import, `load_dataset(name, genome_fasta, verbose)` (one dataset's guides with context, one score per guide),
+    `build(name, genome_fasta, verbose)` (returns X, y and column names; imported by `compare.vs_crisprhal`, `controls.sealed` and `interpret.mechanism`, among
+    others), `transfer_model(source, target, ...)` (fit on all of one screen, score all of another, appends to results/transfer_model.csv in the main project's
+    results/) and `hybrid(source, target, ...)` (a family A prior from the source, then grouped cross-validation on the target, appends to results/hybrid.csv in
+    the same folder); the last two have no command line.
+
+Reads:   external_data/crisprHAL/data/<NAME>_training_data.csv and <NAME>_testing_data.csv; `--genome` FASTA when given; the E. coli genome (positions of E.
+         coli guides, through `sgrna.build.genome`); data/interim/transfer_<NAME>/ and data/interim/features/a_flank_<NAME>.csv (the cache); the result file
+         (`--run` resumes, `--summary` reads)
+Writes:  transfer.csv in the main project's results/ (`config.RESULTS`, which `run_ext.sh` does not redirect): dataset, arm, model, seed, fold, cv, n_rows,
+         n_cols, spearman, r2, pick_percentile, seconds; data/interim/transfer_<NAME>/X.npy and meta.json and data/interim/features/a_flank_<NAME>.csv
+         (`--build`, `--run`)
 """
 
 from __future__ import annotations

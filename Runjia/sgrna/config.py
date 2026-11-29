@@ -8,6 +8,35 @@ Works in three places without edits:
   3. From anywhere else, if you set the environment variable RSI09_ROOT.
 
 Nothing else in the package hardcodes a path -- if a file moves, change it here.
+
+Run:
+    ./run_ext.sh sgrna.config          # print the project root and whether the key input files exist (the only thing the command does)
+
+Flags: none. One environment variable changes the result:
+    environment variable RSI09_ROOT   the folder that holds data/ and external_data/ (default: the first parent folder of this file, or of the working
+        directory, that holds both data/raw and external_data; `run_ext.sh` sets it). A value that does not exist raises FileNotFoundError.
+
+Imported by: 96 modules, in every package (build, cohorts, compare, controls, cost, design, features, harness, interpret, paper, tuning), `common` and
+    `io_utils` among them.
+
+Provides: constants (nothing is computed from data) and two functions:
+    find_project_root()   the root folder, by the rule above
+    describe()            the multi-line string that the bare command prints: root, then base matrix, genome, gene table, guide index, feature dir and external data,
+                          each marked ok or MISSING
+    ROOT, DATA, RAW, REFERENCE, INTERIM, FEATURE_DIR, PROCESSED, EXTERNAL, RESULTS, DOCS   folders under the root (INTERIM, FEATURE_DIR, PROCESSED and RESULTS are
+                          created at import if absent)
+    BASE_MATRIX, BASE_MATRIX_HEADER_ROW, ID_COL, TARGET_COL   the published E. coli matrix (data/raw/ecoli_feature_matrix.csv), its title-row offset (1), the guide
+                          id column (sgRNAID) and the label column (cut.score)
+    GENOME_FASTA, GENE_TABLE, GUIDE_INDEX, QCT_TABLES   NC_000913.2 FASTA and gene table (data/reference/), guide index and k-mer lookup tables (data/interim/)
+    GAPR_WIG_DIR, GAPR_SAMPLES, LIOY_DIR, LIOY_XYZ, LIOY_MATRIX_DIR, LIOY_BIN_SIZE, REGULONDB, PRECISE1K, CRISPRHAL, CRISPROFF, BADSEED   locations (and GapR sample
+                          roles) of the external datasets under external_data/
+    SPCAS9_SCAFFOLD, FLANK, UPSTREAM_POSITIONS, DOWNSTREAM_POSITIONS, FLANK_WINDOWS   the sgRNA scaffold, the flank kept in the guide index (1,000 nt), the one-hot
+                          positions of family A, the summary windows
+    SELECTOR, N_FEATURES, N_ESTIMATORS, N_SPLITS, SEEDS, BASELINE   modelling defaults: column ranker (xgboost), 300 columns, 400 trees, 5 folds, seeds 41-45, the
+                          frozen baseline's scores
+
+Reads:   nothing (existence checks only, in `describe`)
+Writes:  nothing but empty folders (data/interim/, data/interim/features/, data/processed/, results/ under the root), created at import if absent
 """
 
 from __future__ import annotations

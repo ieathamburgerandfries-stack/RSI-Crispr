@@ -27,6 +27,31 @@ Two jobs.
 
 The k-mer span of each molecular unit follows the column counts in the matrix
 (20 monomer positions, 19 dimer, 18 trimer, 17 tetramer over a 20 nt window).
+
+Library: no command line; imported by 11 modules: build.a_flank_fast, base_fast, build_guide_index, decode_v_columns, featurise and flank_locus;
+    controls.equiv_check; cost.cost_repeats and cost.latency; features.a_flank; harness.notebook. The tables are written by `build_guide_index`.
+
+Provides:
+    UNIT_SPAN, ELECTRONS_TO_BASE, BASES, QCT_CACHE   k-mer span of each molecular unit, the electron-count to base table used for decoding, the base order, and
+        the cache path
+    parse_qct_column(col)                 'p18dimer.Hbond.stackingraw' to (18, 'dimer', 'Hbond.stackingraw'); None if the name is not a QCT column
+    qct_columns(header)                   group the QCT columns of a header as {(unit, property): {position: column name}}
+    read_header(path=None, header_row=None)   column names of the published matrix (reads only its header)
+    load_qct_frame(force=False, verbose=True)  sgRNAID, cut.score and the 316 QCT columns as a DataFrame, from the cache `data/interim/qct_columns.csv` (made
+        from the published matrix if absent or with force)
+    decode_protospacers(frame=None, n_positions=20)   DataFrame with sgRNAID, cut.score, the decoded `protospacer` and a `decoded_ok` flag, read from the
+        monomer electron-count columns
+    parse_sgrna_id(sgrna_id)              'aaeAb3241_107_Cas9' to a dict of gene_name, b_number, gene_offset and nuclease
+    learn_lookup_tables(protospacers, frame=None)   {unit: {property: {k-mer: value}}} inverted from the matrix; raises ValueError if one k-mer has two values
+        for a descriptor
+    table_coverage(tables)                DataFrame of how many of the possible k-mers each table holds
+    save_tables(tables, path=None) / load_tables(path=None)   write / read the tables JSON (default `data/interim/qct_lookup_tables.json`; `load_tables` raises
+        FileNotFoundError if absent)
+    profile(seq, unit, prop, tables)      descriptor value at every position of a sequence (NaN for an unknown k-mer)
+    summarise(values, prefix)             dict of mean, sd, min, max and sum of a profile, NaN-safe, with the keys prefixed
+
+Reads:   data/raw/ecoli_feature_matrix.csv (only to make the cache); data/interim/qct_columns.csv; data/interim/qct_lookup_tables.json
+Writes:  data/interim/qct_columns.csv (the cache; `load_qct_frame`); data/interim/qct_lookup_tables.json (`save_tables`)
 """
 
 from __future__ import annotations

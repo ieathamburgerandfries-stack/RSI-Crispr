@@ -25,6 +25,20 @@ Columns
 eng.meth.dam.*   GATC overlap with protospacer / seed / PAM / flank, counts,
                  and distance from the cut site to the nearest site
 eng.meth.dcm.*   the same for CCWGG
+
+Run:
+    ./run_ext.sh sgrna.features.f_methylation            # builds the block for the published guides; prints how many have a site in the seed or the PAM flank
+
+Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints how many guides have `dam.in_seed`, `dam.in_pam_flank`
+  and `dcm.in_seed` set. Sites are searched in a window of 20 nt upstream, the protospacer, the PAM and 20 nt downstream (overlapping occurrences counted). A
+  guide with no protospacer string, or with an N in it, keeps every column empty. No external data and no cache.
+
+Reads:   data/interim/guide_index.csv (protospacer, pam, upstream, downstream)
+Writes:  data/interim/features/f_methylation.csv (one row per sgRNAID; for each of `dam` and `dcm` the columns
+         `eng.meth.<motif>.{in_protospacer,in_seed,in_distal,in_pam,in_pam_flank,n_in_window,n_in_protospacer,nearest_to_cut}`, plus `eng.meth.any_in_seed`)
+
+Provides: `build(index)` returns the family-F DataFrame; `main()` is the bare command. Called through `REGISTRY` by `sgrna.build.build_features` and
+  `sgrna.compare.strand`; no module imports it by name.
 """
 
 from __future__ import annotations

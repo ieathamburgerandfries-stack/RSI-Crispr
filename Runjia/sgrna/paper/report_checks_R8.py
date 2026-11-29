@@ -17,6 +17,34 @@ quoted digit); `got` is always computed from a file, `claimed` is the value exac
                 gene or 100 kb-block groups
 
 Files the fork does not track (the Rousset per-fold files `folds_cris_Rousset_*.csv`) are read from the main project's results/.
+
+Run:
+    ./run_ext.sh sgrna.paper.report_checks_R8      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`, so `./run_audit.sh` covers them. The Appendix C0 checks compare the versions of
+  Python and of nine libraries with the environment the report states, so they pass only in that interpreter.
+
+Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv, ablation_curated_shape.csv, ablation_grouped.csv, ablation_jper.csv,
+         ablation_jper_joint.csv, ablation_label_curated.csv, ablation_label_published.csv, ablation_main.csv, ablation_shape_joint.csv, base_enrichment.csv,
+         base_enrichment_published.csv, cohort_groups.csv, crispri_screen_family_a.csv, cui_essential_marginals.csv, cui_essential_strand.csv,
+         cui_essentiality_split.csv, cui_screen.csv, cui_strand_summary.csv, curated_joint.csv, curation_variance.csv, cut_within_gene_summary.csv,
+         dissection_supercoiling.csv, esp_replicate.csv, family_a_at_tuned_summary.csv, grouped_retention.csv, headtohead.csv, human_shape_ablation.csv,
+         human_shape_ablation_twin.csv, redescription_family_split.csv, redescription_provenance.csv, redundancy.csv, ridge_check.csv, selector_control.csv,
+         shape_ablation.csv, strand_families.csv, strand_families_within.csv, strand_within_gene_cui_summary.csv, strand_within_gene_rousset_summary.csv,
+         why_inflation.csv
+         the main project's results/ (`config.RESULTS`): the Rousset per-fold files `folds_cris_Rousset_<hash>_<arm>.csv`, named `folds_{tag}.csv` from the
+         screen, a CRC32 of the stratum label and the arm
+         data/interim/guide_index.csv, data/interim/features/{a_flank,b_energy,c_folding}_curated.csv, data/interim/cui_crispri/meta.json,
+         data/interim/crispri_screens/{Rousset,Wang}/meta.json;
+         data/raw/ecoli_feature_matrix.csv (first column); external_data/CRISPRBact/badSeed_public/screen_data.csv,
+         external_data/crispri_screens/{E75_Rousset,E18_Cui}.tsv, external_data/crispor_effdata/*.scores.tab (counted); the audit's hooks `dnashape` (the
+         pentamer table), `eukaryote_rules` (its catalogue) and `load_base`;
+         RSI-Crispr/Jacky/orientation-controls/results/intergenic_orientation_controls_delta_ci.csv (a teammate's file; skipped when absent)
+Writes:  nothing
+
+Provides: `run(chk)` makes the checks of the rest of the appendices of the report: B2 (why the imported families failed), B2a (curation), B3 (the family
+  ablations on the curated cohort), B4 (shape and 3D structure), B5 (the dCas9 / CRISPRi boundary experiment), C0 (reproducibility: versions and seeds) and C
+  (feature sets, data added after the freeze); labels start "report R8: ".
 """
 from __future__ import annotations
 

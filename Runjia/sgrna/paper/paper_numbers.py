@@ -11,6 +11,20 @@ text was corrected. `verify_numbers` calls `run` so `./run_audit.sh` covers the 
 
 Not recomputable here, and cited instead: the replicate correlations of 0.71 to 0.77 and the field's "about 0.7" (Haeussler et al., 2016;
 Konstantakos et al., 2022), and the 236 kb size of the C. rodentium screen (Ham et al., 2023).
+
+Run:
+    ./run_ext.sh sgrna.paper.paper_numbers      # the checks of A, B, C and D and this module's own, alone: one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` calls `run(chk)` of this module, so `./run_audit.sh` covers the paper.
+
+Reads:   its own checks read results/ blend_with_hal.csv, clean_vs_hal.csv, cohort_groups.csv, complexity.json, crisprhal_wide_window_folds.csv,
+         crisprhal_wide_window_summary.csv, headtohead.csv, label_orientation.csv, sealed_holdout_gene.csv; the files of `paper_numbers_A`, `paper_numbers_B`,
+         `paper_numbers_C` and `paper_numbers_D` are read by those modules
+Writes:  nothing
+
+Provides: `run(chk)` calls `paper_numbers_A.run`, `paper_numbers_B.run`, `paper_numbers_C.run` and `paper_numbers_D.run`, then makes the checks of this module
+  (the genes of the published matrix's panel, the label's orientation, the sealed-gene drop under whole-gene pool folds, crisprHAL 2 at four input widths, the
+  lead over its best configuration, the equal-weight blend, the size of the tree model); labels start "paper: ".
 """
 from __future__ import annotations
 

@@ -6,6 +6,24 @@ depth 4), seed 41. They are written to `Runjia/models/` as `slicer_<name>.ubj` (
 
     python -m sgrna.design.train_model                 # both
     python -m sgrna.design.train_model --model tuned
+
+Run:
+    ./run_ext.sh sgrna.design.train_model [--model tuned|default|both] [--threads 8]     # refits and overwrites the files in `Runjia/models/`
+
+Flags:
+    --model {tuned,default,both}   which shipped model to fit: `tuned` (configuration d099x), `default` (configuration champion) or both, in that order (default
+                        both)
+    --threads N         threads of the final XGBoost fit (`n_jobs`; default 8); the column ranking uses its own settings
+
+Imported by: no module (`design_guide` reads the files it writes).
+
+Provides: `train(which, threads=8, verbose=True)` fits one model (`which` is "tuned" or "default") and returns the path of its `.ubj` file; constants SEED (41),
+    NAMES (shipped name to configuration) and PAPER (the accuracy quoted in the metadata).
+
+Reads:   data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (the 33,567 curated guides with family A); results/tune_configs.json
+         and tune_stage2.csv (the configuration and its tree count)
+Writes:  models/slicer_tuned.ubj and slicer_tuned.json, models/slicer_default.ubj and slicer_default.json (under `Runjia/`; the trees, and the selected columns,
+         medians, label quantiles and provenance)
 """
 from __future__ import annotations
 

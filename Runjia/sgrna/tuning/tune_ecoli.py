@@ -40,6 +40,60 @@ What the 200 draws say (`--analyze`, `tune_stage1_effects.txt`): shallower trees
 configuration), so a draw's score is the maximum over a tree grid, a small upward bias shared by all draws. Marginal effects are the mean score of the
 draws in each level of a hyperparameter; because draws vary in all dimensions at once, a ridge regression of the score on the standardised
 hyperparameters gives the effect of each one holding the others fixed.
+
+The steps depend on each other in this order: `--stage 1`, `--stage 2`, `--confirm`; `--fullcv`, `--budget` and `--external` read the configurations and the stage-2
+ranking that they leave in `results/`. Several flags may be given in one command; they then run in the order stage, confirm, budget, fullcv, external. Stages 1 and 2
+resume: a configuration already in the result file is not scored again, and the cache folder holds the column rankings and the held-out predictions, so a repeat
+costs only what is missing. The module is also a library: `Cohort` (the cohort and the DEV / CONFIRM split), `rankings`, `score_dev`, `best_k`, `selected`,
+`fit_predict`, `xgb_params`, the configurations `CHAMPION` and `DEPTH6` and the cache folder `DIR` are imported by the modules that train the tuned model or compare
+against it (for example `cohorts/tuned_ablation`, `interpret/mechanism`, `interpret/tuned_settings`, `compare/topend`, `compare/boostmec`, `tuning/mix_ecoli`,
+`design/train_model`).
+
+Run:
+    ./run_ext.sh sgrna.tuning.tune_ecoli --stage 1 --draws 200      # split 1 (the default), stage 1; likewise --stage 2 --top 15, then --confirm
+    ./run_ext.sh sgrna.tuning.tune_ecoli --split 2 --stage 1 --draws 40       # the replication on the second gene split; likewise --split 2 --stage 2, then --split 2 --confirm
+    ./run_ext.sh sgrna.tuning.tune_ecoli --analyze                  # prints what the stored stage-1 scores say about each knob; loads no cohort
+    ./run_ext.sh sgrna.tuning.tune_ecoli --fullcv                   # or --budget, or --external auto (split 1 only)
+
+Flags:
+    --split {1,2}   which gene split and search to run (default 1): 1 is the main search (genes divided with seed 2026, 200 draws, stage 1 on fold seed 41, stage 2
+                    on seeds 42 43 44, 15 finalists, an ensemble of 5); 2 is the replication (genes divided with seed 7, 40 draws from a different stream, stage 1 on
+                    seed 51, stage 2 on seed 52, 3 finalists, an average of 3), with its own result files `tune_split2_*` and its own cache folder. It prints how
+                    many CONFIRM genes were also CONFIRM in split 1.
+    --stage N       1 or 2 (no default; any other value does nothing). 1 scores the champion, the depth-6 configuration and `--draws` random configurations on the
+                    five gene-grouped DEV folds at tree counts up to 2,000 and writes the configurations (results/tune_configs.json; split 2
+                    tune_split2_configs.json) and the per-fold scores (results/tune_stage1.csv; split 2 tune_split2_stage1.csv). 2 re-scores the anchors and the best
+                    `--top` stage-1 draws on the further DEV partitions, refitting with up to 4,000 trees (the name gets an `x`, d099 becomes d099x) any draw whose
+                    best tree count sat at its cap, and writes results/tune_stage2.csv (split 2 tune_split2_stage2.csv).
+    --draws N       stage 1 only: how many random configurations to draw (default: 200 on split 1, 40 on split 2)
+    --top N         stage 2 only: how many of the best stage-1 draws to re-score (default: 15 on split 1, 3 on split 2)
+    --confirm       train the anchors, the finalists and their ensemble on all DEV genes (seeds 41 42 43) and score them on the CONFIRM genes, with a gene bootstrap
+                    (1,000 resamples) of rho and of the difference from the champion; prints the table and writes results/tune_confirm.csv (split 2
+                    tune_split2_confirm.csv; columns arm, rho, rho_lo, rho_hi, d_vs_champion, d_lo, d_hi, per_seed). On split 2 the split-1 winner d099x is added as
+                    a row flagged `contaminated`. The CONFIRM predictions are cached for the later modules.
+    --analyze       print the summary of the stored split-1 stage-1 draws (counts, means by level of each setting, a ridge regression of the score on the settings)
+                    and write nothing; it reads only results/tune_configs.json and results/tune_stage1.csv, loads no cohort, and ends the command unless `--stage`,
+                    `--confirm`, `--fullcv`, `--budget` or `--external` is also given (split 1 only)
+    --fullcv        split 1 only: champion, depth-6, d099x and the average of five tuned models (d099x d077x d021x d080x d000x) in the project's gene-grouped
+                    five-fold protocol over the whole cohort (seeds 41 42 43, columns selected inside each fold); writes results/tune_fullcv.csv (arm, seed, fold,
+                    rho). The tuned settings were chosen on 70% of these genes, so this is for comparison with earlier tables, not an unbiased gain.
+    --budget        split 1 only: on DEV fold 0 of seed 42, d077x at 4,000 trees with the top 450, 900, 1,500 and 2,500 columns of the selector, scored at 1,200,
+                    2,000, 3,000 and 4,000 trees, and the number of columns the selector gives non-zero gain; prints it and writes results/tune_budget_check.csv (nf,
+                    k, rho, n_nonzero_gain)
+    --external [NAME ...]   split 1 only: run the named configurations (names that are rows of results/tune_stage2.csv, such as champion, depth6 or d099x) on
+                            crisprHAL's eSpCas9 screen with its own folds (five folds of 100-kb genomic blocks, seeds 41 42); `auto` stands for champion, depth6 and
+                            the three best finalists. Writes results/tune_external.csv (arm, seed, fold, rho). Given without a name, no model is scored (the column
+                            rankings are still computed) and the table is empty. Default: not run.
+  `--split 2` together with `--fullcv`, `--budget`, `--external` or `--analyze` is refused.
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json (the base columns and the label), data/interim/features/a_flank_curated.csv (family A),
+         data/interim/curated_guide_index.csv (the gene of each guide), results/tune_configs.json, results/tune_stage1.csv and results/tune_stage2.csv (later steps
+         read the earlier ones; split 2 reads its `tune_split2_*` files, and results/tune_configs.json and tune_stage2.csv for the contaminated row),
+         data/interim/transfer_eSpCas9/meta.json and X.npy (`--external`)
+Writes:  results/tune_configs.json, tune_stage1.csv, tune_stage2.csv, tune_confirm.csv, tune_fullcv.csv, tune_budget_check.csv, tune_external.csv (split 2:
+         tune_split2_configs.json, tune_split2_stage1.csv, tune_split2_stage2.csv, tune_split2_confirm.csv); the cache folder data/interim/post_freeze/tune/
+         (data/interim/post_freeze/tune/split2/ for split 2): rank_dev_s{seed}.npz and rank_devall_s{seed}.npy (column rankings), conf_{name}_k{k}_s{seed}.npy
+         (CONFIRM predictions), rank_esp_s{seed}_f{fold}.npy (eSpCas9 rankings, in the split-1 folder)
 """
 from __future__ import annotations
 

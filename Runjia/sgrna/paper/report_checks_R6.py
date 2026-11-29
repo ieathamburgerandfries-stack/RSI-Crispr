@@ -13,6 +13,26 @@ Which cohort and protocol each number belongs to (several values recur for diffe
     Noshay        `ablation_main.csv` (published 13,880-row matrix, 5 seeds x 5 folds, random rows) and `noshay_replication.csv` (seed 41).
 
     ./run_ext.sh sgrna.paper.report_checks_R6
+
+Run:
+    ./run_ext.sh sgrna.paper.report_checks_R6      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`, so `./run_audit.sh` covers them.
+
+Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv, ablation_main.csv, complexity.json, cost_panel.csv,
+         crisprhal_matched_folds.csv, crisprhal_rerun.csv, crisprhal_tuned_folds.csv, cui_final_exam.csv, cui_screen.csv, curated_models.csv, data_ablation.csv,
+         data_efficiency.csv, e2e_crisprhal.csv, e2e_slicer_locus.csv, family_a_at_tuned_summary.csv, final_eval_espcas9.csv, gc_strata_corr.csv,
+         gc_strata_corr_curated.csv, headtohead.csv, heldout_compare.csv, human_additivity_twin_summary.csv, inference_colab.csv, inference_cost.csv,
+         inference_onecore.csv, inference_onecore_local.csv, interpret_position_profile.csv, matched_search_folds.csv, noshay_replication.csv, panel_wt.csv,
+         sample_complexity.csv, sealed_holdout.csv, their_split_slicer.csv, topend_confirm.csv, tune_fullcv.csv, tuning.csv, vs_crisprhal_wt.csv
+         the main project's results/ (`sgrna.common.MAIN_RESULTS`, files the fork does not track): folds_ladder_base_full+a_flank.csv, tuning_trials12.csv
+         data/interim/transfer_WT-SpCas9/meta.json; external_data/crisprHAL/data/{WT-SpCas9_training,WT-SpCas9_testing,eSpCas9_testing}_data.csv; the source
+         text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s)
+Writes:  nothing
+
+Provides: `run(chk)` makes the checks of Part 5 of the report (the frozen model against crisprHAL 2 on its own splits and on our folds, the two searches, data
+  efficiency, top-end objectives, split sizes, cost, Noshay's iRF and the Cui screen, SLICER's side of the predictor table, the ceiling arithmetic); labels
+  start "report R6: ".
 """
 from __future__ import annotations
 

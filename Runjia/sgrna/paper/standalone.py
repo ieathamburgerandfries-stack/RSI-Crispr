@@ -5,6 +5,13 @@
 replaced fifteen copies of the same driver, each with its own print width.
 
 Report section: Part 4.
+
+Library: no command line; imported, inside their `__main__` block, by `sgrna.paper.paper_numbers`, `paper_numbers_A` to `D`, `report_checks_CIT`,
+  `report_checks_R1` to `R8` and `report_numbers`, which call `run_alone(run, "paper")` or `run_alone(run, "report")`.
+
+Provides: `run_alone(run, noun="report")` calls `run(chk)` with its own `chk(label, got, claimed, dec)`, which passes when |got - claimed| <= 0.5 * 10**(-dec)
+  (plus 1e-9) and prints one line per check (`ok` or `BAD`, the label, the computed value, and the claimed value under the heading `noun`), then the number of
+  checks and mismatches, and exits the process with 1 if any check failed, else 0.
 """
 from __future__ import annotations
 

@@ -20,6 +20,24 @@ gridlines, and no value-ramp on nominal categories.
 
     python -m sgrna.paper.figures --fig all
     python -m sgrna.paper.figures --fig 4
+
+Run:
+    ./run_ext.sh sgrna.paper.figures                 # all seven figures
+    ./run_ext.sh sgrna.paper.figures --fig 4         # one figure; the others' rows stay in the manifest
+
+Flags:
+    --fig KEY    which figure to draw: `all` or one key of `FIGS` (1 representation schematic, 2 locality, 3 what the signal is, 4 design rules by kingdom, 5
+                 attainable ceiling, 6 flank windows schematic, 7 pipeline flowchart) (default all)
+
+Reads:   results/mechanism_distance_profile.csv, novel_resolution.csv, mechanism_pairs_blocks.csv, mechanism_position_base.csv,
+         mechanism_position_base_human.csv, mechanism_position_base_compare.csv; the main project's results/ (`config.RESULTS`, called FROZEN here):
+         shift_null.csv and folds_shift_baseline.csv (figure 2). Figures 1, 5 and 7 are drawn from constants in this file.
+Writes:  results/figures/<name>.pdf and results/figures/<name>.png (600 dpi) for each figure drawn (fig1_representation, fig2_locality, fig3_what_the_signal_is,
+         fig4_design_rules_by_kingdom, fig5_attainable_ceiling, fig6_flank_windows_schematic, fig7_pipeline); results/figure_manifest.csv (one row per figure:
+         name, width and height in inches)
+
+Provides: `FIGS` maps each key to its drawing function `fig1` ... `fig7` (each draws, saves and returns the manifest row of its figure); `main()` is the command
+  above.
 """
 from __future__ import annotations
 

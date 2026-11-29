@@ -42,6 +42,30 @@ Parts (`--parts`, default `maps`):
                the 33,567 curated E. coli guides, beside E. coli's own five-fold CV on the 20-mer alone; its own file, so the audited matrix is unchanged  transfer_to_ecoli.csv
 
     python -m sgrna.compare.eukaryote_rules --parts maps transfer diagonal to-ecoli
+
+Run:
+    ./run_ext.sh sgrna.compare.eukaryote_rules                                  # the bare command is `--parts maps`
+    ./run_ext.sh sgrna.compare.eukaryote_rules --parts maps transfer diagonal to-ecoli
+
+Flags:
+    --parts PART [PART ...]   which parts to run (choices maps, transfer, diagonal, to-ecoli; default maps); the order given does not matter, the code runs
+                              `diagonal`, then `to-ecoli`, then `maps` and `transfer`
+        maps       orientation of every table by the sign of its correlation with the six published predictors, the position x base maps with split-half
+                   reliability and bootstrap intervals, the G-minus-T contrast at positions 20 and 18, and the AT-rich flank step; writes
+                   eukaryote_orientation.csv, eukaryote_maps.csv, eukaryote_map_pairs.csv, eukaryote_contrast_g_minus_t.csv, eukaryote_flank_step.csv
+        transfer   everything `maps` does first (naming `transfer` alone still runs it), then the transfer matrix: each table with at least 300 guides and E.
+                   coli as a source, scored on every other table, with five-fold cross-validation on the diagonal, for SLICER's 20-mer pipeline (champion
+                   settings, seed 41) and for a ridge regression on one-hot bases and dinucleotides; writes eukaryote_transfer.csv
+        diagonal   the pipeline's own cross-validated score on each table (the diagonal of `eukaryote_transfer.csv`, which must already exist) beside the median
+                   and the best of the six published predictors; writes transfer_diagonal.csv (in one command with `transfer` it runs first and so reads the
+                   matrix of an earlier run)
+        to-ecoli   the pipeline trained on each eukaryotic table (at least 300 guides) and scored zero-shot on the 33,567 curated E. coli guides, beside E.
+                   coli's own five-fold CV on the 20-mer alone (random folds); writes transfer_to_ecoli.csv
+
+Reads:   external_data/crispor_effdata/*.scores.tab (the CRISPOR benchmark tables); data/interim/expanded_X.npy, expanded_meta.json and curated_guide_index.csv
+         (the curated E. coli cohort and its flanks); results/eukaryote_transfer.csv (`diagonal` only)
+Writes:  results/eukaryote_orientation.csv, eukaryote_maps.csv, eukaryote_map_pairs.csv, eukaryote_contrast_g_minus_t.csv, eukaryote_flank_step.csv (maps),
+         eukaryote_transfer.csv (transfer), transfer_diagonal.csv (diagonal), transfer_to_ecoli.csv (to-ecoli)
 """
 from __future__ import annotations
 

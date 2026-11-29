@@ -34,6 +34,59 @@ code was not kept, so it had no producer and no audit check; this module is now 
 Absorbed `shape_analyze`, `ridge_check`, `redundancy`, `geom_importance` and `esp_replicate`.
 
 Report section: Appendix B4.
+
+Run:
+    (at least one of --stage, --paired, --ridge, --redundancy, --geom-importance, --esp-replicate is required; several can be given and run in the order esp-replicate,
+    redundancy, geom-importance, paired, ridge, stage)
+    ./run_ext.sh sgrna.cohorts.shape_ablate --stage 1 [--seeds 41 42 43]    # one arm table of the boosted-tree ablation
+    ./run_ext.sh sgrna.cohorts.shape_ablate --paired                        # paired fold differences from the table the stages wrote (no fits)
+    ./run_ext.sh sgrna.cohorts.shape_ablate --ridge [--ridge-arms base base+A base+A+mc_all]
+    ./run_ext.sh sgrna.cohorts.shape_ablate --redundancy
+    ./run_ext.sh sgrna.cohorts.shape_ablate --geom-importance
+    ./run_ext.sh sgrna.cohorts.shape_ablate --esp-replicate
+
+Flags:
+    --stage N           which arm table of the boosted-tree ablation to run, 1 to 11 (any other number loads the cohort and runs nothing); arms already in
+                        `shape_ablation.csv` are reported as cached and not refitted. Every arm is scored with gene-grouped five-fold CV on the 30,203 genic
+                        guides, 300 columns selected inside each fold unless the arm says otherwise. In the arm names: mc, md and xrc are the three pentamer
+                        shape tables of `features.dnashape`, mean, vec and geom the three blocks built from each (see `features.geom`), armshuf and blockshuf
+                        the controls that shuffle the flank bases, A family A
+        1   base, A, then each source's blocks alone (mc_mean, mc_vec, mc_geom, mc_all, and the same for md and xrc), allsrc_geom, allsrc_all
+        2   family A plus the same blocks: A+mc_mean, A+mc_vec, A+mc_geom, A+mc_all, A+md_geom, A+md_all, A+xrc_geom, A+xrc_all, A+allsrc_all
+        3   shuffled-flank controls on mc (arm shuffle and 25-nt block shuffle): geom, mean and all alone, and A+all
+        4   column kinds inside the mc mean and geom blocks (intra-base-pair, groove width, step parameters, up and dn arm, near and far windows; path, axis,
+            gyration, straightness, excess twist), alone and on top of A
+        5   `<source>_geom_tw` for md, xrc and mc: geometry with the mean twist recentred to 34.3 degrees
+        6   composition references: comp_mean, comp+mc_mean, A+comp_mean, dcomp_mean, dcomp+mc_mean, A+dcomp_mean (letters and dinucleotides in the same
+            windows)
+        7   displacement check with 600 selected columns: A@600, A+mc_all@600, A+mc_geom@600, base@600
+        8   family A taken apart by column kind (seq, qct, win, comp): A_only_<kind>, A_local(seq+qct), A_windowed(win+comp) and A_minus_<kind>
+        9   shuffled `vec` block: mc_blockshuf_vec and mc_armshuf_vec
+        10  capacity check, booster depth 6 and 800 trees: A@d6, A+mc_all@d6, A+mc_armshuf_all@d6
+        11  fresh seeds (meant for --seeds 44 45 46): base#s2, A#s2, mc_all#s2, A+mc_all#s2, A+mc_armshuf_all#s2
+    --seeds [N ...]     seeds of the --stage arms (default 41 42 43); the other designs ignore it (--ridge uses seed 41, --esp-replicate 41 42 43)
+    --paired            every arm of `shape_ablation.csv` against the reference arms `base` and `A`, fold by fold: mean difference, mean per seed, folds ahead
+                        (see the paragraph above); fits nothing
+    --ridge             the ridge comparison on twelve arms (base, base+A, and on A the mc mean, vec, geom, their block-shuffled twins, mc_all, arm-shuffled
+                        mc_all, md_all, plus base+mc_all), gene-grouped five-fold CV, seed 41, alpha chosen per arm on an inner split of the first training
+                        fold; prints each arm's difference from base+A
+    --esp-replicate     the same question on crisprHAL's eSpCas9 screen: seven arms (base, A, mc_all, A+mc_all, A+mc_geom, A+mc_armshuf_all, comp_mean), CV
+                        grouped by 100-kb block, seeds 41 42 43; builds the geometry caches of that cohort on first use
+    --redundancy        out-of-fold R2 (gene-grouped, ridge alpha 50) of every column of the mc, md and xrc blocks predicted from family A's columns
+    --geom-importance   fit the selector and model once on the whole cohort (base + mc geom), list the twelve geometry columns with the most gain, and the
+                        out-of-fold R2 of each from the letter composition (gradient boosting), the dinucleotide composition (gradient boosting) and the
+                        dinucleotide composition (ridge)
+    --ridge-arms [NAME ...]   with --ridge only: run just these ridge arms (names as above; must include base+A, which the printed differences use); ignored
+                        without --ridge
+
+Reads:   data/interim/expanded_X.npy, expanded_meta.json and data/interim/features/a_flank_curated.csv (the cohort, through `harness.curated`);
+         data/interim/curated_guide_index.csv (gene groups); data/interim/post_freeze/shape/<source>_<control or real>_<block>.npy and .json (the shape caches,
+         made by `features.shape_build`; not in the repository); shape_ablation.csv (--paired); data/interim/transfer_eSpCas9/meta.json and X.npy,
+         data/reference/NC_000913.2.fasta (--esp-replicate)
+Writes:  results/shape_ablation.csv (--stage: one row per arm with the per-fold scores), shape_ablation_paired.csv (--paired), ridge_check.csv (--ridge),
+         shape_redundancy_from_A.csv (--redundancy), geom_importance.csv (--geom-importance), esp_replicate.csv (--esp-replicate); data/interim/post_freeze/esp/
+         (--esp-replicate: the eSpCas9 geometry caches); and the fold checkpoints `folds_shp_<arm>.csv` and `folds_esp_<arm>.csv` in `config.RESULTS` (the
+         project root's results/ folder), which `cross_validate` reads back to resume
 """
 from __future__ import annotations
 

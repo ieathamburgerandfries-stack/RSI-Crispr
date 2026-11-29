@@ -15,9 +15,22 @@ D. Linear mode on E. coli: sites that would wrap round the origin are dropped, g
 Written to `results/family_a_table_check.csv`. Runs for about five minutes (two whole genomes are written to a temporary folder and deleted).
 
     ./run_ext.sh sgrna.design.check_family_a_table
+
+Run:
+    ./run_ext.sh sgrna.design.check_family_a_table          # sections A to G in one run; prints the table it writes
+
+Flags: none. The command takes no arguments (`--help` prints the first line of this docstring; any other argument is an error). The sections run in the
+    order A, B, C, E and G, F, D.
+
+Reads:   data/reference/NC_000913.2.fasta; data/interim/curated_guide_index.csv and features/a_flank_curated.csv (A, B);
+         external_data/C_rodentium/NC_013716.1.fasta (C); external_data/hg38/hg38.fa.gz (E); external_data/cat/NC_058383.1.fasta (G);
+         models/resources/qct_lookup_tables.json
+Writes:  results/family_a_table_check.csv (item and value, one row per measurement, with the section letter in the item); the large intermediate tables go to a
+         temporary folder that is deleted at the end
 """
 from __future__ import annotations
 
+import argparse
 import gzip
 import json
 import tempfile
@@ -65,6 +78,7 @@ def _sample_check(genome, sample: pd.DataFrame, g: str, tables: dict, tmp: Path,
 
 
 def main() -> int:
+    argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args()       # no flags: `--help` prints the first line of the header, any argument is an error, and the run is not started by accident
     rows = []
     add = lambda item, value: rows.append((item, value))
     tables = json.loads(FA.TABLES.read_text())

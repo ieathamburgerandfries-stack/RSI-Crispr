@@ -61,6 +61,51 @@ fitness **more negative**, so transfer appears as a **negative** correlation. Th
 magnitude is what matters and the sign is reported as measured.
 
     .venv-crisprhal/bin/python -m sgrna.compare.cui_screen --final-exam crisprhal
+
+Run:
+    ./run_ext.sh sgrna.compare.cui_screen                                  # the bare command is `--build`
+    ./run_ext.sh sgrna.compare.cui_screen --build [--force]
+    ./run_ext.sh sgrna.compare.cui_screen --run  # the six analyses are --run --essentiality --strand --position --marginals --cas9-reference
+    ./run_ext.sh sgrna.compare.cui_screen --essentiality --marginals       # any of them, alone or together
+    ./run_ext.sh sgrna.compare.cui_screen --final-exam slicer              # or compare; both in the main interpreter
+    PY=../../.venv-crisprhal/bin/python ./run_ext.sh sgrna.compare.cui_screen --final-exam crisprhal      # TensorFlow interpreter (Keras), from Runjia/
+
+Flags:
+    --build             build the cache: take the guides of Cui's screen that target one place (label = mean of the two arms, fit18 and fit75), locate each
+                        uniquely in NC_000913.2, cut 1,000 nt of flank, compute the base features and family A, and store them (it prints how many of their
+                        `pos` coordinates match ours); runs also when no analysis flag is given, and every analysis flag except `--cas9-reference` runs it first
+                        when the cache is missing
+    --run               the mechanism test: three arms (`base`, `base+a_flank`, `a_flank_only`) cross-validated with seeds 41, 42, 43 and five folds on the
+                        genic guides, once with whole genes held out and once with random folds (`cv` column); prints the family A gain under each
+    --essentiality      the same three arms inside four subsets: essential genes (whole genes held out), essential genes (100 kb blocks held out), non-essential
+                        genes, all genic guides (reference); a subset with fewer than 500 guides is skipped
+    --strand            inside the essential genes, with 100 kb blocks and with genes held out: `base+coding` (base features and the screen's coding-strand
+                        call), `coding_only`, and `base+coding+a_flank`
+    --position          inside the essential genes, with 100 kb blocks and with genes held out: `coord_only` (the guide's genome coordinate alone) and
+                        `base+coord`, which tests whether family A acted as a coordinate
+    --marginals         Spearman of every family A column with the label inside essential genes and inside non-essential genes, and a summary of the label and
+                        two flank columns by coding strand (with the gap in label standard deviations, variance explained, AUC and the rho ceiling of a binary
+                        column)
+    --cas9-reference    family A alone on the curated Cas9 cohort (whole genes held out, same seeds), added to `cui_screen.csv` as the comparison for the
+                        `a_flank_only` row
+    --force             rebuild the cache even when it exists; only the build step reads it (`--build` or the bare command), so with `--run` or another analysis
+                        flag and no `--build` it changes nothing
+    --final-exam {slicer,crisprhal,compare}   run one arm of the zero-shot exam (neither model trained on this screen) and exit without doing anything else;
+                        needs the cache from `--build`. `slicer`: the champion model trained on the curated Cas9 cohort (base features plus family A, 300
+                        selected columns, seed 41) predicts Cui's guides, columns matched by name. `crisprhal`: their shipped WT-SpCas9 network predicts them
+                        from the 378 nt context (189 + 23 + 166). `compare`: paired bootstrap (2,000 resamples, seed 0) of |rho| of SLICER minus |rho| of
+                        crisprHAL 2 on the guides both scored, with a 95% interval, from the two prediction files. Each arm reports the Spearman over all guides
+                        and the mean Spearman inside genes with at least 10 guides.
+
+Reads:   external_data/CRISPRBact/badSeed_public/screen_data.csv (Cui's screen); the E. coli genome (data/reference, through `sgrna.build.genome`); the cache
+         data/interim/cui_crispri/X.npy and meta.json; `--cas9-reference` and `--final-exam slicer`: the curated cohort (data/interim/expanded_X.npy,
+         expanded_meta.json, features/a_flank_curated.csv); `--final-exam crisprhal`: external_data/crisprHAL (models/WT-SPCAS9.keras and its encoder);
+         `--final-exam compare`: the two prediction files; every cross-validated arm resumes from its fold checkpoint folds_cui_*.csv
+Writes:  in the main project's results/ (`config.RESULTS`, which `run_ext.sh` does not redirect): cui_screen.csv (`--run`, `--cas9-reference`),
+         cui_essentiality_split.csv, cui_essential_strand.csv, cui_essential_position.csv, cui_essential_marginals.csv and cui_strand_summary.csv
+         (`--marginals`), preds_cui_slicer.csv and preds_cui_crisprhal.csv (the two exam arms), and one fold checkpoint `folds_cui_*.csv` per cross-validated
+         arm; results/cui_final_exam.csv (in the fork's results/, one row per exam arm: slicer, crisprhal, difference); and the cache
+         data/interim/cui_crispri/X.npy and meta.json (`--build`)
 """
 
 from __future__ import annotations

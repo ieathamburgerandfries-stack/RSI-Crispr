@@ -5,6 +5,26 @@ by the guide's last base, the resolution of the composition), transfer between d
 the measured replicate agreement and what it caps, the input-width experiment, and the cost distributions.
 
     python -m sgrna.paper.figures_paper --fig all
+
+Run:
+    ./run_ext.sh sgrna.paper.figures_paper                       # all eight figures
+    ./run_ext.sh sgrna.paper.figures_paper --fig reach,cost      # some of them (comma-separated keys); the other figures' rows stay in the manifest
+
+Flags:
+    --fig KEYS    which figures to draw: `all` or comma-separated keys of `FIGS`: reach (p_fig1_reach), signal (p_fig2_signal), signal_appendix
+                  (p_figA1_signal), transfer (p_fig3_transfer), rule (p_fig4_rule), ceiling (p_fig5_ceiling), width (p_fig6_width), cost (p_fig7_cost) (default
+                  all)
+
+Reads:   results/flank_scale.csv, flank_window_tune.csv (optional), signal_decile.csv, signal_slope.csv, novel_resolution.csv, eukaryote_transfer.csv,
+         transfer_to_ecoli.csv, transfer_vs_crisprhal_kingdom.csv, eukaryote_contrast_g_minus_t.csv, crisprhal_gene_grouped_fcolab_b1024.csv,
+         boostmec_released.csv, gene_grouped_slicer.csv, crisprhal_wide_window_folds.csv, headtohead.csv, cost_gpu.csv, cost_repeats_inference.csv,
+         cost_repeats_fit.csv;
+         external_data/crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv (the ceiling figure)
+Writes:  results/figures/<name>.pdf and results/figures/<name>.png (600 dpi), written by `figures._save`, with the names in the key list above;
+         results/figure_manifest_paper.csv (one row per figure: name, width and height in inches)
+
+Provides: `FIGS` maps each key to its drawing function (`fig_reach`, `fig_signal`, ...); `main(argv=None)` is the command above. The style, palette and `_save`
+  come from `sgrna.paper.figures`.
 """
 from __future__ import annotations
 

@@ -41,6 +41,43 @@ Model class changes all of these, and not in the same direction. Run
 `compare()` for prediction and `interpretability()` for the rest.
 
     python -m sgrna.harness.evaluate --models xgboost lightgbm ridge --families a_flank
+
+Run:
+    ./run_ext.sh sgrna.harness.evaluate --models xgboost lightgbm ridge --families a_flank          # prediction table, then the interpretability table
+    ./run_ext.sh sgrna.harness.evaluate --what prediction --models xgboost catboost --time-budget 3600
+    ./run_ext.sh sgrna.harness.evaluate --what interpretability --importance native
+
+Flags:
+    --models MODEL [MODEL ...]       the predictors to compare (choices: xgboost, lightgbm, catboost, random_forest, extra_trees, ridge, elastic_net, mlp;
+      default xgboost). The second-wave models of `MODELS_EXTRA` (hist_gbm, dart, lgbm_huber, svr_rbf, nystroem_ridge, knn, pls, stack) are not offered here;
+      they are reachable through `compare()` in Python.
+    --families [FAMILY ...]          the engineered feature families added to the published base columns (default a_flank); each is read from
+      data/interim/features/<family>.csv. With no value the model sees the published base alone.
+    --seeds [N ...]                  the seeds of the cross-validation (default 41 42 43). The prediction part runs every seed; the interpretability part uses
+      only the first.
+    --folds N                        the number of cross-validation folds, random rows (default 5), for both parts.
+    --what {prediction,interpretability,both}   which part to run (default both). prediction: the model comparison, every model on the same folds and the same
+      300 columns, picked inside each training split by the gain of an XGBoost selector, so that only the predictor differs. For each (model, seed, fold) it
+      records r2, spearman, pearson, top_decile_precision, pick_percentile (the expected true percentile of the best-looking of ten random guides, chance 50),
+      calibration_slope and fit_seconds. interpretability: for each model on the first seed, fitted on all columns of each training split with its own
+      importances, the stability (Kuncheva index of the top-300 sets across folds), importance_rank_agreement (Spearman between the folds' importance
+      vectors), method_agreement (importance against permutation importance on its top 40 columns), faithfulness (loss in Spearman from dropping the top 20
+      columns minus the loss from dropping 20 random ones of the top 300), direction_consistency (share of the top 20 columns whose univariate sign matches
+      the sign of their relation to the model's predictions) and the concentration of the importance (n_for_50pct, n_for_90pct, gini, effective_features). A
+      model with no importances (mlp) is skipped there.
+    --time-budget SECONDS            stop the prediction part cleanly after this many seconds and finish it by repeating the command (default: no limit). Has
+      no effect on the interpretability part.
+    --importance {native,shap}       what the interpretability metrics are read from: shap is the mean absolute SHAP value (default), native is split gain,
+      impurity decrease or the absolute coefficient, the historical figure.
+
+Also used as a library: `_make` (model registry, name to (estimator, needs standardised inputs)), `_standardise`, `expected_pick_percentile`, `compare` and
+  `interpretability`, by sgrna.harness.notebook, sgrna.compare.transfer, sgrna.compare.headtohead, sgrna.tuning.tune and sgrna.cohorts.curated_ablation.
+
+Reads:   the published matrix cache data/interim/base_X.npy and base_meta.json (built from data/raw/ecoli_feature_matrix.csv on first use);
+         data/interim/features/<family>.csv; results/model_comparison.csv (resume, config.RESULTS)
+Writes:  results/model_comparison.csv (one row per model, seed and fold, appended as each finishes; a model, seed and fold already in the file is skipped
+         whatever --families it was run with) and results/interpretability.csv (one row per model and importance, appended), both in config.RESULTS (the
+         results/ folder of RSI09_ROOT, the main project)
 """
 
 from __future__ import annotations

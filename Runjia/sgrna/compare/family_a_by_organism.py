@@ -16,6 +16,19 @@ zebrafish tables, and the dCas9 screens, are not here: the first have a 77 nt wi
 Written to `results/family_a_by_organism.csv`.
 
     ./run_ext.sh sgrna.compare.family_a_by_organism
+
+Run:
+    ./run_ext.sh sgrna.compare.family_a_by_organism
+
+Flags: none. The bare command reads the four stored result files below, builds the table (one row per screen or transfer direction: guides, protocol, model,
+    number of folds or seeds, base rho, rho with family A, gain, its standard deviation, how many folds or seeds were positive, the smallest gain) and prints it
+    without the protocol and model columns; nothing is fitted.
+
+Reads:   results/ablation_paper_folds_summary.csv (E. coli SpCas9, row `a_flank`), results/transfer.csv (eSpCas9 with cv `arc5`, TevSpCas9 with cv `bin10k`),
+         results/human_shape_ablation_twin.csv (arms `h_base` and `h_base+A`, the per-fold rho), results/transfer_model.csv (the two zero-shot directions,
+         `base` and `base+a_flank` arms); all four are read from the fork's results/, whereas `sgrna.compare.transfer` writes transfer.csv and
+         transfer_model.csv to the main project's results/
+Writes:  results/family_a_by_organism.csv (six rows)
 """
 from __future__ import annotations
 

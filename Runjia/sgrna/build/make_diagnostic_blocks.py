@@ -22,10 +22,31 @@ noise floor. See results/INTERPRETATION.md section 1.
 
     nb.make_diagnostic_blocks()
     nb.ablate(["z_abundance_all"], group="arc5", tag="dissect")
+
+Run:
+    ./run_ext.sh sgrna.build.make_diagnostic_blocks          # write the five blocks listed above from the d_supercoiling block and the guide index
+
+Flags: none. The command takes no arguments: `--help` prints the first line of this docstring and any other argument is an error. Running it replaces the files of the same names
+    (an earlier version had no parser, so `--help` ran it and rewrote them).
+
+Imported by: harness.notebook (`make_diagnostic_blocks`).
+
+Provides:
+    (the definitions below the `__main__` guard exist only when the module is imported, not when it is run as a command)
+    BLOCKS                         block name to the column prefixes of the d_supercoiling block that it keeps (z_signal_only, z_control_only, z_abundance_all,
+        z_sc_enrichment)
+    build_dosage(index=None)       DataFrame of the four `eng.dose.*` columns (ori_distance, ori_fraction, copy_proxy, right_replichore) from the guide index
+    build_all(verbose=True)        write the five blocks; returns {block name: number of columns}
+    build_mapgc(index=None, verbose=True)   DataFrame of `eng.mapgc.uniq.w{100,500,2000,10000}` and `eng.mapgc.gc.w{...}` (25-mer uniqueness and GC fraction in
+        windows around each guide), from the genome only; returns the frame and does not save it, and no module of `sgrna` calls it
+
+Reads:   data/interim/features/d_supercoiling.csv; data/interim/guide_index.csv; data/reference/NC_000913.2.fasta (replication landmarks for the dosage block)
+Writes:  data/interim/features/z_signal_only.csv, z_control_only.csv, z_abundance_all.csv, z_sc_enrichment.csv, z_dosage.csv
 """
 
 from __future__ import annotations
 
+import argparse
 import sys
 
 import numpy as np
@@ -83,6 +104,7 @@ def build_all(verbose: bool = True) -> dict[str, int]:
 
 
 def main() -> int:
+    argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args()       # no flags: `--help` prints the first line of the header, any argument is an error, and the run is not started by accident
     print("Building diagnostic blocks in", config.FEATURE_DIR)
     build_all()
     print(

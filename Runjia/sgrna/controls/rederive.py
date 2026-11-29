@@ -15,7 +15,7 @@ They live together here rather than in eleven natural homes because what they
 have in common is provenance, not subject -- and one module is one thing to keep
 working.
 
-    python -m sgrna.controls.rederive                 # everything cheap
+    python -m sgrna.controls.rederive                 # all eleven re-derivations: the five cheap ones, then the six that fit models
     python -m sgrna.controls.rederive --only grouped_retention selector_control
     python -m sgrna.controls.rederive --list
 
@@ -24,6 +24,60 @@ artefact: `colab/crisprhal_tune_matched.py` now writes it under that exact name
 with the `is_published_config` flag, so a rerun reproduces it, but the rerun
 needs a T4 and cannot happen on this machine. `matched_search_folds.csv`, which
 was transcribed alongside it, is only a join of four local files and *is* here.
+
+Run:
+    ./run_ext.sh sgrna.controls.rederive                                                      # all eleven (the six costly ones fit models), then the comparison
+    ./run_ext.sh sgrna.controls.rederive --only grouped_retention final_eval_metric_bootstrap
+    ./run_ext.sh sgrna.controls.rederive --list                                           # print the eleven names and stop
+    ./run_ext.sh sgrna.controls.rederive --compare-only                                   # compare the files already in results/rederived/, recompute nothing
+
+Flags:
+    --only [NAME ...]   run only the named re-derivations (default: all eleven, the cheap five first). A name is the stem of the stored file it re-derives; a
+      name that is not one of the eleven is ignored without a message, and `--only` with no name runs all. One entry per name:
+        grouped_retention                cheap, fits nothing. From results/ablation_curated.csv and results/ablation_curated_gene.csv: per family the Spearman
+          gain under random rows and under gene-grouped folds, the percentage retained, the family's reach class (guide, flank, external, ...), and the loss
+          in excess of the grouping tax (the pooled retention of b_energy, c_folding and f_methylation).
+        matched_search_folds             cheap, a join. Per fold: SLICER tuned and untuned (results/tuning.csv), crisprHAL 2 at its published configuration
+          (results/crisprhal_rerun.csv, arm our_folds), crisprHAL 2 after a single-split search (results/crisprhal_tuned_folds.csv) and after the matched
+          nested search (results/crisprhal_matched_folds.csv, stage final), and the tuned-minus-matched difference.
+        d_mechanics_reconstructibility   cheap. The out-of-fold R-squared (5-fold linear regression) of each d_mechanics column from the 364 mono- and
+          dinucleotide indicator columns of the published matrix; one column of values, oof_r2_from_mono_di.
+        abund_local_vs_mappability       cheap but slow in pure Python (it counts every 20-mer of the genome). The Spearman of each GapR abundance track of
+          family D2 with the 20-mer uniqueness and with the GC fraction of the genome, averaged in windows of 100, 500, 2,000 and 10,000 bp around the guide;
+          one row per track.
+        final_eval_metric_bootstrap      cheap. SLICER minus crisprHAL 2 on six metrics (Spearman, Kendall, Pearson, R-squared, top-decile hit rate, mean
+          percentile of the ten best-predicted guides) from the stored final eSpCas9 predictions (results/preds_final_espcas9_slicer.csv and
+          results/preds_final_espcas9_crisprhal.csv), with a 95% interval from 4,000 bootstrap resamples of guides, whether it excludes zero, and which model
+          it favours.
+        selector_control                 costly. Whether the 300-column budget costs anything on the curated cohort: the base, and the base plus d_mechanics,
+          each cross-validated (seed 41, 5 random-row folds) with the 300-column selector and with all columns.
+        kmer_order_noselect              costly. On the published matrix without selection, the 74 mononucleotide columns against the 364 mono- plus
+          dinucleotide columns (seeds 41-45, 5 folds).
+        portability_364                  costly. The same two column sets as kmer_order_noselect, on seeds 41, 42 and 43, in the form the portability argument
+          quotes them.
+        additivity_reduced               costly. Ridge, LightGBM and the XGBoost champion on four column sets of the published matrix (427 reduced columns,
+          those plus family A, all 6,232 base columns, those plus family A), seed 41, no selection; the column boosting_minus_ridge is LightGBM minus ridge.
+        dissection_supercoiling          costly. The published base plus each subset of the d_supercoiling columns (the full family, signal, control,
+          rifampicin, truncated and torsion tracks) against the base alone (seeds 41-43, 300-column selector, random rows): whether the no-antibody control
+          tracks predict as well as the GapR signal.
+        their_split_slicer               costly. SLICER with default settings (base plus family A, seed 41, 300 columns) trained once on the curated guides
+          outside crisprHAL 2's shipped WT-SpCas9 test file and scored on the guides inside it, with the full panel of metrics (Spearman, Kendall, Pearson,
+          R-squared, calibration slope, top-decile precision, pick percentile, fit seconds).
+    --list           print the names of the eleven re-derivations and exit without running anything.
+    --compare-only   do not recompute: compare each file already in results/rederived/ with the stored file of the same name and rewrite
+      results/rederivation_check.csv. Takes precedence over --list.
+
+Each re-derived table is written to results/rederived/<name>.csv and compared with results/<name>.csv: the rows are aligned on the first of the columns
+  family, arm, metric, track, experiment, model that both have (a table with none is compared as sorted columns); the status is `agrees` when the largest
+  difference, relative to the largest stored value of its column, is below 0.02, else `DIFFERS`; resampling-interval columns and timings are left out. Other
+  statuses: `no stored file`, `shape ... vs ...`, `no comparable columns`, `FAILED: <error>` (one failing re-derivation does not stop the others).
+
+Reads:   results/ files named above, and the stored file of each name for the comparison (all config.RESULTS); data/interim/base_X.npy and base_meta.json (the
+         published matrix), features/a_flank.csv, d_mechanics.csv and d_supercoiling.csv; data/interim/expanded_X.npy and expanded_meta.json (the curated
+         base) with features/d_mechanics_curated.csv (selector_control) or features/a_flank_curated.csv (their_split_slicer); data/interim/guide_index.csv and
+         the genome (abund_local_vs_mappability, their_split_slicer); external_data/crisprHAL/data/WT-SpCas9_testing_data.csv (their_split_slicer)
+Writes:  results/rederived/<name>.csv, one per name run, and results/rederivation_check.csv (file, status, worst_column, max_rel_diff; rows of earlier runs
+         are kept); both in config.RESULTS, the results/ folder of RSI09_ROOT (the main project), not the fork's Runjia/results
 """
 
 from __future__ import annotations

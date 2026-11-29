@@ -12,6 +12,28 @@ quoted digit); `got` is always computed from a file, `claimed` is the value exac
 
 Files that the fork does not track (`folds_shift_baseline.csv`, `model_inversion.csv`, the champion rows of `kingdom_transfer_boot.csv`) are
 read from the main project's results/, as in `paper_numbers_A`.
+
+Run:
+    ./run_ext.sh sgrna.paper.report_checks_R2                        # this module's checks alone: one line per check, then the totals; exit 1 on a mismatch
+    RSI_AUDIT_HEAVY=1 ./run_ext.sh sgrna.paper.report_checks_R2      # also redo the SpCas9 to eSpCas9 transfer refit (about a minute) and overwrite its stored result
+
+Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`, so `./run_audit.sh` covers them.
+    environment variable RSI_AUDIT_HEAVY=1   redo the refit of the SpCas9 to eSpCas9 transfer (scored on all eSpCas9 guides, on those also in the SpCas9 screen
+                                             and on those absent from it) and write it to `results/transfer_esp_unseen_guides.csv` (unset: the stored file is
+                                             read and checked, nothing is written)
+
+Reads:   results/ (the fork's): ablation_curated.csv, ablation_main.csv, crisprhal_rerun.csv, crisprhal_wide_window.csv, cui_final_exam.csv, cui_screen.csv,
+         curated_joint.csv, family_a_at_tuned.csv, gc_strata_ablation.csv, gc_strata_corr.csv, gc_strata_corr_curated.csv, headtohead.csv, human_baseline.csv,
+         human_twin_check.csv, kingdom_transfer.csv, representation_depth.csv, representation_headroom.csv, sealed_holdout.csv, seqnet.csv, seqnet_matched.csv,
+         shift_null.csv, transfer.csv, transfer_esp_unseen_guides.csv, transfer_model.csv, tune_configs.json
+         folds_shift_baseline.csv (the fork's copy if it exists, else the main project's results/); the main project's results/ (`config.RESULTS`):
+         model_inversion.csv, kingdom_transfer_boot.csv
+         data/interim/guide_index.csv, data/interim/transfer_{WT-SpCas9,eSpCas9,TevSpCas9}/meta.json, data/interim/features/a_flank.csv, and the cached base matrix
+         (data/interim/base_X.npy, base_meta.json, through `hooks.load_dataset`; for the shift null)
+Writes:  nothing; with RSI_AUDIT_HEAVY set, results/transfer_esp_unseen_guides.csv
+
+Provides: `run(chk)` makes the checks of Findings 2 to 4 (family A's columns and the shift null, target GC, the in-house CNN and family A inside crisprHAL 2's
+  span, transfer, the model being out of material); labels start "report R2: ".
 """
 from __future__ import annotations
 

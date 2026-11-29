@@ -13,7 +13,7 @@ Comparing the first against the boosted baseline separates "we need a better
 representation of the guide" from "we need more context".
 
 Needs `torch` (CPU is fine, ~2 min per fold at +/- 100 nt) and two files that
-`sgrna.controls.diagnose` / the pipeline write:
+no module of `sgrna/` or `colab/` writes (they are inputs already in `data/interim/`):
 
     data/interim/sequence_context.csv   sgRNAID, protospacer, pam, up250, dn250
     data/interim/cv_folds.csv           the exact folds the tabular models used
@@ -22,6 +22,31 @@ Needs `torch` (CPU is fine, ~2 min per fold at +/- 100 nt) and two files that
     python -m sgrna.harness.seqnet --flank 0                      # protospacer + PAM only
     python -m sgrna.harness.seqnet --flank 100                    # plus 100 nt either side
     python -m sgrna.harness.seqnet --flank 1000 --source index    # the matched test
+
+Run:
+    ./run_ext.sh sgrna.harness.seqnet --flank 0                       # protospacer + PAM only (the `proto` window)
+    ./run_ext.sh sgrna.harness.seqnet --flank 100                     # plus 100 nt either side
+    ./run_ext.sh sgrna.harness.seqnet --flank 1000 --source index     # the 1,000 nt flanks of guide_index.csv
+
+Flags:
+    --flank N                nt of genomic flank on each side of the protospacer and PAM (default 0, the 23 nt alone). The input is 2N + 23 nt wide. With
+      --source cache N may not exceed 250; with --source index it may not exceed the length of the flanks stored in guide_index.csv (1,000).
+    --seeds [N ...]          the seeds, each of which selects the fold assignment of that seed in data/interim/cv_folds.csv and seeds the network of each fold
+      (as seed + fold) (default 41).
+    --folds N                how many folds of each seed to train and score, numbered 1 to N in cv_folds.csv (default 5).
+    --epochs N               the most epochs a network trains for (default 30; the cosine learning-rate schedule spans this number, and training stops earlier
+      when the loss on a tenth of the training fold, held out for this purpose, has not improved for 5 epochs).
+    --source {cache,index}   where the flanking sequence comes from: cache is data/interim/sequence_context.csv, 250 nt each side, which the published arms
+      used; index is the 1,000 nt flanks in data/interim/guide_index.csv (choices cache, index; default cache).
+    --out PATH               the result file, appended to with a header written when it is new (default: results/seqnet.csv under the project root, i.e.
+      config.RESULTS).
+
+Reads:   data/interim/cv_folds.csv (columns sgRNAID, seed, fold, y); data/interim/sequence_context.csv (--source cache) or data/interim/guide_index.csv
+         (--source index)
+Writes:  results/seqnet.csv (or --out), appended to, one row per seed and fold with the columns model (`seqnet_proto` for flank 0, else `seqnet_f<flank>`),
+         flank, seed, fold, r2, spearman, seconds; each fold fits one network on CPU (needs `torch`) on the training rows of that fold and scores the held-out
+         fold, and the mean r2 and spearman per model are printed. The file is in config.RESULTS (the results/ folder of RSI09_ROOT, the main project, not the
+         fork's Runjia/results)
 """
 
 from __future__ import annotations

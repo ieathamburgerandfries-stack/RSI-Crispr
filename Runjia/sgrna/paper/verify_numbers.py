@@ -5,6 +5,23 @@ result. Tolerance is half a unit in the last quoted digit.
     python -m sgrna.paper.verify_numbers
 
 Report section: Part 4.
+
+How it is organised: `main()` calls `chk(label, computed, claimed, decimals)` once per number and prints one line each ("ok" or "BAD"); the labels start with the report section they check ("16.1 ...", "22.4 ...").
+After its own checks it runs the other audit modules, so one command covers everything: `paper_numbers` (the paper text, in turn `paper_numbers_A` to `D`), `report_numbers` (the report, `report_checks_R1` to `R8` and
+`report_checks_CIT`, the citations), the hooks of `hooks.py` (the audit's only imports of experiment code), the import sweep with its static scans (section 22.4, `import_check`), the pointers that documents name
+(`doc_refs`) and the generated indexes (`code_map`). It ends with the count of checks and mismatches and exits 1 if any number is off, so `./run_audit.sh` can gate a pipeline.
+
+Run:
+    ./run_audit.sh                       # every check; several minutes (the import sweep and the refits of the audit hooks dominate)
+    ./run_audit.sh | tail -5             # only the totals and the mismatches
+    ./run_ext.sh sgrna.paper.verify_numbers
+
+Flags: none.
+    environment variable AUDIT_RAW=PATH      also write every check as JSON (label, computed, claimed, decimals) at full precision to PATH; the printed lines keep five decimals
+    environment variable RSI_AUDIT_HEAVY=1   (read by `report_checks_R2`) redo the refit that is otherwise taken from its stored file (about a minute)
+
+Reads:   every file under results/ that a check names; the documents `PROGRESS_REPORT.md`, `results/RESULTS.md`, `CODE_MAP.md`, `results/INDEX.md`, `REMOVED.md`; the source of every module (for the static scans).
+Writes:  nothing under results/ (the import sweep is run with `write=False`, so the stored `import_check.json` receipt is not touched).
 """
 from __future__ import annotations
 
@@ -669,6 +686,7 @@ def main():
     chk("22.4 names read in a function or module that are bound nowhere (static scan)", float(len(ic["static"]["undefined"])), 0, 0)
     chk("22.4 calls of a function of the package whose arguments do not fit its signature (static scan)", float(len(ic["static"]["bad_calls"])), 0, 0)
     chk("22.4 functions or classes defined twice in one module (static scan)", float(len(ic["static"]["duplicates"])), 0, 0)
+    chk("22.4 command-line options, environment variables and run lines that a module's docstring does not name (static scan)", float(len(ic["static"]["undocumented"])), 0, 0)
 
     print("4. headroom: does the model leave information on the table? (representation_headroom.csv, restored 22 Nov)")
     rh = pd.read_csv(OUT / "representation_headroom.csv"); rh["a"] = rh.rho_with_residual.abs()
@@ -961,13 +979,13 @@ def main():
     _sha = [hashlib.sha1((_sg.parent / f).read_bytes()).hexdigest() for f in _tracked]
     chk("results/: files whose bytes duplicate another tracked file", float(len(_sha) - len(set(_sha))), 0, 0)
 
-    print("the overview for judges: every number in it appears in the project's own documents")
-    _ov = (_sg.parent / "CODE_OVERVIEW.md").read_text()
+    print("the code map's hand-written tour: every number in it appears in the project's own documents")
+    _ov = (_sg.parent / "CODE_MAP.md").read_text().split("<!-- generated:begin -->")[0]      # the tour, not the generated tables (their line counts are computed)
     _src = "\n".join((_sg.parent / f).read_text() for f in ("PROGRESS_REPORT.md", "results/RESULTS.md", "EXTENSION_LOG.md", "README.md"))
     _norm = lambda t: t.replace("\u2212", "-")
     _toks = sorted({m.lstrip("+-") for m in re.findall(r"[+\-]?\d+\.\d{2,}|\d{1,3}(?:,\d{3})+", _norm(_ov))})
     _missing = [t for t in _toks if not re.search(r"(?<![\d.,])" + re.escape(t) + r"(?![\d])", _norm(_src))]
-    chk("CODE_OVERVIEW.md: numbers quoted that appear in no project document", float(len(_missing)), 0, 0)
+    chk("CODE_MAP.md (hand-written part): numbers quoted that appear in no project document", float(len(_missing)), 0, 0)
     for t in _missing[:10]:
         print(f"      not found anywhere: {t}")
 
@@ -980,8 +998,7 @@ def main():
     report_numbers.run(chk)
 
     print("documents: no stale claim, and one check count")
-    _docs = {f.name: f.read_text() for f in (RUNJIA / "PROGRESS_REPORT.md", RUNJIA / "EXTENSION_LOG.md",
-                                             RUNJIA / "PAPER_FLOW.md", RUNJIA / "results" / "README.md")}
+    _docs = {f.name: f.read_text() for f in (RUNJIA / "PROGRESS_REPORT.md", RUNJIA / "EXTENSION_LOG.md", RUNJIA / "results" / "README.md")}
     # claims that were true when written and were made false by later work; each was found stale on 20 November
     for phrase, where in (("We have not tried a mixed-effect", "EXTENSION_LOG.md"),
                           ("mixed-effect random forest or boosted equivalent on the curated cohort. Untried", "PROGRESS_REPORT.md"),

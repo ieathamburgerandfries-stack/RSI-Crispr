@@ -28,6 +28,23 @@ conflates: how much is the *label*, how much is *which* rows, how much is *how
 many* rows, and how much is family A.
 
     python -m sgrna.cohorts.data_ablation
+
+Run:
+    ./run_ext.sh sgrna.cohorts.data_ablation          # fit every arm and score it on crisprHAL 2's test partition; the result file is rewritten after each arm
+
+Flags: none. The command takes no arguments, and the arms are fixed: noshay_rows, noshay_rows_label, curated_matched_n_0, curated_matched_n_1,
+    curated_matched_n_2, curated_full, curated_full_base. Every arm is fitted once (champion XGBoost, 300 selected columns inside the training rows, model seed
+    41) and scored on the same test guides; the three curated_matched_n arms are three random draws of as many curated rows as Noshay published (one generator
+    seeded 41) and use model seeds 41, 42 and 43.
+
+Imported by: compare.vs_crisprhal, controls.rederive and interpret.vs_crisprhal_interpret (each calls `load`: the curated matrix with family A, the labels, and
+    which guides are in the test partition or in Noshay's panel).
+
+Reads:   data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (the curated cohort and family A);
+         external_data/crisprHAL/data/WT-SpCas9_testing_data.csv (the yardstick); data/interim/guide_index.csv (Noshay's cut_score and which guides he
+         published)
+Writes:  data_ablation.csv in `config.RESULTS` (the project root's results/ folder, not `EXT_OUT`): one row per arm with its training rows, columns, label,
+         Spearman rho and the difference from crisprHAL 2's published 0.695
 """
 
 from __future__ import annotations

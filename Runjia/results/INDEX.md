@@ -484,7 +484,7 @@ Within a group the order is alphabetical.
 | `figures/p_fig2_signal.pdf` | 25.2 | figure | — |  |
 | `figures/p_fig2_signal.png` | 214.9 | figure | — |  |
 | `figures/p_fig3_transfer.pdf` | 34.2 | figure | — |  |
-| `figures/p_fig3_transfer.png` | 583.0 | figure | — |  |
+| `figures/p_fig3_transfer.png` | 582.5 | figure | — |  |
 | `figures/p_fig4_rule.pdf` | 22.0 | figure | — |  |
 | `figures/p_fig4_rule.png` | 179.9 | figure | — |  |
 | `figures/p_fig5_ceiling.pdf` | 35.4 | figure | — |  |

@@ -35,6 +35,25 @@ the crisprHAL curated set is 33,567 guides, of which 24,950 are not in this
 matrix.
 
     python -m sgrna.build.decode_v_columns
+
+Run:
+    ./run_ext.sh sgrna.build.decode_v_columns          # match every V column to its (unit, position, k-mer), check the match on 200 guides, write the mapping
+
+Flags: none. The bare command does the whole job above and prints the number of columns identified, ambiguous and unmatched, and the share of 200 sampled
+    guides' rebuilt values that match.
+
+Imported by: build.base_fast (`SPACER_LENGTH`, `UNITS`), build.featurise (`UNITS`, `SPACER_LENGTH`, `load`) and cohorts.curated_ablation.
+
+Provides:
+    UNITS, SPACER_LENGTH, MAPPING_PATH   k-mer width per unit (monomer 1 to tetramer 4), the protospacer length (20), and the mapping file's path
+    build_mapping(verbose=True)           dict with `mapping` (V column to unit, position, k-mer, count, ambiguous), `unmatched`, `ambiguous` and `n_v_columns`
+    save(result, path=None) / load(path=None)   write / read the mapping JSON (`load` raises FileNotFoundError if it is missing)
+    verify(result, n=200, verbose=True)   rebuild the V columns of the first n guides from the mapping and return the fraction of values that equal the
+        published ones
+
+Reads:   data/interim/base_X.npy and data/interim/base_meta.json (the cache of the published matrix, built from data/raw/ecoli_feature_matrix.csv if absent);
+         data/interim/guide_index.csv (the protospacers)
+Writes:  data/interim/v_column_mapping.json
 """
 
 from __future__ import annotations

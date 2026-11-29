@@ -126,6 +126,69 @@ up the same comparison on the gene-grouped folds used everywhere else (whole gen
            `crisprhal_gene_grouped_fcolab_b256.csv`; it handicaps crisprHAL 2 (256 cost it 0.016 on random-row folds) and is reported only as that, beside the published batch
 
 Report section: Part 5.
+
+Run:
+    ./run_ext.sh sgrna.compare.vs_crisprhal --condition espcas9 --mix "d099x,d077x,d021x,d080x,d000x;lgb011,lgb018;cat015,cat023"  # main interpreter, all but the three below
+    ./run_ext.sh sgrna.compare.vs_crisprhal --condition final-compare [--margin 0.01]
+    PY=../../.venv-crisprhal/bin/python ./run_ext.sh sgrna.compare.vs_crisprhal --condition hal-espcas9  # or hal-wt, transfer-tf: TensorFlow interpreter
+
+Flags:
+    --condition NAME    which of the fourteen conditions to run (required; the choices are the keys of `CONDITIONS`). The table at the top gives what each
+                        computes and its main file; this list adds the interpreter, the inputs that must already exist and the other files written. "Main
+                        interpreter" is `.venv` (xgboost, lightgbm, catboost); the three TensorFlow ones need `.venv-crisprhal`. Result files go to the fork's
+                        results/ (`OUT`); prediction files go to the main project's results/ (`config.RESULTS`, written under the name `preds_*`).
+        espcas9         main interpreter. Reads crisprHAL's eSpCas9 training and test files, the eSpCas9 feature cache data/interim/transfer_eSpCas9 (built by
+                        `sgrna.compare.transfer --build`) and the shipped model's predictions preds_final_espcas9_crisprhal.csv (run `hal-espcas9` first).
+                        SLICER arms: champion, d099x, average of five XGBoost models, and the mixed ensemble when `--mix` is given. Writes
+                        vs_crisprhal_espcas9.csv (one row per arm: rho, crisprHAL 2's rho, the paired difference and its 95% interval).
+        wt              main interpreter. As `espcas9` on the WT-SpCas9 cohort (curated guides, crisprHAL's test flag, family A included); reads
+                        preds_final_wt_crisprhal.csv (run `hal-wt` first). Writes vs_crisprhal_wt.csv.
+        folds           main interpreter. Five-fold out-of-fold predictions of the SLICER arms on the 33,567 curated guides (KFold, seed 41, family A included),
+                        against crisprHAL 2's stored out-of-fold predictions preds_crisprhal_default_fold*.csv and preds_crisprhal_tuned_fold*.csv (written by
+                        `sgrna.compare.crisprhal_runs`). Writes vs_crisprhal_folds.csv.
+        paired          main interpreter. Pairings untuned (SLICER defaults against crisprHAL 2's published settings), tuned (SLICER's per-fold tuned settings
+                        from `tuning.csv` of the main project's results/ against crisprHAL 2's best search) and cross (SLICER untuned against crisprHAL 2
+                        tuned); 2,000 bootstrap resamples of guides. Needs the five preds_crisprhal_default_fold*.csv and the five
+                        preds_crisprhal_tuned_fold*.csv files, and computes SLICER's out-of-fold predictions (`sgrna.compare.panel._slicer_oof`) into
+                        preds_slicer_untuned_oof.csv and preds_slicer_tuned_oof.csv when absent. Writes heldout_compare.csv.
+        confirm         main interpreter. SLICER's champion, d099x and five-model average on the 30% of genes held out from every search (the stored predictions
+                        conf_<name>_k<trees>_s<seed>.npy of `tune_ecoli --confirm`, seeds 41 to 43), against crisprHAL 2's stored out-of-fold predictions at
+                        default and tuned settings; 2,000 bootstrap resamples of genes. Writes clean_vs_hal.csv.
+        gene-folds      main interpreter. SLICER default and tuned, trained per fold on whole-gene folds (seed 41); writes gene_grouped_slicer.csv and
+                        data/interim/crisprhal_widewindow_input_genefolds.csv.gz (from data/interim/crisprhal_widewindow_input.csv.gz plus a `gene_fold`
+                        column), the input of crisprHAL 2's Colab run.
+        gene-assemble   main interpreter. Reads gene_grouped_slicer.csv and crisprHAL 2's per-fold files crisprhal_gene_grouped_fcolab_b1024.csv (and, if
+                        present, the batch 256 file); writes gene_grouped_vs_crisprhal.csv.
+        final-slicer    main interpreter. The frozen champion (300 selected columns) trained on crisprHAL's eSpCas9 training rows only, scored on their test
+                        rows. Writes the `slicer` row of final_eval_espcas9.csv and the predictions preds_final_espcas9_slicer.csv.
+        hal-espcas9     TensorFlow interpreter. Their shipped models/ESPCAS9.keras on their eSpCas9 test file (repeated guides averaged), no retraining. Writes
+                        the `crisprhal` row of final_eval_espcas9.csv and preds_final_espcas9_crisprhal.csv.
+        final-compare   main interpreter. Paired bootstrap (4,000 resamples) of the Spearman difference between the two preds_final_espcas9_*.csv files;
+                        `equivalent` is true when the whole 95% interval lies inside plus or minus `--margin`. Writes the `difference` row of
+                        final_eval_espcas9.csv (needs the two rows above first).
+        hal-wt          TensorFlow interpreter. Their shipped models/WT-SPCAS9.keras on their WT-SpCas9 test file (repeated guides averaged); writes
+                        preds_final_wt_crisprhal.csv and prints the Spearman.
+        transfer-prepare   main interpreter. SLICER's side of the two transfer comparisons, in data/interim/post_freeze/transfer_vs_crisprhal/: esp_slicer.csv
+                           (default, tuned and base-only SLICER trained on the SpCas9 training-file guides, scored on every eSpCas9 guide), esp_contexts.csv
+                           (the 378 nt contexts), ecoli_23.csv and euk_23.csv (the 23-mers and labels of the curated E. coli guides and of the eukaryotic tables
+                           of `sgrna.compare.eukaryote_rules`), euk_slicer.csv (SLICER's base model trained on E. coli, scored on each eukaryotic table).
+        transfer-tf     TensorFlow interpreter. crisprHAL 2's side, in the same folder: esp_crisprhal.csv (WT weights on the eSpCas9 contexts) and
+                        euk_crisprhal.csv (their architecture retrained on the 23-nt E. coli input, 48 epochs, batch 256, seed 41, scored on each eukaryotic
+                        table); reads esp_contexts.csv, ecoli_23.csv and euk_23.csv from `transfer-prepare`.
+        transfer-report main interpreter. Joins the files of the two steps above and results/eukaryote_transfer.csv (each table's own cross-validated rho, for
+                        the retained fraction); the nuclease table carries paired bootstrap intervals (2,000 resamples). Writes
+                        transfer_vs_crisprhal_nuclease.csv and transfer_vs_crisprhal_kingdom.csv.
+    --mix GROUPS        `espcas9`, `wt` and `folds` only: the members of the extra arm "mixed ensemble", as groups of member names `g1a,g1b;g2a,g2b` (each group
+                        averaged after z-scoring, then the groups averaged; default empty, which adds no such arm). Names are those of
+                        results/tune_configs.json, results/mix_configs_*.json and results/mix_finalists.csv.
+    --margin M          `final-compare` only: the equivalence margin on the Spearman difference, declared before the interval is seen (default 0.01)
+
+Reads:   see the lists under `--condition`; the conditions that call `member_specs` (espcas9, wt, folds, gene-folds, transfer-prepare) also read
+         results/tune_configs.json, results/tune_stage2.csv, results/mix_finalists.csv and results/mix_configs_*.json
+Writes:  results/vs_crisprhal_{espcas9,wt,folds}.csv, heldout_compare.csv, clean_vs_hal.csv, gene_grouped_slicer.csv, gene_grouped_vs_crisprhal.csv,
+         final_eval_espcas9.csv, transfer_vs_crisprhal_nuclease.csv, transfer_vs_crisprhal_kingdom.csv; in the main project's results/:
+         preds_final_espcas9_{slicer,crisprhal}.csv, preds_final_wt_crisprhal.csv, preds_slicer_{untuned,tuned}_oof.csv; in data/interim/:
+         crisprhal_widewindow_input_genefolds.csv.gz and the folder post_freeze/transfer_vs_crisprhal/
 """
 from __future__ import annotations
 

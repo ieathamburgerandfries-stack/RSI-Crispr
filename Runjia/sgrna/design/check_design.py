@@ -5,8 +5,22 @@ flanks of the curated guide index, the stored base and flank columns, and the sa
 distance 0. Written to `results/design_check.csv`.
 
     python -m sgrna.design.check_design
+
+Run:
+    ./run_ext.sh sgrna.design.check_design          # the whole check; prints the table it writes
+
+Flags: none. The command takes no arguments (`--help` prints the first line of this docstring; any other argument is an error). It compares 600 curated
+    guides chosen with seed 0 and loads the tuned model.
+
+Reads:   data/reference/NC_000913.2.fasta; data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv and curated_guide_index.csv (the stored
+         columns and flanks); models/slicer_tuned.json and .ubj and models/resources/ (the shipped model and lookup tables)
+Writes:  results/design_check.csv (item and value: how many of the 600 protospacers, PAMs and flanks match, how many columns compared, the largest difference in
+         a column and in a prediction, how many guides are listed at distance 0 by their own cut site, the Spearman rho of the prediction against the measured
+         score)
 """
 from __future__ import annotations
+
+import argparse
 
 import numpy as np
 import pandas as pd
@@ -18,6 +32,7 @@ from . import design_guide as D
 
 
 def main() -> int:
+    argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args()       # no flags: `--help` prints the first line of the header, any argument is an error, and the run is not started by accident
     from ..build.build_features import load_curated_index
     from ..harness.curated import load_base, load_block
 

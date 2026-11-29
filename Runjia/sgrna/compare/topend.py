@@ -16,6 +16,19 @@ Metrics on the held-out genes: Spearman, top-decile precision, top-1% precision,
     python -m sgrna.compare.topend
 
 Report section: Part 5.
+
+Run:
+    ./run_ext.sh sgrna.compare.topend
+
+Flags: none. The bare command fits the five arms (mse, weighted-3, weighted-9, pairwise, ndcg) for seeds 41, 42 and 43 on the development genes of the tuning
+    split, scores each on the held-out genes, adds the mse+pairwise average for each seed, rewrites the result file after every seed (it does not resume), and
+    prints the mean of every metric per arm.
+
+Reads:   results/tune_configs.json (the configuration d099x), results/tune_stage2.csv (its tree count, through `sgrna.tuning.tune_ecoli`),
+         data/interim/post_freeze/tune/rank_devall_s<seed>.npy (the ranked columns of the development genes), and the curated cohort with family A
+         (data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv) that `tune_ecoli.Cohort` loads
+Writes:  results/topend_confirm.csv (one row per arm and seed: Spearman, top-decile and top-1% precision, mean percentile of the 10, 50 and 100 highest-scoring
+         guides)
 """
 from __future__ import annotations
 

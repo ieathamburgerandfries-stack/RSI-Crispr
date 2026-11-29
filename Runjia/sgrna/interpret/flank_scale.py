@@ -19,6 +19,49 @@ a fold and guides outside genes grouped by 100 kb block, the default model with 
     OMP_NUM_THREADS=6 python -m sgrna.interpret.flank_scale [--parts window partition resolution displacement] [--threads 6] [--seeds 41]
 
 Per-fold results: `results/flank_scale.csv` (arm, part, seed, fold, rho); the table of gains over the base, paired by fold, is written by `summary()`.
+
+Every arm is the same cross-validation with a different set of columns added to the 6,169 base columns. The arms of `window`, `partition` and `resolution` add only
+the composition columns they name and fit the champion XGBoost on all columns; the arms of `displacement` add all of family A and keep the 300 top-ranked columns of
+the whole matrix, selected inside each training fold. Every arm is cross-validated on the folds of `harness.folds.fold_ids` (whole groups to five folds, the group
+being the gene or, outside genes, the 100-kb block), re-drawn for each seed. A run resumes: an arm already in `flank_scale.csv` for that part and seed is not fitted
+again. `flank_composition` (the base fractions of each window, on the guide's strand) is imported by `interpret/flank_signal`, `cohorts/curation` and
+`cohorts/curated_ablation`.
+
+Run:
+    OMP_NUM_THREADS=6 ./run_ext.sh sgrna.interpret.flank_scale --parts window resolution displacement --threads 6 --seeds 41     # the default
+    ./run_ext.sh sgrna.interpret.flank_scale --parts partition                      # the purine and amino arms
+    ./run_ext.sh sgrna.interpret.flank_scale --parts asymmetric                     # the two windows chosen separately
+    ./run_ext.sh sgrna.interpret.flank_scale --summary-only                         # recompute and print both summary tables from the stored per-fold files; fits nothing
+
+Flags:
+    --parts [NAME ...]   which parts to run (default window resolution displacement); `base`, the 20-mer and its base columns alone, is always added to the main
+                         parts because every gain is against it
+      window         the `gc W=` arms (base plus the GC fraction of the W nt upstream and of the W nt downstream, W = 10 25 50 100 250 500 1000 2000 5000) and the
+                     `base4 W=` arms (base plus the A, C, G, T fractions of both windows, 8 columns); part `window` of flank_scale.csv
+      partition      the `purine W=` and `amino W=` arms: the same two columns with A+G (against C+T) or A+C (against G+T) in place of C+G, at the 14 windows of
+                     `PARTITION_WINDOWS` (the nine above and 75, 150, 200, 300, 400); part `partition`
+      resolution     the three arms `gc at 50/250/500/1000` (8 columns), `gcpur at 50/250/500/1000` (GC and purine fractions, 16) and `base4 at 50/250/500/1000` (the
+                     four fractions, 32), each at the four widths of family A and both sides; part `resolution`
+      displacement   the arms `family A shifted S`: family A read from the guide whose protospacer is S bp away (circular), S = 0 100 300 1,000 3,000 10,000 100,000
+                     1,000,000 (0 is the aligned family); part `displacement`
+      full           also accepted (the help string does not list it): runs only the aligned arm `family A shifted 0`, and only when `displacement` is not also named
+      asymmetric     the upstream and downstream windows chosen separately, from the grid 50 75 100 150 200 250 300 400 500 750 1000 nt, GC columns only, on seed 41:
+                     (A) the symmetric windows 50 75 100 150 200 250 300 400 500 1000; (B) one side varied with the other held at 250; (C) the best cell found so far
+                     and its neighbours in the grid; (D) on seeds 42 and 43 the base, 250/250 and the cell chosen on seed 41, as a replication. Symmetric cells
+                     already in flank_scale.csv (seed 41) are copied, not refitted. Writes results/flank_window_tune.csv (part, arm, up, down, seed, fold, rho), then
+                     results/flank_window_tune_summary.csv (gain over the base and difference from 250/250 per arm, columns `_41` for seed 41 and `_rep` for seeds 42
+                     and 43).
+    --seeds N [N ...]    seeds of the fold assignment and of the models for the main parts (default 41); `asymmetric` ignores it and uses 41, 42 and 43 as described
+    --threads N          threads of the XGBoost fits (default 6; sets `harness.folds.N_JOBS`)
+    --summary-only       fit nothing: print both summary tables from the stored result files (flank_scale_summary.csv from flank_scale.csv, and
+                         flank_window_tune_summary.csv from flank_window_tune.csv)
+  After a run, `summary()` always prints and writes results/flank_scale_summary.csv (part, arm, base_rho, n_folds, rho, gain, gain_sd_over_folds, folds_positive,
+  seeds) when a main part was run, and the asymmetric summary when `asymmetric` was run.
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json (the base columns), data/interim/curated_guide_index.csv (positions, strands and genes of the 33,567
+         guides), data/reference/NC_000913.2.fasta (the genome the windows are cut from), data/interim/features/a_flank_curated.csv (`displacement`, `full`),
+         results/flank_scale.csv (resuming, `asymmetric` and the summaries)
+Writes:  results/flank_scale.csv, results/flank_scale_summary.csv, results/flank_window_tune.csv, results/flank_window_tune_summary.csv
 """
 from __future__ import annotations
 

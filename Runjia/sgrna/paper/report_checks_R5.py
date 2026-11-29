@@ -13,6 +13,27 @@ Protocols the numbers sit on (a value can occur for a different quantity, so thi
     Jacky's files  RSI-Crispr/Jacky/... (shared repository, next to the fork); skipped when absent.
 
     ./run_ext.sh sgrna.paper.report_checks_R5
+
+Run:
+    ./run_ext.sh sgrna.paper.report_checks_R5      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`, so `./run_audit.sh` covers them.
+
+Reads:   results/ (the fork's copy of each file when it has one, else the main project's results/): sealed_holdout.csv, ablation_curated.csv,
+         ablation_curated_gene.csv, gc_strata_corr.csv, gc_strata_corr_curated.csv, recoverability_trend_columns.csv, curated_joint.csv,
+         redescription_folds.csv, redescription_nonlinear.csv, dissection_supercoiling.csv, txn_interactions.csv, curation_variance.csv, replicate_weight.csv,
+         replicate_weight_raw.csv, selector_comparison.csv, tuning.csv
+         results/ (the fork's only): sealed_holdout_gene.csv, sealed_organism.csv, human_shape_ablation_twin.csv, eukaryote_map_pairs.csv,
+         family_a_at_tuned_summary.csv
+         data/interim/expanded_meta.json, expanded_X.npy, transfer_TevSpCas9/meta.json, labels/crisprhal_curated.csv, labels/published_on_curated_rows.csv,
+         guide_index.csv, features/h_offtarget_curated.csv; external_data/crisprHAL/data/WT-SpCas9_{training,testing}_data.csv; the audit's hooks `_seal` and
+         `load_curated_index`;
+         RSI-Crispr/Jacky/human-boundary/results/family_a_kingdom_transfer.csv, gc_matched_transfer.csv and
+         RSI-Crispr/Jacky/orientation-controls/results/intergenic_orientation_controls_delta_ci.csv (a teammate's files in the shared repository next to the
+         fork; each check is skipped when its file is absent)
+Writes:  nothing
+
+Provides: `run(chk)` makes the checks of Parts 2 to 4 of the report (sealed genes, the contributions, the limits, the freeze); labels start "report R5: ".
 """
 from __future__ import annotations
 

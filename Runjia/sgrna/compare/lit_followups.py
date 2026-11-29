@@ -28,6 +28,24 @@ baseline reproduces the 0.7215 already on record.
     python -m sgrna.compare.lit_followups --test binary
 
 Report section: Part 5.
+
+Run:
+    ./run_ext.sh sgrna.compare.lit_followups                    # the bare command is `--test both`
+    ./run_ext.sh sgrna.compare.lit_followups --test merf        # or binary
+
+Flags:
+    --test {merf,binary,both}   which idea to run (default both). `merf`: the tuned regression d099x against the mixed-effect version with a shrunk intercept
+                                per gene (6 back-fitting rounds), seeds 41, 42, 43, scored on the held-out genes by pooled, between-gene and within-gene
+                                Spearman. `binary`: the tuned regression against classifiers of "in the top 10%, 20% or 30% of the development labels", and
+                                against the z-scored sum of the regression score and each classifier's probability, scored by Spearman, top-decile precision and
+                                the mean percentile of the ten best-scoring guides
+
+Reads:   results/tune_configs.json (the configuration d099x), results/tune_stage2.csv (its tree count, through `sgrna.tuning.tune_ecoli`), the curated cohort
+         with family A that `tune_ecoli.Cohort` loads (data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv), and the cached column
+         rankings and held-out predictions in data/interim/post_freeze/tune/ (rank_devall_s<seed>.npy, conf_d099x_k<trees>_s<seed>.npy), which it computes and
+         saves if absent
+Writes:  results/lit_merf.csv (one row per arm and seed) and results/lit_merf_trajectory.csv (one row per seed and back-fitting round) for `merf`;
+         results/lit_binary.csv (one row per arm and seed) for `binary`; the two cache kinds above in data/interim/post_freeze/tune/ when they were missing
 """
 from __future__ import annotations
 

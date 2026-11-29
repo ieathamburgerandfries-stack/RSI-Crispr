@@ -55,6 +55,26 @@ eng.sc.abund.<track>.w<width>   mean read density in a window at the cut site
 eng.sc.torsion.enrichment.w*    log2(signal / control)
 eng.sc.torsion.txn_driven.w*    log2(signal / rifampicin)
 eng.sc.torsion.gradient.w*      density downstream minus upstream of the cut
+
+Run:
+    ./run_ext.sh sgrna.features.d_supercoiling           # parses the GapR-seq wiggles once (a few minutes, then cached) and builds the block for the published guides
+
+Flags: none. The bare command reads the published guide index, loads the per-role mean tracks (`load_tracks`, from the cache if it exists), calls `build`, saves
+  the block and prints how many abundance and torsion columns it holds. Windows are 100, 500, 2,000 and 10,000 nt centred 3 bp 5' of the PAM (the Cas9 cut),
+  wrapping at the origin; the gradient columns use the 500 and 2,000 nt windows. To re-parse the wiggles, delete `data/interim/gapr_tracks.npz` or call
+  `load_tracks(force=True)`.
+
+Reads:   data/interim/guide_index.csv (left, right, strand); external_data/GapR-seq/wig/*.wig.gz (the seven GSE152880 tracks, extracted from GSE152880_RAW.tar;
+         roles in `config.GAPR_SAMPLES`); data/interim/gapr_tracks.npz (the cache, when present); data/reference/NC_000913.2.fasta (for the genome length,
+         through `sgrna.build.genome`)
+Writes:  data/interim/features/d_supercoiling.csv (one row per sgRNAID; columns `eng.sc.abund.<role>.w<width>`, `eng.sc.torsion.enrichment.w*`,
+         `eng.sc.torsion.txn_driven.w*`, `eng.sc.torsion.gradient.w*`);
+         data/interim/gapr_tracks.npz (the cache of the mean track per role, written on the first run)
+
+Provides: `load_tracks(force=False, verbose=True)` returns the mean track (float32 array over the genome) of each role (signal, control, rifampicin, truncated),
+  parsing the wiggles or reading the cache; `build(index, tracks=None)` returns the family-D2 DataFrame; `main()` is the bare command. Called through `REGISTRY`
+  by `sgrna.build.build_features` and `sgrna.compare.strand`; its block is read back through `load_block("d_supercoiling")` by
+  `sgrna.build.make_diagnostic_blocks` and `sgrna.controls.rederive`.
 """
 
 from __future__ import annotations

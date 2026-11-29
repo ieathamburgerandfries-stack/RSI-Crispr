@@ -80,6 +80,55 @@ designed for", and this makes the answer a five-fold one.
 Input: the curated guide index holds 1,000 nt of flank each side; a guide's window is `upstream + protospacer + PAM + downstream`
 (2,023 nt), and an arm of width `up + 23 + down` is the central slice, so the 378 nt arm is crisprHAL's own context (189 / 166). The
 378 nt slice is compared with crisprHAL's released training and test files before anything is fitted.
+
+Run:
+    PY=../../.venv-crisprhal/bin/python ./run_ext.sh sgrna.compare.crisprhal_runs --run rerun --arm their_split  # or our_folds; `PY=` selects the TensorFlow interpreter
+    PY=../../.venv-crisprhal/bin/python ./run_ext.sh sgrna.compare.crisprhal_runs --run tune [--stage S] [--draws N]      # TensorFlow, except with --stage summary
+    PY=../../.venv-crisprhal/bin/python ./run_ext.sh sgrna.compare.crisprhal_runs --run width --fold F [--arms A,B]       # TensorFlow, except with --check
+    ./run_ext.sh sgrna.compare.crisprhal_runs --run width --assemble                                                      # the main interpreter is enough: joins the per-fold files
+
+Flags:
+    --run {rerun,tune,width}   which of the three runs described above (required)
+    --arm {their_split,our_folds}   `rerun` only, and required there: `their_split` trains on crisprHAL's shipped WT-SpCas9 training file and scores their test
+                                    file (one row, fold 1); `our_folds` trains and scores the five folds of `KFold(5, shuffle=True)`, seeded by `--seed`, over
+                                    the 33,567 curated guides
+    --seed N            `rerun` and `tune` (default 41): `rerun` uses it as the seed of the fold split and, plus the fold number, of the TensorFlow
+                        initialisation; `tune` uses it for the random draws, the outer split and the stage-1 fits, N+1 for the inner split and N plus the fold
+                        number for the stage-2 refits; accepted and ignored by `--run width`, which always uses the split with seed 41
+    --epochs N          `rerun` only: training epochs (default none, which is their model-specific value, 48 for WT-SpCas9); batch size is fixed at 1,024;
+                        ignored by `tune` (the draw sets the epochs) and `width`
+    --stage {search,final,both,summary}   `tune` only (default both): `search` is stage 1 (score each draw on the inner split, resumable by draw number),
+                        `final` is stage 2 (refit the best draw on the five outer folds, resumable by fold), `both` runs the two in turn, `summary` only prints
+                        the two tables; every stage ends by printing the summary
+    --draws N           `tune` stage 1: the ceiling on the number of draws, draw 0 being their published configuration (default 12)
+    --patience N        `tune` stage 1: stop once the best inner Spearman has not improved for N consecutive draws of this invocation (default none: run to the
+                        ceiling)
+    --deadline-hours H  `tune`, each of its two stages: do not start a new fit once H hours have passed since the stage began (default none); run again to
+                        continue from the rows already written
+    --fold N            `width` only, required unless `--assemble`: which of the five folds of `KFold(5, shuffle=True, random_state=41)` over the curated guides
+                        (1 to 5)
+    --arms A,B,...      `width` only: comma-separated input widths to train, from core_23 (23 nt, the guide and its PAM), native_378 (189 + 23 + 166 nt, their
+                        own context), mid_1023 (500 + 23 + 500) and wide_2023 (1,000 + 23 + 1,000) (default all four); an arm already recorded for this fold and
+                        batch is skipped
+    --batch N           `width` only: the Keras batch size of the fit and of the prediction, recorded in the result file (default 256)
+    --threads N         `width` only: TensorFlow intra-op threads, with one inter-op thread, and `OMP_NUM_THREADS` set to N (default 0, TensorFlow's own choice)
+    --check             `width` only: look up each released WT-SpCas9 training and test row (378 nt and label) among our 378 nt slices, print how many are
+                        missing or carry another label, and stop without fitting (exit status 0 when none differ, 1 otherwise); without this flag the same
+                        comparison is printed before every fit
+    --assemble          `width` only: join the Colab file `crisprhal_wide_window.csv` (crisprHAL 2 rows at batch 256) with every
+                        `crisprhal_wide_window_f<fold>.csv`, keep one value per arm and fold (the local CPU run when both exist), write the folds and summary
+                        tables, and compare each arm with SLICER's arms of `headtohead.csv` on the same folds (core_23 against `curated_all`, native_378 against
+                        `curated_matched`, wide_2023 against `curated_flank`)
+
+Reads:   external_data/crisprHAL (their code and data/WT-SpCas9_training_data.csv, WT-SpCas9_testing_data.csv); data/interim/expanded_meta.json (the 33,567
+         curated guides and labels; `rerun --arm our_folds`, `tune`); data/interim/curated_guide_index.csv (1,000 nt of flank each side; `width`); `tune`
+         resumes from and `--stage final` and `summary` read results/crisprhal_tuning.csv; `--assemble` reads results/crisprhal_wide_window.csv,
+         results/crisprhal_wide_window_f<fold>.csv and results/headtohead.csv (the fork's copy: `sgrna.compare.headtohead` writes the main project's)
+Writes:  `rerun`: results/crisprhal_rerun.csv (one row per arm, seed and fold; resumes from it) and, for `our_folds`, preds_crisprhal_default_fold<fold>.csv in
+         the project's own `results/` (the folder beside `data/`, `config.RESULTS`, not the fork's results/); `tune`: results/crisprhal_tuning.csv (one row per
+         draw), results/crisprhal_tuned_folds.csv (one row per outer fold) and preds_crisprhal_tuned_fold<fold>.csv in the project's own `results/`; `width`:
+         results/crisprhal_wide_window_f<fold>.csv (one row per arm and batch) and lock files in results/.slots/ (at most 3 `mid_1023` and 2 `wide_2023` fits at
+         once across processes); `--assemble`: results/crisprhal_wide_window_folds.csv and results/crisprhal_wide_window_summary.csv
 """
 from __future__ import annotations
 

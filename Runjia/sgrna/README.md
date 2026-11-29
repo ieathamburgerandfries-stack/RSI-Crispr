@@ -10,24 +10,25 @@ Organised **by function, not by date**. Until 22 November 2026 the modules writt
 `post_freeze/` folder of their own, and the strand work in `strand/`; the same kind of module (a tuner, a benchmark, a
 shape descriptor) sat in two places depending on when it was written. They were moved into the package that says what they
 are for, with `git mv`, so history follows each file. `config.py`, `io_utils.py` and `common.py` stay at the top because
-almost every module imports them. **[`../CODE_MAP.md`](../CODE_MAP.md) is the map of every module, generated from the code
-and checked by the audit; [`../CODE_OVERVIEW.md`](../CODE_OVERVIEW.md) is the short tour of the code the claims depend on.**
+almost every module imports them. **[`../CODE_MAP.md`](../CODE_MAP.md) is the tour of the code the claims depend on and the map of every module (the map is generated from the code
+and checked by the audit).**
 
-| folder | what is in it | modules |
-|---|---|---:|
-| `build/` | turning sequence into columns: the feature matrix, the guide index, the genome and quantum-chemical tables, the published-matrix decoder, and the array featurisers that score a guide in tens of microseconds | 13 |
-| `features/` | the eleven feature families, one module each, and the shape / 3D descriptors that Appendix B4 tested against family A | 14 |
-| `harness/` | the shared fit-and-score machinery every result goes through: `run_ablation`, folds, `evaluate`, the CNN baseline | 5 |
-| `tuning/` | hyperparameter search and model mixing: the joint search on development genes, its replication on a second split, the blend of model families, and the knobs no search had touched | 8 |
-| `cohorts/` | the curated and published cohorts, their ablations, ceilings and label variance, and the shape ablations | 15 |
-| `controls/` | nulls and audits: shifted flank, no-information, Chi sites, the sealed holdout, the selector audit, leakage distance, and the check that the fast featurisers equal the originals | 12 |
-| `interpret/` | importance, attribution, faithfulness, redescription, redundancy, the mechanism work of Finding 7, and what the tuned settings say | 16 |
-| `compare/` | every comparison with something else (Part 5 of the report): crisprHAL 2, the inherited baseline, other organisms and the human matrix, and other assays, including the dCas9 boundary experiment of Appendix B5 | 34 |
-| `cost/` | wall-clock, CPU, memory and inference benchmarks | 5 |
-| `paper/` | the audit, the figures, the import and reference guards, the code-map generator | 5 |
+| folder | what is in it |
+|---|---|
+| `build/` | turning sequence into columns: the feature matrix, the guide index, the genome and quantum-chemical tables, the published-matrix decoder, and the array featurisers that score a guide in tens of microseconds |
+| `features/` | the eleven feature families, one module each, and the shape / 3D descriptors that Appendix B4 tested against family A |
+| `harness/` | the shared fit-and-score machinery every result goes through: `run_ablation`, folds, `evaluate`, the CNN baseline |
+| `tuning/` | hyperparameter search and model mixing: the joint search on development genes, its replication on a second split, the blend of model families, and the knobs no search had touched |
+| `cohorts/` | the curated and published cohorts, their ablations, ceilings and label variance, and the shape ablations |
+| `controls/` | nulls and audits: shifted flank, no-information, Chi sites, the sealed holdout, the selector audit, leakage distance, and the check that the fast featurisers equal the originals |
+| `interpret/` | importance, attribution, faithfulness, redescription, redundancy, the mechanism work of Finding 7, and what the tuned settings say |
+| `compare/` | every comparison with something else (Part 5 of the report): crisprHAL 2, the inherited baseline, other organisms and the human matrix, and other assays, including the dCas9 boundary experiment of Appendix B5 |
+| `cost/` | wall-clock, CPU, memory and inference benchmarks |
+| `design/` | the tool the project is for: a genome and a cut site in, the best guide out; the family A table for any genome; the checks and the benchmark of both |
+| `paper/` | the audit, the figures, the import and reference guards, the code-map generator |
 
-Results are the one place the date shows: `results/` holds the numbers from before the freeze and `results/` those
-from after it. `./run_ext.sh <module>` runs any module with the three environment variables it needs (below), and
+The number of modules in each folder is the first line of each section of [`../CODE_MAP.md`](../CODE_MAP.md), generated from the code.
+`./run_ext.sh <module>` runs any module with the three environment variables it needs (below), and
 `./run_audit.sh` recomputes every post-freeze number the report quotes.
 
 **Use `../run_ext.sh`, which sets all of this for you** — `./run_ext.sh sgrna.paper.verify_numbers`. Three variables have to be

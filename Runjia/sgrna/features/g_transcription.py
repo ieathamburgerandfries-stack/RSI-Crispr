@@ -29,11 +29,31 @@ promoters that fail to anchor are simply dropped, with the count reported.
 
 Columns
 -------
-eng.txn.tss.*        distance and orientation to the nearest anchored TSS
+eng.txn.tss.dist_{any,plus,minus}   distance to the nearest anchored TSS, on either strand, on the plus strand and on the minus strand (capped at 100 kb)
 eng.txn.gene.*       position within the host gene, template vs non-template
 eng.txn.expr.*       PRECISE-1K expression level and variability for the gene
 eng.txn.repl.*       replichore, head-on vs co-directional transcription
 eng.txn.ix.*         the interaction terms this family actually rests on
+
+Run:
+    ./run_ext.sh sgrna.features.g_transcription          # builds the block for the published guides; prints the promoter and expression match counts
+
+Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints its size. The TSS part and the expression part are each
+  skipped, with a message, when `PromoterSet.tsv` or PRECISE-1K's `gene_info.csv` is missing (the interaction terms that use a skipped part are then left out
+  too). The index must carry `left`, `strand`, `ori_distance`, `replichore`, `leading_strand` and `b_number`: the published guide index does; the curated one
+  gets them from `sgrna.build.build_features.augment`. The other columns written are `eng.txn.gene.{rel_position,length,template_strand}`,
+  `eng.txn.repl.{codirectional,ori_distance,leading_strand,right_replichore}`, `eng.txn.expr.{median_log_tpm,mad_log_tpm,control_log_tpm,essential,pseudogene}`
+  and `eng.txn.ix.{expr_x_template,expr_x_codirectional,expr_over_tss_dist,template_x_leading}`.
+
+Reads:   data/interim/guide_index.csv; external_data/RegulonDB/PromoterSet.tsv (promoters re-located on NC_000913.2 by sequence search);
+         data/reference/genes_NC_000913.2.tsv (host gene coordinates);
+         external_data/precise1k/data/annotation/gene_info.csv (PRECISE-1K expression, joined on b-number); data/reference/NC_000913.2.fasta (through
+         `sgrna.build.genome`)
+Writes:  data/interim/features/g_transcription.csv (one row per sgRNAID, columns `eng.txn.*`)
+
+Provides: `anchored_promoters()` returns RegulonDB promoters (name, tss, strand, sigma, first gene) located in NC_000913.2; `gene_table()` returns the gene
+  coordinates; `expression_table()` returns PRECISE-1K expression keyed by b-number; `build(index, verbose=True)` returns the family-G DataFrame; `main()` is
+  the bare command. Called through `REGISTRY` by `sgrna.build.build_features` and `sgrna.compare.strand`; no module imports it by name.
 """
 
 from __future__ import annotations

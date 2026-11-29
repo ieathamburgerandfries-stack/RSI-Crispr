@@ -35,6 +35,38 @@ Protocol, and the reason for it:
     and regularisation (`lambda_l2`).
 
     python -m sgrna.tuning.tune --run --trials 12
+
+What one fold does with `--run`: the 300 columns that the selector (`make_selector`) ranks highest on the training rows are kept; 20% of those training rows are set
+apart as an inner validation split; up to `--trials` LightGBM configurations are drawn at random (`sample_config`) and scored on that inner split, and the best one
+by Spearman rho is kept; then the default configuration (`DEFAULT`: 400 trees, learning rate 0.05, 16 leaves, depth 4, 80% of rows and of columns) and the chosen one
+are each trained on all training rows and scored once on the outer validation fold. The outer folds are shuffled K-fold over rows (not whole genes), seeded by
+`--seed`.
+
+Run:
+    ./run_ext.sh sgrna.tuning.tune --run --trials 12                 # search, then print the table
+    ./run_ext.sh sgrna.tuning.tune                                   # only print the table from the stored results
+
+Flags:
+    --run           do the search and add the folds to the result files; without it nothing is fitted and the command prints the summary of what is stored (a paired
+                    t-test of tuned against default over folds, one row per arm: folds, mean rho_default, mean rho_tuned, delta, sd, folds_improved, p). A fold
+                    already recorded for the arm is skipped, whatever its seed.
+    --arm NAME      which input columns to search on (default curated_flank): `curated_all` (the base columns, all curated guides), `published_rows` (the base
+                    columns, only the guides of the published data set), `curated_flank` (base plus family A, the flank columns), `curated_local` (base plus the
+                    family-A columns whose names contain `.seq.` or `.qct.`, the position-specific ones), `curated_longrange` (base plus those containing `.comp.` or
+                    `.win.`, the windowed composition), `curated_matched` (base plus the local columns and the 50-nt windows `.up50.` and `.dn50.`). Any other name
+                    is read as the base columns on all guides.
+    --trials N      ceiling on the configurations drawn in each fold (default 12)
+    --patience N    stop a fold's search after N consecutive draws that do not improve the best inner score (default none: draw all `--trials`)
+    --folds N       number of outer folds (default 5)
+    --seed N        seed of the outer fold shuffle, the selector, the random draws and LightGBM (default 41)
+    --time-budget SECONDS   stop starting new folds, and end the current fold's search at its current draw, once this many seconds have passed since the command
+                            started (default no limit)
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json, data/interim/features/a_flank_curated.csv (the arms that use family A), results/tuning.csv (earlier
+         folds, and for the summary)
+Writes:  results/tuning.csv (one row per arm and fold: rho and R^2 of the default and of the tuned model, delta_rho, the inner scores, timings, best_params) and
+         results/tuning_trace.csv (one row per draw: inner_rho, best_so_far, trials_since_improved). Both go to `config.RESULTS`, the `results/` folder of the
+         project root (`RSI09_ROOT`), not to the `EXT_OUT` folder that most modules use.
 """
 
 from __future__ import annotations

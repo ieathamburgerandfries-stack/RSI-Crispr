@@ -9,6 +9,20 @@ result is derived in a few seconds from a stored file, from that file) and state
 variable RSI_AUDIT_HEAVY is set:
 
     RSI_AUDIT_HEAVY=1 ./run_ext.sh sgrna.paper.report_numbers
+
+Run:
+    ./run_ext.sh sgrna.paper.report_numbers                         # the checks of `report_checks_CIT` and `R1` to `R8`, alone: one line per check, then the totals; exit 1 on a mismatch
+    RSI_AUDIT_HEAVY=1 ./run_ext.sh sgrna.paper.report_numbers       # the same, and `report_checks_R2` redoes its transfer refit and overwrites its stored result
+
+Flags: none.
+    environment variable RSI_AUDIT_HEAVY=1   read by `report_checks_R2` (see its header): redo the SpCas9 to eSpCas9 transfer refit and write
+                                             results/transfer_esp_unseen_guides.csv
+
+Reads:   nothing itself; see the header of each of `report_checks_CIT`, `report_checks_R1` to `report_checks_R8` for the files each reads
+Writes:  nothing, except results/transfer_esp_unseen_guides.csv when RSI_AUDIT_HEAVY is set
+
+Provides: `MODULES` is the tuple of the nine check modules; `run(chk)` calls `run(chk)` of each in turn (`verify_numbers` calls it, so `./run_audit.sh` covers
+  the report).
 """
 from __future__ import annotations
 

@@ -48,7 +48,7 @@ files are named after what they add on top of the baseline, e.g.
 |---|---|
 | `Jacky/` | gene-essentiality and features A–D experiments, grid search |
 | `Joshua/` | QCT-derived feature experiments (regional, PAM-weighted, profile shape, coupling), seed-control tests, SHAP analysis |
-| [`Runjia/`](Runjia) | [`PROGRESS_REPORT.md`](Runjia/PROGRESS_REPORT.md) — the whole project written up for an outside reader (mirrored from the author's working copy); [`sgrna/`](Runjia/sgrna) — the 130-module pipeline behind every number in it, organised by function (needs a data layout not in this repo, see its README); [`CODE_OVERVIEW.md`](Runjia/CODE_OVERVIEW.md) for a short tour of the code that matters and [`CODE_MAP.md`](Runjia/CODE_MAP.md) for every module; [`results/INDEX.md`](Runjia/results/INDEX.md) for the result files by topic; `colab/` for the GPU runs; and a swappable-model baseline for trying XGBoost / LightGBM / CatBoost / random forest / Ridge in Colab. [Folder guide](Runjia/README.md) |
+| [`Runjia/`](Runjia) | [`PROGRESS_REPORT.md`](Runjia/PROGRESS_REPORT.md) — the whole project written up for an outside reader (mirrored from the author's working copy); [`sgrna/`](Runjia/sgrna) — the pipeline behind every number in it, organised by function (the raw data it needs is not in this repo; [the step-by-step guide](Runjia/README.md) says what and where); [`CODE_MAP.md`](Runjia/CODE_MAP.md) for a tour of the code that matters and every module; [`results/INDEX.md`](Runjia/results/INDEX.md) for the result files by topic; `colab/` for the GPU runs; and a swappable-model baseline for trying XGBoost / LightGBM / CatBoost / random forest / Ridge in Colab. [How to run it](Runjia/README.md) |
 
 ## Not versioned
 

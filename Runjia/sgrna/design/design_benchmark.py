@@ -8,9 +8,22 @@ resample 100 kb blocks of the genome. Written to `results/design_benchmark.csv`.
 The curated library holds about one guide per 138 bp, a subset of the NGG sites, so windows narrower than 250 bp rarely hold several guides to choose between.
 
     python -m sgrna.design.design_benchmark
+
+Run:
+    ./run_ext.sh sgrna.design.design_benchmark          # out-of-fold predictions (fitted once, then cached), then the windows; prints the table it writes
+
+Flags: none. The command takes no arguments (`--help` prints the first line of this docstring; any other argument is an error). Windows of 250, 500 and
+    1,000 bp, the tuned and the default model, seed 41, 2,000 bootstrap resamples of 100 kb blocks.
+
+Reads:   data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv and curated_guide_index.csv; results/tune_configs.json and
+         tune_stage2.csv (the two configurations); data/interim/post_freeze/design_oof.npz (the cached out-of-fold predictions, if present)
+Writes:  results/design_benchmark.csv (one row per window width and model: windows, guides per window, the percentile of the pick with its 95% interval, and how
+         often the pick is the best guide against chance); data/interim/post_freeze/design_oof.npz (the out-of-fold predictions of the tuned and default models,
+         written when the file did not exist: five folds, each with one column ranking and two model fits)
 """
 from __future__ import annotations
 
+import argparse
 import json
 import time
 
@@ -62,6 +75,7 @@ def out_of_fold(threads: int = 8) -> dict[str, np.ndarray]:
 
 
 def main() -> int:
+    argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args()       # no flags: `--help` prints the first line of the header, any argument is an error, and the run is not started by accident
     from ..build.build_features import load_curated_index
     from ..harness.curated import load_base
     from .design_guide import cut_after

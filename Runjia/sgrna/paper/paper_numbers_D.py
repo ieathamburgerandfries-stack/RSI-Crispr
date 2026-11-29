@@ -4,6 +4,16 @@ from the one that wrote the text (the text is generated from the same files by a
 changed file).
 
     ./run_ext.sh sgrna.paper.paper_numbers_D
+
+Run:
+    ./run_ext.sh sgrna.paper.paper_numbers_D      # this module alone, through `standalone.run_alone`; `verify_numbers` calls `run(chk)` through `paper_numbers`
+
+Flags: none.
+Provides:
+    run(chk)   one `chk(label, computed, claimed, decimals)` call per number of the second pass, labelled [D<n>] by the section of the paper it belongs to (D11 is the transfer comparison with crisprHAL 2, D15 the repeated timings, D17 and D19 BoostMEC)
+
+Reads:   `results/` files by name inside each check (`transfer_vs_crisprhal_kingdom.csv`, `boostmec_*.csv`, `cost_repeats_*.csv`, `eukaryote_transfer.csv`, the nuclease and kingdom comparisons, the cohort counts, ...).
+Writes:  nothing.
 """
 from __future__ import annotations
 
@@ -157,9 +167,9 @@ def run(chk):
     chk(P + "[D11] E. coli to eukaryotes, SLICER 20-mer features: median rho", float(kg.slicer_base.median()), -0.041, 3)
     chk(P + "[D11]   datasets with a positive rho", float((kg.slicer_base > 0).sum()), 2, 0)
     chk(P + "[D11]   largest rho", float(kg.slicer_base.max()), 0.108, 3)
-    chk(P + "[D11] E. coli to eukaryotes, crisprHAL 2 architecture on 23 nt: median rho", float(kg.crisprhal_core23.median()), -0.015, 3)
-    chk(P + "[D11]   datasets with a positive rho", float((kg.crisprhal_core23 > 0).sum()), 5, 0)
-    chk(P + "[D11]   largest rho", float(kg.crisprhal_core23.max()), 0.137, 3)
+    chk(P + "[D11] E. coli to eukaryotes, crisprHAL 2 architecture on 23 nt: median rho", float(kg.crisprhal_core23.median()), -0.022, 3)
+    chk(P + "[D11]   datasets with a positive rho", float((kg.crisprhal_core23 > 0).sum()), 4, 0)
+    chk(P + "[D11]   largest rho", float(kg.crisprhal_core23.max()), 0.138, 3)
     t = pd.read_csv(OUT / "eukaryote_transfer.csv")
     t = t[t.model.str.startswith("pipeline")]
     own = t[t.within].set_index("scored_on").rho

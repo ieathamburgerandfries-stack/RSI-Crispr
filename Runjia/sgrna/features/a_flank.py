@@ -41,6 +41,24 @@ eng.flank.seq.*    one-hot base identity at u10..u1, the PAM's N, d1..d15
 eng.flank.qct.*    per-position monomer and dimer tensors at those positions
 eng.flank.win.*    mean/sd of four spread tensor series at 50/250/500/1000 nt
 eng.flank.comp.*   GC fraction, purine fraction, longest homopolymer run
+
+Run:
+    ./run_ext.sh sgrna.features.a_flank                  # builds the block for the 13,880 published guides and prints its shape
+
+Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints the numbers of one-hot, per-position and window
+  columns. A guide with no `protospacer` string or with `located` false keeps every column empty (NaN, imputed downstream). This pure-Python path is the
+  reference: `sgrna.build.build_features` builds family A for both cohorts through `sgrna.build.a_flank_fast` (same columns, about twenty times faster), which
+  imports this module for its column names and constants.
+
+Reads:   data/interim/guide_index.csv (via `load_guide_index`: protospacer, pam, upstream, downstream, located); data/interim/qct_lookup_tables.json (the k-mer
+         tables of `sgrna.build.qct`)
+Writes:  data/interim/features/a_flank.csv (one row per sgRNAID, columns `eng.flank.*`)
+
+Provides: `build(index, tables=None)` returns the family-A DataFrame for a guide index (sgRNAID plus `eng.flank.*` columns); `main()` is the bare command above.
+  Imported by `sgrna.build.a_flank_fast` and `sgrna.build.flank_locus` (the fast builders reuse its column definitions), `sgrna.compare.cui_screen`,
+  `crispri_screens`, `headtohead`, `human_shape`, `transfer`, `sgrna.controls.family_a_controls`, `sgrna.cost.cost_repeats`, `sgrna.cost.latency`,
+  `sgrna.interpret.interp_extra`, `vs_crisprhal_interpret`, and `sgrna.paper.hooks` (the audit's `a_flank` hook, used by `report_checks_R3`);
+  `sgrna.compare.strand` calls it through `REGISTRY`.
 """
 
 from __future__ import annotations

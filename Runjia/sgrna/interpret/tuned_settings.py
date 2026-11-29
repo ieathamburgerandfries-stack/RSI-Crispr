@@ -13,6 +13,36 @@ All on the DEV / CONFIRM gene split of `tune_ecoli.py`; nothing here is tuned on
     python -m sgrna.interpret.tuned_settings --test depth
 
 Report section: Finding 5.
+
+One test per command (`--test` is required). The tests read what the search of `tune_ecoli` left behind: the tuned configurations and their tree counts (all but
+`depth`), the DEV-wide column ranking (`depth`, `groups`, `positions`) and the CONFIRM predictions of the models (`where`).
+
+Run:
+    ./run_ext.sh sgrna.interpret.tuned_settings --test depth        # or: groups, where, data, positions
+
+Flags:
+    --test {depth,groups,where,data,positions}   which analysis to run (required); each writes one file and prints it
+      depth       `depth_curve`: for tree depths 1, 2, 3, 4, 5, 6 and 8, each with a slow learning rate and many trees (depth 1 at 0.1 and 8,000 trees down to depth
+                  8 at 0.01 and 3,000), the best tree count by mean rho over the DEV folds (seed 41), then a model trained on all of DEV at that count and scored on
+                  the CONFIRM genes. Writes results/interpret_depth.csv (max_depth, learning_rate, best_k, dev_rho, confirm_rho)
+      groups      `gain_groups`: the share of split gain that each kind of column (the blocks of `importance.block_of`) carries, for the selector fitted on all columns of
+                  DEV, for the original model (the champion: depth 4, 400 trees, 300 columns) and for the tuned model d099x. Writes results/interpret_gain_groups.csv
+                  (model, block, n_selected, gain_share); the table it prints also has the number of columns in each block
+      where       `within_between`: CONFIRM rho split into a between-gene part (correlation of the gene means of prediction and label) and a within-gene part
+                  (correlation after removing each gene's mean), for the champion, the tuned d099x and the average of the five tuned models, over seeds 41 42 43,
+                  with a gene bootstrap (1,000 resamples) for intervals and for the difference from the champion; genes with fewer than 5 guides are left out. Writes
+                  results/interpret_within_between.csv
+      data        `data_scaling`: the champion and d099x trained on a random 25%, 50% and 100% of the DEV genes (seeds 41 42 43; the column selector is refitted on
+                  each subset) and scored on the CONFIRM genes. Writes results/interpret_data_scaling.csv (fraction, n_train, seed, model, rho)
+      positions   `position_profile`: the gain of the original and the tuned model by position along the guide (1 = PAM-distal to 20 = PAM-proximal) and by distance
+                  into the upstream and the downstream flank, summed over the columns that name a position. Writes results/interpret_position_profile.csv (model,
+                  region, position, gain_share, n_columns)
+
+Reads:   data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (the cohort), results/tune_configs.json and results/tune_stage2.csv
+         (configurations and tree counts), data/interim/post_freeze/tune/rank_devall_s41.npy (column ranking on all DEV genes) and the CONFIRM predictions
+         conf_champion_k400_s{41,42,43}.npy, conf_d099x_k4000_s{41,42,43}.npy and conf_{d077x,d021x,d080x,d000x}_k{k}_s{seed}.npy in the same folder (`where`)
+Writes:  results/interpret_depth.csv, results/interpret_gain_groups.csv, results/interpret_within_between.csv, results/interpret_data_scaling.csv,
+         results/interpret_position_profile.csv (one per test)
 """
 from __future__ import annotations
 

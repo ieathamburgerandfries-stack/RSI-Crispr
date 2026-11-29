@@ -6,6 +6,20 @@ shared input of nearly every experiment and the audit. The bodies are unchanged.
     X, y, names, protos = load_base()
     block, block_names = load_block("a_flank", protos)
     group, has_group = load_groups("gene", protos)
+
+Library: no command line; imported by the modules of build, cohorts, compare, controls, cost, design, features, interpret, paper and tuning (41 files at the
+  last grep of `harness.curated` over sgrna/ and colab/).
+
+Provides:
+    load_base()   (X, y, names, protos) of the curated cohort: X the 6,169 regenerated base columns as a float32 array, y the label, names the column names,
+      protos the 20-mer protospacer of each row (the guide order every curated block is aligned to)
+    load_block(fam, protos)   (values, names) of one feature family aligned to `protos` (a float32 array and its column names), with the columns that are
+      empty on this cohort dropped; FileNotFoundError when the family's file is missing or has no populated column
+    load_groups(kind, protos)   (group, has_group): the group label of each guide (an object array) and a boolean mask of the guides that have one, for `kind`
+      "gene" (the host gene; guides outside every gene have no group) or "block100k" (the 100 kb block of the chromosome); ValueError for any other kind
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json (load_base); data/interim/features/<family>_curated.csv (load_block);
+         data/interim/curated_guide_index.csv through `sgrna.build.build_features.load_curated_index` (load_groups)
 """
 from __future__ import annotations
 

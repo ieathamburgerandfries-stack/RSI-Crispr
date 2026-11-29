@@ -16,6 +16,43 @@ of the genome are set aside unless nothing else is left, because the screen's sc
 12 PAM-proximal nt: a coarse off-target flag, not an off-target model.
 
 Validated for SpCas9 in E. coli (and one other bacterium, C. rodentium). On eukaryotic data the guide rules differ (Appendix A5 of the paper), so do not use it there.
+
+Run:
+    ./run_ext.sh sgrna.design.design_guide --genome genome.fasta --cut-site 1234567 [--contig NAME] [--window 15] [--exact] [--top 5] [--model tuned|default]
+        [--linear] [--keep-repeats] [--out guides.csv]
+The command prints the best guide, the E. coli scores for scale and a table of the top candidates; the exit status is 1 if no NGG guide cuts within the window
+    (or the cut site is outside the sequence).
+
+Flags:
+    --genome FILE       FASTA file, plain or gzip-compressed (required)
+    --contig NAME       the record to use when the FASTA holds several (default: the first, with a note on standard error)
+    --cut-site N        1-based coordinate of the base just before the cut, on the plus strand; the cut falls between N and N + 1 (required)
+    --window BP         accept guides whose cut is within this many bp of the cut site (default 0: exactly at the site)
+    --exact             do not widen the window when no guide cuts within it; without this flag the window grows one bp at a time, up to 200 bp, until a guide
+                        is found, and a note says by how much
+    --top N             how many guides to print in the table (default 5); the best guide is always printed
+    --model {tuned,default}   which shipped model scores the guides: `models/slicer_tuned.*` (default) or `models/slicer_default.*`
+    --linear            treat the sequence as linear: flanks are cut short at the ends and a guide needs its whole protospacer and PAM inside the sequence
+                        (default: circular, as a bacterial chromosome, with flanks wrapping)
+    --keep-repeats      keep guides whose 20-mer has NGG copies at more than one site in the sequence (default: set them aside, unless every candidate is a
+                        repeat)
+    --out FILE          write the ranked candidates to this CSV (those kept after the set-aside above): rank, spacer, pam, strand, left, right, cut_after,
+                        distance, score, copies, seed_sites, flank_5, flank_3, unique
+Environment: environment variable RSI09_ROOT; if it is not set (a user of the tool has no project), the module creates an empty project root
+    `Runjia/.slicer_root` (with `data/raw` and `external_data`) and uses it, because `sgrna.config` insists on one. `run_ext.sh` sets it to the project root.
+
+Imported by: design.check_design, check_family_a_table, design_benchmark, family_a_table and train_model.
+
+Provides: constants MODELS (the `models/` folder) and FLANK (1,000); `model_path(which, ext)` (path of `models/slicer_<which><ext>`); `revcomp(s)`;
+    `read_records(path, only=None)` (dict of every record of a FASTA, or only those named); `read_fasta(path, contig=None)` (name and sequence of one record);
+    `site_context(g, s, strand, circular=True, flank=1000)` (upstream, protospacer, PAM and downstream of the guide at g[s:s+20]); `cut_after(s, strand)` (the
+    plus-strand coordinate of the base before the cut); `find_candidates(g, cut_site, window=0, circular=True)` (every NGG guide cutting within the window);
+    class `Slicer(which="tuned")` (loads a shipped model; `.features(ctx)`, `.predict_features(X)`, `.predict(ctx)`); `design(genome, cut_site, window=0,
+    model="tuned", circular=True, allow_widen=True, keep_repeats=False, slicer=None, verbose=True)` (the ranked table the command prints).
+
+Reads:   --genome; models/slicer_tuned.json and .ubj (or slicer_default.*), models/resources/qct_lookup_tables.json and v_column_mapping.json (all under
+         `Runjia/`)
+Writes:  --out only (a CSV of the candidates)
 """
 from __future__ import annotations
 

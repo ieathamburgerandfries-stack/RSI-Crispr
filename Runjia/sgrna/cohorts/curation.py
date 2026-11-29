@@ -1,6 +1,6 @@
 """Curation does not create the flank effect, and the larger cohort's bigger gains are a steeper flank effect in its genome-wide guides (slope 15.85 against 5.35 on shared guides), not a wider spread of the data.
 
-crisprHAL 2's curated cohort (33,567 guides) replaced Noshay's published 13,880-row matrix, every family's gain roughly tripled, and the base went 0.5278 to 0.5445. Two questions a sceptic asks of that, each its own part:
+crisprHAL 2's curated cohort (33,567 guides) replaced Noshay's published 13,880-row matrix, every family's gain roughly tripled, and the base went 0.5278 to 0.5445. Three questions a sceptic asks of that, each its own part:
 
   check      does curation itself create the flank effect? The discarded guides with the most reads still show it (flank GC correlation 0.159, against 0.175 to 0.188 in kept guides)    -> curation_check.csv
   label      which way does the curated label run? Guides with several genomic copies score higher, so higher means more cutting                                                                   -> label_orientation.csv
@@ -69,6 +69,25 @@ match and beta is comparable. Then:
 
 Run on the 8,617 guides both cohorts contain against the 24,950 only crisprHAL
 publishes.
+
+Run:
+    ./run_ext.sh sgrna.cohorts.curation --parts check variance label     # all three parts (they always run in the order check, label, variance)
+    ./run_ext.sh sgrna.cohorts.curation --parts label                    # one part
+
+Flags:
+    --parts {check,variance,label} [...]   which parts to run (required)
+        check      the six control-count strata of the raw screen (1-9, 10-29, 30-72 discarded; 73-108, 109-168, 169+ kept): per stratum the guide count, the
+            Spearman correlation of a plain log-ratio label with flank GC, the label's sd and the deficit of the lowest flank-GC decile; also the chance of
+            being kept in each flank-GC decile; writes curation_check.csv
+        label      the guides with more than one genomic copy against the single-copy guides of the curated index: medians, the probability that a multi-copy
+            guide scores higher and the Mann-Whitney p; writes label_orientation.csv
+        variance   the slope and the spread of the upstream-500-nt GC fraction (`eng.flank.up500.gc`) against the label in the guides shared with Noshay's
+            matrix, those only crisprHAL has (split into panel genes and other genes) and the whole cohort; writes curation_variance.csv
+
+Reads:   external_data/crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv and the genome data/reference/NC_000913.2.fasta (check);
+         data/interim/curated_guide_index.csv (label, and the gene split of variance); data/interim/expanded_X.npy, expanded_meta.json,
+         data/interim/features/a_flank_curated.csv and data/interim/guide_index.csv (variance)
+Writes:  results/curation_check.csv, results/label_orientation.csv, results/curation_variance.csv (one per part, as above)
 """
 from __future__ import annotations
 

@@ -18,6 +18,22 @@ on the same footing.
 
 Parameters: SantaLucia & Hicks, Annu Rev Biophys Biomol Struct 33:415 (2004).
 Units: dH kcal/mol, dS cal/(mol K), dG37 kcal/mol.
+
+Run:
+    ./run_ext.sh sgrna.features.d_mechanics              # builds the block for the 13,880 published guides and prints its shape
+
+Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints its size. A guide with no protospacer string, or with
+  an N in it, keeps every column empty. No external data and no cache: the thermodynamic tables are the constants at the top of the file.
+
+Reads:   data/interim/guide_index.csv (protospacer, pam, upstream, downstream)
+Writes:  data/interim/features/d_mechanics.csv (one row per sgRNAID; columns `eng.mech.proto.{dH,dS,dG37,tm}`, `eng.mech.tm.<window>` and `eng.mech.dG.<window>`
+         for the windows 1-5, 6-13 and 14-20, `eng.mech.dG.{seed,distal,seed_minus_distal}`, `eng.mech.slide.*` (five-nt sliding dG37 over protospacer + PAM),
+         `eng.mech.stack.*`, `eng.mech.flank.{up25,dn25,up100,dn100}.{dG37,dG_per_bp}`)
+
+Provides: `duplex_thermo(seq)` returns (dH, dS, dG37) of a matched DNA duplex; `melting_temperature(seq, conc)` returns Tm in degrees C; `stacking_profile(seq)`
+  returns dG37 of each dinucleotide step; `sliding_dg(seq, window)` returns dG37 of every window-nt sub-duplex (default 5);
+  `features_for_guide(proto, pam, upstream, downstream)` returns the `eng.mech.*` values of one guide; `build(index)` returns the family-D1 DataFrame; `main()`
+  is the bare command. Called through `REGISTRY` by `sgrna.build.build_features` and `sgrna.compare.strand`; no module imports it by name.
 """
 
 from __future__ import annotations

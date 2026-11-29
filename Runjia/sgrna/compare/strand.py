@@ -20,10 +20,35 @@ questions that left open. Each is a `--parts` word; result files are written und
     python -m sgrna.compare.strand --parts build families
     python -m sgrna.compare.strand --parts within-cui within-joint within-rousset
 
-Resumable: `cross_validate` reads the fold checkpoints `results/folds_<tag>.csv`, so a part whose folds are stored reruns in seconds and reproduces its table to floating-point rounding. The tags are interfaces and
+Resumable: `cross_validate` reads the fold checkpoints `results/folds_<tag>.csv`, so a part whose folds are stored reruns in seconds and reproduces its table to floating-point rounding (not `rousset`, `within-cui`, `within-joint`, `within-rousset` or `cutting`: the checkpoints hold the fold scores but not the out-of-fold predictions that these parts split into between and within genes, so they stop with an error when an arm's folds are already stored, until that tag's `results/folds_<tag>.csv` files are deleted). The tags are interfaces and
 must not be renamed. This module replaced `strand_families`, `strand_strata`, `strand_within_gene`, `cut_within_gene` and `strand_recoverable`.
 
 Report section: Appendix B5.
+
+Run:
+    ./run_ext.sh sgrna.compare.strand --parts build families
+    ./run_ext.sh sgrna.compare.strand --parts within-cui within-joint within-rousset
+    ./run_ext.sh sgrna.compare.strand --parts families-within recoverable rousset flip cutting
+
+Flags:
+    --parts PART [PART ...]   which questions to run, one after the other in the order given (required; choices build, families, families-within, recoverable,
+                              rousset, flip, within-cui, within-joint, within-rousset, cutting). The table above says what each answers and which result files
+                              it writes. `build` reads the Cui cache of `sgrna.compare.cui_screen --build` (the other parts that use Cui's guides build it if it
+                              is absent) and writes the family blocks; `families`, `families-within` and `recoverable` use whichever blocks exist (a missing
+                              family is left out); `within-cui` needs the blocks a_flank, g_transcription, d_supercoiling, d_mechanics and i_shape, and
+                              `within-joint` a_flank and g_transcription; `rousset` and `within-rousset` build the Rousset screen's cache
+                              (`sgrna.compare.crispri_screens`) if it is absent; `cutting` uses the curated cohort only
+
+Reads:   data/interim/cui_crispri/meta.json and X.npy (the Cui cache) and the screen's coding-strand call in
+         external_data/CRISPRBact/badSeed_public/screen_data.csv (all parts that use Cui's guides); data/interim/cui_crispri/families/<family>.csv (`families`,
+         `families-within`, `recoverable`, `within-cui`, `within-joint`); data/interim/crispri_screens/Rousset/ (`rousset`, `within-rousset`); the curated
+         cohort and family A (data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv; `cutting`); the E. coli genome and the inputs of
+         each family builder of `sgrna.features` (`build`)
+Writes:  results/strand_families.csv and strand_families_proxies.csv (families), strand_families_within.csv, strand_families_recoverable.csv,
+         strand_strata_rousset.csv, strand_flip.csv, strand_within_gene_cui.csv and strand_within_gene_cui_summary.csv (within-cui),
+         strand_within_gene_cui_joint.csv and its _summary (within-joint), strand_within_gene_rousset.csv and its _summary, cut_within_gene.csv and its _summary
+         (cutting); data/interim/cui_crispri/families/<family>.csv (build); the fold checkpoints `folds_<tag>.csv` (tags `cui_sf_*`, `cui_sfw_*`, `sfg10_*`,
+         `ssr_*`) in the main project's results/ (`config.RESULTS`)
 """
 from __future__ import annotations
 
