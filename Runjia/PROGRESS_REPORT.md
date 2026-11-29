@@ -1945,7 +1945,7 @@ The paper (the point-form write-up in the project's Google Doc) is the concise v
 - Two GC columns, the GC fraction of the W nt before the protospacer and of the W nt after the PAM, give +0.106 at W = 200 nt, the highest of 14 windows (10 to 5,000 nt), are within 0.01 of it from 150 to 500 nt, and give +0.042 at 5 kb (Figure 1b). The purine fraction (A+G) and the amino fraction (A+C) in the same windows give no gain (−0.0014 to 0.0000) and the four bases separately at most +0.103 (Appendix A1)
 - Reading the flank features from DNA 1 bp, 10 bp, 100 bp or 1 kb away from the guide (seeds 41 to 43, 15 folds) keeps 88%, 80%, 66% and 31% of the gain, and from 10 kb, 100 kb or 1 Mb away none of it (gains +0.0001, +0.0001 and −0.0012; Figure 1a)
 
-> Figure 1. How far the flank signal reaches (default model, seed 41, five folds; error bars: sd over folds). (a) Gain in ρ over the 20-mer when the 348 flank features of each guide are read from DNA the stated distance away along the chromosome (circular genome, strand kept; right axis: the gain as a share of the aligned gain). (b) Gain from the two GC columns of the text as W grows; dashed: the full 348-column set.
+> Figure 1. How far the flank signal reaches (default model; error bars: sd over folds). (a) Gain in ρ over the 20-mer (seeds 41 to 43, 15 folds) when the 348 flank features of each guide are read from DNA the stated distance away along the chromosome (circular genome, strand kept; right axis: the gain as a share of the aligned gain). (b) Gain (seed 41, five folds) from the two GC columns of the text as W grows; dashed: the full 348-column set.
 
 
 #### The shape of the flank effect

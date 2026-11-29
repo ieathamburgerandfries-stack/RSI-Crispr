@@ -210,7 +210,7 @@ the code. `./run_ext.sh sgrna.<package>.<module> --help` prints the options from
 
 <!-- generated:begin -->
 
-**120 modules, 40,786 lines** of Python in 12 folders (not counting the `__init__.py` markers).
+**120 modules, 40,799 lines** of Python in 12 folders (not counting the `__init__.py` markers).
 
 #### By the report section each module supports
 
@@ -221,7 +221,7 @@ the code. `./run_ext.sh sgrna.<package>.<module> --help` prints the options from
 | Finding 3 | The effect belongs to the DNA, and transfers | 6 | 2,285 | 86 | build, compare, controls, paper |
 | Finding 4 | The model is out of *material*, and the tuning gain is evidence for it | 2 | 797 | 15 | cohorts, tuning |
 | Finding 5 | On a redundant matrix, per-column importance is unstable across fits, but SHAP at block level and edit tests are faithful; SLICER is interpretable, more faithful than crisprHAL 2, and ties or splits with it on stability, truth and compressibility depending on the reading used | 7 | 3,244 | 54 | interpret, paper |
-| Finding 7 | What the signal is made of: GC over a few hundred bases, a seed region that inverts between kingdoms, and the two coupled | 5 | 2,504 | 54 | compare, interpret, paper |
+| Finding 7 | What the signal is made of: GC over a few hundred bases, a seed region that inverts between kingdoms, and the two coupled | 5 | 2,517 | 54 | compare, interpret, paper |
 | Part 2 | Contributions | 1 | 299 | 3 | cohorts |
 | Part 4 | The freeze, and what remains | 2 | 887 | 11 | compare, controls |
 | Part 5 | Where this sits in the field | 24 | 6,703 | 116 | build, cohorts, compare, controls, cost, paper, tuning |
@@ -417,7 +417,7 @@ The tool the project is for: give it a genome and a cut site and it returns the 
 | `family_a_table` | 291 | Family A for any genome: a FASTA file in, the 348 flank columns of every NGG guide out. | — | — |
 | `train_model` | 90 | Fit the shipped SLICER models (tuned and default) on all 33,567 curated guides and save them with everything needed to score a new guide. | — | `tune_configs.json` |
 
-### `sgrna/paper/`  —  24 modules, 8,198 lines
+### `sgrna/paper/`  —  24 modules, 8,211 lines
 
 The tooling the paper rests on: the audit, the figures, the import and reference guards, and the code map.
 
@@ -426,7 +426,7 @@ The tooling the paper rests on: the audit, the figures, the import and reference
 | `code_map` | 443 | Generate the per-module tables of CODE_MAP.md from the code itself, so the map cannot drift from the files. | tooling | — |
 | `doc_refs` | 183 | Every module, path and Colab script that a document or a docstring names still exists. | tooling | — |
 | `figures` | 445 | Publication figures, to ACS graphics specifications, generated from the result files. | tooling | — |
-| `figures_paper` | 512 | Figures for the point-form paper, every one drawn from stored result files (no schematics). | Finding 7 | `boostmec_released.csv`, `cost_gpu.csv` +17 |
+| `figures_paper` | 525 | Figures for the point-form paper, every one drawn from stored result files (no schematics). | Finding 7 | `boostmec_released.csv`, `cost_gpu.csv` +17 |
 | `hooks` | 99 | The audit's whole coupling to experiment code, in one table: every module, function or constant of `sgrna/` that a check imports to recompute a number. | tooling | — |
 | `import_check` | 269 | Every module in the package imports, and importing it writes nothing. | tooling | — |
 | `paper_numbers` | 133 | Audit of every number in the paper (point form): each is recomputed from a stored result file, as `verify_numbers` does for the report. | Part 5 | `blend_with_hal.csv`, `clean_vs_hal.csv` +7 |

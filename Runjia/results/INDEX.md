@@ -481,7 +481,7 @@ Within a group the order is alphabetical.
 | `figures/fig7_pipeline.pdf` | 26.7 | figure | — |  |
 | `figures/fig7_pipeline.png` | 199.9 | figure | — |  |
 | `figures/p_fig1_reach.pdf` | 27.8 | figure | — |  |
-| `figures/p_fig1_reach.png` | 296.1 | figure | — |  |
+| `figures/p_fig1_reach.png` | 296.6 | figure | — |  |
 | `figures/p_fig2_signal.pdf` | 25.2 | figure | — |  |
 | `figures/p_fig2_signal.png` | 214.9 | figure | — |  |
 | `figures/p_fig3_transfer.pdf` | 34.2 | figure | — |  |

@@ -73,6 +73,18 @@ def _seed41_gains(prefix_part):
     return pd.DataFrame(rows)
 
 
+def _all_seed_gains(part):
+    """Gain over the 20-mer per arm of one part of `flank_scale.csv`, paired by (seed, fold) over every seed the arm has: mean and sd over its folds (15 for the arms of `reach` and the aligned family)."""
+    fr = pd.read_csv(R / "flank_scale.csv")
+    base = fr[fr.arm == "base"].set_index(["seed", "fold"]).rho
+    rows = []
+    for arm, g in fr[fr.part == part].groupby("arm", sort=False):
+        g = g.set_index(["seed", "fold"])
+        d = g.rho - base.reindex(g.index)
+        rows.append(dict(arm=arm, gain=float(d.mean()), gain_sd_over_folds=float(d.std(ddof=1)), n_folds=len(d)))
+    return pd.DataFrame(rows)
+
+
 def _tune_symmetric_gains():
     """Gain over the 20-mer of the symmetric arms (same window on both sides) that the `asymmetric` part of `flank_scale.py` added to its first sweep; seed 41, five folds."""
     f = R / "flank_window_tune.csv"
@@ -91,24 +103,25 @@ def _tune_symmetric_gains():
 def fig_reach():
     _style()
     fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.92, 2.25))
-    d = _seed41_gains("displacement")                                    # only its aligned arm (`family A shifted 0`) is used here: the aligned family
-    d["shift"] = d.arm.str.extract(r"(\d+)$").astype(float)
-    d = d.sort_values("shift")
-    full = d[d["shift"] == 0].gain.iloc[0]
-    r = _seed41_gains("reach")                                           # the flank cut from the genome at the exact offset, one step per decade from 1 bp to 1 Mb
+    d = _seed41_gains("displacement")                                    # panel b: seed 41, five folds like every arm of the window sweep; its dashed line is the aligned family on those folds
+    full = float(d[d.arm == "family A shifted 0"].gain.iloc[0])
+    d15 = _all_seed_gains("displacement")                                # panel a: seeds 41 to 43, 15 folds; the aligned family is the arm `family A shifted 0`
+    al15 = d15[d15.arm == "family A shifted 0"].iloc[0]
+    full15 = float(al15.gain)
+    r = _all_seed_gains("reach")                                         # the flank cut from the genome at the exact offset, one step per decade from 1 bp to 1 Mb
     r["shift"] = r.arm.str.extract(r"(\d+)$").astype(float)
     r = r.sort_values("shift")
     x0 = 0.3                                                             # where the aligned family is drawn on the logarithmic axis
     xr = np.concatenate([[x0], r["shift"]])
-    _sd_bars(ax[0], xr, np.concatenate([[full], r.gain]), np.concatenate([[d[d["shift"] == 0].gain_sd_over_folds.iloc[0]], r.gain_sd_over_folds]), BLUE, "o", None)
+    _sd_bars(ax[0], xr, np.concatenate([[full15], r.gain]), np.concatenate([[float(al15.gain_sd_over_folds)], r.gain_sd_over_folds]), BLUE, "o", None)
     ax[0].axhline(0, color=INK2, lw=0.5)
     ax[0].set_xscale("log")
     ax[0].set_xticks([x0, 1, 10, 100, 1000, 1e4, 1e5, 1e6])
     ax[0].set_xticklabels(["0\n(aligned)", "1 bp", "10 bp", "100 bp", "1 kb", "10 kb", "100 kb", "1 Mb"], fontsize=6.0)
     ax[0].set_xlabel("distance from the guide to the DNA its flank features are read from", fontsize=6.6)
     ax[0].set_ylabel("gain in ρ over the 20-mer alone")
-    ax[0].annotate(f"aligned: +{full:.3f}", (x0, full), xytext=(0.5, full + 0.004), fontsize=6.5, color=INK)
-    sec = ax[0].secondary_yaxis("right", functions=(lambda g: 100 * g / full, lambda q: q * full / 100))   # the same gain as a share of the aligned gain: the retention
+    ax[0].annotate(f"aligned: +{full15:.3f}", (x0, full15), xytext=(0.5, full15 + 0.004), fontsize=6.5, color=INK)
+    sec = ax[0].secondary_yaxis("right", functions=(lambda g: 100 * g / full15, lambda q: q * full15 / 100))   # the same gain as a share of the aligned gain: the retention
     sec.set_ylabel("share of the aligned gain kept (%)", fontsize=6.6)
     sec.tick_params(labelsize=6.0)
     _clean(ax[0])
