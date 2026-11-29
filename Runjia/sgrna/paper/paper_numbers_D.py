@@ -95,6 +95,14 @@ def run(chk):
         chk(P + f"[D6 reach] gain kept when the flank is cut from the genome {off:,} bp away, % of the aligned gain (15 folds)", 100 * float(rw.loc[off, "retention"]), claimed, 0)
     for off, claimed in ((10000, 0.0001), (100000, 0.0001), (1000000, -0.0012)):
         chk(P + f"[D6 reach] gain in rho when the flank is cut from the genome {off:,} bp away (none left)", float(rw.loc[off, "gain"]), claimed, 4)
+    f41 = fr[fr.seed == 41]                                                # what the paper states and Figure 1a plots: seed 41, five folds, the share of the aligned gain on the same folds
+    b41 = f41[f41.arm == "base"].set_index("fold").rho
+    a41 = float((f41[f41.arm == "family A shifted 0"].set_index("fold").rho - b41).mean())
+    g41 = lambda off: float((f41[f41.arm == f"family A window shifted {off}"].set_index("fold").rho - b41).mean())
+    for off, claimed in ((1, 87), (10, 80), (100, 67), (1000, 31)):
+        chk(P + f"[D6 reach, text and Figure 1a] gain kept when the flank is cut from the genome {off:,} bp away, seed 41, five folds, % of the aligned gain", 100 * g41(off) / a41, claimed, 0)
+    for off, claimed in ((10000, 0.0009), (100000, 0.0011), (1000000, -0.0007)):
+        chk(P + f"[D6 reach, text and Figure 1a] gain in rho when the flank is cut from the genome {off:,} bp away, seed 41, five folds (none left)", g41(off), claimed, 4)
     chk(P + "[D6 reach] the exact-offset and the nearest-guide arms agree within 3 points of retention at 100 bp and 1 kb (1 = yes)",
         float(all(abs(float(rw.loc[o, "retention"]) - float(rn.loc[o, "retention"])) < 0.03 for o in (100, 1000))), 1, 0)
 
