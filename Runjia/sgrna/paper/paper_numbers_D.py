@@ -89,6 +89,14 @@ def run(chk):
         chk(P + f"[D6] gain retained when family A is read from {s_:,} bp away, % of the aligned gain", 100 * float(sh.loc[f"family A shifted {s_}", "gain"]) / full, claimed, 0)
     for s_, claimed in ((10000, -0.0001), (100000, -0.0001), (1000000, -0.0008)):
         chk(P + f"[D6] gain in rho when family A is read from {s_:,} bp away (none left)", float(sh.loc[f"family A shifted {s_}", "gain"]), claimed, 4)
+    rt = pd.read_csv(OUT / "flank_reach_retention.csv")                  # the retention ladder, one step per decade, flank cut from the genome at the offset (three seeds, 15 folds)
+    rw, rn = rt[rt.method == "window"].set_index("offset_bp"), rt[rt.method == "nearest guide"].set_index("offset_bp")
+    for off, claimed in ((1, 88), (10, 80), (100, 66), (1000, 31)):
+        chk(P + f"[D6 reach] gain kept when the flank is cut from the genome {off:,} bp away, % of the aligned gain (15 folds)", 100 * float(rw.loc[off, "retention"]), claimed, 0)
+    for off, claimed in ((10000, 0.0001), (100000, 0.0001), (1000000, -0.0012)):
+        chk(P + f"[D6 reach] gain in rho when the flank is cut from the genome {off:,} bp away (none left)", float(rw.loc[off, "gain"]), claimed, 4)
+    chk(P + "[D6 reach] the exact-offset and the nearest-guide arms agree within 3 points of retention at 100 bp and 1 kb (1 = yes)",
+        float(all(abs(float(rw.loc[o, "retention"]) - float(rn.loc[o, "retention"])) < 0.03 for o in (100, 1000))), 1, 0)
 
     # ---------------------------------------------------------------------------------------------------- the step, the slope, the target GC, the gate
     de = pd.read_csv(OUT / "signal_decile.csv")

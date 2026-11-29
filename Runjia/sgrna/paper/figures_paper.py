@@ -12,10 +12,10 @@ Run:
 
 Flags:
     --fig KEYS    which figures to draw: `all` or comma-separated keys of `FIGS`: reach (p_fig1_reach), signal (p_fig2_signal), signal_appendix
-                  (p_figA1_signal), transfer (p_fig3_transfer), rule (p_fig4_rule), ceiling (p_fig5_ceiling), width (p_fig6_width), cost (p_fig7_cost) (default
+                  (p_figA1_signal), retention (p_fig_retention), transfer (p_fig3_transfer), rule (p_fig4_rule), ceiling (p_fig5_ceiling), width (p_fig6_width), cost (p_fig7_cost) (default
                   all)
 
-Reads:   results/flank_scale.csv, flank_window_tune.csv (optional), signal_decile.csv, signal_slope.csv, novel_resolution.csv, eukaryote_transfer.csv,
+Reads:   results/flank_scale.csv, flank_reach_retention.csv (retention), flank_window_tune.csv (optional), signal_decile.csv, signal_slope.csv, novel_resolution.csv, eukaryote_transfer.csv,
          transfer_to_ecoli.csv, transfer_vs_crisprhal_kingdom.csv, eukaryote_contrast_g_minus_t.csv, crisprhal_gene_grouped_fcolab_b1024.csv,
          boostmec_released.csv, gene_grouped_slicer.csv, crisprhal_wide_window_folds.csv, headtohead.csv, cost_gpu.csv, cost_repeats_inference.csv,
          cost_repeats_fit.csv;
@@ -203,6 +203,32 @@ def fig_signal_appendix():
         _panel(a, l, dx=dx)
     fig.tight_layout()
     return _save(fig, "p_figA1_signal")
+
+
+def fig_retention():
+    """How much of family A's gain is left when the flank is read from DNA a given distance away, one point per decade from 1 bp to 1 Mb (`flank_reach_retention.csv`), on a logarithmic axis."""
+    _style()
+    t = pd.read_csv(R / "flank_reach_retention.csv")
+    fig, ax = plt.subplots(figsize=(SINGLE * 1.25, 2.3))
+    w = t[t.method == "window"].sort_values("offset_bp")
+    ng = t[(t.method == "nearest guide") & t.offset_bp.isin(w.offset_bp)].sort_values("offset_bp")
+    ax.fill_between(w.offset_bp, 100 * w.retention_lo, 100 * w.retention_hi, color=BLUE, alpha=0.15, lw=0)
+    ax.plot(w.offset_bp, 100 * w.retention, color=BLUE, marker="o", ms=3.4, lw=0.9, label="flank cut from the genome at the offset")
+    ax.plot(ng.offset_bp, 100 * ng.retention, color=ORANGE, marker="s", ms=3.0, lw=0.0, mfc="white", label="family A of the nearest guide at the offset")
+    ax.axhline(100, color=INK2, lw=0.5, ls=(0, (3, 2)))
+    ax.axhline(0, color=INK2, lw=0.5)
+    ax.set_xscale("log")
+    ticks = [1, 10, 100, 1e3, 1e4, 1e5, 1e6]
+    ax.set_xticks(ticks)
+    ax.set_xticklabels(["1 bp", "10 bp", "100 bp", "1 kb", "10 kb", "100 kb", "1 Mb"], fontsize=6.3)
+    ax.minorticks_off()
+    ax.set_xlabel("distance from the guide to the DNA its flank features are read from")
+    ax.set_ylabel("share of family A's gain kept (%)")
+    ax.set_ylim(-6, 106)
+    ax.legend(frameon=False, fontsize=5.8, loc="center right")
+    _clean(ax)
+    fig.tight_layout()
+    return _save(fig, "p_fig_retention")
 
 
 def fig_transfer():
@@ -458,7 +484,7 @@ def fig_cost():
     return _save(fig, "p_fig7_cost")
 
 
-FIGS = {"reach": fig_reach, "signal": fig_signal, "signal_appendix": fig_signal_appendix, "transfer": fig_transfer, "rule": fig_rule, "ceiling": fig_ceiling, "width": fig_width, "cost": fig_cost}
+FIGS = {"reach": fig_reach, "signal": fig_signal, "signal_appendix": fig_signal_appendix, "retention": fig_retention, "transfer": fig_transfer, "rule": fig_rule, "ceiling": fig_ceiling, "width": fig_width, "cost": fig_cost}
 
 
 def main(argv=None) -> int:

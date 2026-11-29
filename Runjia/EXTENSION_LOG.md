@@ -2174,3 +2174,17 @@ byte-equal to the lost ones. **The consequence is nil for the report** (no store
 argument as "run" (`make_diagnostic_blocks`, `check_design`, `check_family_a_table`, `design_benchmark`, and `cost/model_size`, which ran its default part for an unknown word; `cost/cost_repeats` already printed its header); the first four now parse their (empty) argument list, so `--help` prints the first
 line of the header and any other argument is an error, and `model_size` prints its header for an unknown word. Tested: `--help` on each, in a scratch project, writes nothing.
 
+
+**The retention table at every decade from 1 bp to 1 Mb (user: "help fill in the retention table at offsets of 1b, 10b, etc. up to 1mb. it will be plotted logarithmically").** The `displacement` arms of `flank_scale` already held 100 bp to 1 Mb, but they read the family A row of the guide *nearest* to the offset, and
+at 1 and 10 bp that is the guide itself for 97% and 83% of the guides (the median gap between neighbouring guides is 72 bp), so those two offsets could not be filled that way, and 100 bp is only approximate (median actual distance of the guide picked: 90 bp). The new part `reach` of `flank_scale` cuts the flank
+from the genome at the exact offset instead: every guide is moved by S bp along the plus strand (circular), keeps its strand, and its protospacer, PAM and 1,000 nt of flank on each side are read at the new place and featurised by `a_flank_fast`; the same code at S = 0 equals the stored family A (to float32). Same model,
+folds and column selection as `displacement`; three seeds, 15 folds. `retention()` writes `results/flank_reach_retention.csv` (offset, method, gain, aligned gain on the same folds, retention, an interval from resampling the folds); `fig_retention` draws it on a logarithmic axis (`results/figures/p_fig_retention`).
+
+| offset | 1 bp | 10 bp | 100 bp | 1 kb | 10 kb | 100 kb | 1 Mb |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| gain in rho over the 20-mer | +0.141 | +0.128 | +0.107 | +0.050 | +0.0001 | +0.0001 | -0.0012 |
+| share of the aligned gain (+0.161) kept | 88% | 80% | 66% | 31% | 0% | 0% | -1% |
+| nearest-guide arm, seed 41 only | not defined | not defined | 68% | 32% | 0% | 0% | -1% |
+
+The two methods agree at 100 bp and 1 kb to within 2 points. The reading does not change: the gain needs the guide's own flank and halves between 100 bp and 1 kb. Two additions to what was known: moving the flank by a single base keeps 88% (the identity of the nearest bases and the short windows are lost, the 250 to 1,000 nt windows are not), and 10 bp keeps 80%.
+Checks: one arm (10 bp, seed 41) re-fitted from nothing in a scratch copy equals the stored folds exactly (maximum difference 0.0), the retention table is reproduced to 2e-16, and `paper_numbers_D` has eight new checks ([D6 reach]). The intervals resample folds only, three seeds of the same genes, so they understate the uncertainty; the aligned gain they divide by is the mean over the same folds. Not added to `reproduce.py`: one seed of the ladder is eight minutes of fits.

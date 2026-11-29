@@ -31,6 +31,7 @@ Run:
     OMP_NUM_THREADS=6 ./run_ext.sh sgrna.interpret.flank_scale --parts window resolution displacement --threads 6 --seeds 41     # the default
     ./run_ext.sh sgrna.interpret.flank_scale --parts partition                      # the purine and amino arms
     ./run_ext.sh sgrna.interpret.flank_scale --parts asymmetric                     # the two windows chosen separately
+    ./run_ext.sh sgrna.interpret.flank_scale --parts reach --seeds 41 42 43         # the retention ladder, one step per decade from 1 bp to 1 Mb (about 15 minutes per seed)
     ./run_ext.sh sgrna.interpret.flank_scale --summary-only                         # recompute and print both summary tables from the stored per-fold files; fits nothing
 
 Flags:
@@ -44,6 +45,10 @@ Flags:
                      four fractions, 32), each at the four widths of family A and both sides; part `resolution`
       displacement   the arms `family A shifted S`: family A read from the guide whose protospacer is S bp away (circular), S = 0 100 300 1,000 3,000 10,000 100,000
                      1,000,000 (0 is the aligned family); part `displacement`
+      reach          the arms `family A window shifted S`, S = 1 10 100 1,000 10,000 100,000 1,000,000: every guide is moved S bp along the plus strand (circular), keeps its strand,
+                     and its protospacer, PAM and 1,000 nt of flank on each side are cut from the genome at the new place and featurised (`shifted_family_a`, which first checks that the same code at S = 0
+                     equals the stored family A, to float32 precision). Unlike `displacement` this exists at 1 and 10 bp, where the nearest guide to S bp away is the guide itself for 97% and 83% of guides.
+                     Same model and folds as `displacement` (300 columns kept inside each training fold); part `reach`. Then `retention()` writes results/flank_reach_retention.csv
       full           also accepted (the help string does not list it): runs only the aligned arm `family A shifted 0`, and only when `displacement` is not also named
       asymmetric     the upstream and downstream windows chosen separately, from the grid 50 75 100 150 200 250 300 400 500 750 1000 nt, GC columns only, on seed 41:
                      (A) the symmetric windows 50 75 100 150 200 250 300 400 500 1000; (B) one side varied with the other held at 250; (C) the best cell found so far
@@ -56,12 +61,14 @@ Flags:
     --summary-only       fit nothing: print both summary tables from the stored result files (flank_scale_summary.csv from flank_scale.csv, and
                          flank_window_tune_summary.csv from flank_window_tune.csv)
   After a run, `summary()` always prints and writes results/flank_scale_summary.csv (part, arm, base_rho, n_folds, rho, gain, gain_sd_over_folds, folds_positive,
-  seeds) when a main part was run, and the asymmetric summary when `asymmetric` was run.
+  seeds) when a main part was run, and the asymmetric summary when `asymmetric` was run. When `reach` or `displacement` was run (or with --summary-only) `retention()` also prints and
+  writes results/flank_reach_retention.csv: per offset and method (`window` from `reach`, `nearest guide` from `displacement`, not at 1 and 10 bp), the gain, its sd over folds, the aligned
+  gain on the same folds, the retention (their ratio) and a 95% interval from resampling the folds.
 
 Reads:   data/interim/expanded_X.npy and expanded_meta.json (the base columns), data/interim/curated_guide_index.csv (positions, strands and genes of the 33,567
          guides), data/reference/NC_000913.2.fasta (the genome the windows are cut from), data/interim/features/a_flank_curated.csv (`displacement`, `full`),
          results/flank_scale.csv (resuming, `asymmetric` and the summaries)
-Writes:  results/flank_scale.csv, results/flank_scale_summary.csv, results/flank_window_tune.csv, results/flank_window_tune_summary.csv
+Writes:  results/flank_scale.csv, results/flank_scale_summary.csv, results/flank_reach_retention.csv, results/flank_window_tune.csv, results/flank_window_tune_summary.csv
 """
 from __future__ import annotations
 
@@ -81,6 +88,8 @@ WINDOWS = (10, 25, 50, 100, 250, 500, 1000, 2000, 5000)
 FAMILY_A_WINDOWS = (50, 250, 500, 1000)
 PARTITION_WINDOWS = tuple(sorted(set(WINDOWS) | {75, 150, 200, 300, 400}))       # the 14 symmetric windows of Figure 1b
 SHIFTS = (0, 100, 300, 1_000, 3_000, 10_000, 100_000, 1_000_000)
+REACH_SHIFTS = (1, 10, 100, 1_000, 10_000, 100_000, 1_000_000)          # part `reach`: one step per decade, from 1 bp to 1 Mb
+RETENTION = OUT / "flank_reach_retention.csv"
 COMP = {"A": "T", "C": "G", "G": "C", "T": "A"}
 
 
@@ -210,7 +219,41 @@ def run(parts=("window", "resolution", "displacement"), seeds=(41,), threads: in
                 pick = np.where(np.abs(sp[j] - tgt) <= np.abs(sp[lft] - tgt), j, lft)
                 As = A if shift == 0 else A[order[pick]]
                 do("displacement", f"family A shifted {shift}", np.hstack([X, As]), config.N_FEATURES, seed)
+        if "reach" in parts:
+            A, _ = load_block("a_flank", protos)
+            for shift in REACH_SHIFTS:
+                if have("reach", f"family A window shifted {shift}", seed):
+                    continue
+                As = shifted_family_a(idx, shift, check=(A if shift == REACH_SHIFTS[0] else None))
+                do("reach", f"family A window shifted {shift}", np.hstack([X, As]), config.N_FEATURES, seed)
     return pd.DataFrame(rows)
+
+
+def shifted_family_a(idx: pd.DataFrame, shift: int, check: np.ndarray | None = None) -> np.ndarray:
+    """Family A (348 columns, one row per guide of `idx`) read from the DNA exactly `shift` bp along the plus strand: every guide is moved by `shift` bp (circular) keeping its strand, and its protospacer, PAM and 1,000 nt of flank
+    on each side are cut from the genome at the new place, in the guide's orientation, then featurised by `build.a_flank_fast`. `shift` 0 is the aligned family. With `check` (the stored aligned family, float32) the same code at shift 0 is compared with it first, to float32 precision."""
+    from ..build import a_flank_fast, genome
+
+    g = genome.load_genome()
+    glen = len(g)
+
+    def block(S: int) -> np.ndarray:
+        rows = []
+        for left, strand in zip(idx["left"].to_numpy(int), idx["strand"].to_numpy()):
+            new_left = (left - 1 + S) % glen + 1
+            c = genome.guide_context(new_left, new_left + 19, strand, config.FLANK, g)
+            rows.append((c["protospacer"], c["pam"], c["upstream"], c["downstream"]))
+        pidx = pd.DataFrame(rows, columns=["protospacer", "pam", "upstream", "downstream"])
+        pidx.insert(0, config.ID_COL, idx[config.ID_COL].to_numpy())
+        pidx["located"] = True
+        return a_flank_fast.build_fast(pidx).drop(columns=config.ID_COL).to_numpy(float)
+
+    if check is not None:
+        zero = block(0)
+        same = bool((np.isnan(zero) == np.isnan(check)).all() and np.allclose(zero, check.astype(float), rtol=1e-6, atol=1e-6, equal_nan=True))      # the stored block is read as float32
+        print(f"  check: family A rebuilt at shift 0 equals the stored one: {bool(same)}", flush=True)
+        assert same, "family A rebuilt at an offset of 0 differs from a_flank_curated.csv"
+    return block(shift)
 
 
 def summary() -> pd.DataFrame:
@@ -227,6 +270,35 @@ def summary() -> pd.DataFrame:
     s.insert(2, "base_rho", float(d[d.arm == "base"].rho.mean()))
     s.to_csv(SUMMARY, index=False)
     return s
+
+
+def retention(B: int = 2000, seed: int = 0) -> pd.DataFrame:
+    """The share of family A's gain that survives reading the flank from DNA `offset` bp away, one row per offset and method, written to `flank_reach_retention.csv`.
+
+    `window` is part `reach` (the flank cut from the genome exactly `offset` bp along); `nearest guide` is part `displacement` (the family A row of the guide nearest to `offset` bp away, which is the guide itself
+    for most guides at 1 and 10 bp and is not reported there). Retention is the mean gain at that offset over the mean gain of the aligned family on the same folds; its interval resamples the folds."""
+    d = pd.read_csv(RESULT)
+    base = d[d.arm == "base"].set_index(["seed", "fold"]).rho
+    al = d[d.arm == "family A shifted 0"].set_index(["seed", "fold"]).rho
+    rng = np.random.default_rng(seed)
+    rows = []
+    for part, method, prefix, offsets in (("reach", "window", "family A window shifted ", REACH_SHIFTS), ("displacement", "nearest guide", "family A shifted ", SHIFTS)):
+        for off in offsets:
+            g = d[(d.part == part) & (d.arm == f"{prefix}{off}")].set_index(["seed", "fold"]).rho
+            if not len(g):
+                continue
+            if method == "nearest guide" and off in (0, 1, 10):
+                continue
+            gain, ref = g - base.reindex(g.index), al.reindex(g.index) - base.reindex(g.index)
+            ok = ref.notna()
+            gain, ref = gain[ok], ref[ok]
+            ratios = np.array([gain.to_numpy()[k].mean() / ref.to_numpy()[k].mean() for k in rng.integers(0, len(gain), (B, len(gain)))])
+            rows.append(dict(offset_bp=off, method=method, n_folds=len(gain), seeds=int(gain.index.get_level_values(0).nunique()), gain=float(gain.mean()),
+                             gain_sd_over_folds=float(gain.std(ddof=1)), aligned_gain_same_folds=float(ref.mean()), retention=float(gain.mean() / ref.mean()),
+                             retention_lo=float(np.percentile(ratios, 2.5)), retention_hi=float(np.percentile(ratios, 97.5))))
+    out = pd.DataFrame(rows).sort_values(["offset_bp", "method"]).reset_index(drop=True)
+    out.to_csv(RETENTION, index=False)
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ the two windows tuned separately
@@ -348,7 +420,7 @@ def summary_asymmetric() -> pd.DataFrame:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--parts", nargs="*", default=["window", "resolution", "displacement"], help="window, partition, resolution, displacement, asymmetric")
+    ap.add_argument("--parts", nargs="*", default=["window", "resolution", "displacement"], help="window, partition, resolution, displacement, reach, asymmetric")
     ap.add_argument("--seeds", type=int, nargs="*", default=[41])
     ap.add_argument("--threads", type=int, default=6)
     ap.add_argument("--summary-only", action="store_true")
@@ -361,6 +433,8 @@ def main(argv=None) -> int:
             run_asymmetric(a.threads)
     if main_parts or a.summary_only:
         print(summary().round(4).to_string(index=False))
+        if a.summary_only or "reach" in a.parts or "displacement" in a.parts:
+            print(retention().round(4).to_string(index=False))
     if "asymmetric" in a.parts or a.summary_only:
         print(summary_asymmetric().round(4).to_string(index=False))
     return 0
