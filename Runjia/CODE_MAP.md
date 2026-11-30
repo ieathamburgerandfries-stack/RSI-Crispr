@@ -120,7 +120,7 @@ becomes a subtraction, and the one column that is not a sum (the longest homopol
 Because 99% of the columns restate the same 20-mer, which column a model credits is close to arbitrary. Across model families the library-default importance agrees between models at only **0.050** per column;
 SHAP agrees at 0.496 (0.800 per block), so the project reports SHAP, at block level only. `representation.py` shows that the 412 portable columns reproduce the full 6,232 (a difference of
 −0.00003 ρ), and that the model is **out of material**: no column it was given correlates with its residuals above 0.028, while family A, held back, correlated at 0.147. The test flagged family A *before
-family A existed*, which is its positive control. `compact_model.py` then removes the redundancy on purpose: on 80 guide indicators plus 24 flank composition columns (88% of the full model's ρ) SHAP agrees between model families at 0.87 per column, against 0.50 on the full matrix, and reads out the model-free design rules, so the instability is the redundancy and not the models. `vs_crisprhal_interpret.py` (its crisprHAL 2 half, `hal_readout.py`, runs in the TensorFlow environment) then puts SLICER and crisprHAL 2's released network through the same four tests, with the predictions written first: SLICER's attributions are the more faithful (sensitivity-*n* 0.96–0.97 against 0.86–0.88), and on stability under refitting, agreement with the model-free map and compressibility the two are tied or crisprHAL 2 is ahead, so SLICER is interpretable and is not shown to be more interpretable than crisprHAL 2.
+family A existed*, which is its positive control. `compact_model.py` then removes the redundancy on purpose: on 80 guide indicators plus 24 flank composition columns (88% of the full model's ρ) SHAP agrees between model families at 0.87 per column, against 0.50 on the full matrix, and reads out the model-free design rules, so the instability is the redundancy and not the models. `vs_crisprhal_interpret.py` (its crisprHAL 2 half, `hal_readout.py`, runs in the TensorFlow environment) then puts SLICER and crisprHAL 2's released network through the same four tests, with the predictions written first: SLICER's attributions are the more faithful (sensitivity-*n* 0.961–0.971 against 0.860–0.881), and on stability under refitting, agreement with the model-free map and compressibility the two are tied or crisprHAL 2 is ahead, so SLICER is interpretable and is not shown to be more interpretable than crisprHAL 2.
 
 ### 7. The ceiling: how much can be predicted at all *(Finding 6)*
 `sgrna/cohorts/ceiling.py` (`--parts measured table`)
@@ -224,14 +224,13 @@ the code. `./run_ext.sh sgrna.<package>.<module> --help` prints the options from
 | Finding 7 | What the signal is made of: GC over a few hundred bases, a seed region that inverts between kingdoms, and the two coupled | 5 | 2,517 | 54 | compare, interpret, paper |
 | Part 2 | Contributions | 1 | 299 | 3 | cohorts |
 | Part 4 | The freeze, and what remains | 2 | 887 | 11 | compare, controls |
-| Part 5 | Where this sits in the field | 24 | 6,703 | 116 | build, cohorts, compare, controls, cost, paper, tuning |
+| Part 5 | Where this sits in the field | 25 | 7,478 | 126 | build, cohorts, compare, controls, cost, paper, tuning |
 | Appendix A | Controls and nulls | 5 | 1,728 | 65 | harness, paper |
 | Appendix B | The methods and controls behind the findings | 12 | 5,080 | 83 | cohorts, compare, controls, harness, interpret, paper, tuning |
 | Appendix B3 | The family ablations on the curated cohort, and what they measure | 13 | 3,043 | 10 | cohorts, features, paper |
 | Appendix B4 | The flank's shape and 3D structure add nothing that its composition does not already hold | 5 | 1,315 | 17 | build, compare, features |
 | Appendix B5 | A boundary experiment, demoted: the dCas9 / CRISPRi screens | 4 | 2,157 | 66 | compare, paper |
 | Appendix C0 | Reproducibility: versions, seeds and protocol | 1 | 228 | 0 | (top) |
-| Appendix E | The paper's Results, Discussion and appendices, bullet by bullet | 1 | 775 | 11 | compare |
 | tooling | the audit, the figures, the guards and this map | 7 | 2,690 | 0 | paper |
 | library | shared code the experiments are built on | 8 | 1,388 | 1 | (top), build |
 | — | no section of the report points at it | 9 | 1,862 | 11 | cost, design, paper |
@@ -374,7 +373,7 @@ Every comparison with something else (Part 5 of the report): crisprHAL 2, the in
 
 | module | lines | what it does | reported in | writes |
 |---|---:|---|---|---|
-| `boostmec` | 775 | BoostMEC, the closest published design to SLICER, scores a guide in 3.07 ms at a batch of 100 on one thread (42.3 times SLICER's default model) and, retrained on the E. coli cohort as its authors trained it … | Appendix E | `boostmec_oracle.csv`, `boostmec_released.csv` +9 |
+| `boostmec` | 775 | BoostMEC, the closest published design to SLICER, scores a guide in 3.07 ms at a batch of 100 on one thread (42.3 times SLICER's default model) and, retrained on the E. coli cohort as its authors trained it … | Part 5 | `boostmec_oracle.csv`, `boostmec_released.csv` +9 |
 | `crisprhal_runs` | 629 | crisprHAL 2 retrained by us with its own code reproduces its published hold-out (rho 0.694 against 0.695), and is then run on our rows and folds, searched over its own constructor's arguments … | Appendix B | `crisprhal_rerun.csv`, `crisprhal_tuned_folds.csv` +5 |
 | `crispri_screens` | 355 | Three CRISPRi screens instead of one, and what that buys beyond accuracy. | Appendix B5 | `crispri_screen_agreement.csv`, `crispri_screen_family_a.csv` +1 |
 | `cui_screen` | 837 | Family A adds nothing on Cui's dCas9 CRISPRi screen (−0.0093, whole genes held out) against +0.1563 on a cutting screen, although the screens differ in assay, library and laboratory. | Appendix B5 | `cui_essential_marginals.csv`, `cui_essential_position.csv` +5 |

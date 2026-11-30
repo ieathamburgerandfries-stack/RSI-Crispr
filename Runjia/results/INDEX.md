@@ -18,7 +18,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**443 files** in 22 groups.
+**443 files** in 21 groups.
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
 
@@ -246,6 +246,16 @@ Within a group the order is alphabetical.
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
 | `ablation_main.csv` | 2.4 | cited | `notebook`, `run_ablation`, `paper_numbers_A`, `paper_numbers_C`, `report_checks_R1`, `report_checks_R2`, `report_checks_R6`, `report_checks_R7`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
+| `boostmec_oracle.csv` | 0.2 | receipt | `boostmec`, `paper_numbers_D` | sequence, table, paper_prediction, reproduced_prediction, difference |
+| `boostmec_released.csv` | 1.1 | cited | `boostmec`, `figures_paper`, `paper_numbers_D` | seed, fold, rho, trees, leaves, seconds, features_ms_per_guide |
+| `boostmec_search_trace.csv` | 33.4 | cited | `boostmec`, `paper_numbers_D` | step, phase, cv_mse, mean_best_iteration, seconds, u_learning_rate, u_max_depth … |
+| `boostmec_searched.csv` | 0.8 | cited | `boostmec`, `paper_numbers_D` | seed, rho, trees, leaves, seconds, search_seconds, n_confirm … |
+| `boostmec_shipped_check.csv` | 0.9 | cited | `boostmec`, `paper_numbers_D` | item, value |
+| `boostmec_shipped_cohort.csv` | 0.2 | cited | `boostmec`, `paper_numbers_D` | n_guides, pipeline_seconds, ms_per_guide, rho_released_model_on_ecoli, spearman_python_loader_vs_shipped, max_abs_diff_python_loader_vs_shipped |
+| `boostmec_shipped_rnafold.csv` | 0.2 | cited | `boostmec`, `paper_numbers_D` | workload, sequences, native_seconds, container_seconds, ratio |
+| `boostmec_shipped_stages.csv` | 1.2 | cited | `boostmec`, `paper_numbers_D` | batch, stage, seconds |
+| `boostmec_shipped_timings.csv` | 0.5 | cited | `boostmec`, `paper_numbers_D` | batch, rep, seconds, ms_per_guide, note |
+| `boostmec_vs_slicer_confirm.csv` | 0.4 | cited | `boostmec`, `paper_numbers_D` | arm, n_guides, rho, rho_lo, rho_hi, boostmec_minus_arm, diff_lo … |
 | `ceiling_parametric.csv` | 7.0 | audited | `ceiling`, `paper_numbers_B` | replicate_agreement_r, k_replicates, reliability_of_label, ceiling, field_ceiling_quoted_as_r, understated_by, share_of_ceiling_at_rho_0p70 … |
 | `clean_vs_hal.csv` | 1.0 | audited | `vs_crisprhal`, `paper_numbers`, `paper_numbers_A`, `paper_numbers_C` | vs, arm, n, n_genes, rho, crisprhal, diff … |
 | `complexity.json` | 1.6 | cited | `model_size`, `paper_numbers`, `paper_numbers_A`, `paper_numbers_C`, `report_checks_R6` |  |
@@ -437,21 +447,6 @@ Within a group the order is alphabetical.
 | `strand_within_gene_cui_summary.csv` | 1.9 | cited | `report_checks_R8` | screen, arm, n_seeds, overall, overall_sd, between_genes, between_genes_sd … |
 | `strand_within_gene_rousset.csv` | 1.7 | receipt | `strand` | screen, arm, seed, overall, between_genes, within_genes |
 | `strand_within_gene_rousset_summary.csv` | 0.7 | cited | `report_checks_R8` | screen, arm, n_seeds, overall, overall_sd, between_genes, between_genes_sd … |
-
-### Appendix E — The paper's Results, Discussion and appendices, bullet by bullet
-
-| file | KB | role | written by | columns |
-|---|---:|---|---|---|
-| `boostmec_oracle.csv` | 0.2 | receipt | `boostmec`, `paper_numbers_D` | sequence, table, paper_prediction, reproduced_prediction, difference |
-| `boostmec_released.csv` | 1.1 | cited | `boostmec`, `figures_paper`, `paper_numbers_D` | seed, fold, rho, trees, leaves, seconds, features_ms_per_guide |
-| `boostmec_search_trace.csv` | 33.4 | cited | `boostmec`, `paper_numbers_D` | step, phase, cv_mse, mean_best_iteration, seconds, u_learning_rate, u_max_depth … |
-| `boostmec_searched.csv` | 0.8 | cited | `boostmec`, `paper_numbers_D` | seed, rho, trees, leaves, seconds, search_seconds, n_confirm … |
-| `boostmec_shipped_check.csv` | 0.9 | cited | `boostmec`, `paper_numbers_D` | item, value |
-| `boostmec_shipped_cohort.csv` | 0.2 | cited | `boostmec`, `paper_numbers_D` | n_guides, pipeline_seconds, ms_per_guide, rho_released_model_on_ecoli, spearman_python_loader_vs_shipped, max_abs_diff_python_loader_vs_shipped |
-| `boostmec_shipped_rnafold.csv` | 0.2 | cited | `boostmec`, `paper_numbers_D` | workload, sequences, native_seconds, container_seconds, ratio |
-| `boostmec_shipped_stages.csv` | 1.2 | cited | `boostmec`, `paper_numbers_D` | batch, stage, seconds |
-| `boostmec_shipped_timings.csv` | 0.5 | cited | `boostmec`, `paper_numbers_D` | batch, rep, seconds, ms_per_guide, note |
-| `boostmec_vs_slicer_confirm.csv` | 0.4 | cited | `boostmec`, `paper_numbers_D` | arm, n_guides, rho, rho_lo, rho_hi, boostmec_minus_arm, diff_lo … |
 
 ### documents
 
