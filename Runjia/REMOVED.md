@@ -279,3 +279,9 @@ Restore any of them with `git checkout pre-merge-2026-11-27 -- <path>`.
 |---|---|---|
 | Appendix E, "The paper's Results, Discussion and appendices, bullet by bullet" (159 lines, the last section of the report) | **deleted, by your call (30 Nov: "take out all mentions of the paper ... it shouldn't update with the paper's writing"; of the two options offered, delete rather than keep without the framing).** It was a copy of the Doc's bullets, regenerated from the Doc text and patched whenever the Doc changed, so the report followed the paper instead of the paper following the report. Nothing in the code read it; `CODE_MAP.md` and `results/INDEX.md` were regenerated. 111 numeric tokens on 35 lines of it were stated nowhere else in the report (they remain in `results/` and in the audit's `paper_numbers_*` checks). | `git show 1cef59f:Runjia/PROGRESS_REPORT.md`, from the line "## Appendix E" to the end |
 
+## 30 November 2026 (later): the three `requirements*.txt` files deleted
+
+| what | why | restore |
+|---|---|---|
+| `requirements.txt`, `requirements-crisprhal.txt` (added 29 Nov) and `requirements-design.txt` (added 27 Nov with the design tool) | **deleted, by your call (30 Nov: "take out all the random requirement txt files ... i meant that you should update readme to be a step-by-step guide on how someone would install and run the model by themselves").** The README's Part 0 now carries the install commands and their versions, and Part 5 the TensorFlow environment's; nothing in the code read these files (`harness/notebook.py` has its own list for Colab). | `git show 17eeb05:Runjia/requirements.txt` (and `requirements-crisprhal.txt`, `requirements-design.txt`) |
+

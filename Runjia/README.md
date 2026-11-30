@@ -5,7 +5,8 @@ SLICER predicts how well an SpCas9 guide cuts in *E. coli* from the guide and th
 This folder holds the pipeline (`sgrna/`), the shipped models (`models/`), every result file the pipeline wrote (`results/`) and the documents that state and defend what was found.
 
 This guide takes you from nothing to each thing the project can do, one command at a time. Parts 1 to 3 and steps 4.1 and 4.2 were run from a clean export of the tracked files (an empty `data/interim/`, the three raw inputs of
-Part 3.1), and the files they write were compared with the stored ones; the times are those of one laptop (Apple M5, 10 cores). Part 6 is run before every commit of this folder. The long runs (4.3 to 4.5) and Part 5 are the commands
+Part 3.1), and the files they write were compared with the stored ones; the times are those of one laptop (Apple M5, 10 cores). Parts 1 and 2 were also run with every third-party package outside step 0.3 made unimportable, so they need only the five packages installed there (Part 2: numpy and pandas).
+The `pip install` commands were not re-run for this guide; the versions in them are those of the environments the steps were run in. Part 6 is run before every commit of this folder. The long runs (4.3 to 4.5) and Part 5 are the commands
 recorded with the stored results and were run for the report (Part 5 again on 28 November, `EXTENSION_LOG.md` section 48), not for this guide. The results, and what they mean, are in [`PROGRESS_REPORT.md`](PROGRESS_REPORT.md);
 the code is explained in [`CODE_MAP.md`](CODE_MAP.md).
 
@@ -13,25 +14,51 @@ the code is explained in [`CODE_MAP.md`](CODE_MAP.md).
 |---|---|---|---|
 | design the best guide for a cut site in my genome | [Part 1](#part-1-design-a-guide) | a genome FASTA | a second |
 | get the 348 flank columns (family A) for any genome | [Part 2](#part-2-the-family-a-table-for-any-genome) | a genome FASTA | a second per locus, a minute per bacterial genome |
-| rebuild the features and the shipped models from the raw data | [Part 3](#part-3-rebuild-the-features-and-the-models-from-the-raw-data) | the three raw inputs | about two minutes |
+| rebuild the features and the shipped models from the raw data | [Part 3](#part-3-rebuild-the-features-and-the-models-from-the-raw-data) | step 0.6 and the three raw inputs | about two minutes |
 | reproduce the headline numbers | [Part 4](#part-4-reproduce-the-headline-numbers) | Part 3 | minutes to hours |
 | run the comparisons with crisprHAL 2 and BoostMEC | [Part 5](#part-5-the-comparisons-with-crisprhal-2-and-boostmec) | a TensorFlow environment, Docker | minutes to hours |
 | check that nothing in the repository has drifted | [Part 6](#part-6-check-the-repository) | Part 3 | minutes |
 
 ## Part 0: set up
 
-Python 3.12. Everything except Part 5's TensorFlow side runs in one environment.
+You need Python 3.12 and git and no GPU (everything here was run on macOS, Apple silicon; Linux was not tried). Steps 0.1 to 0.5 install the model and run it once (Parts 1 and 2); step 0.6 adds what the rest of the pipeline needs (Parts 3 to 6).
+
+**0.1 Get the code.** Make a folder for the project and clone the repository into it. The folder matters from Part 3 on: it will hold `data/` and `external_data/`, and `run_ext.sh` looks for the interpreter and the data in the folder above the repository.
 
 ```bash
-mkdir project && cd project                   # the project folder of Part 3.1; the interpreter below is where run_ext.sh looks for it
+mkdir project && cd project
 git clone https://github.com/ieathamburgerandfries-stack/RSI-Crispr
-python3.12 -m venv .venv && source .venv/bin/activate
-cd RSI-Crispr/Runjia
-pip install -r requirements-design.txt        # Parts 1 and 2 only: numpy, pandas, scipy, scikit-learn, xgboost
-pip install -r requirements.txt               # Parts 3, 4 and 6: everything the pipeline imports (adds LightGBM, CatBoost, SHAP, matplotlib, Biopython, ViennaRNA, PyTorch)
 ```
 
-`requirements.txt` pins the versions the results were made with. Parts 3 to 6 also need the raw data, which is not in the repository (Part 3), and are run through `run_ext.sh`, which sets the three environment variables the modules need:
+**0.2 Make a Python environment** in the project folder, named `.venv` (the name `run_ext.sh` looks for), and activate it:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+```
+
+**0.3 Install the packages the model needs.** Five, at the versions the results were made with (other versions were not tried):
+
+```bash
+pip install numpy==2.5.3 pandas==3.0.6 scipy==1.18.1 scikit-learn==1.9.1 xgboost==3.4.1
+```
+
+**0.4 Get a genome.** Any FASTA works, plain or `.gz`. The examples below use the *E. coli* K-12 MG1655 genome (NCBI NC_000913.2) saved as `genome.fasta` in `RSI-Crispr/Runjia`, where the commands of Part 1 and Part 2 are run:
+
+```bash
+cd RSI-Crispr/Runjia
+curl -o genome.fasta "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=NC_000913.2&rettype=fasta&retmode=text"
+```
+
+**0.5 Run the model.** Part 1 is the first command to run: it designs a guide for a cut site and prints the output shown there; if it does, the install is complete. Part 2 writes the family A table for the same genome.
+
+**0.6 For Parts 3 to 6: the rest of the pipeline.** Install the remaining packages into the same environment (PyTorch is the largest download):
+
+```bash
+pip install lightgbm==4.7.0 catboost==1.2.10 shap==0.52.0 matplotlib==3.11.2 biopython==1.88 ViennaRNA==2.7.2 torch==2.14.1 joblib==1.6.0
+```
+
+With these and the five of 0.3, every third-party import under `sgrna/` resolves, except the TensorFlow side of Part 5 (its own environment, there) and the Colab helper `harness/notebook.py`. Parts 3 to 6 also need the raw data, which is not in the repository (Part 3), and are run through `run_ext.sh`, which sets the three environment variables the modules need:
 
 * `RSI09_ROOT`: the project folder that holds `data/` and `external_data/` (Part 3). `run_ext.sh` takes the folder above the repository (`project/` here).
 * `EXT_OUT`: where results are written, `Runjia/results`.
@@ -239,12 +266,15 @@ stored in `results/tune_configs.json`, which `train_model` reads, so Part 3.6 do
 
 ## Part 5: the comparisons with crisprHAL 2 and BoostMEC
 
-crisprHAL 2 is a TensorFlow model and needs its own environment; BoostMEC needs Docker for the authors' own pipeline.
+crisprHAL 2 is a TensorFlow model and needs its own environment; BoostMEC needs Docker for the authors' own pipeline. From `Runjia/`, make the TensorFlow environment (CPU only) beside `.venv` in the project folder and clone crisprHAL:
 
 ```bash
-python3.12 -m venv ../../.venv-crisprhal && ../../.venv-crisprhal/bin/pip install -r requirements-crisprhal.txt      # CPU TensorFlow 2.19, beside .venv in the project folder
-git clone https://github.com/tbrowne5/crisprHAL ../../external_data/crisprHAL                                      # skip if Part 3.1 already put it there
+python3.12 -m venv ../../.venv-crisprhal
+../../.venv-crisprhal/bin/pip install tensorflow==2.19.1 keras==3.15.1 numpy==2.1.3 pandas==3.0.6 scipy==1.18.1 scikit-learn==1.9.1 h5py==3.16.0
+git clone https://github.com/tbrowne5/crisprHAL ../../external_data/crisprHAL        # skip if Part 3.1 already put it there
 ```
+
+It is the interpreter for the crisprHAL 2 side of `sgrna.compare.vs_crisprhal` (conditions `hal-espcas9`, `hal-wt`, `transfer-tf`), `sgrna.compare.crisprhal_runs`, `sgrna.interpret.hal_readout`, the crisprHAL 2 half of `sgrna.interpret.vs_crisprhal_interpret` and `sgrna.cost.latency --parts hal-model hal-e2e`; select it with `PY=../../.venv-crisprhal/bin/python`, as below.
 
 **SLICER against crisprHAL 2.** `sgrna.compare.vs_crisprhal --condition ...` has one condition per comparison; the ones that need TensorFlow (`hal-espcas9`, `hal-wt`, `transfer-tf`) are run with the other interpreter:
 
@@ -283,7 +313,8 @@ The audit also runs the import check and the reference check, so `./run_audit.sh
 | `v_column_mapping.json not found -- run decode_v_columns first` | step 3.3 not run | run 3.3 before 3.4 |
 | `curated_guide_index.csv not found` | step 3.4 not run | run 3.4 |
 | `ModuleNotFoundError: tensorflow` or `keras` | a crisprHAL 2 condition run in the main environment | prefix the command with `PY=../../.venv-crisprhal/bin/python` |
-| `ModuleNotFoundError: RNA` | ViennaRNA missing (family C and the energy columns) | `pip install ViennaRNA` |
+| `ModuleNotFoundError: lightgbm`, `catboost`, `shap`, `matplotlib`, `Bio` or `torch` | only the five packages of step 0.3 are installed | run the `pip install` of step 0.6 |
+| `ModuleNotFoundError: RNA` | ViennaRNA missing (family C and the energy columns) | `pip install ViennaRNA==2.7.2` (step 0.6) |
 | a result file differs from the stored one by the last digit | different library versions, or a CSV rewritten by pandas | compare numerically, as `./run_audit.sh --reproduce` does (it states which cases are bytes and which are 1e-14) |
 | `design_guide` prints "no NGG guide cuts within the window" | the site is outside the record, or `--exact` is set | drop `--exact`, or check the coordinate and the `--contig` |
 
