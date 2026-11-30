@@ -102,14 +102,14 @@ the number of cuts, and are flagged when none is left). By default the window is
 | `--window BP` | accept guides cutting within this many bp of the site (default 0) |
 | `--exact` | do not widen the window when nothing cuts inside it; exit 1 |
 | `--top N` | rows of the candidate table (default 5) |
-| `--model tuned\|default` | `models/slicer_tuned.*` (10 MB, the paper's tuned settings) or `models/slicer_default.*` (0.7 MB) |
+| `--model tuned\|default` | `models/slicer_tuned.*` (10 MB, the tuned settings of step 4.5) or `models/slicer_default.*` (0.7 MB) |
 | `--linear` | treat the sequence as linear (default circular, as a bacterial chromosome) |
 | `--keep-repeats` | keep guides whose 20-mer has NGG sites elsewhere |
 | `--out FILE` | write the ranked candidates to a CSV |
 
 With no `RSI09_ROOT` set the tool creates an empty `.slicer_root/` folder beside `sgrna/` (ignored by git) because the package's configuration insists on a project root. It is safe to delete.
 
-**What the score is.** SLICER's prediction of the *E. coli* screen's cutting score (higher cuts more). It ranks guides within a site (held-out ρ about 0.73 in the paper); it is not a probability of cutting. Validated for SpCas9 in *E. coli* and one other
+**What the score is.** SLICER's prediction of the *E. coli* screen's cutting score (higher cuts more). It ranks guides within a site (held-out ρ 0.7314 for the best tuned model, gene-grouped folds; `PROGRESS_REPORT.md`, Finding 6); it is not a probability of cutting. Validated for SpCas9 in *E. coli* and one other
 bacterium (*C. rodentium*), not for eukaryotes: the guide rules differ (Appendix A5 of the report). There is no off-target model; `seed_sites` is a coarse count of NGG sites sharing the 12 PAM-proximal nucleotides.
 **What it has been checked for.** Given only the genome and the coordinates of 600 curated guides, the tool reads the same protospacer, PAM and flanks as the training index, builds the same 6,517 columns and gives the same predictions
 (`sgrna.design.check_design`, Part 3.7). Picking by score beats picking at random: in 250 bp windows of the curated library the tuned model's pick sits at the 0.771 percentile of the measured scores (random: 0.5) and is the best guide of its window
@@ -251,7 +251,7 @@ Expected: R² 0.2934 ± 0.0022 and ρ 0.5272 ± 0.0022 (the stored baseline, `re
 ./run_ext.sh sgrna.cohorts.tuned_ablation --design family_a --seeds 41 --folds 1       # about 3 min
 ```
 
-Fold 0 of seed 41 gives ρ 0.5655 for the 20-mer alone and 0.7142 with family A at the default settings, equal to the stored rows (`results/family_a_at_tuned.csv`). Without `--seeds` and `--folds` it runs the 15 folds the paper reports
+Fold 0 of seed 41 gives ρ 0.5655 for the 20-mer alone and 0.7142 with family A at the default settings, equal to the stored rows (`results/family_a_at_tuned.csv`). Without `--seeds` and `--folds` it runs the 15 folds of the one protocol
 (+0.1563 at the default settings, +0.1697 at the tuned ones) and writes `results/family_a_at_tuned_summary.csv`. Run it with all four arms: the summary step needs every arm of the design, and fails after the fits if `--arms` names fewer.
 
 **4.3 The window and the flank.** `./run_ext.sh sgrna.interpret.flank_scale` (seed 41: window width, resolution, displacement), then `--parts resolution --seeds 42 43` and `--parts full --seeds 42 43`, gives the +0.161 and its shape
