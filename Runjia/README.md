@@ -16,7 +16,7 @@ the code is explained in [`CODE_MAP.md`](CODE_MAP.md).
 | get the 348 flank columns (family A) for any genome | [Part 2](#part-2-the-family-a-table-for-any-genome) | a genome FASTA | a second per locus, a minute per bacterial genome |
 | rebuild the features and the shipped models from the raw data | [Part 3](#part-3-rebuild-the-features-and-the-models-from-the-raw-data) | step 0.6 and the three raw inputs | about two minutes |
 | reproduce the headline numbers | [Part 4](#part-4-reproduce-the-headline-numbers) | Part 3 | minutes to hours |
-| run the comparisons with crisprHAL 2 and BoostMEC | [Part 5](#part-5-the-comparisons-with-crisprhal-2-and-boostmec) | a TensorFlow environment, Docker | minutes to hours |
+| run the comparisons with crisprHAL 2, BoostMEC and Noshay et al.'s iRF | [Part 5](#part-5-the-comparisons-with-crisprhal-2-and-boostmec) | a TensorFlow environment, Docker, Open MPI | minutes to hours |
 | check that nothing in the repository has drifted | [Part 6](#part-6-check-the-repository) | Part 3 | minutes |
 
 ## Part 0: set up
@@ -290,6 +290,18 @@ The full list of conditions, with the file each writes, is the header of `sgrna/
 **SLICER against BoostMEC.** BoostMEC (Zarate et al. 2022) is run three ways, one `part` at a time (`sgrna/compare/boostmec.py` lists them): its released model in Python (`oracle`, `size`, `inference`, `fit`), its own Docker image run unmodified
 (`inspect`, `check`, `time`, `stages`, `rnafold`, `cohort`), and retrained as its authors trained it (`released`, `search`, `compare`, `report`). The image is `oazarate/boostmec:latest` (amd64; on Apple silicon it runs under emulation) and its
 repository is cloned to `<project>/external_data/BoostMEC/repo`. Running the unmodified pipeline on all 33,567 guides reproduces the stored features and predictions byte for byte.
+
+**SLICER against Noshay et al.'s iRF.** Their program is the C++ iterative random forest named in the Data Availability section of Noshay et al. 2023 (github.com/jailGroup/RangerBasediRF). It includes `mpi.h` unconditionally and runs its iterations only in its MPI branch, so it needs an MPI before it can be built:
+
+```bash
+brew install open-mpi                                                                      # macOS; on Linux install Open MPI with your package manager (not tried)
+git clone https://github.com/jailGroup/RangerBasediRF ../../external_data/RangerBasediRF
+./run_ext.sh sgrna.compare.noshay_replicate --build                                        # compiles it with mpicxx, about 10 s
+./run_ext.sh sgrna.compare.noshay_replicate --run --node-size 5 50                         # about 35 minutes: 1,000 trees, 10 iterations, five folds, at each node size
+```
+
+It runs their program with the command line of their own driver on the same five random folds (seed 41) of the published 13,880-row matrix and writes `results/noshay_original.csv`: mean ρ 0.4819 at node size 50 and 0.4753 at 5 (their paper gives no node size; their driver's default is 5, its example 50).
+Their program exits with signal 6 at the end of every training run, inside `MPI_Finalize` under Open MPI 5, after it has written its forest; the exit code (134) is recorded and the fold is accepted only if the files exist. A refit with the same seed gives identical figures.
 
 **Cost.** `sgrna.cost.latency --parts ...` times scoring a guide (model, featuriser, end to end, per locus); on a quiet machine SLICER's default model scores a guide in tens of microseconds to 1.4 ms depending on the path, and is 0.68 MB.
 

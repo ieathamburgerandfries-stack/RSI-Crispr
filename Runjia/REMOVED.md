@@ -285,3 +285,9 @@ Restore any of them with `git checkout pre-merge-2026-11-27 -- <path>`.
 |---|---|---|
 | `requirements.txt`, `requirements-crisprhal.txt` (added 29 Nov) and `requirements-design.txt` (added 27 Nov with the design tool) | **deleted, by your call (30 Nov: "take out all the random requirement txt files ... i meant that you should update readme to be a step-by-step guide on how someone would install and run the model by themselves").** The README's Part 0 now carries the install commands and their versions, and Part 5 the TensorFlow environment's; nothing in the code read these files (`harness/notebook.py` has its own list for Colab). | `git show 17eeb05:Runjia/requirements.txt` (and `requirements-crisprhal.txt`, `requirements-design.txt`) |
 
+## 30 November 2026 (night): the reimplementation of Noshay et al.'s iRF removed from `noshay_replicate.py`
+
+| what | why | restore |
+|---|---|---|
+| `_grow`, `_irf_fit`, `_irf_predict`, `run`, `summary` and the flags `--run` (as a fit of it) and `--jobs` of `sgrna/compare/noshay_replicate.py`; `results/noshay_replication.csv` | **removed, by your call (30 Nov: "remove all mention of our re-implementation from the repo, it has been superseded by something closer to the original").** The module now builds and runs Noshay et al.'s own program (`jailGroup/RangerBasediRF`); the reimplementation had scored 0.0032 above it at node size 5 and 0.0034 below it at 50 (Spearman). The report, `results/RESULTS.md`, the README and the audit's checks (`report_checks_CIT`, `report_checks_R6`) use `results/noshay_original.csv`. | `git show 17eeb05:Runjia/sgrna/compare/noshay_replicate.py` and `git show 17eeb05:Runjia/results/noshay_replication.csv` |
+

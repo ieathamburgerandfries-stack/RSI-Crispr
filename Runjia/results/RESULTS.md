@@ -158,7 +158,7 @@ All under five-fold cross-validation with whole genes held out, three seeds, the
 | Attributions are faithful to the fixed model: sensitivity-*n* | +0.928 single columns, +0.969 six-block subsets (permuted attributions ≈ 0) | curated, 100 held-out guides | `interp_sensitivity_n.csv` | `python -m sgrna.interpret.interp_extra --sens` |
 | Pairwise terms are 14.7% of the output's variance; single-column terms 70.2% | 0.147 / 0.702 | curated, 400 held-out guides | `interp_interactions.csv`, `interp_interaction_blocks.csv`, `interp_interaction_pairs.csv` | `python -m sgrna.interpret.interp_extra --inter` |
 | Flank edits move the prediction through composition: GC +5 points +0.458, −5 points −0.882; GC-preserving swaps +0.003 to +0.016 | bootstrap 95% CIs in file | curated, 1,500 held-out guides | `interp_counterfactual.csv` | `python -m sgrna.interpret.interp_extra --cf` |
-| **SLICER against Noshay's own model, on Noshay's data** | iRF 0.4785 against SLICER 0.6060 | [P] | `noshay_replication.csv`, `ablation_main.csv`, `shift_null.csv` | `python -m sgrna.compare.noshay_replicate` |
+| **SLICER against Noshay's own model, on Noshay's data** | their iRF program 0.4819 (node size 50; 0.4753 at 5) against SLICER 0.6068 | [P] | `noshay_original.csv`, `ablation_main.csv`, `shift_null.csv` | `python -m sgrna.compare.noshay_replicate --build --run --node-size 5 50` |
 
 ## Where it stops
 

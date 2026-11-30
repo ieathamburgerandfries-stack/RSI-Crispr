@@ -10,7 +10,7 @@ Which cohort and protocol each number belongs to (several values recur for diffe
                   `folds_ladder_base_full+a_flank.csv`, `tuning.csv`, `matched_search_folds.csv`) differ from the pooled out-of-fold
                   figures (`heldout_compare.csv`) in the fourth decimal: +0.0105 per fold against +0.0115 pooled.
     cost          `complexity.json`, `cost_panel.csv` (crisprHAL 2's 10,000 CPU-s is a literal in `sgrna/cost/cost.py`), the inference files.
-    Noshay        `ablation_main.csv` (published 13,880-row matrix, 5 seeds x 5 folds, random rows) and `noshay_replication.csv` (seed 41).
+    Noshay        `ablation_main.csv` (published 13,880-row matrix, 5 seeds x 5 folds, random rows) and `noshay_original.csv` (Noshay et al.'s own iRF, seed 41).
 
     ./run_ext.sh sgrna.paper.report_checks_R6
 
@@ -23,7 +23,7 @@ Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv,
          crisprhal_matched_folds.csv, crisprhal_rerun.csv, crisprhal_tuned_folds.csv, cui_final_exam.csv, cui_screen.csv, curated_models.csv, data_ablation.csv,
          data_efficiency.csv, e2e_crisprhal.csv, e2e_slicer_locus.csv, family_a_at_tuned_summary.csv, final_eval_espcas9.csv, gc_strata_corr.csv,
          gc_strata_corr_curated.csv, headtohead.csv, heldout_compare.csv, human_additivity_twin_summary.csv, inference_colab.csv, inference_cost.csv,
-         inference_onecore.csv, inference_onecore_local.csv, interpret_position_profile.csv, matched_search_folds.csv, noshay_replication.csv, panel_wt.csv,
+         inference_onecore.csv, inference_onecore_local.csv, interpret_position_profile.csv, matched_search_folds.csv, noshay_original.csv, panel_wt.csv,
          sample_complexity.csv, sealed_holdout.csv, their_split_slicer.csv, topend_confirm.csv, tune_fullcv.csv, tuning.csv, vs_crisprhal_wt.csv
          the main project's results/ (`sgrna.common.MAIN_RESULTS`, files the fork does not track): folds_ladder_base_full+a_flank.csv, tuning_trials12.csv
          data/interim/transfer_WT-SpCas9/meta.json; external_data/crisprHAL/data/{WT-SpCas9_training,WT-SpCas9_testing,eSpCas9_testing}_data.csv; the source
@@ -211,16 +211,20 @@ def run(chk):
     # ---------------------------------------------------------------- other comparisons
     print("report R6: Noshay's iRF, parity by training rows, the Cui screen")
     am = pd.read_csv(RES / "ablation_main.csv").set_index("experiment")
-    nr = pd.read_csv(RES / "noshay_replication.csv")
-    irf = float(nr.spearman.mean())
-    chk(P + "iRF reimplementation, mean rho over five folds (seed 41)", irf, 0.4785, 4)
-    chk(P + "iRF Pearson", float(nr.pearson.mean()), 0.488, 3)
-    chk(P + "iRF R2 (0.2345 is the rounding boundary; the stored mean is 0.23449)", float(nr.r2.mean()), 0.234, 3)
+    no = pd.read_csv(RES / "noshay_original.csv")
+    n50, n5 = no[no.node_size == 50], no[no.node_size == 5]
+    irf, irf5 = float(n50.spearman.mean()), float(n5.spearman.mean())
+    chk(P + "Noshay's own iRF at node size 50 (their driver's example), mean rho over five folds (seed 41)", irf, 0.4819, 4)
+    chk(P + "... at node size 5 (their driver's default)", irf5, 0.4753, 4)
+    chk(P + "iRF Pearson (node size 50)", float(n50.pearson.mean()), 0.492, 3)
+    chk(P + "iRF R2 (node size 50)", float(n50.r2.mean()), 0.239, 3)
     base, withA = float(am.loc["baseline", "spearman"]), float(am.loc["a_flank", "spearman"])
     chk(P + "champion XGBoost on the 6,232 published columns (ablation_main.csv)", base, 0.5273, 4)
     chk(P + "... with family A (5 seeds x 5 folds)", withA, 0.6068, 4)
-    chk(P + "SLICER minus iRF", withA - irf, 0.128, 3)
-    chk(P + "model class: champion minus iRF", base - irf, 0.049, 3)
+    chk(P + "SLICER minus iRF (node size 50)", withA - irf, 0.125, 3)
+    chk(P + "SLICER minus iRF (node size 5)", withA - irf5, 0.1315, 4)
+    chk(P + "model class: champion minus iRF (node size 50)", base - irf, 0.045, 3)
+    chk(P + "model class: champion minus iRF (node size 5)", base - irf5, 0.052, 3)
     chk(P + "family A on the published matrix", withA - base, 0.080, 3)
     da = pd.read_csv(RES / "data_ablation.csv").set_index("arm")
     nm = float(da.loc[["curated_matched_n_0", "curated_matched_n_1", "curated_matched_n_2"], "spearman"].mean())
