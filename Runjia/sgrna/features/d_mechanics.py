@@ -20,9 +20,11 @@ Parameters: SantaLucia & Hicks, Annu Rev Biophys Biomol Struct 33:415 (2004).
 Units: dH kcal/mol, dS cal/(mol K), dG37 kcal/mol.
 
 Run:
-    ./run_ext.sh sgrna.features.d_mechanics              # builds the block for the 13,880 published guides and prints its shape
+    ./run_ext.sh sgrna.build.build_features --families d_mechanics                    # builds this family for the 13,880 published guides
+    ./run_ext.sh sgrna.build.build_features --cohort curated --families d_mechanics   # the same for the 33,567 curated guides
 
-Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints its size. A guide with no protospacer string, or with
+Library: no command line; `build` is called through `REGISTRY` by `sgrna.build.build_features`, which loads the guide index, refuses a block with no
+  populated column and saves it. A guide with no protospacer string, or with
   an N in it, keeps every column empty. No external data and no cache: the thermodynamic tables are the constants at the top of the file.
 
 Reads:   data/interim/guide_index.csv (protospacer, pam, upstream, downstream)
@@ -42,7 +44,6 @@ import numpy as np
 import pandas as pd
 
 from .. import config
-from ..io_utils import save_block
 
 PREFIX = "eng.mech"
 
@@ -201,16 +202,3 @@ def build(index: pd.DataFrame) -> pd.DataFrame:
             )
         rows.append(rec)
     return pd.DataFrame(rows)
-
-
-def main() -> None:
-    from ..io_utils import load_guide_index
-
-    idx = load_guide_index()
-    block = build(idx)
-    path = save_block(block, "d_mechanics")
-    print(f"d_mechanics: {block.shape[0]:,} rows x {block.shape[1] - 1:,} features -> {path}")
-
-
-if __name__ == "__main__":
-    main()

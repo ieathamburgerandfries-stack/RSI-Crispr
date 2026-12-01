@@ -99,6 +99,7 @@ from scipy.stats import mannwhitneyu, pearsonr, spearmanr
 
 from .. import config
 from ..common import OUT
+from .ceiling import COUNTS
 
 CHECK_OUT = OUT / "curation_check.csv"
 VARIANCE_OUT = OUT / "curation_variance.csv"
@@ -112,7 +113,7 @@ STRATA = [("1-9", 1, 10), ("10-29", 10, 30), ("30-72", 30, 73), ("73-108", 73, 1
 def _guides():
     from ..build import genome
 
-    d = pd.read_csv(config.EXTERNAL / "crisprHAL" / "rawData" / "E_coli_WTSpCas9_counts.tsv", sep="\t")
+    d = pd.read_csv(COUNTS, sep="\t")
     seqs, lefts, strands = genome.protospacer_sites()
     s = pd.DataFrame({"sgRNA": seqs, "left": lefts, "strand": np.where(strands == 1, "+", "-")})
     n = s.groupby("sgRNA").size()

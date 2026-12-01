@@ -70,10 +70,9 @@ import pandas as pd
 
 from .. import config
 from ..harness.curated import load_base, load_block
+from .ceiling import COUNTS, EPS, log_ratio, read_counts
 
-COUNTS = config.EXTERNAL / "crisprHAL" / "rawData" / "E_coli_WTSpCas9_counts.tsv"
 OUT = config.RESULTS / "replicate_weight.csv"
-EPS = 0.5
 ARMS = ("unweighted", "inverse_variance", "inverse_variance_permuted",
         "inverse_variance_flat_in_y", "depth",
         "trim_worst_decile", "trim_random_decile")
@@ -81,13 +80,9 @@ ARMS = ("unweighted", "inverse_variance", "inverse_variance_permuted",
 
 def replicate_noise(protos) -> pd.DataFrame:
     """Per-guide disagreement between the two independent log-ratio estimates."""
-    if not COUNTS.exists():
-        raise FileNotFoundError(f"{COUNTS} not found -- see ceiling.py")
-    d = pd.read_csv(COUNTS, sep="\t")
-    for c in ("Cas1_S", "Cas2_S", "dCas1_NS", "dCas2_NS"):
-        d[c + "_cpm"] = d[c] / d[c].sum() * 1e6
-    d["lr1"] = np.log2((d.Cas1_S_cpm + EPS) / (d.dCas1_NS_cpm + EPS))
-    d["lr2"] = np.log2((d.Cas2_S_cpm + EPS) / (d.dCas2_NS_cpm + EPS))
+    d = read_counts()
+    d["lr1"] = log_ratio(d, "Cas1_S", "dCas1_NS")
+    d["lr2"] = log_ratio(d, "Cas2_S", "dCas2_NS")
     d["depth"] = d[["Cas1_S", "Cas2_S", "dCas1_NS", "dCas2_NS"]].sum(axis=1)
     m = d.set_index("sgRNA").reindex(protos)
     if m["lr1"].isna().any():
@@ -242,11 +237,9 @@ RAW_OUT = config.RESULTS / "replicate_weight_raw.csv"
 
 def _raw_label(protos) -> np.ndarray:
     """The plain CPM log-ratio: the mean of the two independent estimates."""
-    d = pd.read_csv(COUNTS, sep="\t")
-    for c in ("Cas1_S", "Cas2_S", "dCas1_NS", "dCas2_NS"):
-        d[c + "_cpm"] = d[c] / d[c].sum() * 1e6
-    lr1 = np.log2((d.Cas1_S_cpm + EPS) / (d.dCas1_NS_cpm + EPS))
-    lr2 = np.log2((d.Cas2_S_cpm + EPS) / (d.dCas2_NS_cpm + EPS))
+    d = read_counts()
+    lr1 = log_ratio(d, "Cas1_S", "dCas1_NS")
+    lr2 = log_ratio(d, "Cas2_S", "dCas2_NS")
     d["raw"] = (lr1 + lr2) / 2.0
     return d.set_index("sgRNA").reindex(protos)["raw"].to_numpy()
 

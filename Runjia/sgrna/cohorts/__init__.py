@@ -1,1 +1,1 @@
-"""cohorts — see sgrna/README.md for what lives here."""
+"""cohorts — see CODE_MAP.md for what lives here."""

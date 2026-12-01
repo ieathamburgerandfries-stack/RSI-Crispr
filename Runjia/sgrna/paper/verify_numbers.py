@@ -998,7 +998,7 @@ def main():
     report_numbers.run(chk)
 
     print("documents: no stale claim, and one check count")
-    _docs = {f.name: f.read_text() for f in (RUNJIA / "PROGRESS_REPORT.md", RUNJIA / "EXTENSION_LOG.md", RUNJIA / "results" / "README.md")}
+    _docs = {f.name: f.read_text() for f in (RUNJIA / "PROGRESS_REPORT.md", RUNJIA / "EXTENSION_LOG.md")}
     # claims that were true when written and were made false by later work; each was found stale on 20 November
     for phrase, where in (("We have not tried a mixed-effect", "EXTENSION_LOG.md"),
                           ("mixed-effect random forest or boosted equivalent on the curated cohort. Untried", "PROGRESS_REPORT.md"),

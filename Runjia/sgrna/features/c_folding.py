@@ -31,10 +31,11 @@ eng.fold.spacer_paired_frac  fraction of spacer bases paired in the full fold
 eng.fold.below_*             the two published thresholds, as indicators
 
 Run:
-    ./run_ext.sh sgrna.features.c_folding                # builds the block for the published guides, prints how many fall past each threshold (needs ViennaRNA's `RNA` module)
+    ./run_ext.sh sgrna.build.build_features --families c_folding                    # builds this family for the 13,880 published guides (needs ViennaRNA's `RNA` module)
+    ./run_ext.sh sgrna.build.build_features --cohort curated --families c_folding   # the same for the 33,567 curated guides
 
-Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints the number of guides below the spacer threshold (MFE
-  under -5 kcal/mol) and below the duplex threshold (under -15 kcal/mol). A guide with no protospacer string, or with an N in it, keeps every column empty.
+Library: no command line; `build` is called through `REGISTRY` by `sgrna.build.build_features`, which loads the guide index, refuses a block with no
+  populated column and saves it. A guide with no protospacer string, or with an N in it, keeps every column empty.
 
 Reads:   data/interim/guide_index.csv (protospacer); the scaffold sequence `SPCAS9_SCAFFOLD` of `sgrna/config.py`
 Writes:  data/interim/features/c_folding.csv (one row per sgRNAID; columns `eng.fold.spacer_mfe`, `full_mfe`, `scaffold_delta`, `duplex_stability`,
@@ -52,7 +53,6 @@ import numpy as np
 import pandas as pd
 
 from .. import config
-from ..io_utils import save_block
 
 PREFIX = "eng.fold"
 
@@ -146,22 +146,3 @@ def build(index: pd.DataFrame) -> pd.DataFrame:
             rec.update(features_for_spacer(proto))
         rows.append(rec)
     return pd.DataFrame(rows)
-
-
-def main() -> None:
-    from ..io_utils import load_guide_index
-
-    idx = load_guide_index()
-    block = build(idx)
-    path = save_block(block, "c_folding")
-    print(f"c_folding: {block.shape[0]:,} rows x {block.shape[1] - 1:,} features -> {path}")
-    for col, thresh in (
-        (f"{PREFIX}.below_spacer_threshold", SPACER_MFE_THRESHOLD),
-        (f"{PREFIX}.below_duplex_threshold", DUPLEX_THRESHOLD),
-    ):
-        n = int(block[col].sum())
-        print(f"  {n:,} guides fall past the published threshold {thresh} kcal/mol ({col})")
-
-
-if __name__ == "__main__":
-    main()

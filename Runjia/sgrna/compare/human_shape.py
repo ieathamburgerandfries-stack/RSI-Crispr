@@ -74,9 +74,9 @@ import pandas as pd
 from sgrna import config
 from sgrna.build import featurise, genome
 from sgrna.features import a_flank
-from sgrna.harness.run_ablation import cross_validate
 
 from ..features import geom
+from ..harness.folds import append_arms, run_arm as _run_arm
 from ..common import EXTERNAL, INTERIM, OUT
 
 
@@ -300,27 +300,14 @@ class HumanCohort:
 
 def run_arm(co: HumanCohort, label: str, parts: list, seeds=SEEDS, grouped=False, n_features=None):
     # grouped: False (random folds) | True or 'locus' (locus clusters) | 'twin' (identical protospacers together)
-    Xs, names, fams = [co.X], list(co.names), ["base"] * len(co.names)
-    for arr, nm, fam in parts:
-        Xs.append(arr); names += nm; fams += [fam] * len(nm)
-    X = np.hstack(Xs)
     kind = "locus" if grouped is True else grouped
     tag = f"hshp{'g' if kind == 'locus' else ('t' if kind == 'twin' else '')}{'_n' + str(n_features) if n_features else ''}_{label}"
-    res = cross_validate(X, co.y, names, fams, n_features=n_features or config.N_FEATURES, seeds=list(seeds),
-                         n_splits=config.N_SPLITS, verbose=False, groups={'locus': co.locus, 'twin': co.twin}.get(kind), tag=tag,
-                         experiment=label)
-    folds = pd.read_csv(config.RESULTS / f"folds_{tag}.csv")
-    folds = folds[folds.experiment == label].sort_values(["seed", "fold"])
-    return dict(arm=label, n=len(co.y), n_cols=X.shape[1], n_ext=sum(a.shape[1] for a, _, _ in parts),
-                spearman=res["summary"]["spearman"]["mean"], spearman_sd=res["summary"]["spearman"]["sd"],
-                r2=res["summary"]["r2"]["mean"], n_selected_ext=float(folds.n_engineered_selected.mean()),
-                fold_rho=";".join(f"{v:.5f}" for v in folds.spearman))
+    return _run_arm(co.X, co.y, co.names, parts, label, tag, groups={'locus': co.locus, 'twin': co.twin}.get(kind), seeds=seeds, n_features=n_features,
+                         lead=dict(n=len(co.y)))
 
 
 def append(row, path=OUTCSV):
-    df = pd.read_csv(path) if path.exists() else pd.DataFrame()
-    df = pd.concat([df[df.arm != row["arm"]], pd.DataFrame([row])], ignore_index=True) if len(df) else pd.DataFrame([row])
-    df.to_csv(path, index=False)
+    append_arms(row, path)
 
 
 def main(argv=None):

@@ -26,9 +26,11 @@ subprocess to the ViennaRNA Python API, which is the same calculation several
 thousand times faster.
 
 Run:
-    ./run_ext.sh sgrna.features.b_energy                 # builds the block for the published guides (needs ViennaRNA's `RNA` module and the crisproff clone)
+    ./run_ext.sh sgrna.build.build_features --families b_energy                    # builds this family for the 13,880 published guides (needs ViennaRNA's `RNA` module and the crisproff clone)
+    ./run_ext.sh sgrna.build.build_features --cohort curated --families b_energy   # the same for the 33,567 curated guides
 
-Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints its size. A guide whose protospacer or PAM is missing,
+Library: no command line; `build` is called through `REGISTRY` by `sgrna.build.build_features`, which loads the guide index, refuses a block with no
+  populated column and saves it. A guide whose protospacer or PAM is missing,
   or whose protospacer contains an N, gets no energies; a guide on which the pipeline raises is also left empty (the error is swallowed and its column dropped),
   so `sgrna.build.build_features` refuses a block with no populated column.
 
@@ -52,7 +54,6 @@ import numpy as np
 import pandas as pd
 
 from .. import config
-from ..io_utils import save_block
 
 PREFIX = "eng.dg"
 
@@ -164,16 +165,3 @@ def build(index: pd.DataFrame) -> pd.DataFrame:
         denom = out[f"{PREFIX}.hybridisation"].replace(0, np.nan)
         out[f"{PREFIX}.opening_over_hyb"] = out[f"{PREFIX}.dna_opening"] / denom
     return out
-
-
-def main() -> None:
-    from ..io_utils import load_guide_index
-
-    idx = load_guide_index()
-    block = build(idx)
-    path = save_block(block, "b_energy")
-    print(f"b_energy: {block.shape[0]:,} rows x {block.shape[1] - 1:,} features -> {path}")
-
-
-if __name__ == "__main__":
-    main()

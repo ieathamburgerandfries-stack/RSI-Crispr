@@ -86,6 +86,12 @@
 # RESULTS.md's citation deliberately, the same way the Noshay reimplementation
 # was retired in favour of the original-code run (EXTENSION_LOG #51).
 
+# FIX (1 Dec): a session that ran into Colab's time limit lost its resume file, which lived in /content, so "2-4 free sessions with the resume"
+# was not true. The file is now written to Drive (/MyDrive/rsi09/); the first cell run in a session asks once for access to Drive, and the
+# next session resumes from the last finished fit (the output says how many fits it found). Set PERSIST_TO_DRIVE = False to keep it in
+# /content. The per-fit banner of crisprHAL's constructor ("INITIALIZATION OF MODELS", "WT-SPCAS9 model loaded.", and the blank lines
+# around them) is no longer printed; an error in it still is.
+#
 # FIX (30 Nov): the clone below used to be a comment meant for its own Colab
 # cell ("!git clone ..."), so it silently never ran when the whole file is
 # pasted into ONE cell, which is how this is meant to be used (every other
@@ -107,7 +113,7 @@
 # land near 0.686-0.702, something about the environment is wrong.
 
 # --- the search --------------------------------------------------------------
-import json, os, subprocess, sys, time
+import contextlib, io, json, os, subprocess, sys, time
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
@@ -126,8 +132,19 @@ print(f"tensorflow {tf.__version__} | GPU: {GPU_NAME}")
 
 DATA = "/content/crisprhal_widewindow_input.csv.gz"
 HAL = "/content/crisprHAL"
-OUT = "/content/crisprhal_matched_folds_v2.csv"  # resume file; download this into results/
+OUT_NAME = "crisprhal_matched_folds_v2.csv"      # resume file; download this into results/
                                                  # under this name -- NOT crisprhal_matched_folds.csv (see UPDATE above)
+OUT = "/content/" + OUT_NAME
+PERSIST_TO_DRIVE = True    # /content is wiped when Colab ends a session (time limit, idle, disconnect) and the file cannot be
+                           # downloaded afterwards; on Drive every finished fit survives and the next session resumes from it
+if PERSIST_TO_DRIVE:
+    try:
+        from google.colab import drive
+        drive.mount("/content/drive")
+        os.makedirs("/content/drive/MyDrive/rsi09", exist_ok=True)
+        OUT = "/content/drive/MyDrive/rsi09/" + OUT_NAME
+    except Exception as e:
+        print(f"Drive not available ({type(e).__name__}): the resume file stays in /content and will not survive a new session")
 
 if not os.path.isdir(HAL):
     subprocess.run(["git", "clone", "-q", "--depth", "1",
@@ -184,6 +201,8 @@ print(f"{len(df):,} guides, {len(seqs[0])} nt, {default_epochs} default epochs")
 
 done = pd.read_csv(OUT) if os.path.exists(OUT) else pd.DataFrame()
 seen = set(zip(done.get("stage", []), done.get("fold", []), done.get("draw", [])))
+print(f"resume file {OUT}: " + (f"{len(done)} fits already recorded (folds with a final: "
+      f"{sorted(done[done['stage'] == 'final']['fold'].tolist())})" if len(done) else "none, starting from fold 1"))
 
 
 def fit_score(cfg, tr_seq, tr_y, va_seq, va_y):
@@ -191,7 +210,13 @@ def fit_score(cfg, tr_seq, tr_y, va_seq, va_y):
     tf.keras.backend.clear_session()
     tf.keras.utils.set_random_seed(SEED)
     kw = {k: v for k, v in cfg.items() if k not in ("epochs", "batch_size")}
-    m = models(MODEL, summary=False, **kw)
+    # crisprHAL's constructor prints "INITIALIZATION OF MODELS" and "<model> model loaded." with blank lines around each, once per fit.
+    # Capture that, but keep it if it contains an error: the constructor catches its own exceptions and reports them only by printing.
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        m = models(MODEL, summary=False, **kw)
+    if "ERROR" in said.getvalue():
+        raise RuntimeError(said.getvalue().strip())
     t0 = time.time()
     # Call .fit/.predict directly: crisprHAL's own train() catches its
     # exceptions and returns None identically on success and failure, which once
@@ -257,7 +282,7 @@ if len(f) == 5:
     print("crisprHAL at its 10-draw search: 0.7040 pooled out-of-fold")
 
 # --- cell 4: bring it home --------------------------------------------------
-# Download /content/crisprhal_matched_folds_v2.csv and put it in results/ under
+# Download crisprhal_matched_folds_v2.csv (printed as "resume file" above: Drive's rsi09 folder, or /content) and put it in results/ under
 # that name (NOT over crisprhal_matched_folds.csv -- see the UPDATE note at the
 # top). Check the "gpu" column is constant across the file before treating the
 # run as apples-to-apples with itself.

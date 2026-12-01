@@ -489,10 +489,13 @@ def headtohead(step: str = "run", arms=None, seed: int = 41, folds: int = 5,
     from sgrna.compare import headtohead as h2h
 
     deadline = _time.time() + minutes * 60 if minutes else None
-    if step == "index":
-        return h2h.build_index(deadline=deadline, verbose=verbose)
+    if step == "index":                     # the same builders the terminal uses (README Part 1.4 and 1.5); `minutes` does not apply to them
+        from sgrna.build import curated_matrix
+        return curated_matrix.build_index(verbose=verbose)
     if step == "flank":
-        return h2h.build_flank(deadline=deadline, verbose=verbose)
+        from sgrna.build import build_features
+        build_features.run(["a_flank"], cohort="curated")
+        return None
     if step == "summary":
         return h2h.summary()
     if step == "run":

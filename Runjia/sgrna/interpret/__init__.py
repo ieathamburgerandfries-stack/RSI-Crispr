@@ -1,1 +1,1 @@
-"""interpret — see sgrna/README.md for what lives here."""
+"""interpret — see CODE_MAP.md for what lives here."""

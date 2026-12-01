@@ -36,9 +36,11 @@ eng.txn.repl.*       replichore, head-on vs co-directional transcription
 eng.txn.ix.*         the interaction terms this family actually rests on
 
 Run:
-    ./run_ext.sh sgrna.features.g_transcription          # builds the block for the published guides; prints the promoter and expression match counts
+    ./run_ext.sh sgrna.build.build_features --families g_transcription                    # builds this family for the 13,880 published guides
+    ./run_ext.sh sgrna.build.build_features --cohort curated --families g_transcription   # the same for the 33,567 curated guides
 
-Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints its size. The TSS part and the expression part are each
+Library: no command line; `build` is called through `REGISTRY` by `sgrna.build.build_features`, which loads the guide index, refuses a block with no
+  populated column and saves it. The TSS part and the expression part are each
   skipped, with a message, when `PromoterSet.tsv` or PRECISE-1K's `gene_info.csv` is missing (the interaction terms that use a skipped part are then left out
   too). The index must carry `left`, `strand`, `ori_distance`, `replichore`, `leading_strand` and `b_number`: the published guide index does; the curated one
   gets them from `sgrna.build.build_features.augment`. The other columns written are `eng.txn.gene.{rel_position,length,template_strand}`,
@@ -65,7 +67,6 @@ import pandas as pd
 
 from .. import config
 from ..build import genome
-from ..io_utils import save_block
 
 PREFIX = "eng.txn"
 
@@ -279,16 +280,3 @@ def build(index: pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
         out[f"{PREFIX}.gene.template_strand"] - 0.5
     ) * (out[f"{PREFIX}.repl.leading_strand"] - 0.5)
     return out
-
-
-def main() -> None:
-    from ..io_utils import load_guide_index
-
-    idx = load_guide_index()
-    block = build(idx)
-    path = save_block(block, "g_transcription")
-    print(f"g_transcription: {block.shape[0]:,} rows x {block.shape[1] - 1:,} features -> {path}")
-
-
-if __name__ == "__main__":
-    main()

@@ -27,10 +27,11 @@ eng.meth.dam.*   GATC overlap with protospacer / seed / PAM / flank, counts,
 eng.meth.dcm.*   the same for CCWGG
 
 Run:
-    ./run_ext.sh sgrna.features.f_methylation            # builds the block for the published guides; prints how many have a site in the seed or the PAM flank
+    ./run_ext.sh sgrna.build.build_features --families f_methylation                    # builds this family for the 13,880 published guides
+    ./run_ext.sh sgrna.build.build_features --cohort curated --families f_methylation   # the same for the 33,567 curated guides
 
-Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints how many guides have `dam.in_seed`, `dam.in_pam_flank`
-  and `dcm.in_seed` set. Sites are searched in a window of 20 nt upstream, the protospacer, the PAM and 20 nt downstream (overlapping occurrences counted). A
+Library: no command line; `build` is called through `REGISTRY` by `sgrna.build.build_features`, which loads the guide index, refuses a block with no
+  populated column and saves it. Sites are searched in a window of 20 nt upstream, the protospacer, the PAM and 20 nt downstream (overlapping occurrences counted). A
   guide with no protospacer string, or with an N in it, keeps every column empty. No external data and no cache.
 
 Reads:   data/interim/guide_index.csv (protospacer, pam, upstream, downstream)
@@ -45,11 +46,9 @@ from __future__ import annotations
 
 import re
 
-import numpy as np
 import pandas as pd
 
 from .. import config
-from ..io_utils import save_block
 
 PREFIX = "eng.meth"
 
@@ -126,21 +125,3 @@ def build(index: pd.DataFrame) -> pd.DataFrame:
             )
         rows.append(rec)
     return pd.DataFrame(rows)
-
-
-def main() -> None:
-    from ..io_utils import load_guide_index
-
-    idx = load_guide_index()
-    block = build(idx)
-    path = save_block(block, "f_methylation")
-    print(f"f_methylation: {block.shape[0]:,} rows x {block.shape[1] - 1:,} features -> {path}")
-    for col in (f"{PREFIX}.dam.in_seed", f"{PREFIX}.dam.in_pam_flank",
-                f"{PREFIX}.dcm.in_seed"):
-        if col in block:
-            n = int(np.nansum(block[col]))
-            print(f"  {n:,} guides ({n / len(block):.1%}) have {col}")
-
-
-if __name__ == "__main__":
-    main()

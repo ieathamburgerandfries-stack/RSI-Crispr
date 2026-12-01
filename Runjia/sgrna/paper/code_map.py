@@ -22,7 +22,7 @@ Flags:
 Reads:   CODE_MAP.md (its markers, and the rows that `--check` looks for); the source of every module under `sgrna/` (its docstring, its string literals that
          name a file of `results/`, its line count) and the `__init__.py` of `sgrna/tuning/` and `sgrna/paper/` (their blurbs); `git ls-files results` and
          `git log` (it must run inside the repository);
-         PROGRESS_REPORT.md (the section that cites each module or file), results/RESULTS.md, EXTENSION_LOG.md, README.md, results/README.md,
+         PROGRESS_REPORT.md (the section that cites each module or file), results/RESULTS.md, EXTENSION_LOG.md, README.md,
          and the hand-written part of CODE_MAP.md (to give each result file its role), sgrna/paper/verify_numbers.py (to find the audited files), the first line of every tracked
          `results/*.csv`, the main project's results/ (the list of files the fork lacks)
 Writes:  CODE_MAP.md (only the text between its `<!-- generated:begin -->` and `<!-- generated:end -->` markers; the hand-written parts are untouched);
@@ -339,7 +339,7 @@ def _csv_cols(f: Path) -> str:
 def results_index(data: dict[str, list[dict]]) -> str:
     report = (RUNJIA / "PROGRESS_REPORT.md").read_text()
     hs = _headings(report)
-    docs = {f: (RUNJIA / f).read_text() for f in ("PROGRESS_REPORT.md", "results/RESULTS.md", "EXTENSION_LOG.md", "README.md", "results/README.md")}
+    docs = {f: (RUNJIA / f).read_text() for f in ("PROGRESS_REPORT.md", "results/RESULTS.md", "EXTENSION_LOG.md", "README.md")}
     docs["CODE_MAP.md"] = (RUNJIA / "CODE_MAP.md").read_text().split(BEGIN)[0]          # the hand-written tour, not the generated tables that name every file
     audit = (PKG / "paper" / "verify_numbers.py").read_text()
     made_by: dict[str, list[dict]] = {}

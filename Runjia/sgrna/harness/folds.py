@@ -4,8 +4,8 @@
 and the design benchmark use it. `fit_predict` is the one fit those experiments repeat: impute, rank the columns with the throw-away selector (`rank_columns`), keep the top `n_features`, fit the champion (`boost`) and predict.
 Both were helpers of `controls/sealed_holdout_gene.py`, which other modules imported as `sg` and whose module-level `N_JOBS` five of them set (`folds.N_JOBS = threads`).
 
-Library: no command line; imported by sgrna.cohorts.curated_ablation, sgrna.compare.boostmec, sgrna.compare.human_baseline, sgrna.compare.vs_crisprhal,
-  sgrna.controls.mappability_stratum, sgrna.controls.sealed, sgrna.design.design_benchmark, sgrna.interpret.flank_scale, sgrna.interpret.flank_signal and
+Library: no command line; imported by sgrna.cohorts.curated_ablation, sgrna.cohorts.shape_ablate, sgrna.compare.boostmec, sgrna.compare.human_baseline,
+  sgrna.compare.human_shape, sgrna.compare.vs_crisprhal, sgrna.controls.mappability_stratum, sgrna.controls.sealed, sgrna.design.design_benchmark, sgrna.interpret.flank_scale, sgrna.interpret.flank_signal and
   sgrna.interpret.interp_extra.
 
 Provides:
@@ -18,6 +18,11 @@ Provides:
     fit_predict(X_tr, y_tr, X_te, params=None, n_features=None, seed=41, n_jobs=...)   median-impute from the training rows, keep the top `n_features` columns
       by `rank_columns` (all columns when it is None), fit the champion and return the predictions on `X_te`; `n_jobs=None` leaves both models at their own
       n_jobs of -1
+    run_arm(X, y, names, parts, label, tag, groups=None, seeds=(41, 42, 43), n_features=None, overrides=None, lead=None)   cross-validate the base columns plus extra
+      blocks `parts` (a list of `(array, names, family)`) with `run_ablation.cross_validate`, resuming from `results/folds_<tag>.csv`, and return the row of an arm
+      table: `arm`, the entries of `lead`, `n_cols`, `n_ext`, the mean and sd of Spearman over the folds, R2, the mean number of extra columns selected and the
+      per-fold Spearman joined by `;`
+    append_arms(rows, path)   write `rows` (a dict or a list of dicts, one per arm) to the table at `path`, replacing arms of the same name and keeping the rest
 """
 from __future__ import annotations
 
@@ -84,3 +89,34 @@ def fit_predict(X_tr, y_tr, X_te, params=None, n_features=None, seed=41, n_jobs=
         top = rank_columns(X_tr, y_tr, seed, n_jobs)[:n_features]
         X_tr, X_te = X_tr[:, top], X_te[:, top]
     return boost(X_tr, y_tr, X_te, seed, params, n_jobs)
+
+
+def run_arm(X, y, names, parts, label, tag, groups=None, seeds=(41, 42, 43), n_features=None, overrides=None, lead=None):
+    """Cross-validate the base columns `X` plus the extra blocks `parts` and return the arm's row (see the header). `lead` goes right after `arm` in the row."""
+    import pandas as pd
+
+    from .. import config
+    from .run_ablation import cross_validate
+
+    Xs, nms, fams = [X], list(names), ["base"] * len(names)
+    for arr, nm, fam in parts:
+        Xs.append(arr); nms += nm; fams += [fam] * len(nm)
+    Xa = np.hstack(Xs)
+    res = cross_validate(Xa, y, nms, fams, n_features=n_features or config.N_FEATURES, seeds=list(seeds), n_splits=config.N_SPLITS, verbose=False,
+                         groups=groups, tag=tag, experiment=label, champion_overrides=overrides)
+    folds = pd.read_csv(config.RESULTS / f"folds_{tag}.csv")
+    folds = folds[folds.experiment == label].sort_values(["seed", "fold"])
+    return dict(arm=label, **(lead or {}), n_cols=Xa.shape[1], n_ext=sum(a.shape[1] for a, _, _ in parts),
+                spearman=res["summary"]["spearman"]["mean"], spearman_sd=res["summary"]["spearman"]["sd"], r2=res["summary"]["r2"]["mean"],
+                n_selected_ext=float(folds.n_engineered_selected.mean()), fold_rho=";".join(f"{v:.5f}" for v in folds.spearman))
+
+
+def append_arms(rows, path):
+    """Write `rows` (a dict, or a list of dicts, each with an `arm`) to the table at `path`: an arm already there is replaced, the others are kept."""
+    import pandas as pd
+
+    new = pd.DataFrame([rows] if isinstance(rows, dict) else rows)
+    if path.exists():
+        old = pd.read_csv(path)
+        new = pd.concat([old[~old["arm"].isin(new["arm"])], new], ignore_index=True)
+    new.to_csv(path, index=False)

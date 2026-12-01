@@ -1,4 +1,4 @@
-"""harness — see sgrna/README.md for what lives here.
+"""harness — see CODE_MAP.md for what lives here.
 
 Library: no command line; the package holds the modules below and no code.
 

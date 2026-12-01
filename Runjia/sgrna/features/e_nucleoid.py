@@ -34,9 +34,11 @@ eng.nuc.dep.<protein>   log2(wild type / mutant) contact ratio for the bin
 eng.nuc.xyz.from_centroid   distance from the centroid of the 3D model (the raw x, y, z are not emitted)
 
 Run:
-    ./run_ext.sh sgrna.features.e_nucleoid               # builds the block for the 13,880 published guides and prints its shape
+    ./run_ext.sh sgrna.build.build_features --families e_nucleoid                    # builds this family for the 13,880 published guides
+    ./run_ext.sh sgrna.build.build_features --cohort curated --families e_nucleoid   # the same for the 33,567 curated guides
 
-Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints its size. Every guide takes the values of the 5 kb bin
+Library: no command line; `build` is called through `REGISTRY` by `sgrna.build.build_features`, which loads the guide index, refuses a block with no
+  populated column and saves it. Every guide takes the values of the 5 kb bin
   that holds its `left` coordinate; a guide with no `left` coordinate gets NaN everywhere. The 3D, contact and dependency parts are each skipped when their file
   is missing (the build fails only if both the 3D model and the wild-type matrix are missing); the dependency columns need a mutant matrix and its matching wild
   type of the same shape. Besides the columns above the block carries `eng.nuc.bin` (index of the 5 kb bin) and `eng.nuc.offset_in_bin` (position of the guide
@@ -60,7 +62,6 @@ import numpy as np
 import pandas as pd
 
 from .. import config
-from ..io_utils import save_block
 
 PREFIX = "eng.nuc"
 
@@ -222,16 +223,3 @@ def build(index: pd.DataFrame) -> pd.DataFrame:
         valid, (left - 1) % config.LIOY_BIN_SIZE / config.LIOY_BIN_SIZE, np.nan
     )
     return out
-
-
-def main() -> None:
-    from ..io_utils import load_guide_index
-
-    idx = load_guide_index()
-    block = build(idx)
-    path = save_block(block, "e_nucleoid")
-    print(f"e_nucleoid: {block.shape[0]:,} rows x {block.shape[1] - 1:,} features -> {path}")
-
-
-if __name__ == "__main__":
-    main()

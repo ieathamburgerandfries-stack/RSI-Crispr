@@ -17,8 +17,7 @@ Appendix B5 of the report (22 November) because it did not identify a mechanism,
 questions, per-fold dumps (`folds_*.csv`), per-run settings (`*_settings.json`)
 and prediction dumps (`preds_*.csv`). Those files are still here and still
 readable; they are just not load-bearing. The long-form commentary written up to
-10 October 2026 is kept verbatim in
-[`RESULTS_archive_2026-10-10.md`](RESULTS_archive_2026-10-10.md).
+10 October 2026 is in git history (`REMOVED.md` says how to restore it).
 
 **Which cohort a number belongs to.** The project pivoted on 13 October 2026 from
 Noshay's published 13,880-row matrix and `cut.score` to crisprHAL 2's curated
@@ -85,7 +84,7 @@ All under five-fold cross-validation with whole genes held out, three seeds, the
 | The eleven never-tuned XGBoost knobs are worth nothing; two do harm | +0.0069 best, −0.0080 worst | [C] | `xgb_knobs.csv` | `python -m sgrna.tuning.xgb_knobs` |
 | …and the one apparent winner is capacity, not grow policy: `max_depth` 6 beats 4 | +0.0063 [+0.0053, +0.0073], 15/15 folds | [C] | `xgb_knobs_verify.csv` | `python -m sgrna.tuning.xgb_knobs --verify` |
 | The folding gain is the **real structure**: position-shuffled folds are a null | +0.0119 vs −0.0002 over 3 permutations | [C] | `redescription_folds.csv` | `python -m sgrna.interpret.redescription --arm folds` |
-| **Recoverability bounds what a column can add, and is unrelated to its own association**: the strongest \|ρ\| per band is flat while the increment collapses. A ρ of +0.5574 on *mean* \|ρ\| is a composition artefact and is withdrawn | strongest \|ρ\| 0.168/0.156/0.165/0.143/0.183/0.184 against Δρ +0.180→+0.008 | [C] | `recoverability_trend.csv`, `recoverability_trend_columns.csv`, `figures/recoverability_vs_power.png` | `python -m sgrna.interpret.redescription --arm trend` |
+| **Recoverability bounds what a column can add, and is unrelated to its own association**: the strongest \|ρ\| per band is flat while the increment collapses. A ρ of +0.5574 on *mean* \|ρ\| is a composition artefact and is withdrawn | strongest \|ρ\| 0.168/0.156/0.165/0.143/0.183/0.184 against Δρ +0.180→+0.008 | [C] | `recoverability_trend.csv`, `recoverability_trend_columns.csv` | `python -m sgrna.interpret.redescription --arm trend` |
 | **Helping does not require low recoverability**: the most recoverable, most strongly associated column in the matrix still adds a hundredth on its own. Recoverability bounds the increment, it does not forbid one | `eng.dg.hybridisation_weighted` R² 1.000, \|ρ\| 0.184, **+0.0063** alone; the whole 18-column block is +0.0083, so they overlap | [C] | `recoverability_percolumn.csv` | `python -m sgrna.interpret.redescription --arm percolumn` |
 | …and recoverability is a **threshold, not a gradient**: once the guide explains ~20% of a column it contributes nothing | Δρ +0.180/+0.148/+0.129 below R² 0.2 against +0.018/+0.021/+0.008 above it | [C] | `recoverability_trend.csv` | `python -m sgrna.interpret.redescription --arm trend` |
 | Grouping the columns into the 66 variables they measure does not recover a trend either — every group falls below recoverability 0.5, and the ordering tracks how much DNA a group summarises | single-position indicators ~0 on both axes; multi-position summaries carry the power | [C] | `recoverability_groups.csv` | `scratchpad grouptrend` |
@@ -108,7 +107,7 @@ All under five-fold cross-validation with whole genes held out, three seeds, the
 | `d_mechanics`'s gain is flanking DNA, not re-description | +0.097 of +0.099 | [C] | `no_information.csv`, `d_mechanics_reconstructibility.csv` | `python -m sgrna.controls.diagnose --what no-information`; `python -m sgrna.controls.rederive --only d_mechanics_reconstructibility` |
 | Model class barely matters, with or without the one real effect | 0.1076 ρ over 8 classes | [C] | `curated_models.csv` | `python -m sgrna.cohorts.curated_ablation --model-classes` |
 | Summing the family table would overstate it 3.5× | +0.2030 against +0.7046 | [C] | `curated_joint.csv` | `python -m sgrna.cohorts.curated_ablation --joint` |
-| The 300-column budget and the selector are both free | ±0.0005 | [C] | `selector_control.csv`, `selector_comparison.csv` | `python -m sgrna.controls.rederive --only selector_control` |
+| The 300-column budget and the selector are both free | ±0.0005; no selector depth or tree count (36 settings) beats depth 4 with 300 trees on fresh folds (best −0.0002) | [C] | `selector_control.csv`, `selector_comparison.csv`, `selector_grid.csv` | `python -m sgrna.controls.rederive --only selector_control`; `./run_ext.sh sgrna.tuning.selector_grid --stage 1`, then `--stage 2` |
 
 ## Mechanism — what it is, and what it is not
 

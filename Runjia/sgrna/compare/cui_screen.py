@@ -149,6 +149,53 @@ def load_screen(verbose: bool = True) -> pd.DataFrame:
     return d
 
 
+def locate_unique(d: pd.DataFrame):
+    """The guides of a screen that sit exactly once among the NGG sites of NC_000913.2 (`d` has a `guide` column).
+
+    Returns `d` with an `n_sites` column, the rows of it with one site, `{guide: (left, strand)}` and the genome. A guide with more than one site is dropped: its flanks are
+    ambiguous, and Cui's own ntargets column counts targets rather than genomic copies. Also used by `crispri_screens.build`.
+    """
+    g = genome.load_genome()
+    seqs, lefts, strands = genome.protospacer_sites()
+    counts = pd.Series(seqs).value_counts()
+    site = {s: (l, t) for s, l, t in zip(seqs, lefts, strands)}
+    d["n_sites"] = d["guide"].map(counts).fillna(0).astype(int)
+    return d, d[d["n_sites"] == 1].reset_index(drop=True), site, g
+
+
+def cut_and_featurise(found: pd.DataFrame, site: dict, g, flank: int, verbose: bool = True):
+    """Cut `flank` nt each side of every located guide, then build the base columns and family A: `(X, names, base_names)`; adds the flank columns to `found`.
+
+    The one path every screen takes, which is what makes the screens comparable: the guides differ, nothing else does. Also used by `crispri_screens.build`.
+    """
+    from ..build import featurise
+    from ..features import a_flank
+
+    rows = []
+    for s in found["guide"]:
+        left, strand = site[s]
+        ctx = genome.guide_context(int(left), int(left) + 19,
+                                   "+" if strand == 1 else "-", flank, g)
+        rows.append((ctx["upstream"], ctx["pam"], ctx["downstream"],
+                     "+" if strand == 1 else "-", int(left)))
+    found[["upstream", "pam", "downstream", "strand", "left"]] = pd.DataFrame(
+        rows, index=found.index)
+    found["protospacer"] = found["guide"]
+    found[config.ID_COL] = found["guide"]
+    found["located"] = True
+    found["right"] = found["left"] + 19
+
+    base, base_names = featurise.matrix(found["protospacer"].tolist(),
+                                        verbose=verbose)
+    block = a_flank.build(found)
+    block = block.set_index(config.ID_COL).reindex(found["protospacer"])
+    vals = block.to_numpy(dtype=np.float32)
+    keep = ~np.all(np.isnan(vals), axis=0)
+    X = np.hstack([np.asarray(base, dtype=np.float32), vals[:, keep]])
+    names = list(base_names) + [c for c, k in zip(block.columns, keep) if k]
+    return X, names, list(base_names)
+
+
 def build(force: bool = False, verbose: bool = True):
     """Locate every guide in NC_000913.2, cut its flanks, featurise."""
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -157,19 +204,8 @@ def build(force: bool = False, verbose: bool = True):
         return (np.load(x_path, mmap_mode="r"),
                 json.loads(meta_path.read_text()))
 
-    from ..build import featurise
-    from ..features import a_flank
-
     d = load_screen(verbose=verbose)
-    g = genome.load_genome()
-    seqs, lefts, strands = genome.protospacer_sites()
-    # Guides with more than one NGG site in the genome are dropped: their flanks
-    # are ambiguous, and Cui's own ntargets column counts targets rather than
-    # genomic copies.
-    counts = pd.Series(seqs).value_counts()
-    site = {s: (l, t) for s, l, t in zip(seqs, lefts, strands)}
-    d["n_sites"] = d["guide"].map(counts).fillna(0).astype(int)
-    found = d[d["n_sites"] == 1].reset_index(drop=True)
+    d, found, site, g = locate_unique(d)
     if verbose:
         print(f"  {len(found):,} located uniquely in NC_000913.2 "
               f"({(d['n_sites'] == 0).sum():,} not found, "
@@ -193,28 +229,7 @@ def build(force: bool = False, verbose: bool = True):
             print(f"  ! offsets seen: "
                   f"{pd.Series(off).value_counts().head(5).to_dict()}")
 
-    rows = []
-    for s in found["guide"]:
-        left, strand = site[s]
-        ctx = genome.guide_context(int(left), int(left) + 19,
-                                   "+" if strand == 1 else "-", FLANK, g)
-        rows.append((ctx["upstream"], ctx["pam"], ctx["downstream"],
-                     "+" if strand == 1 else "-", int(left)))
-    found[["upstream", "pam", "downstream", "strand", "left"]] = pd.DataFrame(
-        rows, index=found.index)
-    found["protospacer"] = found["guide"]
-    found[config.ID_COL] = found["guide"]
-    found["located"] = True
-    found["right"] = found["left"] + 19
-
-    base, base_names = featurise.matrix(found["protospacer"].tolist(),
-                                        verbose=verbose)
-    block = a_flank.build(found)
-    block = block.set_index(config.ID_COL).reindex(found["protospacer"])
-    vals = block.to_numpy(dtype=np.float32)
-    keep = ~np.all(np.isnan(vals), axis=0)
-    X = np.hstack([np.asarray(base, dtype=np.float32), vals[:, keep]])
-    names = list(base_names) + [c for c, k in zip(block.columns, keep) if k]
+    X, names, base_names = cut_and_featurise(found, site, g, FLANK, verbose)
 
     np.save(x_path, X)
     meta_path.write_text(json.dumps(dict(
@@ -681,6 +696,9 @@ UP, DOWN = 189, 166                     # their WT-SpCas9 378 nt window
 FINAL_ORDER = ("slicer", "crisprhal", "difference")
 
 
+from .vs_crisprhal import _final_append       # one table writer for both final exams
+
+
 def _cui():
     meta = json.loads((CACHE / "meta.json").read_text())
     return meta
@@ -693,17 +711,6 @@ def _within_gene(y, pred, gene, min_guides: int = 10) -> float:
            for _, v in d.groupby("g") if len(v) >= min_guides]
     out = [r for r in out if np.isfinite(r)]
     return float(np.mean(out))
-
-
-def _final_append(row: dict):
-    df = pd.DataFrame([row])
-    if FINAL_OUT.exists() and FINAL_OUT.stat().st_size:
-        prev = pd.read_csv(FINAL_OUT, float_precision="round_trip")
-        prev = prev[prev["arm"] != row["arm"]]
-        df = pd.concat([prev, df], ignore_index=True)
-    df = df.iloc[np.argsort([FINAL_ORDER.index(a) for a in df['arm']], kind='stable')]
-    df.to_csv(FINAL_OUT, index=False)
-    print(f"\n{df.round(4).to_string(index=False)}\nwritten -> {FINAL_OUT}")
 
 
 def final_slicer(verbose: bool = True) -> dict:
@@ -752,7 +759,7 @@ def final_slicer(verbose: bool = True) -> dict:
     pd.DataFrame({"protospacer": meta["protospacers"], "y": yc,
                   "pred": pred}).to_csv(
         config.RESULTS / "preds_cui_slicer.csv", index=False)
-    _final_append(row)
+    _final_append(row, FINAL_OUT, FINAL_ORDER)
     return row
 
 
@@ -803,7 +810,7 @@ def final_crisprhal(verbose: bool = True) -> dict:
     pd.DataFrame({"protospacer": meta["protospacers"], "y": yc,
                   "pred": pred}).to_csv(
         config.RESULTS / "preds_cui_crisprhal.csv", index=False)
-    _final_append(row)
+    _final_append(row, FINAL_OUT, FINAL_ORDER)
     return row
 
 
@@ -826,7 +833,7 @@ def final_compare(n_boot: int = 2000, seed: int = 0, verbose: bool = True) -> di
     row = dict(arm="difference", model="|SLICER| - |crisprHAL|, paired on guides",
                n_test=len(y), spearman=float(obs), ci_lo=float(lo),
                ci_hi=float(hi))
-    _final_append(row)
+    _final_append(row, FINAL_OUT, FINAL_ORDER)
     if verbose:
         print(f"\n  |rho| difference {obs:+.4f}  95% CI [{lo:+.4f}, {hi:+.4f}]")
     return row

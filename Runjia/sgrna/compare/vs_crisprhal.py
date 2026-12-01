@@ -564,15 +564,17 @@ def _final_metrics(y, pred) -> dict:
                 pick_percentile=pct)
 
 
-def _final_append(row: dict):
+def _final_append(row: dict, path=None, order=None):
+    """Replace this arm's row in the final-exam table (the other arms' rows keep their exact digits), keep the arms in `order`, print the table. Also used by `cui_screen`."""
+    path, order = FINAL_OUT if path is None else path, FINAL_ORDER if order is None else order
     df = pd.DataFrame([row])
-    if FINAL_OUT.exists() and FINAL_OUT.stat().st_size:
-        prev = pd.read_csv(FINAL_OUT, float_precision="round_trip")          # the other arms' rows keep their exact digits
+    if path.exists() and path.stat().st_size:
+        prev = pd.read_csv(path, float_precision="round_trip")
         prev = prev[prev["arm"] != row["arm"]]
         df = pd.concat([prev, df], ignore_index=True)
-    df = df.iloc[np.argsort([FINAL_ORDER.index(a) for a in df['arm']], kind='stable')]
-    df.to_csv(FINAL_OUT, index=False)
-    print(f"\n{df.round(4).to_string(index=False)}\nwritten -> {FINAL_OUT}")
+    df = df.iloc[np.argsort([order.index(a) for a in df['arm']], kind='stable')]
+    df.to_csv(path, index=False)
+    print(f"\n{df.round(4).to_string(index=False)}\nwritten -> {path}")
 
 
 def final_slicer(verbose: bool = True) -> dict:

@@ -107,6 +107,7 @@ from sgrna.harness.curated import load_base, load_block, load_groups
 from sgrna.harness.run_ablation import _impute, champion_params, cross_validate, make_selector
 
 from ..features import geom, shape_build
+from ..harness.folds import append_arms, run_arm as _run_arm
 from ..common import INTERIM, OUT
 
 SEEDS = (41, 42, 43)
@@ -140,29 +141,11 @@ class Cohort:
 
 def run_arm(co: Cohort, label: str, parts: list, seeds=SEEDS, tagpref="shp", n_features=None, overrides=None):
     """parts: list of (array, names, family_label)."""
-    Xs, names, fams = [co.X], list(co.names), ["base"] * len(co.names)
-    for arr, nm, fam in parts:
-        Xs.append(arr); names += nm; fams += [fam] * len(nm)
-    X = np.hstack(Xs)
-    tag = f"{tagpref}_{label}"
-    res = cross_validate(X, co.y, names, fams, n_features=n_features or config.N_FEATURES, seeds=list(seeds),
-                         n_splits=config.N_SPLITS, verbose=False, groups=co.groups, tag=tag,
-                         experiment=label, champion_overrides=overrides)
-    folds = pd.read_csv(config.RESULTS / f"folds_{tag}.csv")
-    folds = folds[folds.experiment == label].sort_values(["seed", "fold"])
-    sel = res.get("selected_by_family") if isinstance(res, dict) else None
-    row = dict(arm=label, n_cols=X.shape[1], n_ext=sum(a.shape[1] for a, _, _ in parts),
-               spearman=res["summary"]["spearman"]["mean"], spearman_sd=res["summary"]["spearman"]["sd"],
-               r2=res["summary"]["r2"]["mean"],
-               n_selected_ext=float(folds.n_engineered_selected.mean()),
-               fold_rho=";".join(f"{v:.5f}" for v in folds.spearman))
-    return row
+    return _run_arm(co.X, co.y, co.names, parts, label, f"{tagpref}_{label}", groups=co.groups, seeds=seeds, n_features=n_features, overrides=overrides)
 
 
 def append(row):
-    df = pd.read_csv(OUTCSV) if OUTCSV.exists() else pd.DataFrame()
-    df = pd.concat([df[df.arm != row["arm"]], pd.DataFrame([row])], ignore_index=True) if len(df) else pd.DataFrame([row])
-    df.to_csv(OUTCSV, index=False)
+    append_arms(row, OUTCSV)
 
 
 def done():

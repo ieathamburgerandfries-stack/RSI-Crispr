@@ -26,7 +26,7 @@ Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv,
          interpret_depth.csv, kmer_order_paired.csv, mix_cat_stage1.csv, mix_lgb_stage1.csv, mix_residual_corr.csv, model_comparison.csv, no_information.csv,
          permutation_floors.csv, recoverability_percolumn.csv, recoverability_trend.csv, redescription_family_split.csv, redescription_folds.csv,
          redescription_nonlinear.csv, redescription_random.csv, redescription_taxonomy.csv, replicate_weight.csv, replicate_weight_raw.csv, sealed_holdout.csv,
-         selector_audit.csv, selector_comparison.csv, selector_control.csv, selector_redundancy.csv, shift_null.csv, their_split_slicer.csv, tune_external.csv,
+         selector_audit.csv, selector_comparison.csv, selector_control.csv, selector_grid.csv, selector_redundancy.csv, shift_null.csv, their_split_slicer.csv, tune_external.csv,
          tune_fullcv.csv, tune_stage2.csv, tuning.csv, txn_interactions.csv, vs_crisprhal_wt.csv, window_robustness.csv, xgb_knobs.csv, xgb_knobs_verify.csv
          the main project's results/ (`config.RESULTS`): folds_shift_baseline.csv, ablation_nfeat600.csv, ablation_nfeat1200.csv (a check is skipped when its
          file is absent)
@@ -311,6 +311,25 @@ def run(chk):
     chk(P + "... penalised rho", float(sr.loc["mrmr", "spearman"]), 0.7068, 4)
     chk(P + "... binary columns, penalised", float(sr.loc["mrmr", "binary_cols"]), 175, 0)
     chk(P + "... binary columns, top-k", float(sr.loc["gain_top_k", "binary_cols"]), 146, 0)
+    sg = pd.read_csv(RES / "selector_grid.csv")                # the selector's depth and trees, through the tuned model (tuning/selector_grid.py)
+
+    def _sg_gain(stage):                                       # per fold: rho of each cell minus rho of the baseline selector (depth 4, 300 trees) on the same fold
+        w = sg[sg.stage == stage].pivot_table(index=["seed", "fold"], columns="cell", values="rho")
+        return w.sub(w["d4t300"], axis=0)
+    g1, g2 = _sg_gain(1), _sg_gain(2)
+    chk(P + "selector grid: cells of stage 1 (6 depths x 6 tree counts, and three reseeds of the baseline selector)", float(g1.shape[1]), 39, 0)
+    chk(P + "... best cell (depth 3, 1,000 trees), gain over depth 4 / 300 trees, 5 folds of seed 41", float(g1["d3t1000"].mean()), 0.0021, 4)
+    chk(P + "... folds of the five ahead", float((g1["d3t1000"] > 0).sum()), 5, 0)
+    chk(P + "... the same cell on 15 folds of seeds 42 to 44", float(g2["d3t1000"].mean()), -0.0002, 4)
+    lo, hi = _boot_ci(g2["d3t1000"].to_numpy())
+    chk(P + "... its 95% interval, lower end", float(lo), -0.0014, 4)
+    chk(P + "... upper end", float(hi), 0.0009, 4)
+    chk(P + "... depth 2, 2,000 trees, 15 folds", float(g2["d2t2000"].mean()), -0.0003, 4)
+    chk(P + "... depth 5, 200 trees, 15 folds", float(g2["d5t200"].mean()), -0.0005, 4)
+    chk(P + "... noise floor: the largest gain of the baseline selector refitted with another random seed", float(g1[["d4t300r100", "d4t300r200", "d4t300r300"]].mean().abs().max()), 0.0004, 4)
+    chk(P + "... weakest selector (depth 2, 100 trees), gain", float(g1["d2t100"].mean()), -0.0359, 4)
+    chk(P + "... columns it gives any gain, of the 450 the tuned model takes", float(sg[(sg.stage == 1) & (sg.cell == "d2t100")].n_nonzero.mean()), 75, 0)
+    chk(P + "... strongest selector (depth 8, 2,000 trees), gain", float(g1["d8t2000"].mean()), -0.0140, 4)
     ko = pd.read_csv(RES / "kmer_order_paired.csv").pivot_table(index=["seed", "fold"], columns="arm", values="spearman")
     chk(P + "guide tetramers on top of trimers, published matrix, paired by fold, mean difference (kmer_order_paired.csv)",
         float((ko[ko.columns[-1]] - ko["mono+di+tri"]).mean()), -0.0028, 4)

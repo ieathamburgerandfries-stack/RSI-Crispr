@@ -221,6 +221,8 @@ def read_full(D, tag):
 
 def sens_n(predict, X, attr, blocks, bgX, seed=41, n_rows=N_FAITH, n_bg=50, ks=(1, 2, 3, 4, 6), label="TreeSHAP"):
     """Sensitivity-n at block level (`interp_extra.sensitivity_n`): summed attribution against the prediction lost when the blocks are replaced by background rows."""
+    from .interp_extra import prediction_lost, row_correlations
+
     rng = np.random.default_rng(seed)
     ub = sorted(set(blocks)); idx = [np.where(blocks == u)[0] for u in ub]
     X = X[:n_rows]; attr = attr[:n_rows]
@@ -233,15 +235,10 @@ def sens_n(predict, X, attr, blocks, bgX, seed=41, n_rows=N_FAITH, n_bg=50, ks=(
         subsets = [rng.choice(len(ub), k, replace=False) for _ in range(40)]
         dlt = np.zeros((len(X), len(subsets)))
         for j, s in enumerate(subsets):
-            cols = np.concatenate([idx[i] for i in s])
-            acc = np.zeros(len(X))
-            for b in bg:
-                Z = X.copy(); Z[:, cols] = b[cols]
-                acc += predict(Z)
-            dlt[:, j] = fx - acc / n_bg
+            dlt[:, j] = prediction_lost(predict, X, bg, np.concatenate([idx[i] for i in s]), fx)
         for lab, a_ in ((label, battr), (label + ", blocks shuffled", bperm)):
             a = np.stack([a_[:, s].sum(1) for s in subsets], 1)
-            r = [np.corrcoef(a[i], dlt[i])[0, 1] for i in range(len(a)) if a[i].std() > 0 and dlt[i].std() > 0]
+            r = row_correlations(a, dlt)
             out.append(dict(unit="block", n=k, n_blocks=len(ub), attribution=lab, pearson=float(np.mean(r)), se=float(np.std(r) / np.sqrt(len(r))),
                             subsets=len(subsets), rows=len(X), per_row=r))
         print(f"    sens-n k={k}/{len(ub)} blocks: " + "  ".join(f"{o['attribution'][:22]} {o['pearson']:+.3f}" for o in out[-2:]), flush=True)
@@ -252,7 +249,7 @@ def flank_edits_full(D, f, y_sd):
     """The flank-edit tests of Finding 5 on the same 1,500 guides and this fit (family A rebuilt from the edited DNA)."""
     from ..build.build_features import load_curated_index
     from ..features import a_flank
-    from .interp_extra import _edit
+    from .interp_extra import EDITS, _edit
     X, protos, names, nb = D["X"], D["protos"], D["names"], D["n_base"]
     pick = D["pos"]
     idx = load_curated_index(verbose=False).drop_duplicates("protospacer").set_index("protospacer").reindex(protos[pick]).reset_index()
@@ -270,10 +267,7 @@ def flank_edits_full(D, f, y_sd):
     chk = float(np.mean(np.abs(p0 - f["m"].predict(f["prep"](X[pick])))))
     print(f"    unedited rebuild vs stored matrix: mean |diff| {chk:.5f}", flush=True)
     rows = []
-    for name, kind, frac in (("GC +5 points, both flanks", "gc_up", 0.05), ("GC +10 points, both flanks", "gc_up", 0.10),
-                             ("GC -5 points, both flanks", "gc_down", 0.05), ("GC -10 points, both flanks", "gc_down", 0.10),
-                             ("order shuffled, composition kept", "shuffle", 0.0), ("5% of bases swapped, GC kept", "swap_same_gc", 0.05),
-                             ("20% of bases swapped, GC kept", "swap_same_gc", 0.20)):
+    for name, kind, frac in EDITS:
         r2 = np.random.default_rng(zlib.crc32(name.encode()))
         e = idx.copy()
         e["upstream"] = [_edit(s, kind, r2, frac, "up") for s in idx["upstream"]]

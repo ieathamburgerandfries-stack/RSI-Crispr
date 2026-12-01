@@ -227,8 +227,7 @@ def build(name: str, force: bool = False, verbose: bool = True):
     """
     import json
 
-    from ..build import featurise, genome
-    from ..features import a_flank
+    from .cui_screen import cut_and_featurise, locate_unique
 
     cache = config.INTERIM / "crispri_screens" / name
     cache.mkdir(parents=True, exist_ok=True)
@@ -238,39 +237,13 @@ def build(name: str, force: bool = False, verbose: bool = True):
 
     d = load(name).drop_duplicates("guide").reset_index(drop=True)
     d["guide"] = d["guide"].str.upper()
-    g = genome.load_genome()
-    seqs, lefts, strands = genome.protospacer_sites()
-    counts = pd.Series(seqs).value_counts()
-    site = {s: (l, t) for s, l, t in zip(seqs, lefts, strands)}
-    d["n_sites"] = d["guide"].map(counts).fillna(0).astype(int)
-    found = d[d["n_sites"] == 1].reset_index(drop=True)
+    d, found, site, g = locate_unique(d)
     if verbose:
         print(f"  {name}: {len(found):,} of {len(d):,} located uniquely "
               f"({int((d['n_sites'] == 0).sum()):,} not found, "
               f"{int((d['n_sites'] > 1).sum()):,} multi-copy)", flush=True)
 
-    rows = []
-    for s in found["guide"]:
-        left, st = site[s]
-        ctx = genome.guide_context(int(left), int(left) + 19,
-                                   "+" if st == 1 else "-", FLANK, g)
-        rows.append((ctx["upstream"], ctx["pam"], ctx["downstream"],
-                     "+" if st == 1 else "-", int(left)))
-    found[["upstream", "pam", "downstream", "strand", "left"]] = pd.DataFrame(
-        rows, index=found.index)
-    found["protospacer"] = found["guide"]
-    found[config.ID_COL] = found["guide"]
-    found["located"] = True
-    found["right"] = found["left"] + 19
-
-    base, base_names = featurise.matrix(found["protospacer"].tolist(),
-                                        verbose=verbose)
-    block = a_flank.build(found).set_index(config.ID_COL).reindex(
-        found["protospacer"])
-    vals = block.to_numpy(dtype=np.float32)
-    keep = ~np.all(np.isnan(vals), axis=0)
-    X = np.hstack([np.asarray(base, dtype=np.float32), vals[:, keep]])
-    names = list(base_names) + [c for c, k in zip(block.columns, keep) if k]
+    X, names, base_names = cut_and_featurise(found, site, g, FLANK, verbose)
 
     np.save(x_path, X)
     meta_path.write_text(json.dumps(dict(

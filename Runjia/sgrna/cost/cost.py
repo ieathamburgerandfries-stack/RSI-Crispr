@@ -1,49 +1,50 @@
-"""Measures CPU-seconds and floating-point operations to fit SLICER, a cut-down SLICER and crisprHAL 2; superseded by cost_repeats, as its crisprHAL 2 CPU-seconds were a hand-entered estimate.
+"""What one training fold costs: floating-point operations, CPU-seconds and peak memory of SLICER, a cut-down SLICER and crisprHAL 2, and of a dense network on the reduced columns.
 
-Three things the report has been quoting loosely and should quote precisely.
+Two groups of questions, one set of child-process helpers.
 
-**CPU-seconds, not wall-clock.** Wall-clock on a ten-core laptop confuses "fast"
-with "parallel". `resource.getrusage` in a child process gives user+system CPU
-time summed over every thread, which is the quantity that transfers to another
-machine and the one a cloud bill is computed from.
+**CPU-seconds, not wall-clock.** Wall-clock on a ten-core laptop confuses "fast" with "parallel". `resource.getrusage` in a child process gives user+system CPU
+time summed over every thread, which is the quantity that transfers to another machine and the one a cloud bill is computed from. **FLOPs, analytically.**
+Measured CPU time depends on BLAS, thread count and cache; floating-point operation counts do not. They are computed from the architecture here rather than
+profiled, with the assumptions written out, because an assumption you can read beats a number you cannot reproduce. Training is taken as 3x forward (one forward,
+one backward of roughly twice the forward cost), the standard convention. **A minimum-cost configuration.** The 17 s/fold of the frozen baseline was never chosen
+for speed: it ranks 6,517 columns with an XGBoost pass to pick 300. Strip every avoidable cost and measure what is left (`cpu`, `flops`, `panel`).
 
-**FLOPs, analytically.** Measured CPU time depends on BLAS, thread count and
-cache; floating-point operation counts do not. They are computed from the
-architecture here rather than profiled, with the assumptions written out, because
-an assumption you can read beats a number you cannot reproduce. Training is taken
-as 3x forward (one forward, one backward of roughly twice the forward cost) --
-the standard convention.
-
-**A minimum-cost configuration.** The report's 17 s/fold is the frozen baseline,
-which was never chosen for speed: it uses an XGBoost ranking pass over 6,517
-columns to pick 300, on a matrix that section 10 shows is 7% information. Strip
-every avoidable cost and measure what is left.
+**Peak memory and the cost of a network, measured rather than estimated** (`memory`, `netcost`). What does one fold of the pipeline cost in RAM, and can a
+different model or a different matrix representation reduce it? Does a neural network get much cheaper if it is given the reduced column set from
+`representation.py` instead of all 6,517 columns? Each configuration runs in a **separate process** and peak RSS is read from `resource.getrusage(RUSAGE_SELF)` in that
+child: measuring in-process is meaningless once an earlier configuration has allocated the high-water mark, and `ru_maxrss` never goes down. `memory` and
+`netcost` pin four threads (the machine has 10 cores and 16 GB; an unpinned run swaps, and a swapping run reports time and memory that belong to the operating
+system rather than the model, the same precaution behind `timing_controlled.csv`); `cpu` pins eight.
 
     python -m sgrna.cost.cost --what cpu      # measured CPU-seconds per configuration
     python -m sgrna.cost.cost --what flops    # analytic FLOP counts
 
 Run:
-    ./run_ext.sh sgrna.cost.cost [--what cpu|flops|panel|both] [--reps 3]     # default both: the analytic FLOP counts, then the measured CPU-seconds
+    ./run_ext.sh sgrna.cost.cost [--what cpu|flops|panel|memory|netcost|both] [--reps 3]     # default both: the analytic FLOP counts, then the measured CPU-seconds
 
 Flags:
-    --what {cpu,flops,panel,both}   what to compute (default both): `flops` is the analytic training FLOPs of crisprHAL 2 (published and tuned) and of SLICER
-                        (as published and reduced without selection), from the architecture; `cpu` is the measured CPU-seconds, wall seconds and peak memory of
+    --what {cpu,flops,panel,memory,netcost,both}   what to compute (default both): `flops` is the analytic training FLOPs of crisprHAL 2 (published and tuned) and of
+                        SLICER (as published and reduced without selection), from the architecture; `cpu` is the measured CPU-seconds, wall seconds and peak memory of
                         one fold in five configurations (imports only; all columns with XGBoost selection and fit; all columns with LightGBM; reduced columns
                         with LightGBM and no selection; reduced columns with ridge), each in a fresh child process; `panel` is the combined table, in which the
                         CPU-seconds, wall seconds and peak memory are numbers typed into the function, not measured by this command, and only the FLOPs and
-                        bytes are computed (it runs neither of the other two); `both` is flops then cpu
-    --reps N            repetitions of each `cpu` configuration, each in its own process (default 3); the other values of --what ignore it
+                        bytes are computed (it runs neither of the other two); `memory` is the peak resident memory of one fold of the pipeline in seven
+                        configurations (imports only; all columns, reduced columns and reduced columns stored as such, each with the XGBoost and the LightGBM
+                        selector); `netcost` is the training time and peak memory of a dense network on all columns and on the reduced columns (needs PyTorch);
+                        `both` is flops then cpu
+    --reps N            repetitions of each `cpu` and `memory` configuration, each in its own process (default 3); `netcost` runs each configuration once, and the
+                        other values of --what ignore it
 
-Environment: none is read. Every `cpu` child is started with OMP_NUM_THREADS, OPENBLAS_NUM_THREADS and MKL_NUM_THREADS set to 8 and PYTHONWARNINGS=ignore (the
-    dict `ENV`).
-The children put `<project root>/src` first on their import path and import `sgrna.compare.headtohead` and `sgrna.harness.run_ablation` from there; under
-`run_ext.sh` that folder is the project's original flat `src/sgrna`, which has no `compare` package, so every `cpu` child except "imports only" fails to import
-it and the run stops with "no result". `flops` and `panel` start no child.
+Environment: none is read. Every child process is started with OMP_NUM_THREADS, OPENBLAS_NUM_THREADS and MKL_NUM_THREADS set to 8 (`cpu`) or 4 (`memory`, `netcost`) and
+    PYTHONWARNINGS=ignore (`_env`, `_child`). Each child puts the folder that holds this package (`Runjia/`) first on its import path and imports
+    `sgrna.compare.headtohead` and `sgrna.harness.run_ablation` from there; it inherits RSI09_ROOT, EXT_OUT and PYTHONPATH from `run_ext.sh`, so run it through that.
 
-Reads:   for `cpu` only: data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv and v_column_mapping.json (the curated matrix with family
-         A, through `compare.headtohead._assemble`)
-Writes:  cost_cpu_seconds.csv (`cpu`), cost_flops.csv (`flops`) and cost_panel.csv (`panel`), in `config.RESULTS` (the project root's results/ folder, not
-         `EXT_OUT`)
+Reads:   for `cpu`, `memory` and `netcost`: data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv and v_column_mapping.json (the curated
+         matrix with family A, through `compare.headtohead._assemble`); for `memory` also data/interim/bench_reduced_X.npy and bench_reduced_meta.json (the stored
+         reduced matrix, made by the first "stored reduced" child if absent)
+Writes:  cost_cpu_seconds.csv (`cpu`), cost_flops.csv (`flops`), cost_panel.csv (`panel`), memory_comparison.csv and memory_comparison_runs.csv (one row per
+         configuration, and one per repetition; `memory`) and net_cost.csv (`netcost`), in `config.RESULTS` (the project root's results/ folder, not `EXT_OUT`);
+         data/interim/bench_reduced_X.npy and bench_reduced_meta.json when they do not exist
 """
 
 from __future__ import annotations
@@ -54,6 +55,7 @@ import os
 import subprocess
 import sys
 import textwrap
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -62,9 +64,17 @@ from .. import config
 
 OUT_CPU = config.RESULTS / "cost_cpu_seconds.csv"
 OUT_FLOPS = config.RESULTS / "cost_flops.csv"
+OUT_MEMORY = config.RESULTS / "memory_comparison.csv"
+OUT_NETCOST = config.RESULTS / "net_cost.csv"
 
-ENV = {"OMP_NUM_THREADS": "8", "OPENBLAS_NUM_THREADS": "8",
-       "MKL_NUM_THREADS": "8", "PYTHONWARNINGS": "ignore"}
+PACKAGE_PARENT = Path(__file__).resolve().parents[2]       # the folder that holds `sgrna/`: where the children import the pipeline from
+
+
+
+def _env(threads: int) -> dict:
+    return {"OMP_NUM_THREADS": str(threads), "OPENBLAS_NUM_THREADS": str(threads),
+            "MKL_NUM_THREADS": str(threads), "PYTHONWARNINGS": "ignore"}
+
 
 PREAMBLE = """
 import json, resource, sys, time
@@ -90,14 +100,15 @@ def emit(**kw):
 """
 
 
-def _child(body: str) -> dict:
-    code = PREAMBLE.format(src=str(config.ROOT / "src")) + textwrap.dedent(body)
+def _child(body: str, threads: int = 8) -> dict:
+    """Run `body` in a fresh process and return the one `RESULT` line it prints (everything else on stdout is noise)."""
+    code = PREAMBLE.format(src=str(PACKAGE_PARENT)) + textwrap.dedent(body)
     proc = subprocess.run([sys.executable, "-c", code], capture_output=True,
-                          text=True, env={**os.environ, **ENV})
+                          text=True, env={**os.environ, **_env(threads)})
     for line in proc.stdout.splitlines():
         if line.startswith("RESULT "):
             return json.loads(line[len("RESULT "):])
-    raise RuntimeError(f"no result\n{proc.stdout[-1500:]}\n{proc.stderr[-1500:]}")
+    raise RuntimeError(f"child produced no result\n--- stdout ---\n{proc.stdout[-2000:]}\n--- stderr ---\n{proc.stderr[-2000:]}")
 
 
 # --------------------------------------------------------------------------
@@ -371,10 +382,217 @@ def flops(verbose: bool = True) -> pd.DataFrame:
     return df
 
 
+# --------------------------------------------------------------------------
+# memory: peak resident memory of one fold, each repetition in its own process
+# --------------------------------------------------------------------------
+
+# Loading *only* the reduced columns, which is the configuration a project that
+# adopted `representation.py`'s result would actually run. The point of the
+# separate arm: subsetting after the full matrix is in memory cannot help, because
+# peak RSS is already set by then. The saving is only available if the reduced
+# matrix is what gets stored and read.
+_LOAD_STORED_REDUCE = """
+import json as _json
+import pandas as _pd
+from sgrna import config
+
+_cache = config.INTERIM / "bench_reduced_X.npy"
+_cache_meta = config.INTERIM / "bench_reduced_meta.json"
+if not (_cache.exists() and _cache_meta.exists()):
+    # One-off: build the reduced store. Not part of the measured arm -- a
+    # deployment would ship this file, not rebuild it.
+    meta = _json.loads((config.INTERIM / "expanded_meta.json").read_text())
+    names_all = list(meta["feature_names"])
+    vmap = _json.loads(
+        (config.INTERIM / "v_column_mapping.json").read_text())["mapping"]
+    cols = [i for i, n in enumerate(names_all)
+            if len(vmap.get(n, {}).get("kmer", "")) in (1, 2)]
+    Xa = np.load(config.INTERIM / "expanded_X.npy", mmap_mode="r")
+    out = np.empty((Xa.shape[0], len(cols)), dtype=np.float32)
+    for lo in range(0, Xa.shape[0], 2000):      # chunked: never a full copy
+        hi = min(lo + 2000, Xa.shape[0])
+        out[lo:hi] = Xa[lo:hi][:, cols]
+    protos = np.asarray(meta["protospacers"])
+    from sgrna.compare.headtohead import FLANK_PATH
+    blk = (_pd.read_csv(FLANK_PATH).set_index(config.ID_COL)
+           .reindex(protos))                 # keyed by protospacer, like _assemble
+    vals = blk.to_numpy(dtype=np.float32)
+    good = ~np.all(np.isnan(vals), axis=0)
+    out = np.hstack([out, vals[:, good]])
+    np.save(_cache, out)
+    _cache_meta.write_text(_json.dumps({
+        "feature_names": [names_all[i] for i in cols]
+                         + [c for c, k in zip(blk.columns, good) if k],
+        "y": meta["y"]}))
+    del out, Xa, vals
+
+_m = _json.loads(_cache_meta.read_text())
+X = np.load(_cache)
+y = np.asarray(_m["y"], dtype=float)
+names = list(_m["feature_names"])
+"""
+
+_FIT_MEMORY = """
+from sklearn.model_selection import KFold
+from sgrna.harness.run_ablation import _impute, make_selector, champion_params
+import xgboost as xgb
+tr, va = next(iter(KFold(n_splits=5, shuffle=True, random_state=41).split(X)))
+X_tr, X_va = _impute(X[tr], X[va])
+t0 = time.time()
+sel = make_selector(41, kind={selector!r})
+sel.fit(X_tr, y[tr])
+top = np.argsort(sel.feature_importances_)[::-1][:min(300, X.shape[1])]
+select_s = round(time.time() - t0, 1)
+m = xgb.XGBRegressor(**champion_params(41))
+m.fit(X_tr[:, top], y[tr])
+from scipy.stats import spearmanr
+rho = float(spearmanr(y[va], m.predict(X_va[:, top])).statistic)
+emit(config={label!r}, columns=int(X.shape[1]),
+     select_s=select_s, rho=round(rho, 4))
+"""
+
+MEMORY_CASES = [
+    ("imports only (floor)", """
+        import xgboost, lightgbm, sklearn, pandas
+        emit(config="imports only (floor)")
+    """),
+    ("all columns + XGBoost selector (current)",
+     _LOAD + _FIT_MEMORY.format(selector="xgboost",
+                         label="all columns + XGBoost selector (current)")),
+    ("all columns + LightGBM selector",
+     _LOAD + _FIT_MEMORY.format(selector="lightgbm",
+                         label="all columns + LightGBM selector")),
+    ("reduced columns + XGBoost selector",
+     _LOAD + _REDUCE + _FIT_MEMORY.format(selector="xgboost",
+                                   label="reduced columns + XGBoost selector")),
+    ("reduced columns + LightGBM selector",
+     _LOAD + _REDUCE + _FIT_MEMORY.format(selector="lightgbm",
+                                   label="reduced columns + LightGBM selector")),
+    ("reduced columns, stored reduced + XGBoost",
+     _LOAD_STORED_REDUCE + _FIT_MEMORY.format(
+         selector="xgboost",
+         label="reduced columns, stored reduced + XGBoost")),
+    ("reduced columns, stored reduced + LightGBM",
+     _LOAD_STORED_REDUCE + _FIT_MEMORY.format(
+         selector="lightgbm",
+         label="reduced columns, stored reduced + LightGBM")),
+]
+
+
+def memory(reps: int = 3, verbose: bool = True) -> pd.DataFrame:
+    """Peak RSS per configuration, each repetition in its own fresh process.
+
+    `reps` is not optional in practice. Two single-shot runs of the identical
+    configuration came back 2.95 GB and 3.29 GB, so run-to-run spread is around
+    0.3 GB -- larger than the gap between several of the arms. A single
+    measurement here would support a ranking the data does not.
+    """
+    raw = []
+    for label, body in MEMORY_CASES:
+        if verbose:
+            print(f"  {label} ...", flush=True)
+        for rep in range(reps):
+            row = _child(body, threads=4)
+            row.setdefault("config", label)
+            row["rep"] = rep + 1
+            raw.append(row)
+        peaks = [r["peak_gb"] for r in raw if r["config"] == label]
+        if verbose:
+            print(f"    peak {min(peaks):.2f}-{max(peaks):.2f} GB "
+                  f"(median {float(np.median(peaks)):.2f})", flush=True)
+    df = pd.DataFrame(raw)
+    agg = (df.groupby("config", sort=False)
+             .agg(columns=("columns", "first"),
+                  peak_gb_median=("peak_gb", "median"),
+                  peak_gb_min=("peak_gb", "min"),
+                  peak_gb_max=("peak_gb", "max"),
+                  select_s_median=("select_s", "median"),
+                  rho=("rho", "median"),
+                  reps=("peak_gb", "size"))
+             .reset_index())
+    agg.to_csv(OUT_MEMORY, index=False)
+    df.to_csv(config.RESULTS / "memory_comparison_runs.csv", index=False)
+    return agg
+
+
+# --------------------------------------------------------------------------
+# netcost: does a neural net get much cheaper on the reduced column set?
+# --------------------------------------------------------------------------
+
+_NET = """
+import torch
+from torch import nn
+torch.manual_seed(41)
+torch.set_num_threads(4)
+from sklearn.model_selection import KFold
+from sgrna.harness.run_ablation import _impute
+from scipy.stats import spearmanr
+
+tr, va = next(iter(KFold(n_splits=5, shuffle=True, random_state=41).split(X)))
+X_tr, X_va = _impute(X[tr], X[va])
+mu, sd = X_tr.mean(0), X_tr.std(0)
+sd[sd == 0] = 1.0
+X_tr = (X_tr - mu) / sd
+X_va = (X_va - mu) / sd
+ymu, ysd = y[tr].mean(), y[tr].std()
+
+net = nn.Sequential(nn.Linear(X.shape[1], 256), nn.ReLU(), nn.Dropout(0.2),
+                    nn.Linear(256, 64), nn.ReLU(), nn.Linear(64, 1))
+opt = torch.optim.Adam(net.parameters(), lr=1e-3)
+Xt = torch.from_numpy(np.ascontiguousarray(X_tr))
+yt = torch.from_numpy(((y[tr] - ymu) / ysd).astype("float32")).unsqueeze(1)
+t0 = time.time()
+for epoch in range(20):
+    perm = torch.randperm(len(Xt))
+    for i in range(0, len(Xt), 256):
+        b = perm[i:i + 256]
+        opt.zero_grad()
+        nn.functional.mse_loss(net(Xt[b]), yt[b]).backward()
+        opt.step()
+train_s = round(time.time() - t0, 1)
+net.eval()
+with torch.no_grad():
+    pred = net(torch.from_numpy(np.ascontiguousarray(X_va))).squeeze(1).numpy()
+rho = float(spearmanr(y[va], pred).statistic)
+emit(config={label!r}, columns=int(X.shape[1]), params=sum(p.numel() for p in net.parameters()),
+     train_s=train_s, rho=round(rho, 4))
+"""
+
+NETCOST_CASES = [
+    ("dense net, all columns", _LOAD + _NET.format(label="dense net, all columns")),
+    ("dense net, reduced columns",
+     _LOAD + _REDUCE + _NET.format(label="dense net, reduced columns")),
+]
+
+
+def netcost(verbose: bool = True) -> pd.DataFrame:
+    """Same net, same epochs, two column counts.
+
+    The honest framing matters here. **The sequence CNN in `seqnet.py` never
+    sees this matrix** -- it reads raw flanking DNA, so a reduced column set
+    cannot speed it up; its cost is epochs x convolutions over sequence length.
+    The question a reduced column set *can* answer is about a net that takes the
+    feature table as input, which is what this measures: a 3-layer dense net,
+    identical architecture apart from its input width, 20 epochs, batch 256.
+    """
+    rows = []
+    for label, body in NETCOST_CASES:
+        if verbose:
+            print(f"  {label} ...", flush=True)
+        row = _child(body, threads=4)
+        row.setdefault("config", label)
+        rows.append(row)
+        if verbose:
+            print(f"    {row['train_s']} s, peak {row['peak_gb']} GB, "
+                  f"rho {row['rho']}", flush=True)
+    df = pd.DataFrame(rows)
+    df.to_csv(OUT_NETCOST, index=False)
+    return df
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--what", choices=["cpu", "flops", "panel", "both"],
-                    default="both")
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--what", choices=["cpu", "flops", "panel", "memory", "netcost", "both"], default="both")
     ap.add_argument("--reps", type=int, default=3)
     args = ap.parse_args(argv)
     if args.what == "panel":
@@ -387,6 +605,12 @@ def main(argv=None) -> int:
     if args.what in ("cpu", "both"):
         print("\n=== measured CPU-seconds, one fold, median of reps ===")
         print(cpu(reps=args.reps).to_string(index=False))
+    if args.what == "memory":
+        print("=== peak memory, one fold, each rep in its own process ===")
+        print(memory(reps=args.reps).to_string(index=False))
+    if args.what == "netcost":
+        print("=== dense net cost, all columns vs reduced ===")
+        print(netcost().to_string(index=False))
     return 0
 
 

@@ -57,10 +57,11 @@ eng.sc.torsion.txn_driven.w*    log2(signal / rifampicin)
 eng.sc.torsion.gradient.w*      density downstream minus upstream of the cut
 
 Run:
-    ./run_ext.sh sgrna.features.d_supercoiling           # parses the GapR-seq wiggles once (a few minutes, then cached) and builds the block for the published guides
+    ./run_ext.sh sgrna.build.build_features --families d_supercoiling                    # builds this family for the 13,880 published guides
+    ./run_ext.sh sgrna.build.build_features --cohort curated --families d_supercoiling   # the same for the 33,567 curated guides
 
-Flags: none. The bare command reads the published guide index, loads the per-role mean tracks (`load_tracks`, from the cache if it exists), calls `build`, saves
-  the block and prints how many abundance and torsion columns it holds. Windows are 100, 500, 2,000 and 10,000 nt centred 3 bp 5' of the PAM (the Cas9 cut),
+Library: no command line; `build` is called through `REGISTRY` by `sgrna.build.build_features`, which loads the guide index, refuses a block with no
+  populated column and saves it. Windows are 100, 500, 2,000 and 10,000 nt centred 3 bp 5' of the PAM (the Cas9 cut),
   wrapping at the origin; the gradient columns use the 500 and 2,000 nt windows. To re-parse the wiggles, delete `data/interim/gapr_tracks.npz` or call
   `load_tracks(force=True)`.
 
@@ -86,7 +87,6 @@ import pandas as pd
 
 from .. import config
 from ..build import genome
-from ..io_utils import save_block
 
 PREFIX = "eng.sc"
 
@@ -231,22 +231,3 @@ def build(index: pd.DataFrame, tracks: dict | None = None) -> pd.DataFrame:
             grad = np.where(strand == "+", downstream - upstream, upstream - downstream)
             out[f"{PREFIX}.torsion.gradient.w{w}"] = np.where(valid, grad, np.nan)
     return out
-
-
-def main() -> None:
-    from ..io_utils import load_guide_index
-
-    idx = load_guide_index()
-    print("Loading GapR-seq tracks ...")
-    tracks = load_tracks()
-    print(f"  roles available: {sorted(tracks)}")
-    block = build(idx, tracks)
-    path = save_block(block, "d_supercoiling")
-    n_ab = sum(c.startswith(f"{PREFIX}.abund") for c in block.columns)
-    n_to = sum(c.startswith(f"{PREFIX}.torsion") for c in block.columns)
-    print(f"d_supercoiling: {block.shape[0]:,} rows x {block.shape[1] - 1:,} features "
-          f"({n_ab} abundance, {n_to} torsion) -> {path}")
-
-
-if __name__ == "__main__":
-    main()

@@ -109,6 +109,20 @@ def _fit(verbose=True):
                 nbase=X.shape[1] - A.shape[1])
 
 
+def prediction_lost(predict, X, bg, cols, fx):
+    """f(x) - E_b f(x with the columns `cols` taken from background row b), for every row of `X`; `fx` = predict(X). Also used by `vs_crisprhal_interpret.sens_n`."""
+    acc = np.zeros(len(X))
+    for b in bg:
+        Z = X.copy(); Z[:, cols] = b[cols]
+        acc += predict(Z)
+    return fx - acc / len(bg)
+
+
+def row_correlations(a, d):
+    """Pearson correlation across subsets for each row that varies in both `a` and `d` (rows x subsets). Also used by `vs_crisprhal_interpret.sens_n`."""
+    return [np.corrcoef(a[i], d[i])[0, 1] for i in range(len(a)) if a[i].std() > 0 and d[i].std() > 0]
+
+
 def sensitivity_n(n_rows=100, n_bg=50, verbose=True):
     import shap
     from sklearn.linear_model import Ridge
@@ -133,18 +147,12 @@ def sensitivity_n(n_rows=100, n_bg=50, verbose=True):
     blocks = sorted(set(blk))
     fx = m.predict(X)
 
-    def removed(cols):          # f(x) - E_b f(x with `cols` taken from b)
-        out = np.zeros(len(X))
-        for b in bg:
-            Z = X.copy(); Z[:, cols] = b[cols]
-            out += m.predict(Z)
-        return fx - out / len(bg)
+    def removed(cols):
+        return prediction_lost(m.predict, X, bg, cols, fx)
 
     def corr(attr, dlt, idx):   # mean over rows of corr across subsets
         a = np.stack([attr[:, c].sum(1) for c in idx], 1)   # rows x subsets
-        d = np.stack(dlt, 1)
-        r = [np.corrcoef(a[i], d[i])[0, 1] for i in range(len(a))
-             if a[i].std() > 0 and d[i].std() > 0]
+        r = row_correlations(a, np.stack(dlt, 1))
         return float(np.mean(r)), float(np.std(r) / np.sqrt(len(r)))
 
     rows_out = []
@@ -230,6 +238,17 @@ def interactions(n_rows=400, verbose=True):
 NEAR = 20      # nucleotides next to the cut left untouched
 
 
+# The seven edits of the flank counterfactual: (name, kind, fraction of the far flank rewritten). The name seeds each edit's random stream.
+# Also used by `vs_crisprhal_interpret.flank_edits_full`.
+EDITS = (("GC +5 points, both flanks", "gc_up", 0.05),
+         ("GC +10 points, both flanks", "gc_up", 0.10),
+         ("GC -5 points, both flanks", "gc_down", 0.05),
+         ("GC -10 points, both flanks", "gc_down", 0.10),
+         ("order shuffled, composition kept", "shuffle", 0.0),
+         ("5% of bases swapped, GC kept", "swap_same_gc", 0.05),
+         ("20% of bases swapped, GC kept", "swap_same_gc", 0.20))
+
+
 def _edit(seq: str, kind: str, rng, frac: float = 0.05, side: str = "up") -> str:
     """Edit everything except the NEAR nt adjacent to the protospacer."""
     if side == "up":
@@ -295,13 +314,7 @@ def counterfactual(n_guides=1500, verbose=True):
               flush=True)
 
     rows = []
-    for name, kind, frac in (("GC +5 points, both flanks", "gc_up", 0.05),
-                             ("GC +10 points, both flanks", "gc_up", 0.10),
-                             ("GC -5 points, both flanks", "gc_down", 0.05),
-                             ("GC -10 points, both flanks", "gc_down", 0.10),
-                             ("order shuffled, composition kept", "shuffle", 0.0),
-                             ("5% of bases swapped, GC kept", "swap_same_gc", 0.05),
-                             ("20% of bases swapped, GC kept", "swap_same_gc", 0.20)):
+    for name, kind, frac in EDITS:
         seed = zlib.crc32(name.encode())
         r2 = np.random.default_rng(seed)
         e = idx.copy()

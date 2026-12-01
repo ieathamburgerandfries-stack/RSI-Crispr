@@ -60,9 +60,11 @@ information) is the precedent for that being possible, and the redundancy
 diagnostic is what decides it.
 
 Run:
-    ./run_ext.sh sgrna.features.i_shape                  # builds the block for the 13,880 published guides and prints its shape
+    ./run_ext.sh sgrna.build.build_features --families i_shape                    # builds this family for the 13,880 published guides
+    ./run_ext.sh sgrna.build.build_features --cohort curated --families i_shape   # the same for the 33,567 curated guides
 
-Flags: none. The bare command reads the published guide index, calls `build`, saves the block and prints its size. The scale table is read once, at import
+Library: no command line; `build` is called through `REGISTRY` by `sgrna.build.build_features`, which loads the guide index, refuses a block with no
+  populated column and saves it. The scale table is read once, at import
   (`SCALES`), so the module does not import without it. Windows are 10, 25, 50 and 250 nt outward from the protospacer/PAM edge on each side (`up`, `dn`); a
   window that is shorter than 2 nt or holds a non-ACGT base is left empty. A guide with neither flank string keeps every column empty.
 
@@ -87,7 +89,6 @@ import numpy as np
 import pandas as pd
 
 from .. import config
-from ..io_utils import save_block
 
 PREFIX = "eng.shape"
 
@@ -209,16 +210,3 @@ def build(index: pd.DataFrame) -> pd.DataFrame:
             )
         rows.append(rec)
     return pd.DataFrame(rows)
-
-
-def main() -> None:
-    from ..io_utils import load_guide_index
-
-    idx = load_guide_index()
-    block = build(idx)
-    path = save_block(block, "i_shape")
-    print(f"i_shape: {block.shape[0]:,} rows x {block.shape[1] - 1:,} features -> {path}")
-
-
-if __name__ == "__main__":
-    main()

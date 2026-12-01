@@ -20,8 +20,6 @@ A dotted name resolves if some prefix of it is a module or package and the remai
 What is exempt, and why
 -----------------------
 * `REMOVED.md`, which exists to name things that are gone, and this file, which discusses references by example;
-* `results/RESULTS_archive_*.md`, a dated snapshot of what was believed at the time, whose references are historically
-  accurate and should not be rewritten to flatter the present;
 * any reference that `REMOVED.md` itself lists as removed, so a docstring may say "folded in from colab/cell3_v3.py";
 * text between `<!-- docrefs:ignore:begin -->` and `<!-- docrefs:ignore:end -->`, for a table that names old paths on purpose.
 
@@ -38,8 +36,8 @@ Flags:
     --fix    repair, in place, each stale `sgrna.<stem>[.attr]` or `sgrna/<stem>.py` whose stem is exactly one module of the package today (an
              `sgrna.ext.<stem>` prefix is dropped); a reference with no single target is only listed
 
-Reads:   every `.md`, `.py` and `.sh` file under the folder that holds `sgrna/` and `results/` (`Runjia/`), except `REMOVED.md`, this file and
-         `results/RESULTS_archive_*.md`; REMOVED.md (the paths it lists as removed are not stale); the module tree of `sgrna/`
+Reads:   every `.md`, `.py` and `.sh` file under the folder that holds `sgrna/` and `results/` (`Runjia/`), except `REMOVED.md` and this file;
+         REMOVED.md (the paths it lists as removed are not stale); the module tree of `sgrna/`
 Writes:  nothing; with `--fix`, the files that hold a repaired reference
 
 Provides: `scan()` returns (file, line, kind, reference) for every reference that does not resolve (kind is `path`, `dotted` or `colab`); `fix(bad)` repairs
@@ -58,7 +56,7 @@ from .. import common
 RUNJIA = Path(common.OUT).parent            # the folder that holds sgrna/, colab/ and the documents
 PKG = RUNJIA / "sgrna"
 EXEMPT_FILES = ("REMOVED.md", "doc_refs.py")          # this file discusses references by example, so it is not scanned
-EXEMPT_GLOBS = ("results/RESULTS_archive_*.md",)
+EXEMPT_GLOBS = ()
 
 _IGNORE = re.compile(r"<!-- docrefs:ignore:begin -->.*?<!-- docrefs:ignore:end -->", re.S)
 _PATH = re.compile(r"(?<![\w/.])((?:Runjia/)?sgrna/[A-Za-z0-9_/]+\.py)")

@@ -24,22 +24,15 @@ crisprHAL 2's reported *E. coli* SpCas9 5-fold CV Spearman of 0.697
 (PeerJ 2026), which uses a 378 nt input: 189 nt upstream, the 20 nt target,
 3 nt PAM, 166 nt downstream.
 
-    python -m sgrna.compare.headtohead --index     # locate + flank, cached, resumable
-    python -m sgrna.compare.headtohead --run       # the three arms
+    python -m sgrna.compare.headtohead --run       # the three arms (needs the curated matrix and family A: `sgrna.build.curated_matrix` and
+                                                   # `sgrna.build.build_features --cohort curated --families a_flank`)
 
 Report section: Part 5.
 
 Run:
-    ./run_ext.sh sgrna.compare.headtohead --index [--time-budget SECONDS]          # step 1: locate the curated guides and cut their flanks
-    ./run_ext.sh sgrna.compare.headtohead --flank [--time-budget SECONDS]          # step 2: family A for the located guides
-    ./run_ext.sh sgrna.compare.headtohead --run [--arms ARM ...] [--model NAME] [--seed N] [--folds N] [--time-budget SECONDS]  # step 3: cross-validate, then print the summary
+    ./run_ext.sh sgrna.compare.headtohead --run [--arms ARM ...] [--model NAME] [--seed N] [--folds N] [--time-budget SECONDS]     # cross-validate, then print the summary
 
 Flags:
-    --index             locate each curated crisprHAL guide in NC_000913.2 and cut 1,000 nt of flank each side (a guide not in the genome keeps the 189 nt
-                        before and 166 nt after of crisprHAL's own context); appends to the index file, skips guides already in it, and stops after 12,000 new
-                        guides per call, so run it again until it reports 0 to do
-    --flank             build family A (the `a_flank` columns) for every guide of the index, 4,000 at a time, and append to the family A file; skips guides
-                        already in it
     --run               cross-validation (`--folds`, default five) of the arms below on crisprHAL 2's curated label, one result row per arm and fold, resuming
                         from the rows already in the result file; prints the per-arm summary (mean and standard deviation of Spearman over folds, rows, columns,
                         the difference from crisprHAL 2's 0.697) when it ends
@@ -53,13 +46,11 @@ Flags:
                         a second model on a finished arm and seed is skipped
     --seed N            seed of the fold split and of the column selector (default 41)
     --folds N           number of cross-validation folds (default 5)
-    --time-budget S     stop after S seconds (default none): `--index` stops after the guide in hand, `--flank` after the 4,000-guide chunk in hand, `--run`
-                        before the next fold; the work done so far is saved, and a later call continues
+    --time-budget S     stop after S seconds (default none): `--run` stops before the next fold; the work done so far is saved, and a later call continues
 
-Reads:   crisprHAL's WT-SpCas9 training and test files (external_data/crisprHAL/data), the genome (through `sgrna.build.genome`),
-         data/interim/curated_guide_index.csv (`--index` resumes from it, `--flank` reads it), data/interim/expanded_X.npy and expanded_meta.json (the base
+Reads:   data/interim/expanded_X.npy and expanded_meta.json (the base
          features, labels and the `in_published` flag), data/interim/features/a_flank_curated.csv (the three arms with family A)
-Writes:  data/interim/curated_guide_index.csv (`--index`), data/interim/features/a_flank_curated.csv (`--flank`), and headtohead.csv in the main project's
+Writes:  headtohead.csv in the main project's
          results/ (`config.RESULTS`, which `run_ext.sh` does not redirect; one row per arm, model, seed and fold: n_rows, n_cols, spearman, r2, pick_percentile)
 """
 
@@ -74,10 +65,7 @@ from scipy.stats import spearmanr
 from sklearn.metrics import r2_score
 
 from .. import config
-from ..build import curated_matrix
-from ..build import genome
 
-INDEX_PATH = config.INTERIM / "curated_guide_index.csv"
 FLANK_PATH = config.INTERIM / "features" / "a_flank_curated.csv"
 RESULTS_PATH = config.RESULTS / "headtohead.csv"
 
@@ -88,103 +76,7 @@ CRISPRHAL2_ROWS = 33495
 
 
 # --------------------------------------------------------------------------
-# Step 1 -- locate the curated guides and cut their flanks
-# --------------------------------------------------------------------------
-
-
-def build_index(chunk: int = 12000, deadline: float | None = None,
-                verbose: bool = True) -> pd.DataFrame:
-    """Genomic coordinates and ±1 kb of context for every curated guide.
-
-    Written incrementally and resumable: locating 33.5k guides takes longer
-    than one shell call allows, and re-doing the finished ones is wasted time.
-    """
-    hal = curated_matrix.load_crisprhal()
-    hal[config.ID_COL] = hal["protospacer"]
-
-    done = pd.DataFrame()
-    if INDEX_PATH.exists() and INDEX_PATH.stat().st_size:
-        done = pd.read_csv(INDEX_PATH)
-        have = set(done[config.ID_COL])
-        todo = hal[~hal[config.ID_COL].isin(have)]
-    else:
-        todo = hal
-    if verbose:
-        print(f"  {len(hal):,} curated guides, {len(done):,} already located, "
-              f"{len(todo):,} to do")
-    if todo.empty:
-        return done
-
-    g = genome.load_genome()
-    genome.protospacer_sites()            # warm the index once
-
-    records = []
-    for n, (_, row) in enumerate(todo.iterrows(), start=1):
-        proto = row["protospacer"]
-        rec = dict({config.ID_COL: proto}, protospacer=proto,
-                   score=row["score"], located=False, n_genome_copies=0)
-        hits = genome.locate_protospacer(proto, g)
-        if hits:
-            h = hits[0]
-            ctx = genome.guide_context(h["left"], h["right"], h["strand"],
-                                       config.FLANK, g)
-            rec.update(located=True, strand=h["strand"], left=h["left"],
-                       right=h["right"], pam=h["pam"],
-                       n_genome_copies=len(hits),
-                       upstream=ctx["upstream"], downstream=ctx["downstream"])
-        else:
-            # Not in NC_000913.2 -- crisprHAL ships the 378 nt context, so the
-            # flanks are still available, just capped at 189/166 nt.
-            rec.update(pam=row["pam"],
-                       upstream=row["context"][:189],
-                       downstream=row["context"][212:])
-        records.append(rec)
-        if n % chunk == 0 or (deadline and time.time() > deadline):
-            break
-
-    out = pd.concat([done, pd.DataFrame(records)], ignore_index=True)
-    INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
-    out.to_csv(INDEX_PATH, index=False)
-    if verbose:
-        print(f"  located {int(out['located'].sum()):,} / {len(out):,}; "
-              f"wrote {INDEX_PATH.name}")
-    return out
-
-
-def build_flank(deadline: float | None = None, verbose: bool = True) -> pd.DataFrame:
-    """Family A for the curated guides, using the same builder as the 13,880."""
-    from ..features import a_flank
-
-    index = pd.read_csv(INDEX_PATH)
-    index["upstream"] = index["upstream"].fillna("").astype(str)
-    index["downstream"] = index["downstream"].fillna("").astype(str)
-    index["pam"] = index["pam"].fillna("NGG").astype(str)
-
-    done = pd.DataFrame()
-    if FLANK_PATH.exists() and FLANK_PATH.stat().st_size:
-        done = pd.read_csv(FLANK_PATH)
-        index = index[~index[config.ID_COL].isin(set(done[config.ID_COL]))]
-    if verbose:
-        print(f"  family A: {len(done):,} done, {len(index):,} to build")
-    if index.empty:
-        return done
-
-    step = 4000
-    frames = []
-    for start in range(0, len(index), step):
-        frames.append(a_flank.build(index.iloc[start:start + step]))
-        if verbose:
-            print(f"    +{len(frames[-1]):,}", flush=True)
-        if deadline and time.time() > deadline:
-            break
-    out = pd.concat([done] + frames, ignore_index=True)
-    FLANK_PATH.parent.mkdir(parents=True, exist_ok=True)
-    out.to_csv(FLANK_PATH, index=False)
-    return out
-
-
-# --------------------------------------------------------------------------
-# Step 2 -- the three arms
+# The three arms
 # --------------------------------------------------------------------------
 
 
@@ -309,8 +201,6 @@ def summary() -> pd.DataFrame:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--index", action="store_true")
-    ap.add_argument("--flank", action="store_true")
     ap.add_argument("--run", action="store_true")
     ap.add_argument("--arms", nargs="*", default=None)
     ap.add_argument("--model", default="lightgbm")
@@ -320,10 +210,6 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     deadline = time.time() + args.time_budget if args.time_budget else None
-    if args.index:
-        build_index(deadline=deadline)
-    if args.flank:
-        build_flank(deadline=deadline)
     if args.run:
         run(arms=tuple(args.arms) if args.arms else
             ("published_rows", "curated_all", "curated_flank"),

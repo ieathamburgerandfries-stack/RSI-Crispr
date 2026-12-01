@@ -3,7 +3,7 @@
 What the code in this folder is, how it is organised, and which part of the report each module supports. It is written for a reader who has not seen the project, such as a judge or reviewer, and has two halves.
 The first is a hand-written tour: the project in a paragraph, the ten blocks of code the report's claims depend on, how a module is laid out, how to run one and what to keep in mind when changing one. Every number in it
 appears in the project's own documents (a check in `./run_audit.sh` enforces that). The second half, between the two markers further down, is **generated from the code** (`./run_ext.sh sgrna.paper.code_map`): a table by the
-report section each module supports and one table per package. The audit fails if a module is missing from it, so it cannot drift from the files. To run the model step by step, read [`README.md`](README.md); what was deleted, and why, is in [`REMOVED.md`](REMOVED.md).
+report section each module supports and one table per package. The audit fails if a module is missing from it, so it cannot drift from the files. To install and run the model, read the [repository README](../README.md), and [`README.md`](README.md) to reproduce the research; what was deleted, and why, is in [`REMOVED.md`](REMOVED.md).
 
 ## The project in one paragraph
 
@@ -179,7 +179,7 @@ the code. `./run_ext.sh sgrna.<package>.<module> --help` prints the options from
 ```
 
 `run_ext.sh` exists because the modules need `RSI09_ROOT` (the folder holding `data/`), `EXT_OUT` (where results go) and `PYTHONPATH` set together, and getting one wrong fails with a `FileNotFoundError` that does not say which.
-**Never run `sync_to_shared.sh`**; `mirror_to_shared.py` is the supported way to copy this folder to the shared repository. The step-by-step guide, from installing to the audit, is [`README.md`](README.md).
+**Never run `sync_to_shared.sh`**; `mirror_to_shared.py` is the supported way to copy this folder to the shared repository. The step-by-step guides are the [repository README](../README.md) (install, design a guide) and [`README.md`](README.md) (rebuild, reproduce, audit).
 
 ## Settings and caveats for anyone changing code
 
@@ -206,11 +206,10 @@ the code. `./run_ext.sh sgrna.<package>.<module> --help` prints the options from
 - Whether the flank effect needs a double-strand break is **not** established. dCas9 CRISPRi screens were tried and could not separate cutting from binding (Appendix B5); their code is not in this tour, and no claim rests on it.
 - One organism and two relatives; the human arm was stopped, and its rules are uncorrelated with *E. coli*'s.
 - The physical reading of the signal (a bulk property over a few hundred bases) is a hypothesis, not a result.
-- A design tool built on this model is not yet built. The cost half of block 5 is the groundwork for it.
 
 <!-- generated:begin -->
 
-**120 modules, 40,759 lines** of Python in 12 folders (not counting the `__init__.py` markers).
+**120 modules, 40,657 lines** of Python in 12 folders (not counting the `__init__.py` markers).
 
 #### By the report section each module supports
 
@@ -218,22 +217,22 @@ the code. `./run_ext.sh sgrna.<package>.<module> --help` prints the options from
 |---|---|---:|---:|---:|---|
 | Finding 1 | The published representation is a re-encoding of the guide, and holds about twenty variables | 4 | 1,925 | 36 | build, controls, interpret, paper |
 | Finding 2 | The DNA around the cut site predicts cutting — the one large effect, and it is local and compositional | 4 | 1,876 | 39 | controls, harness, interpret, paper |
-| Finding 3 | The effect belongs to the DNA, and transfers | 6 | 2,285 | 86 | build, compare, controls, paper |
+| Finding 3 | The effect belongs to the DNA, and transfers | 6 | 2,286 | 86 | build, compare, controls, paper |
 | Finding 4 | The model is out of *material*, and the tuning gain is evidence for it | 2 | 797 | 15 | cohorts, tuning |
-| Finding 5 | On a redundant matrix, per-column importance is unstable across fits, but SHAP at block level and edit tests are faithful; SLICER is interpretable, more faithful than crisprHAL 2, and ties or splits with it on stability, truth and compressibility depending on the reading used | 7 | 3,244 | 54 | interpret, paper |
+| Finding 5 | On a redundant matrix, per-column importance is unstable across fits, but SHAP at block level and edit tests are faithful; SLICER is interpretable, more faithful than crisprHAL 2, and ties or splits with it on stability, truth and compressibility depending on the reading used | 7 | 3,251 | 54 | interpret, paper |
 | Finding 7 | What the signal is made of: GC over a few hundred bases, a seed region that inverts between kingdoms, and the two coupled | 5 | 2,517 | 54 | compare, interpret, paper |
-| Part 2 | Contributions | 1 | 299 | 3 | cohorts |
+| Part 2 | Contributions | 1 | 300 | 3 | cohorts |
 | Part 4 | The freeze, and what remains | 2 | 887 | 11 | compare, controls |
-| Part 5 | Where this sits in the field | 25 | 7,438 | 126 | build, cohorts, compare, controls, cost, paper, tuning |
-| Appendix A | Controls and nulls | 5 | 1,728 | 65 | harness, paper |
-| Appendix B | The methods and controls behind the findings | 12 | 5,080 | 83 | cohorts, compare, controls, harness, interpret, paper, tuning |
-| Appendix B3 | The family ablations on the curated cohort, and what they measure | 13 | 3,043 | 10 | cohorts, features, paper |
-| Appendix B4 | The flank's shape and 3D structure add nothing that its composition does not already hold | 5 | 1,315 | 17 | build, compare, features |
-| Appendix B5 | A boundary experiment, demoted: the dCas9 / CRISPRi screens | 4 | 2,157 | 66 | compare, paper |
+| Part 5 | Where this sits in the field | 24 | 7,017 | 110 | build, cohorts, compare, controls, cost, paper, tuning |
+| Appendix A | Controls and nulls | 5 | 1,731 | 65 | harness, paper |
+| Appendix B | The methods and controls behind the findings | 13 | 5,390 | 98 | cohorts, compare, controls, harness, interpret, paper, tuning |
+| Appendix B3 | The family ablations on the curated cohort, and what they measure | 13 | 2,889 | 10 | cohorts, features, paper |
+| Appendix B4 | The flank's shape and 3D structure add nothing that its composition does not already hold | 6 | 1,842 | 9 | build, cohorts, compare, features |
+| Appendix B5 | A boundary experiment, demoted: the dCas9 / CRISPRi screens | 4 | 2,137 | 66 | compare, paper |
 | Appendix C0 | Reproducibility: versions, seeds and protocol | 1 | 228 | 0 | (top) |
-| tooling | the audit, the figures, the guards and this map | 7 | 2,690 | 0 | paper |
+| tooling | the audit, the figures, the guards and this map | 7 | 2,688 | 0 | paper |
 | library | shared code the experiments are built on | 8 | 1,388 | 1 | (top), build |
-| — | no section of the report points at it | 9 | 1,862 | 11 | cost, design, paper |
+| — | no section of the report points at it | 8 | 1,508 | 8 | cost, design, paper |
 
 Read the table above as the price list for the report: each claim carries its code and its result files with it. A module is placed in the section that cites it (or the result files it writes) most often. The `—` row, if there is one, is completed work that no section of the report points at. Each such module is listed in `REMOVED.md` under "Considered for removal and kept", with what it found; they were kept by decision, not by oversight.
 
@@ -272,28 +271,28 @@ Decode the published matrix, locate every guide on the genome, rebuild features 
 | `make_diagnostic_blocks` | 222 | Decompose the positional families, to find out what they are really measuring. | library | — |
 | `qct` | 313 | Quantum chemical tensor (QCT) decoding and extension. | Appendix B4 | — |
 
-### `sgrna/features/`  —  14 modules, 2,873 lines
+### `sgrna/features/`  —  14 modules, 2,719 lines
 
 The eleven feature families A-J (family A, the flanking-DNA composition, is the one that matters) and the shape / 3D descriptors that Appendix B4 tested against it.
 
 | module | lines | what it does | reported in | writes |
 |---|---:|---|---|---|
-| `a_flank` | 258 | Family A -- sequence and quantum descriptors outside the 20 nt protospacer. | Appendix B3 | — |
-| `b_energy` | 180 | Family B -- the R-loop free-energy decomposition (CRISPRoff / CRISPRspec). | Appendix B3 | — |
-| `c_folding` | 168 | Family C -- sgRNA folding, done on the transcript that is actually made. | Appendix B3 | — |
-| `d_mechanics` | 217 | Family D1 -- how hard the target duplex is to open, position by position. | Appendix B3 | — |
-| `d_supercoiling` | 253 | Family D2 -- DNA supercoiling at the target, from GapR-seq. | Appendix B3 | — |
+| `a_flank` | 239 | Family A -- sequence and quantum descriptors outside the 20 nt protospacer. | Appendix B3 | — |
+| `b_energy` | 168 | Family B -- the R-loop free-energy decomposition (CRISPRoff / CRISPRspec). | Appendix B3 | — |
+| `c_folding` | 149 | Family C -- sgRNA folding, done on the transcript that is actually made. | Appendix B3 | — |
+| `d_mechanics` | 205 | Family D1 -- how hard the target duplex is to open, position by position. | Appendix B3 | — |
+| `d_supercoiling` | 234 | Family D2 -- DNA supercoiling at the target, from GapR-seq. | Appendix B3 | — |
 | `dnashape` | 203 | The DNAshapeR pentamer query table, separated into the kinds of column it lumps together. | Appendix B4 | — |
-| `e_nucleoid` | 238 | Family E -- nucleoid organisation, the bacterial answer to chromatin. | Appendix B3 | — |
-| `f_methylation` | 147 | Family F -- Dam and Dcm methylation at the target site. | Appendix B3 | — |
-| `g_transcription` | 295 | Family G -- transcription and replication context. | Appendix B3 | — |
+| `e_nucleoid` | 226 | Family E -- nucleoid organisation, the bacterial answer to chromatin. | Appendix B3 | — |
+| `f_methylation` | 128 | Family F -- Dam and Dcm methylation at the target site. | Appendix B3 | — |
+| `g_transcription` | 283 | Family G -- transcription and replication context. | Appendix B3 | — |
 | `geom` | 301 | DNA shape and 3D path descriptors of the locus around a guide, by data source. | Appendix B4 | — |
-| `h_offtarget` | 148 | Family H -- off-target burden and target copy number. | Appendix B3 | — |
-| `i_shape` | 225 | Family I -- the physical shape of the DNA around the target, not its letters. | Appendix B3 | — |
+| `h_offtarget` | 130 | Family H -- off-target burden and target copy number. | Appendix B3 | — |
+| `i_shape` | 213 | Family I -- the physical shape of the DNA around the target, not its letters. | Appendix B3 | — |
 | `j_periodicity` | 146 | Family J -- strand asymmetry and helical periodicity in the flanking DNA. | Appendix B3 | — |
 | `shape_build` | 94 | Build the shape/3D blocks for the curated cohort, one file per (source, control, block). | Appendix B4 | — |
 
-### `sgrna/harness/`  —  8 modules, 2,512 lines
+### `sgrna/harness/`  —  8 modules, 2,551 lines
 
 The leakage-safe cross-validation harness every experiment runs through, plus the notebook front end.
 
@@ -302,13 +301,13 @@ The leakage-safe cross-validation harness every experiment runs through, plus th
 | `cohort_groups` | 90 | Grouped cross-validation means something different on the curated cohort: gene identity explains 29% of its label variance against 16% on the published cohort. | Appendix B | `cohort_groups.csv` |
 | `curated` | 83 | The curated E. coli cohort as the experiments load it: the 6,169 base columns and the label, one feature family aligned to the guides, and the group label of each guide. | Appendix A | — |
 | `evaluate` | 745 | Quantifying the two things a model is judged on: prediction and explanation. | Appendix B | `interpretability.csv`, `model_comparison.csv` |
-| `folds` | 87 | Fold assignment by whole groups, and the fit-and-score step that the held-out-gene experiments share. | Appendix B | — |
+| `folds` | 123 | Fold assignment by whole groups, and the fit-and-score step that the held-out-gene experiments share. | Appendix B | `folds_base_plus_K562_ATAC.csv`, `folds_base_plus_K562_DNase.csv` +12 |
 | `metrics` | 18 | Small numeric helpers that several experiments need and that used to be copied into each of them. | Appendix A | — |
-| `notebook` | 582 | Notebook front end -- everything the pipeline does, callable from a cell. | Appendix A | `ablation_abund_split.csv`, `ablation_curated.csv` +13 |
+| `notebook` | 585 | Notebook front end -- everything the pipeline does, callable from a cell. | Appendix A | `ablation_abund_split.csv`, `ablation_curated.csv` +13 |
 | `run_ablation` | 601 | Step 3 -- the ablation harness. | Appendix A | `ablation_abund_split.csv`, `ablation_curated.csv` +27 |
 | `seqnet` | 306 | A convolutional net on raw DNA does not beat gradient boosting: it reaches rho 0.525 at best, against 0.607 for boosting on the 6,580 engineered columns, on the same rows and folds. | Finding 2 | `seqnet.csv`, `seqnet_matched.csv` |
 
-### `sgrna/tuning/`  —  5 modules, 1,476 lines
+### `sgrna/tuning/`  —  6 modules, 1,747 lines
 
 Hyperparameter search and model mixing: the joint search on development genes (`tune_ecoli`, on two gene splits), the blend of model families, and the knobs no search had touched.
 
@@ -316,25 +315,26 @@ Hyperparameter search and model mixing: the joint search on development genes (`
 |---|---:|---|---|---|
 | `mix_ecoli` | 324 | Mixing model families barely helps: no blend beats the tuned XGBoost ensemble by more than +0.0017 rho on held-out genes, and adding weaker families at equal weight lowers it. | Part 5 | `mix_configs_cat.json`, `mix_configs_et.json` +9 |
 | `mlp_worker` | 77 | Neural-network member of the E. coli mix, run in its own process. | Part 5 | — |
+| `selector_grid` | 271 | No depth or tree count of the column selector beats the inherited depth 4 with 300 trees: the best of 36 settings, +0.0021 on its own seed, is -0.0002 on 15 fresh folds. | Appendix B | `selector_grid.csv`, `tune_configs.json` |
 | `tune` | 273 | The margin survives tuning: a per-fold search adds +0.0131 rho to SLICER's original model, so its lead over crisprHAL 2's best known settings is +0.0161. | Part 5 | `tuning.csv`, `tuning_trace.csv` |
 | `tune_ecoli` | 535 | Joint hyperparameter search for the E. coli model, with the selection kept apart from the confirmation. | Finding 4 | `tune_budget_check.csv`, `tune_configs.json` +9 |
 | `xgb_knobs` | 267 | Of eight XGBoost knobs never tuned before, only tree size matters: depth 6 adds +0.0063 rho, while the rest add at most +0.0024 or lower it. | Appendix B | `xgb_knobs.csv`, `xgb_knobs_verify.csv` |
 
-### `sgrna/cohorts/`  —  7 modules, 2,595 lines
+### `sgrna/cohorts/`  —  7 modules, 2,586 lines
 
 Ablations on the curated cohort and the arguments about what its numbers mean (ceilings, inflation, label noise), including the shape ablations of Appendix B4.
 
 | module | lines | what it does | reported in | writes |
 |---|---:|---|---|---|
-| `ceiling` | 263 | The ceiling on any predictor of a replicate-averaged label is the square root of its Spearman-Brown reliability, not the replicate agreement the field quotes: 0.946 [0.944, 0.947] for the label SLICER trains on … | Part 5 | `ceiling_parametric.csv`, `curated_ceiling.json` |
+| `ceiling` | 277 | The ceiling on any predictor of a replicate-averaged label is the square root of its Spearman-Brown reliability, not the replicate agreement the field quotes: 0.946 [0.944, 0.947] for the label SLICER trains on … | Part 5 | `ceiling_parametric.csv`, `curated_ceiling.json` |
 | `curated_ablation` | 730 | Feature-family ablations on crisprHAL's curated cohort (one family at a time on random rows or whole genes, `--paper-folds`), and three questions asked of the same cohort: the family gains overlap heavily … | Appendix B3 | `ablation_curated.csv`, `ablation_curated_gene.csv` +8 |
-| `curation` | 299 | Curation does not create the flank effect, and the larger cohort's bigger gains are a steeper flank effect in its genome-wide guides (slope 15.85 against 5.35 on shared guides), not a wider spread of the data. | Part 2 | `curation_check.csv`, `curation_variance.csv` +1 |
+| `curation` | 300 | Curation does not create the flank effect, and the larger cohort's bigger gains are a steeper flank effect in its genome-wide guides (slope 15.85 against 5.35 on shared guides), not a wider spread of the data. | Part 2 | `curation_check.csv`, `curation_variance.csv` +1 |
 | `data_ablation` | 169 | Hold SLICER fixed and change only the training data. | Part 5 | `data_ablation.csv` |
-| `replicate_weight` | 315 | The label's reliability is per guide, and the model treats it as uniform. | Appendix B | `replicate_weight.csv`, `replicate_weight_raw.csv` |
-| `shape_ablate` | 557 | Shape and 3D descriptors add nothing to family A under boosted trees (+0.0006 rho at best), although a ridge model on all columns finds +0.0097 in them, so the null belongs to the pipeline and not to the descriptors. | Part 5 | `esp_replicate.csv`, `folds_base_plus_K562_ATAC.csv` +18 |
+| `replicate_weight` | 308 | The label's reliability is per guide, and the model treats it as uniform. | Appendix B | `replicate_weight.csv`, `replicate_weight_raw.csv` |
+| `shape_ablate` | 540 | Shape and 3D descriptors add nothing to family A under boosted trees (+0.0006 rho at best), although a ridge model on all columns finds +0.0097 in them, so the null belongs to the pipeline and not to the descriptors. | Appendix B4 | `esp_replicate.csv`, `geom_importance.csv` +4 |
 | `tuned_ablation` | 262 | At the tuned settings family A is worth +0.1697 rho (up from +0.1563 at the champion's), and the inner +-50 nt as explicit one-hot columns add +0.0002 on top of it: the bound on any local shape predictor. | Finding 4 | `family_a_at_tuned.csv`, `family_a_at_tuned_summary.csv` +3 |
 
-### `sgrna/controls/`  —  8 modules, 2,976 lines
+### `sgrna/controls/`  —  8 modules, 2,977 lines
 
 The adversarial phase: nulls, shuffles, floors, selector and leakage audits, and the check that the fast featurisers equal the originals.
 
@@ -344,12 +344,12 @@ The adversarial phase: nulls, shuffles, floors, selector and leakage audits, and
 | `equiv_check` | 73 | Recorded equivalence of the array-based featurisers with the originals, and of the predictions built on them. | Part 5 | `featuriser_equivalence.csv`, `tune_configs.json` |
 | `family_a_controls` | 566 | Family A's gain is not the row count (+0.1672 on subsamples of the curated cohort the size of the published matrix, +0.1638 on the whole cohort), not the choice of windows … | Finding 2 | `ablation_curated.csv`, `chi_sites.csv` +3 |
 | `fold_distance` | 108 | Sequence distance between training and validation guides, the leakage statistic our comparators report. | Part 5 | `fold_distance.csv` |
-| `mappability_stratum` | 329 | Family A's flank gain does not come from read depth or mappability: it is +0.157 among guides in uniquely mappable sequence and +0.160 with control read depth given to the model. | Finding 3 | `mappability_depth.csv`, `mappability_stratum.csv` +2 |
+| `mappability_stratum` | 330 | Family A's flank gain does not come from read depth or mappability: it is +0.157 among guides in uniquely mappable sequence and +0.160 with control read depth given to the model. | Finding 3 | `mappability_depth.csv`, `mappability_stratum.csv` +2 |
 | `rederive` | 597 | Re-derive the result files whose producer was lost, and check they agree. | Appendix B | `ablation_curated.csv`, `ablation_curated_gene.csv` +5 |
 | `sealed` | 417 | On genes sealed away from column selection and settings, family A's gain is 0.0087 lower than in cross-validation of the pool; holding whole genes out of the pool too leaves +0.0081, so unseen genes explain almost none of it … | Part 4 | `sealed_crossscreen.csv`, `sealed_holdout.csv` +2 |
 | `selector_audit` | 297 | The pipeline selects columns with the one metric the report says never to use. | Appendix B | `selector_audit.csv`, `selector_audit_ranks.csv` +1 |
 
-### `sgrna/interpret/`  —  11 modules, 6,529 lines
+### `sgrna/interpret/`  —  11 modules, 6,536 lines
 
 What the model uses and what the signal is made of: importance, attribution, redundancy, the mechanism work of Finding 7, and what the tuned settings say.
 
@@ -360,14 +360,14 @@ What the model uses and what the signal is made of: importance, attribution, red
 | `flank_signal` | 657 | The flank effect is a property of the surrounding DNA, not of the guide's own score, its target GC or transcription: the flank and the guide's own score add up rather than gate … | Finding 2 | `asymmetry_expression.csv`, `asymmetry_strand_audit.csv` +9 |
 | `hal_readout` | 302 | crisprHAL 2's side of the interpretability comparison (`vs_crisprhal_interpret.py` has the design and the predictions). | Finding 5 | `guides_1500.csv`, `hal_eg_draws_control.csv` +2 |
 | `importance` | 1084 | Importance is a property of the data only for blocks of columns, not for single columns: five tree families agree on columns at only 0.496 even with SHAP, but on blocks of columns at 0.800 … | Finding 5 | `attribution.csv`, `attribution_shap.csv` +11 |
-| `interp_extra` | 343 | Three interpretability probes on one fixed model: sensitivity-n of SHAP, SHAP interaction values, and counterfactual flank edits. | Finding 5 | `interp_counterfactual.csv`, `interp_interaction_blocks.csv` +3 |
+| `interp_extra` | 356 | Three interpretability probes on one fixed model: sensitivity-n of SHAP, SHAP interaction values, and counterfactual flank edits. | Finding 5 | `interp_counterfactual.csv`, `interp_interaction_blocks.csv` +3 |
 | `mechanism` | 923 | What the flank effect physically is can be asked of the cohort directly, without a model: flank GC and the seed base act in synergy and not as compensation … | Finding 7 | `hypotheses_audit_gate.csv`, `hypotheses_audit_scale.csv` +24 |
 | `redescription` | 785 | Re-description helps only when it means something: random linear or non-linear functions of the guide add nothing, while the guide's real self-folding energy adds +0.0117. | Appendix B | `recoverability_percolumn.csv`, `recoverability_trend.csv` +7 |
 | `representation` | 884 | Seventy-four mononucleotide columns, a lossless spelling of the 20-mer, recover 96.4% of the full published matrix's rho, so the model does not need the other columns; and the published 63 hand-named summary columns … | Finding 1 | `base_enrichment.csv`, `base_enrichment_published.csv` +7 |
 | `tuned_settings` | 231 | The tuned settings show a mostly additive signal: single-split stumps reach held-out rho 0.6905 against 0.7210 for shallow trees, and deeper trees do no better. | Finding 5 | `interpret_data_scaling.csv`, `interpret_depth.csv` +4 |
-| `vs_crisprhal_interpret` | 634 | SLICER is more faithful than crisprHAL 2 (sensitivity-n +0.081 to +0.111) but ties or splits on stability, truth and compressibility, so it is not shown to be more interpretable. | Finding 5 | `guides_1500.csv`, `hal_flank_edits.csv` +14 |
+| `vs_crisprhal_interpret` | 628 | SLICER is more faithful than crisprHAL 2 (sensitivity-n +0.081 to +0.111) but ties or splits on stability, truth and compressibility, so it is not shown to be more interpretable. | Finding 5 | `guides_1500.csv`, `hal_flank_edits.csv` +14 |
 
-### `sgrna/compare/`  —  17 modules, 7,561 lines
+### `sgrna/compare/`  —  17 modules, 7,407 lines
 
 Every comparison with something else (Part 5 of the report): crisprHAL 2, the inherited baseline, other organisms and the human matrix, and other assays (the dCas9 boundary experiment of Appendix B5).
 
@@ -375,13 +375,13 @@ Every comparison with something else (Part 5 of the report): crisprHAL 2, the in
 |---|---:|---|---|---|
 | `boostmec` | 775 | BoostMEC, the closest published design to SLICER, scores a guide in 3.07 ms at a batch of 100 on one thread (42.3 times SLICER's default model) and, retrained on the E. coli cohort as its authors trained it … | Part 5 | `boostmec_oracle.csv`, `boostmec_released.csv` +9 |
 | `crisprhal_runs` | 629 | crisprHAL 2 retrained by us with its own code reproduces its published hold-out (rho 0.694 against 0.695), and is then run on our rows and folds, searched over its own constructor's arguments … | Appendix B | `crisprhal_rerun.csv`, `crisprhal_tuned_folds.csv` +5 |
-| `crispri_screens` | 355 | Three CRISPRi screens instead of one, and what that buys beyond accuracy. | Appendix B5 | `crispri_screen_agreement.csv`, `crispri_screen_family_a.csv` +1 |
-| `cui_screen` | 837 | Family A adds nothing on Cui's dCas9 CRISPRi screen (−0.0093, whole genes held out) against +0.1563 on a cutting screen, although the screens differ in assay, library and laboratory. | Appendix B5 | `cui_essential_marginals.csv`, `cui_essential_position.csv` +5 |
+| `crispri_screens` | 328 | Three CRISPRi screens instead of one, and what that buys beyond accuracy. | Appendix B5 | `crispri_screen_agreement.csv`, `crispri_screen_family_a.csv` +1 |
+| `cui_screen` | 844 | Family A adds nothing on Cui's dCas9 CRISPRi screen (−0.0093, whole genes held out) against +0.1563 on a cutting screen, although the screens differ in assay, library and laboratory. | Appendix B5 | `cui_essential_marginals.csv`, `cui_essential_position.csv` +5 |
 | `eukaryote_rules` | 396 | Eukaryotes share guide rules (corrected correlation +0.59 between human tables) that are unrelated to E. coli's: G at position 20 helps in every eukaryotic table and hurts in E. coli. | Finding 7 | `eukaryote_contrast_g_minus_t.csv`, `eukaryote_flank_step.csv` +6 |
 | `family_a_by_organism` | 83 | Family A raises held-out rho in every organism it was built for: +0.161 in E. coli, +0.104 for eSpCas9, +0.059 in C. rodentium and +0.023 in human, positive in every fold. | Finding 3 | `ablation_paper_folds_summary.csv`, `family_a_by_organism.csv` +3 |
-| `headtohead` | 338 | The like-for-like comparison against crisprHAL 2. | Part 5 | `headtohead.csv` |
-| `human_baseline` | 401 | The human boosting baseline (rho 0.5076 against the harness's 0.4036) is a memorisation artefact: with repeat measurements of a guide kept in one fold it falls to 0.2515 … | Appendix B | `human_additivity.csv`, `human_additivity_twin.csv` +7 |
-| `human_shape` | 404 | On the human matrix the shape and 3D-path columns add +0.0183 to family A, where E. coli gives −0.0007, a difference that is not explained. | Appendix B4 | `folds_base_plus_K562_ATAC.csv`, `folds_base_plus_K562_DNase.csv` +15 |
+| `headtohead` | 224 | The like-for-like comparison against crisprHAL 2. | Part 5 | `headtohead.csv` |
+| `human_baseline` | 392 | The human boosting baseline (rho 0.5076 against the harness's 0.4036) is a memorisation artefact: with repeat measurements of a guide kept in one fold it falls to 0.2515 … | Appendix B | `human_additivity.csv`, `human_additivity_twin.csv` +7 |
+| `human_shape` | 391 | On the human matrix the shape and 3D-path columns add +0.0183 to family A, where E. coli gives −0.0007, a difference that is not explained. | Appendix B4 | `human_shape_ablation.csv`, `human_shape_ablation_locus.csv` +1 |
 | `lit_followups` | 228 | Two ideas taken from the published predictors and tested on our cohort (Part 5 of the report). | Part 5 | `lit_binary.csv`, `lit_merf.csv` +2 |
 | `noshay_replicate` | 201 | Run Noshay et al.'s own iterative random forest, the program their paper names, on their published matrix, as their driver runs it. | Part 5 | `noshay_original.csv` |
 | `panel` | 470 | Beyond rank correlation: the other things a guide-efficiency model is judged on, for SLICER and crisprHAL 2 (SLICER's lead is not a Spearman artefact, and the top of the ranking is where it is smallest). | Part 4 | `blend_with_hal.csv`, `metric_panel.csv` +5 |
@@ -389,18 +389,17 @@ Every comparison with something else (Part 5 of the report): crisprHAL 2, the in
 | `strand` | 505 | With the strand call given to every family, flank family A adds only +0.007 on the dCas9 screen, but inside the coding strand its gain is not only gene ranking (+0.102 within genes on Cui's screen). | Appendix B5 | `cut_within_gene.csv`, `strand_families.csv` +8 |
 | `topend` | 106 | No objective aimed at the top of the ranking beat plain squared error on top-decile precision (0.291 for squared error, at most 0.289 for the others), and the rank objectives lose Spearman. | Part 5 | `topend_confirm.csv`, `tune_configs.json` |
 | `transfer` | 626 | A model trained on SpCas9 keeps 88% of its own accuracy on eSpCas9, a different nuclease in the same genome, and flank features supply +0.098 of its ρ. | Finding 3 | `hybrid.csv`, `transfer.csv` +6 |
-| `vs_crisprhal` | 898 | SLICER against crisprHAL 2 under every protocol of Part 5: the tuned model leads by +0.0226 on crisprHAL 2's SpCas9 split and +0.0286 on its eSpCas9 split … | Part 5 | `clean_vs_hal.csv`, `crisprhal_gene_grouped_fcolab_b1024.csv` +13 |
+| `vs_crisprhal` | 900 | SLICER against crisprHAL 2 under every protocol of Part 5: the tuned model leads by +0.0226 on crisprHAL 2's SpCas9 split and +0.0286 on its eSpCas9 split … | Part 5 | `clean_vs_hal.csv`, `crisprhal_gene_grouped_fcolab_b1024.csv` +13 |
 
-### `sgrna/cost/`  —  5 modules, 1,696 lines
+### `sgrna/cost/`  —  4 modules, 1,576 lines
 
 What each model costs to train and to run, measured rather than estimated.
 
 | module | lines | what it does | reported in | writes |
 |---|---:|---|---|---|
-| `bench` | 342 | Peak memory and training cost, measured rather than estimated. | — | `memory_comparison.csv`, `memory_comparison_runs.csv` +1 |
-| `cost` | 395 | Measures CPU-seconds and floating-point operations to fit SLICER, a cut-down SLICER and crisprHAL 2; superseded by cost_repeats, as its crisprHAL 2 CPU-seconds were a hand-entered estimate. | Part 5 | `cost_cpu_seconds.csv`, `cost_flops.csv` +1 |
-| `cost_repeats` | 336 | Cost with its spread: every timing repeated, every repeat kept, so a ratio comes with a distribution and not a bare range. | — | `cost_repeats_featurisers.csv`, `cost_repeats_fit.csv` +2 |
-| `latency` | 407 | Scoring latency of SLICER against crisprHAL 2, on one thread, in the three forms it has been measured: the model alone (0.002 ms per guide for SLICER's default model against 1.32 ms for crisprHAL 2 at a batch of 100) … | Part 5 | `cost_crisprhal.csv`, `cost_featurise.csv` +7 |
+| `cost` | 619 | What one training fold costs: floating-point operations, CPU-seconds and peak memory of SLICER, a cut-down SLICER and crisprHAL 2, and of a dense network on the reduced columns. | Part 5 | `cost_cpu_seconds.csv`, `cost_flops.csv` +4 |
+| `cost_repeats` | 324 | Cost with its spread: every timing repeated, every repeat kept, so a ratio comes with a distribution and not a bare range. | — | `cost_repeats_featurisers.csv`, `cost_repeats_fit.csv` +2 |
+| `latency` | 417 | Scoring latency of SLICER against crisprHAL 2, on one thread, in the three forms it has been measured: the model alone (0.002 ms per guide for SLICER's default model against 1.32 ms for crisprHAL 2 at a batch of 100) … | Part 5 | `cost_crisprhal.csv`, `cost_featurise.csv` +7 |
 | `model_size` | 216 | SLICER's default model stores 6,338 leaf values against 790,533 parameters for crisprHAL 2, but the tuned SLICER model is larger on disk than crisprHAL 2's file. | Part 5 | `complexity.json`, `model_size.csv` |
 
 ### `sgrna/design/`  —  6 modules, 1,140 lines
@@ -416,14 +415,14 @@ The tool the project is for: give it a genome and a cut site and it returns the 
 | `family_a_table` | 291 | Family A for any genome: a FASTA file in, the 348 flank columns of every NGG guide out. | — | — |
 | `train_model` | 90 | Fit the shipped SLICER models (tuned and default) on all 33,567 curated guides and save them with everything needed to score a new guide. | — | `tune_configs.json` |
 
-### `sgrna/paper/`  —  24 modules, 8,220 lines
+### `sgrna/paper/`  —  24 modules, 8,237 lines
 
 The tooling the paper rests on: the audit, the figures, the import and reference guards, and the code map.
 
 | module | lines | what it does | reported in | writes |
 |---|---:|---|---|---|
 | `code_map` | 443 | Generate the per-module tables of CODE_MAP.md from the code itself, so the map cannot drift from the files. | tooling | — |
-| `doc_refs` | 183 | Every module, path and Colab script that a document or a docstring names still exists. | tooling | — |
+| `doc_refs` | 181 | Every module, path and Colab script that a document or a docstring names still exists. | tooling | — |
 | `figures` | 445 | Publication figures, to ACS graphics specifications, generated from the result files. | tooling | — |
 | `figures_paper` | 525 | Figures for the point-form paper, every one drawn from stored result files (no schematics). | Finding 7 | `boostmec_released.csv`, `cost_gpu.csv` +17 |
 | `hooks` | 99 | The audit's whole coupling to experiment code, in one table: every module, function or constant of `sgrna/` that a check imports to recompute a number. | tooling | — |
@@ -440,7 +439,7 @@ The tooling the paper rests on: the audit, the figures, the import and reference
 | `report_checks_R4` | 228 | Checks for PROGRESS_REPORT.md Finding 7 (what the signal is made of) that the main audit does not read, or reads under another label. | Finding 7 | `ablation_curated.csv`, `ablation_curated_gene.csv` +12 |
 | `report_checks_R5` | 327 | Checks R5: headline numbers of Parts 2 to 4 of PROGRESS_REPORT.md (Part 2 contributions, Part 3 limits, Part 4 freeze) that had no audit line. | Appendix B | `ablation_curated.csv`, `ablation_curated_gene.csv` +19 |
 | `report_checks_R6` | 307 | Checks for headline numbers of PROGRESS_REPORT.md Part 5 (the head-to-head with crisprHAL 2, cost, other comparisons, what other predictors read) that had no audit line, computed against the corrected wording of the report. | Part 5 | `ablation_curated.csv`, `ablation_curated_gene.csv` +37 |
-| `report_checks_R7` | 540 | Report checks R7: numbers of Appendix A and the first part of Appendix B of PROGRESS_REPORT.md (Controls and nulls; the methods and controls behind Findings 1-7, up to 'Why rho, and why R2') that had no line in the audit … | Appendix B | `ablation_curated.csv`, `ablation_curated_gene.csv` +57 |
+| `report_checks_R7` | 559 | Report checks R7: numbers of Appendix A and the first part of Appendix B of PROGRESS_REPORT.md (Controls and nulls; the methods and controls behind Findings 1-7, up to 'Why rho, and why R2') that had no line in the audit … | Appendix B | `ablation_curated.csv`, `ablation_curated_gene.csv` +58 |
 | `report_checks_R8` | 460 | Audit of the rest of the appendices of PROGRESS_REPORT.md (Appendix B2 why the imported families failed, B2a curation, B3 the family ablations on the curated cohort, B4 shape and 3D structure … | Appendix B5 | `ablation_curated.csv`, `ablation_curated_gene.csv` +52 |
 | `report_numbers` | 44 | Audit of the numbers added to the report by the line-by-line review of 23 Nov 2026 (modules R1 to R8 and CIT). | — | — |
 | `reproduce` | 225 | Do the modules still write the files the audit reads? | tooling | — |
@@ -450,11 +449,10 @@ The tooling the paper rests on: the audit, the figures, the import and reference
 #### Old paths, for documents written before the reorganisations
 
 <!-- docrefs:ignore:begin -->
-<details><summary>72 modules have moved; documents that cite the left-hand paths (for example `Jacky/EXPERIMENT_CATALOG.md`) can be updated from this table</summary>
+<details><summary>71 modules have moved; documents that cite the left-hand paths (for example `Jacky/EXPERIMENT_CATALOG.md`) can be updated from this table</summary>
 
 | was | is now |
 |---|---|
-| `sgrna/bench.py` | `sgrna/cost/bench.py` |
 | `sgrna/build_features.py` | `sgrna/build/build_features.py` |
 | `sgrna/build_guide_index.py` | `sgrna/build/build_guide_index.py` |
 | `sgrna/build_matrix.py` | `sgrna/build/build_matrix.py` |

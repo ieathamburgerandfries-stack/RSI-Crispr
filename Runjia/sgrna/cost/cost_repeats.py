@@ -91,13 +91,9 @@ def load1() -> float:
 
 
 def _timings(fn, reps):
+    from sgrna.cost.latency import raw_times
     fn()
-    out = []
-    for _ in range(reps):
-        t = time.perf_counter()
-        fn()
-        out.append(time.perf_counter() - t)
-    return out
+    return raw_times(fn, reps)
 
 
 def machine(extra: dict | None = None) -> dict:
@@ -121,10 +117,8 @@ def machine(extra: dict | None = None) -> dict:
 def inference():
     sys.path.insert(0, str(RUNJIA))
     from sgrna import config
-    from sgrna.build import a_flank_fast as AF
-    from sgrna.build import base_fast as BF
     from sgrna.build import featurise, qct
-    from sgrna.cost.latency import _make_models
+    from sgrna.cost.latency import _make_models, e2e_runner
 
     idx = pd.read_csv(config.INTERIM / "curated_guide_index.csv")
     idx["located"] = idx["located"].astype(bool)
@@ -134,13 +128,7 @@ def inference():
     rows = []
     for lab, fns in models.items():
         for b, reps in REPS.items():
-            sub = idx.iloc[:b].copy()
-
-            def run():
-                Mb, _ = BF.matrix_fast(sub["protospacer"].tolist(), vm, tables)
-                Ma, _ = AF.build_matrix(sub, tables)
-                X = np.hstack([Mb, Ma.astype(np.float32)])
-                return [f(X) for f in fns]
+            run = e2e_runner(idx.iloc[:b].copy(), vm, tables, fns)
             l0 = load1()
             ts = _timings(run, reps)
             l1 = load1()

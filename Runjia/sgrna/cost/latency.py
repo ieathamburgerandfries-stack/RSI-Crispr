@@ -47,7 +47,7 @@ Environment: the module sets OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, VECLIB_MAXIM
     is the only part named on the command line; the `hal-*` parts set TF_CPP_MIN_LOG_LEVEL to 3; the output folder is `EXT_OUT` as everywhere (through
     `common.OUT`).
 
-Imported by: cost.cost_repeats (`_make_models`: the SLICER models fitted on random data of the real width and tree count).
+Imported by: cost.cost_repeats (`_make_models`: the SLICER models fitted on random data of the real width and tree count; `e2e_runner`: the call that scores guides from raw sequence; `raw_times`: the timing loop).
 
 Reads:   results/tune_configs.json, tune_stage2.csv and mix_finalists.csv (the configurations and tree counts; mix_finalists.csv is optional for `model`);
          data/interim/curated_guide_index.csv (featurise, e2e); data/interim/qct_lookup_tables.json and v_column_mapping.json (featurise, e2e, locus);
@@ -83,11 +83,29 @@ def _reps(full: int) -> int:
     return 1 if QUICK else full
 
 
-def _time(fn, reps):
+def raw_times(fn, reps):
+    """Seconds taken by each of `reps` calls of `fn`, in order (no warm-up call: the caller makes it). Also used by `cost_repeats`."""
     ts = []
     for _ in range(reps):
         t = time.perf_counter(); fn(); ts.append(time.perf_counter() - t)
-    return float(np.median(ts)) * 1000.0
+    return ts
+
+
+def _time(fn, reps):
+    return float(np.median(raw_times(fn, reps))) * 1000.0
+
+
+def e2e_runner(sub, vm, tables, fns):
+    """A call that scores the guides of `sub` from the raw 20-mer and flanks, as the design path does: the array featurisers, the two blocks joined, then every model of `fns`. Also used by `cost_repeats`."""
+    from ..build import a_flank_fast as AF
+    from ..build import base_fast as BF
+
+    def run():
+        Mb, _ = BF.matrix_fast(sub["protospacer"].tolist(), vm, tables)
+        Ma, _ = AF.build_matrix(sub, tables)
+        X = np.hstack([Mb, Ma.astype(np.float32)])
+        return [f(X) for f in fns]
+    return run
 
 
 # crisprHAL 2's shipped WT-SpCas9 model, measured on the same machine and the same CPU with `colab/crisprhal_inference_bench.py` under `.venv-crisprhal` (TensorFlow 2.19.1). It is kept here as recorded numbers
@@ -211,8 +229,6 @@ def _make_models(sets):
 def e2e_side(sets):
     from sgrna import config
     from sgrna.build import featurise, qct
-    from ..build import a_flank_fast as AF
-    from ..build import base_fast as BF
     idx = pd.read_csv(config.INTERIM / "curated_guide_index.csv"); idx["located"] = idx["located"].astype(bool)
     tables, vm = qct.load_tables(), featurise.load_v_mapping()
     models = _make_models(sets)
@@ -220,13 +236,7 @@ def e2e_side(sets):
     rows = []
     for lab, fns in models.items():
         for b in _batches():
-            sub = idx.iloc[:b].copy()
-
-            def run():
-                Mb, _ = BF.matrix_fast(sub["protospacer"].tolist(), vm, tables)
-                Ma, _ = AF.build_matrix(sub, tables)
-                X = np.hstack([Mb, Ma.astype(np.float32)])
-                return [f(X) for f in fns]
+            run = e2e_runner(idx.iloc[:b].copy(), vm, tables, fns)
             run()
             ms = _time(run, _reps(200 if b == 1 else (20 if b == 100 else 3)))
             rows.append(dict(model=lab, batch=b, ms_per_call=ms, ms_per_guide=ms / b))

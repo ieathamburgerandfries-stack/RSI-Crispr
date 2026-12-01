@@ -178,15 +178,6 @@ def _row(arm, rhos, **extra) -> dict:
     return dict(arm=arm, **extra, spearman=float(np.mean(rhos)), spearman_sd=float(np.std(rhos, ddof=1)), n_fits=len(rhos))
 
 
-def _merge(rows, path) -> None:
-    """Add these arms to the file without dropping arms already measured."""
-    new = pd.DataFrame(rows)
-    if path.exists():
-        old = pd.read_csv(path)
-        new = pd.concat([old[~old["arm"].isin(new["arm"])], new], ignore_index=True)
-    new.to_csv(path, index=False)
-
-
 def arms(verbose=True):
     """The teammate's configuration against the harness's, on random row folds."""
     X, y = load(verbose)
@@ -205,7 +196,7 @@ def knobs(only=None, verbose=True):
     names = [n for n in ("plus_trees", "plus_shape", "plus_nosubsample", "plus_depth", "plus_lr") if not only or n in only]
     rhos = _cv(X, y, "row-wise", {n: (400, CHANGES[n]) for n in names})
     rows = [_row(n, rhos[n], n_features=400, changed=";".join(CHANGES[n])) for n in names]
-    _merge(rows, OUT / "human_baseline_knobs.csv")
+    fh.append_arms(rows, OUT / "human_baseline_knobs.csv")
     if verbose:
         print(pd.DataFrame(rows).round(4).to_string(index=False))
     return pd.DataFrame(rows)

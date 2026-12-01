@@ -64,6 +64,7 @@ from scipy.stats import spearmanr
 
 from .. import config
 from ..common import OUT
+from ..cohorts.ceiling import COUNTS
 
 K = 25
 FEATURES = OUT / "mappability_stratum_guides.csv"
@@ -125,7 +126,7 @@ def features(force: bool = False) -> pd.DataFrame:
         "seed_dup": [max(seed_map.get(p[8:], 1) - 1, 0) for p in idx["protospacer"]],
         "copies": idx["n_genome_copies"].to_numpy(int),
     })
-    counts = pd.read_csv(config.EXTERNAL / "crisprHAL" / "rawData" / "E_coli_WTSpCas9_counts.tsv", sep="\t").set_index("sgRNA")
+    counts = pd.read_csv(COUNTS, sep="\t").set_index("sgRNA")
     c = counts.reindex(idx["protospacer"])
     out["ctl_depth"] = np.log10(((c["dCas1_NS"] + c["dCas2_NS"]) / 2).to_numpy())
 

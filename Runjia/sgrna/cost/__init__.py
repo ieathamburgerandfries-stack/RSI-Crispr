@@ -1,1 +1,1 @@
-"""cost — see sgrna/README.md for what lives here."""
+"""cost — see CODE_MAP.md for what lives here."""

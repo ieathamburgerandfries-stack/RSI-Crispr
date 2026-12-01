@@ -1,1 +1,1 @@
-"""build — see sgrna/README.md for what lives here."""
+"""build — see CODE_MAP.md for what lives here."""
