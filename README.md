@@ -96,4 +96,4 @@ Runjia/
 
 The project extends the quantum chemical tensor feature set of [Noshay et al. 2023, NAR 51:10147](https://doi.org/10.1093/nar/gkad736). The models train on the 33,567 curated guides of crisprHAL 2 ([Browne et al.](https://github.com/tbrowne5/crisprHAL)) from the *E. coli* screen of Guo et al. (2018). Large outputs (`*.npy`, `*.pkl`, reference genomes) are not versioned; see [`.gitignore`](.gitignore).
 
-FACER was called SLICER until 1 December 2026. The old name survives in git history and in the notes of the `family-A-v1` release.
+FACER was called SLICER until 1 December 2026. The old name survives in git history.
