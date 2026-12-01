@@ -1,4 +1,4 @@
-"""SLICER against crisprHAL 2 under every protocol of Part 5: the tuned model leads by +0.0226 on crisprHAL 2's SpCas9 split and +0.0286 on its eSpCas9 split; paired on guides on our folds it leads by +0.0115 untuned and +0.0043 against crisprHAL 2's best settings; and the same comparisons are made on genes the tuning never saw and on whole-gene folds.
+"""FACER against crisprHAL 2 under every protocol of Part 5: the tuned model leads by +0.0226 on crisprHAL 2's SpCas9 split and +0.0286 on its eSpCas9 split; paired on guides on our folds it leads by +0.0115 untuned and +0.0043 against crisprHAL 2's best settings; and the same comparisons are made on genes the tuning never saw and on whole-gene folds.
 
 Fourteen conditions (`--condition`), one result file each:
 
@@ -7,20 +7,20 @@ Fourteen conditions (`--condition`), one result file each:
   folds          our five curated folds (KFold 5, seed 41, 33,567 guides), against crisprHAL 2's stored out-of-fold predictions at its published configuration and at the best configuration found  vs_crisprhal_folds.csv
   paired         the same folds with the difference bootstrapped paired on guides: three pairings (untuned, tuned, cross)                                                                 heldout_compare.csv
   confirm        the 30% of genes held out from every search, where nothing in the comparison was tuned                                                                                   clean_vs_hal.csv
-  gene-folds     SLICER's default and tuned models on folds that hold whole genes out (also writes the input file of crisprHAL's Colab run)                                              gene_grouped_slicer.csv
-  gene-assemble  crisprHAL 2's per-fold rho from that Colab run, paired against SLICER's on the same folds                                                                              gene_grouped_vs_crisprhal.csv
-  final-slicer   the designated final evaluation, SLICER's side: the frozen champion, trained on their eSpCas9 training rows only                                                         final_eval_espcas9.csv (arm slicer)
+  gene-folds     FACER's default and tuned models on folds that hold whole genes out (also writes the input file of crisprHAL's Colab run)                                              gene_grouped_facer.csv
+  gene-assemble  crisprHAL 2's per-fold rho from that Colab run, paired against FACER's on the same folds                                                                              gene_grouped_vs_crisprhal.csv
+  final-facer   the designated final evaluation, FACER's side: the frozen champion, trained on their eSpCas9 training rows only                                                         final_eval_espcas9.csv (arm facer)
   hal-espcas9    its crisprHAL 2 side: their shipped `ESPCAS9.keras`, loaded and evaluated as distributed, no retraining (TensorFlow environment)                                       final_eval_espcas9.csv (arm crisprhal)
   final-compare  the paired bootstrap of the two, with the equivalence margin of 0.01 declared in code before the interval was seen                                                    final_eval_espcas9.csv (arm difference)
   hal-wt         crisprHAL 2's shipped WT-SpCas9 weights on their own WT test file (TensorFlow environment)                                                                              preds_final_wt_crisprhal.csv
-  transfer-prepare, transfer-tf, transfer-report   transferability of the two models across nucleases and across kingdoms: the contexts and SLICER's predictions (main environment), crisprHAL 2's (TensorFlow environment), the tables    transfer_vs_crisprhal_nuclease.csv, transfer_vs_crisprhal_kingdom.csv
+  transfer-prepare, transfer-tf, transfer-report   transferability of the two models across nucleases and across kingdoms: the contexts and FACER's predictions (main environment), crisprHAL 2's (TensorFlow environment), the tables    transfer_vs_crisprhal_nuclease.csv, transfer_vs_crisprhal_kingdom.csv
 
-Each SLICER arm trains on the training rows only, with column selection fitted inside them, exactly as in `final-slicer`. Arms: the frozen champion (reproduces the earlier figures), the tuned XGBoost (d099x), the XGBoost average of five, a mixed
+Each FACER arm trains on the training rows only, with column selection fitted inside them, exactly as in `final-facer`. Arms: the frozen champion (reproduces the earlier figures), the tuned XGBoost (d099x), the XGBoost average of five, a mixed
 ensemble chosen on held-out genes in `mix_ecoli.py` (its members are read from `--mix`). Every comparison on crisprHAL 2's two splits starts from `hal_split`. The `hal-*` conditions run in the TensorFlow environment
 (`.venv-crisprhal`), which has none of xgboost, lightgbm or catboost, so the tuning modules are imported only by the conditions that need them.
 
     python -m sgrna.compare.vs_crisprhal --condition espcas9 --mix "d099x,d077x,d021x,d080x,d000x;lgb011,lgb018;cat015,cat023"
-    python -m sgrna.compare.vs_crisprhal --condition paired        # or: confirm, gene-folds, gene-assemble, final-slicer, final-compare
+    python -m sgrna.compare.vs_crisprhal --condition paired        # or: confirm, gene-folds, gene-assemble, final-facer, final-compare
     .venv-crisprhal/bin/python -m sgrna.compare.vs_crisprhal --condition hal-espcas9        # or: hal-wt, transfer-tf
 
 ------------------------------------------------------------------------------------------------------------------------------
@@ -28,25 +28,25 @@ transfer-prepare, transfer-tf, transfer-report
 ------------------------------------------------------------------------------------------------------------------------------
 Two comparisons, each with both models given the same training guides and scored on the same target guides.
 
-  nuclease   Train on SpCas9 (crisprHAL 2's WT-SpCas9 weights, trained on their SpCas9 training file; SLICER, default settings, trained on the same
+  nuclease   Train on SpCas9 (crisprHAL 2's WT-SpCas9 weights, trained on their SpCas9 training file; FACER, default settings, trained on the same
              26,830 guides) and score the eSpCas9 screen's labels, zero-shot, on every eSpCas9 guide: all 59,489, the 25,922 absent from the SpCas9 screen,
              and the 33,567 shared with it. crisprHAL 2's input is cut from each guide's own 378 nt context (189 nt upstream, 20 + 3, 166 downstream);
-             SLICER's from the same guides' cached features.
+             FACER's from the same guides' cached features.
   kingdom    Train on the 33,567 curated E. coli guides and score the eleven eukaryotic tables of the CRISPOR collection (label rank only; the same orientation
              rule as `eukaryote_rules.py`). crisprHAL 2's released weights need 378 nt of context that the eukaryotic tables do not have (they hold 30 nt before
              and 47 after the guide), so its architecture is retrained here on the 23-nt input (guide and PAM) with its published configuration (48 epochs, batch 256),
-             the 'core' arm of the width experiment, and compared with SLICER's base representation (the 20-mer) with default settings. Both see the guide only.
+             the 'core' arm of the width experiment, and compared with FACER's base representation (the 20-mer) with default settings. Both see the guide only.
 
 ------------------------------------------------------------------------------------------------------------------------------
-final-slicer, hal-espcas9, final-compare
+final-facer, hal-espcas9, final-compare
 ------------------------------------------------------------------------------------------------------------------------------
 Part 4 reserved the eSpCas9 screen as "the designated untouched final evaluation". **It is not untouched**, and the record has to say so: four feature arms were already run on it across three seeds and two CV schemes
 (`results/transfer.csv`), and a flank gain of +0.104 under `arc5` is quoted in `RESULTS.md`. Nothing was *selected* on eSpCas9 -- every configuration was chosen on the published or curated cohort and then confirmed there --
 so the honest description is a confirmatory dataset, not a holdout, and "evaluated once" was never available.
 
-What **is** untouched is the comparison: SLICER against crisprHAL 2 on **crisprHAL's own shipped eSpCas9 train/test partition**, with their own published eSpCas9 weights. No split, model, feature set or hyperparameter here was chosen with
-reference to eSpCas9. Two arms, one test set (their 11,898-guide eSpCas9 test file): `slicer` is the champion XGBoost, 300 columns selected inside their training split only, base (6,169 regenerated) + family A (348) = 6,517;
-`crisprhal` is their shipped `models/ESPCAS9.keras`, loaded and evaluated as distributed. Frozen means frozen: the SLICER arm takes `champion_params`, `make_selector` and `N_FEATURES` as they stand, and the selector is fitted on their
+What **is** untouched is the comparison: FACER against crisprHAL 2 on **crisprHAL's own shipped eSpCas9 train/test partition**, with their own published eSpCas9 weights. No split, model, feature set or hyperparameter here was chosen with
+reference to eSpCas9. Two arms, one test set (their 11,898-guide eSpCas9 test file): `facer` is the champion XGBoost, 300 columns selected inside their training split only, base (6,169 regenerated) + family A (348) = 6,517;
+`crisprhal` is their shipped `models/ESPCAS9.keras`, loaded and evaluated as distributed. Frozen means frozen: the FACER arm takes `champion_params`, `make_selector` and `N_FEATURES` as they stand, and the selector is fitted on their
 training rows so no test row touches feature selection.
 
 "The two models are indistinguishable" cannot be established by failing to find a difference, so `final-compare` bootstraps the difference **paired on guides** (both models predict the same test rows and their errors are correlated; an
@@ -71,16 +71,16 @@ far too wide.
 
 Three pairings:
 
-    untuned   SLICER at `tune.DEFAULT` against crisprHAL 2 at its published
+    untuned   FACER at `tune.DEFAULT` against crisprHAL 2 at its published
               defaults (48 epochs, batch 1024)
-    tuned     SLICER at its per-fold tuned parameters against crisprHAL 2 at
+    tuned     FACER at its per-fold tuned parameters against crisprHAL 2 at
               the best of its own search
-    cross     SLICER **untuned** against crisprHAL 2 **tuned** -- the most
+    cross     FACER **untuned** against crisprHAL 2 **tuned** -- the most
               conservative comparison available to us, and the one that bounds
               how much of our margin is a tuning-effort artefact
 
 The tuned pairing carries a declared asymmetry, and it is larger than this file
-said until 16 October: SLICER's search ran **97-157 draws inside each of five
+said until 16 October: FACER's search ran **97-157 draws inside each of five
 folds** (627 in total, `results/tuning.csv`), while crisprHAL's best arm came
 from 10 draws on a single inner split of fold 1, because each of its fits costs
 ~17 CPU-minutes locally. Neither search ever touches an outer validation fold, so
@@ -97,7 +97,7 @@ therefore the one against their best known configuration, **+0.0161**.
 
 **Alignment is the thing that can go wrong.** crisprHAL's predictions were saved
 one file per fold with no guide key, so the concatenation is in fold order, not
-in cohort order. Pairing them with SLICER's out-of-fold vector requires
+in cohort order. Pairing them with FACER's out-of-fold vector requires
 reconstructing `KFold(5, shuffle=True, random_state=41)` and concatenating its
 validation indices in the same order. The `y` column is the check: if the
 alignment is right, the labels must match exactly, guide for guide.
@@ -107,10 +107,10 @@ confirm
 ------------------------------------------------------------------------------------------------------------------------------
 The tuned settings were chosen on 70% of the curated cohort's genes. crisprHAL's WT-SpCas9 data are the same 33,567 guides, so the
 "their split" and "our folds" comparisons of `vs_crisprhal.py` contain guides whose labels fed the settings' selection (not any model's
-weights). The CONFIRM genes (1,204 genes, 8,943 guides) did not. Here the SLICER models are those trained on the tuning genes only and
+weights). The CONFIRM genes (1,204 genes, 8,943 guides) did not. Here the FACER models are those trained on the tuning genes only and
 scored on CONFIRM genes (stored by `tune_ecoli --confirm`); crisprHAL 2 is its stored out-of-fold prediction for the same guides
 (trained on 80% of all guides by random folds, so on guides from the same genes: an advantage to it, which makes this comparison
-conservative for SLICER). Differences are paired and bootstrapped over genes.
+conservative for FACER). Differences are paired and bootstrapped over genes.
 
 ------------------------------------------------------------------------------------------------------------------------------
 gene-folds and gene-assemble
@@ -119,8 +119,8 @@ The head-to-head of Part 5 is on crisprHAL 2's own random splits, as it ships. A
 378 nt of context can recognise loci better than one that reads a 20-mer and a few composition summaries, so that comparison may favour crisprHAL 2. This module sets
 up the same comparison on the gene-grouped folds used everywhere else (whole genes in a fold, guides outside genes grouped by 100 kb block; seed 41):
 
-  folds    writes `data/interim/crisprhal_widewindow_input_genefolds.csv.gz` (the Colab input file with one more column, `gene_fold`, 0-4) and the per-fold rho of SLICER's
-           default and tuned models on exactly those folds (`gene_grouped_slicer.csv`)
+  folds    writes `data/interim/crisprhal_widewindow_input_genefolds.csv.gz` (the Colab input file with one more column, `gene_fold`, 0-4) and the per-fold rho of FACER's
+           default and tuned models on exactly those folds (`gene_grouped_facer.csv`)
   assemble reads crisprHAL 2's per-fold rho from `results/crisprhal_gene_grouped_fcolab_b1024.csv` (written by `colab/crisprhal_gene_grouped.py`, about 30 minutes on a T4, at
            crisprHAL 2's published batch size of 1,024) and writes the paired comparison (`gene_grouped_vs_crisprhal.csv`). A first run used batch 256 and is kept in
            `crisprhal_gene_grouped_fcolab_b256.csv`; it handicaps crisprHAL 2 (256 cost it 0.016 on random-row folds) and is reported only as that, beside the published batch
@@ -139,28 +139,28 @@ Flags:
                         results/ (`OUT`); prediction files go to the main project's results/ (`config.RESULTS`, written under the name `preds_*`).
         espcas9         main interpreter. Reads crisprHAL's eSpCas9 training and test files, the eSpCas9 feature cache data/interim/transfer_eSpCas9 (built by
                         `sgrna.compare.transfer --build`) and the shipped model's predictions preds_final_espcas9_crisprhal.csv (run `hal-espcas9` first).
-                        SLICER arms: champion, d099x, average of five XGBoost models, and the mixed ensemble when `--mix` is given. Writes
+                        FACER arms: champion, d099x, average of five XGBoost models, and the mixed ensemble when `--mix` is given. Writes
                         vs_crisprhal_espcas9.csv (one row per arm: rho, crisprHAL 2's rho, the paired difference and its 95% interval).
         wt              main interpreter. As `espcas9` on the WT-SpCas9 cohort (curated guides, crisprHAL's test flag, family A included); reads
                         preds_final_wt_crisprhal.csv (run `hal-wt` first). Writes vs_crisprhal_wt.csv.
-        folds           main interpreter. Five-fold out-of-fold predictions of the SLICER arms on the 33,567 curated guides (KFold, seed 41, family A included),
+        folds           main interpreter. Five-fold out-of-fold predictions of the FACER arms on the 33,567 curated guides (KFold, seed 41, family A included),
                         against crisprHAL 2's stored out-of-fold predictions preds_crisprhal_default_fold*.csv and preds_crisprhal_tuned_fold*.csv (written by
                         `sgrna.compare.crisprhal_runs`). Writes vs_crisprhal_folds.csv.
-        paired          main interpreter. Pairings untuned (SLICER defaults against crisprHAL 2's published settings), tuned (SLICER's per-fold tuned settings
-                        from `tuning.csv` of the main project's results/ against crisprHAL 2's best search) and cross (SLICER untuned against crisprHAL 2
+        paired          main interpreter. Pairings untuned (FACER defaults against crisprHAL 2's published settings), tuned (FACER's per-fold tuned settings
+                        from `tuning.csv` of the main project's results/ against crisprHAL 2's best search) and cross (FACER untuned against crisprHAL 2
                         tuned); 2,000 bootstrap resamples of guides. Needs the five preds_crisprhal_default_fold*.csv and the five
-                        preds_crisprhal_tuned_fold*.csv files, and computes SLICER's out-of-fold predictions (`sgrna.compare.panel._slicer_oof`) into
-                        preds_slicer_untuned_oof.csv and preds_slicer_tuned_oof.csv when absent. Writes heldout_compare.csv.
-        confirm         main interpreter. SLICER's champion, d099x and five-model average on the 30% of genes held out from every search (the stored predictions
+                        preds_crisprhal_tuned_fold*.csv files, and computes FACER's out-of-fold predictions (`sgrna.compare.panel._facer_oof`) into
+                        preds_facer_untuned_oof.csv and preds_facer_tuned_oof.csv when absent. Writes heldout_compare.csv.
+        confirm         main interpreter. FACER's champion, d099x and five-model average on the 30% of genes held out from every search (the stored predictions
                         conf_<name>_k<trees>_s<seed>.npy of `tune_ecoli --confirm`, seeds 41 to 43), against crisprHAL 2's stored out-of-fold predictions at
                         default and tuned settings; 2,000 bootstrap resamples of genes. Writes clean_vs_hal.csv.
-        gene-folds      main interpreter. SLICER default and tuned, trained per fold on whole-gene folds (seed 41); writes gene_grouped_slicer.csv and
+        gene-folds      main interpreter. FACER default and tuned, trained per fold on whole-gene folds (seed 41); writes gene_grouped_facer.csv and
                         data/interim/crisprhal_widewindow_input_genefolds.csv.gz (from data/interim/crisprhal_widewindow_input.csv.gz plus a `gene_fold`
                         column), the input of crisprHAL 2's Colab run.
-        gene-assemble   main interpreter. Reads gene_grouped_slicer.csv and crisprHAL 2's per-fold files crisprhal_gene_grouped_fcolab_b1024.csv (and, if
+        gene-assemble   main interpreter. Reads gene_grouped_facer.csv and crisprHAL 2's per-fold files crisprhal_gene_grouped_fcolab_b1024.csv (and, if
                         present, the batch 256 file); writes gene_grouped_vs_crisprhal.csv.
-        final-slicer    main interpreter. The frozen champion (300 selected columns) trained on crisprHAL's eSpCas9 training rows only, scored on their test
-                        rows. Writes the `slicer` row of final_eval_espcas9.csv and the predictions preds_final_espcas9_slicer.csv.
+        final-facer    main interpreter. The frozen champion (300 selected columns) trained on crisprHAL's eSpCas9 training rows only, scored on their test
+                        rows. Writes the `facer` row of final_eval_espcas9.csv and the predictions preds_final_espcas9_facer.csv.
         hal-espcas9     TensorFlow interpreter. Their shipped models/ESPCAS9.keras on their eSpCas9 test file (repeated guides averaged), no retraining. Writes
                         the `crisprhal` row of final_eval_espcas9.csv and preds_final_espcas9_crisprhal.csv.
         final-compare   main interpreter. Paired bootstrap (4,000 resamples) of the Spearman difference between the two preds_final_espcas9_*.csv files;
@@ -168,10 +168,10 @@ Flags:
                         final_eval_espcas9.csv (needs the two rows above first).
         hal-wt          TensorFlow interpreter. Their shipped models/WT-SPCAS9.keras on their WT-SpCas9 test file (repeated guides averaged); writes
                         preds_final_wt_crisprhal.csv and prints the Spearman.
-        transfer-prepare   main interpreter. SLICER's side of the two transfer comparisons, in data/interim/post_freeze/transfer_vs_crisprhal/: esp_slicer.csv
-                           (default, tuned and base-only SLICER trained on the SpCas9 training-file guides, scored on every eSpCas9 guide), esp_contexts.csv
+        transfer-prepare   main interpreter. FACER's side of the two transfer comparisons, in data/interim/post_freeze/transfer_vs_crisprhal/: esp_facer.csv
+                           (default, tuned and base-only FACER trained on the SpCas9 training-file guides, scored on every eSpCas9 guide), esp_contexts.csv
                            (the 378 nt contexts), ecoli_23.csv and euk_23.csv (the 23-mers and labels of the curated E. coli guides and of the eukaryotic tables
-                           of `sgrna.compare.eukaryote_rules`), euk_slicer.csv (SLICER's base model trained on E. coli, scored on each eukaryotic table).
+                           of `sgrna.compare.eukaryote_rules`), euk_facer.csv (FACER's base model trained on E. coli, scored on each eukaryotic table).
         transfer-tf     TensorFlow interpreter. crisprHAL 2's side, in the same folder: esp_crisprhal.csv (WT weights on the eSpCas9 contexts) and
                         euk_crisprhal.csv (their architecture retrained on the 23-nt E. coli input, 48 epochs, batch 256, seed 41, scored on each eukaryotic
                         table); reads esp_contexts.csv, ecoli_23.csv and euk_23.csv from `transfer-prepare`.
@@ -185,9 +185,9 @@ Flags:
 
 Reads:   see the lists under `--condition`; the conditions that call `member_specs` (espcas9, wt, folds, gene-folds, transfer-prepare) also read
          results/tune_configs.json, results/tune_stage2.csv, results/mix_finalists.csv and results/mix_configs_*.json
-Writes:  results/vs_crisprhal_{espcas9,wt,folds}.csv, heldout_compare.csv, clean_vs_hal.csv, gene_grouped_slicer.csv, gene_grouped_vs_crisprhal.csv,
+Writes:  results/vs_crisprhal_{espcas9,wt,folds}.csv, heldout_compare.csv, clean_vs_hal.csv, gene_grouped_facer.csv, gene_grouped_vs_crisprhal.csv,
          final_eval_espcas9.csv, transfer_vs_crisprhal_nuclease.csv, transfer_vs_crisprhal_kingdom.csv; in the main project's results/:
-         preds_final_espcas9_{slicer,crisprhal}.csv, preds_final_wt_crisprhal.csv, preds_slicer_{untuned,tuned}_oof.csv; in data/interim/:
+         preds_final_espcas9_{facer,crisprhal}.csv, preds_final_wt_crisprhal.csv, preds_facer_{untuned,tuned}_oof.csv; in data/interim/:
          crisprhal_widewindow_input_genefolds.csv.gz and the folder post_freeze/transfer_vs_crisprhal/
 """
 from __future__ import annotations
@@ -273,7 +273,7 @@ def paired_boot(y, ps, ph, n_boot=4000, seed=0):
 
 # ------------------------------------------------------------------ crisprHAL 2's two test splits
 def hal_split(split):
-    """crisprHAL 2's own train/test partition of one screen, as SLICER's matrices, with the shipped crisprHAL 2 predictions: `espcas9` (their eSpCas9 files) or `wt` (the WT-SpCas9 cohort's test flag).
+    """crisprHAL 2's own train/test partition of one screen, as FACER's matrices, with the shipped crisprHAL 2 predictions: `espcas9` (their eSpCas9 files) or `wt` (the WT-SpCas9 cohort's test flag).
     -> (X_train, y_train, X_test, y_test, test protospacers as an Index, crisprHAL's predictions indexed by protospacer with columns y and pred). Every comparison on these splits starts here."""
     if split == "espcas9":
         tr, te, _ = _split_frames()
@@ -352,7 +352,7 @@ def _rows(cond, y, arms, ph, hal_label, secs, n_train, families=None):
 
 # ------------------------------------------------------------------ paired on guides (the curated folds)
 PAIRED_OUT = OUT / "heldout_compare.csv"
-PAIRED_OOF = config.RESULTS / "preds_slicer_{kind}_oof.csv"
+PAIRED_OOF = config.RESULTS / "preds_facer_{kind}_oof.csv"
 PAIRED_SEED = 41
 N_SPLITS = 5
 
@@ -363,16 +363,16 @@ def _fold_order(n: int, seed: int = PAIRED_SEED, n_splits: int = N_SPLITS) -> np
     return np.concatenate([va for _, va in kf.split(np.arange(n))])
 
 
-def slicer_oof(kind: str, verbose: bool = True) -> pd.DataFrame:
-    """Out-of-fold predictions for SLICER, cached to disk."""
+def facer_oof(kind: str, verbose: bool = True) -> pd.DataFrame:
+    """Out-of-fold predictions for FACER, cached to disk."""
     path = str(PAIRED_OOF).format(kind=kind)
     try:
         return pd.read_csv(path)
     except FileNotFoundError:
         pass
-    from .panel import _slicer_oof
+    from .panel import _facer_oof
 
-    y, pred = _slicer_oof(tuned=(kind == "tuned"), seed=PAIRED_SEED, n_splits=N_SPLITS, verbose=verbose)
+    y, pred = _facer_oof(tuned=(kind == "tuned"), seed=PAIRED_SEED, n_splits=N_SPLITS, verbose=verbose)
     meta = json.loads((config.INTERIM / "expanded_meta.json").read_text())
     d = pd.DataFrame({"protospacer": meta["protospacers"], "y": y, "pred": pred})
     d.to_csv(path, index=False)
@@ -392,7 +392,7 @@ def paired(n_boot: int = 2000, seed: int = 0, verbose: bool = True) -> pd.DataFr
     rows = []
     for kind in ("untuned", "tuned", "cross"):
         # "cross" pits our defaults against their tuned model.
-        s = slicer_oof("untuned" if kind == "cross" else kind, verbose=verbose)
+        s = facer_oof("untuned" if kind == "cross" else kind, verbose=verbose)
         h = _hal_oof("tuned" if kind == "cross" else kind)
         order = _fold_order(len(s))
         s_ord = s.iloc[order].reset_index(drop=True)
@@ -408,11 +408,11 @@ def paired(n_boot: int = 2000, seed: int = 0, verbose: bool = True) -> pd.DataFr
             k = rng.integers(0, len(y), len(y))
             boot[i] = (spearmanr(y[k], ps[k]).statistic - spearmanr(y[k], ph[k]).statistic)
         lo, hi = np.percentile(boot, [2.5, 97.5])
-        rows.append(dict(pairing=kind, n=len(y), slicer=rho_s, crisprhal=rho_h, difference=rho_s - rho_h, ci_lo=float(lo), ci_hi=float(hi),
+        rows.append(dict(pairing=kind, n=len(y), facer=rho_s, crisprhal=rho_h, difference=rho_s - rho_h, ci_lo=float(lo), ci_hi=float(hi),
                          excludes_zero=bool(lo > 0 or hi < 0), p_two_sided=float(2 * min((boot <= 0).mean(), (boot >= 0).mean()))))
         if verbose:
             r = rows[-1]
-            print(f"  {kind:>8}: SLICER {rho_s:.4f}  crisprHAL {rho_h:.4f}  diff {r['difference']:+.4f} [{lo:+.4f}, {hi:+.4f}]  p={r['p_two_sided']:.4f}", flush=True)
+            print(f"  {kind:>8}: FACER {rho_s:.4f}  crisprHAL {rho_h:.4f}  diff {r['difference']:+.4f} [{lo:+.4f}, {hi:+.4f}]  p={r['p_two_sided']:.4f}", flush=True)
         pd.DataFrame(rows).to_csv(PAIRED_OUT, index=False)
 
     out = pd.DataFrame(rows)
@@ -462,7 +462,7 @@ def confirm(n_boot=2000, seed=0, seeds=(41, 42, 43)):
 
 
 # ------------------------------------------------------------------ whole-gene folds
-GG_SLICER = OUT / "gene_grouped_slicer.csv"
+GG_FACER = OUT / "gene_grouped_facer.csv"
 GG_HAL = OUT / "crisprhal_gene_grouped_fcolab_b1024.csv"
 GG_HAL256 = OUT / "crisprhal_gene_grouped_fcolab_b256.csv"
 GG_RESULT = OUT / "gene_grouped_vs_crisprhal.csv"
@@ -488,14 +488,14 @@ def gene_folds() -> None:
     for k in range(5):
         va = fold == k
         preds, _ = train_predict(member_specs(["champion", "d099x"]), X[~va], y[~va], X[va], GG_SEED)
-        for arm, name in (("SLICER default", "champion"), ("SLICER tuned", "d099x")):
+        for arm, name in (("FACER default", "champion"), ("FACER tuned", "d099x")):
             rows.append(dict(model=arm, fold=k, n_test=int(va.sum()), spearman=float(spearmanr(y[va], preds[name]).statistic)))
         print(f"  fold {k}: default {rows[-2]['spearman']:.4f}  tuned {rows[-1]['spearman']:.4f}", flush=True)
-    pd.DataFrame(rows).to_csv(GG_SLICER, index=False)
+    pd.DataFrame(rows).to_csv(GG_FACER, index=False)
 
 
 def gene_assemble() -> None:
-    s = pd.read_csv(GG_SLICER)
+    s = pd.read_csv(GG_FACER)
     parts = [("crisprHAL 2", GG_HAL), ("crisprHAL 2 (batch 256)", GG_HAL256)]
     d = s[["model", "fold", "spearman"]]
     have = []
@@ -505,7 +505,7 @@ def gene_assemble() -> None:
             have.append(name)
     p = d.pivot_table(index="fold", columns="model", values="spearman")
     rows = []
-    for m in ("SLICER default", "SLICER tuned"):
+    for m in ("FACER default", "FACER tuned"):
         for h in have:
             diff = p[m] - p[h]
             rows.append(dict(model=m, against=h, mean=float(p[m].mean()), sd=float(p[m].std(ddof=1)), crisprhal_mean=float(p[h].mean()), crisprhal_sd=float(p[h].std(ddof=1)),
@@ -524,7 +524,7 @@ HAL_DATA = HAL_DIR / "data"
 MODEL = "ESPCAS9"
 PROTO_OFFSET = 193                            # their 406 nt context: 193 up
 CACHE = config.INTERIM / "transfer_eSpCas9"
-FINAL_ORDER = ("slicer", "crisprhal", "difference")
+FINAL_ORDER = ("facer", "crisprhal", "difference")
 
 
 def _split_frames():
@@ -577,7 +577,7 @@ def _final_append(row: dict, path=None, order=None):
     print(f"\n{df.round(4).to_string(index=False)}\nwritten -> {path}")
 
 
-def final_slicer(verbose: bool = True) -> dict:
+def final_facer(verbose: bool = True) -> dict:
     """Champion XGBoost, trained on their training rows only."""
     import xgboost as xgb
 
@@ -615,8 +615,8 @@ def final_slicer(verbose: bool = True) -> dict:
     pred = m.predict(X_te[:, top])
 
     pd.DataFrame({"protospacer": protos[i_te], "y": y_te, "pred": pred}).to_csv(
-        str(PRED).format(arm="slicer"), index=False)
-    row = dict(arm="slicer", model="SLICER (champion XGBoost, 300 of 6,517)",
+        str(PRED).format(arm="facer"), index=False)
+    row = dict(arm="facer", model="FACER (champion XGBoost, 300 of 6,517)",
                n_train=int(len(i_tr)), **_final_metrics(y_te, pred),
                seconds=round(time.time() - t0, 1))
     _final_append(row)
@@ -671,7 +671,7 @@ def final_compare(margin: float = 0.01, n_boot: int = 4000, seed: int = 0,
     0.005 is below the fold-to-fold noise of either model on this screen.
     Equivalence means the whole interval falls inside ±margin.
     """
-    a = pd.read_csv(str(PRED).format(arm="slicer")).set_index("protospacer")
+    a = pd.read_csv(str(PRED).format(arm="facer")).set_index("protospacer")
     b = pd.read_csv(str(PRED).format(arm="crisprhal")).set_index("protospacer")
     both = a.join(b, how="inner", lsuffix="_s", rsuffix="_h")
     if not np.allclose(both["y_s"], both["y_h"]):
@@ -689,7 +689,7 @@ def final_compare(margin: float = 0.01, n_boot: int = 4000, seed: int = 0,
                     - spearmanr(y[k], ph[k]).statistic)
     lo, hi = np.percentile(diffs, [2.5, 97.5])
     equivalent = bool(lo > -margin and hi < margin)
-    row = dict(arm="difference", model="SLICER - crisprHAL 2, paired on guides",
+    row = dict(arm="difference", model="FACER - crisprHAL 2, paired on guides",
                n_test=n, spearman=float(obs), ci_lo=float(lo), ci_hi=float(hi),
                margin=margin, equivalent=equivalent,
                p_two_sided=float(2 * min((diffs <= 0).mean(), (diffs >= 0).mean())))
@@ -745,7 +745,7 @@ def transfer_prepare() -> None:
     from .transfer import build, load_dataset
 
     TRANSFER_WORK.mkdir(parents=True, exist_ok=True)
-    # ---- nuclease: eSpCas9 guides, their 378 nt contexts, and SLICER trained on the SpCas9 training file
+    # ---- nuclease: eSpCas9 guides, their 378 nt contexts, and FACER trained on the SpCas9 training file
     d = load_dataset("eSpCas9", verbose=False)
     assert d.upstream.str.len().min() >= UP and d.downstream.str.len().min() >= DOWN
     ctx = d.upstream.str[-UP:] + d.protospacer + d.pam + d.downstream.str[:DOWN]
@@ -766,18 +766,18 @@ def transfer_prepare() -> None:
     nb = int(json.loads((config.INTERIM / "transfer_WT-SpCas9" / "meta.json").read_text())["n_base"])
     pb, _ = train_predict(member_specs(["champion"]), np.asarray(Xw, np.float32)[tr][:, :nb], np.asarray(yw, float)[tr], Xe[:, :nb])      # the 20-mer representation alone
     out = pd.DataFrame({"protospacer": pe, "y": np.asarray(ye, float), "in_spcas9_screen": pe.isin(pw),
-                        "slicer_default": preds["champion"], "slicer_tuned": preds["d099x"], "slicer_base_only": pb["champion"]})
-    out.to_csv(TRANSFER_WORK / "esp_slicer.csv", index=False)
+                        "facer_default": preds["champion"], "facer_tuned": preds["d099x"], "facer_base_only": pb["champion"]})
+    out.to_csv(TRANSFER_WORK / "esp_facer.csv", index=False)
     pd.DataFrame({"protospacer": pe, "context378": ctx.reindex(range(len(d))).to_numpy()[pd.Index(d.protospacer).get_indexer(pe)]}).to_csv(TRANSFER_WORK / "esp_contexts.csv", index=False)
-    print(f"  eSpCas9: {len(out):,} guides, SLICER trained on {len(tr):,} SpCas9 training-file guides ({secs})", flush=True)
-    # ---- kingdom: E. coli 23-mers for training, eukaryotic 23-mers and SLICER base predictions
+    print(f"  eSpCas9: {len(out):,} guides, FACER trained on {len(tr):,} SpCas9 training-file guides ({secs})", flush=True)
+    # ---- kingdom: E. coli 23-mers for training, eukaryotic 23-mers and FACER base predictions
     D = ER.load_all()
     ec = ER.ecoli()
     from ..build.build_features import load_curated_index
     idx = load_curated_index(verbose=False).set_index(config.ID_COL).reindex(ec["protos"])
     pd.DataFrame({"seq23": (idx.protospacer + idx.pam).to_numpy(), "y": ec["y"]}).to_csv(TRANSFER_WORK / "ecoli_23.csv", index=False)
     big = [k for k, v in D.items() if v["n"] >= ER.MIN_BIG]
-    rows, slicer_rows = [], []
+    rows, facer_rows = [], []
     Xb = np.asarray(ec["X"], np.float32)
     preds_e, _ = train_predict(member_specs(["champion"]), Xb, ec["y"], np.vstack([np.asarray(matrix_fast(list(D[k]["protos"]))[0], np.float32) for k in big]))
     off = 0
@@ -785,10 +785,10 @@ def transfer_prepare() -> None:
         n = D[k]["n"]
         pam = [c[50:53] for c in D[k]["ctx"]]
         rows.append(pd.DataFrame({"dataset": k, "seq23": [p + m for p, m in zip(D[k]["protos"], pam)], "y": D[k]["y"]}))
-        slicer_rows.append(dict(dataset=k, species=D[k]["species"], n=n, slicer_base=float(spearmanr(D[k]["y"], preds_e["champion"][off:off + n]).statistic)))
+        facer_rows.append(dict(dataset=k, species=D[k]["species"], n=n, facer_base=float(spearmanr(D[k]["y"], preds_e["champion"][off:off + n]).statistic)))
         off += n
     pd.concat(rows).to_csv(TRANSFER_WORK / "euk_23.csv", index=False)
-    pd.DataFrame(slicer_rows).to_csv(TRANSFER_WORK / "euk_slicer.csv", index=False)
+    pd.DataFrame(facer_rows).to_csv(TRANSFER_WORK / "euk_facer.csv", index=False)
     print(f"  eukaryotic tables: {len(big)} datasets, {sum(D[k]['n'] for k in big):,} guides", flush=True)
 
 
@@ -845,31 +845,31 @@ def _transfer_boot(y, a, b, B=2000, seed=0):
 def transfer_report() -> None:
     from scipy.stats import spearmanr
 
-    e = pd.read_csv(TRANSFER_WORK / "esp_slicer.csv").merge(pd.read_csv(TRANSFER_WORK / "esp_crisprhal.csv"), on="protospacer")
+    e = pd.read_csv(TRANSFER_WORK / "esp_facer.csv").merge(pd.read_csv(TRANSFER_WORK / "esp_crisprhal.csv"), on="protospacer")
     rows = []
     for name, m in (("all eSpCas9 guides", np.ones(len(e), bool)), ("guides absent from the SpCas9 screen", ~e.in_spcas9_screen.to_numpy()),
                     ("guides also in the SpCas9 screen", e.in_spcas9_screen.to_numpy())):
         s = e[m]
         y = s.y.to_numpy()
-        for arm in ("slicer_default", "slicer_tuned", "slicer_base_only"):
+        for arm in ("facer_default", "facer_tuned", "facer_base_only"):
             lo, hi = _transfer_boot(y, s[arm].to_numpy(), s.crisprhal_wt.to_numpy())
             rows.append(dict(part="nuclease", subset=name, n=int(m.sum()), model=arm, rho=float(spearmanr(y, s[arm]).statistic),
                              crisprhal=float(spearmanr(y, s.crisprhal_wt).statistic), diff=float(spearmanr(y, s[arm]).statistic - spearmanr(y, s.crisprhal_wt).statistic),
                              lo=lo, hi=hi))
-    k = pd.read_csv(TRANSFER_WORK / "euk_slicer.csv").merge(pd.read_csv(TRANSFER_WORK / "euk_crisprhal.csv"), on="dataset")
+    k = pd.read_csv(TRANSFER_WORK / "euk_facer.csv").merge(pd.read_csv(TRANSFER_WORK / "euk_crisprhal.csv"), on="dataset")
     own = pd.read_csv(OUT / "eukaryote_transfer.csv")
     own = own[(own.model.str.startswith("pipeline")) & own.within].set_index("scored_on").rho
     k["own_cv_rho"] = k.dataset.map(own)
-    k["slicer_retained"] = k.slicer_base / k.own_cv_rho
+    k["facer_retained"] = k.facer_base / k.own_cv_rho
     k["crisprhal_retained"] = k.crisprhal_core23 / k.own_cv_rho
     k.to_csv(OUT / "transfer_vs_crisprhal_kingdom.csv", index=False)
     pd.DataFrame(rows).to_csv(OUT / "transfer_vs_crisprhal_nuclease.csv", index=False)
     print(pd.DataFrame(rows).round(4).to_string(index=False))
     print(k.round(3).to_string(index=False))
-    print("median rho: SLICER base", round(k.slicer_base.median(), 4), " crisprHAL 2 (23 nt)", round(k.crisprhal_core23.median(), 4))
+    print("median rho: FACER base", round(k.facer_base.median(), 4), " crisprHAL 2 (23 nt)", round(k.crisprhal_core23.median(), 4))
 
 
-CONDITIONS = ["espcas9", "wt", "folds", "paired", "confirm", "gene-folds", "gene-assemble", "final-slicer", "hal-espcas9", "final-compare", "hal-wt", "transfer-prepare", "transfer-tf", "transfer-report"]
+CONDITIONS = ["espcas9", "wt", "folds", "paired", "confirm", "gene-folds", "gene-assemble", "final-facer", "hal-espcas9", "final-compare", "hal-wt", "transfer-prepare", "transfer-tf", "transfer-report"]
 
 
 def main():
@@ -881,8 +881,8 @@ def main():
     if a.condition in ("paired", "confirm", "gene-folds", "gene-assemble"):
         {"paired": paired, "confirm": confirm, "gene-folds": gene_folds, "gene-assemble": gene_assemble}[a.condition]()
         return
-    if a.condition in ("final-slicer", "hal-espcas9", "final-compare", "hal-wt", "transfer-prepare", "transfer-tf", "transfer-report"):
-        {"final-slicer": final_slicer, "hal-espcas9": hal_espcas9, "final-compare": lambda: final_compare(margin=a.margin), "hal-wt": hal_wt,
+    if a.condition in ("final-facer", "hal-espcas9", "final-compare", "hal-wt", "transfer-prepare", "transfer-tf", "transfer-report"):
+        {"final-facer": final_facer, "hal-espcas9": hal_espcas9, "final-compare": lambda: final_compare(margin=a.margin), "hal-wt": hal_wt,
          "transfer-prepare": transfer_prepare, "transfer-tf": transfer_tf, "transfer-report": transfer_report}[a.condition]()
         return
     mix = [[m for m in grp.split(",") if m] for grp in a.mix.split(";") if grp]

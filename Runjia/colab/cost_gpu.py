@@ -1,24 +1,24 @@
 # ============================================================================
-# What a GPU buys: crisprHAL 2 and SLICER-shaped trees on a Colab T4  --  ONE Colab cell: paste the whole file and run it.
+# What a GPU buys: crisprHAL 2 and FACER-shaped trees on a Colab T4  --  ONE Colab cell: paste the whole file and run it.
 #
 # Runtime: GPU (Runtime -> Change runtime type -> T4). About 35 minutes (three fits of crisprHAL 2 take about 5.5 minutes each; set FIT_REPEATS = 0 below to skip them,
 # and the run takes about 12 minutes). Nothing to upload: timing does not depend on the sequences, so the inputs are random 378-nt contexts and random labels.
 #
 # WHY. The cost section of the paper gives CPU times measured on a quiet laptop (one thread for scoring) and, separately, what a GPU changes. crisprHAL 2 is a network and
-# meant for a GPU; SLICER is a tree model whose features are built on the host. This file times, with every repeat kept (so a spread can be drawn, as for the CPU):
+# meant for a GPU; FACER is a tree model whose features are built on the host. This file times, with every repeat kept (so a spread can be drawn, as for the CPU):
 #   1. crisprHAL 2's shipped WT-SpCas9 network scoring 1, 100 and 10,000 guides on the T4: (a) from raw 378-nt contexts on the host (one-hot encoding, copy to the card,
 #      forward pass, copy back: what a request costs), (b) with the encoded batch already on the card (forward pass only). Its Keras batch size is swept (32, 256, 1024,
 #      2048) and the best is kept, so it is not penalised by Keras' default of 32.
-#   2. SLICER-shaped XGBoost models (default: 400 trees, depth 4, 300 columns; tuned: 4,000 trees, depth 5, 450 columns) scoring the same batch sizes on the T4 with the
-#      matrix on the host or on the card, and on one CPU thread of this Colab machine. This is the forward pass only: SLICER's features are built on the host CPU in
+#   2. FACER-shaped XGBoost models (default: 400 trees, depth 4, 300 columns; tuned: 4,000 trees, depth 5, 450 columns) scoring the same batch sizes on the T4 with the
+#      matrix on the host or on the card, and on one CPU thread of this Colab machine. This is the forward pass only: FACER's features are built on the host CPU in
 #      either case (0.08 ms per guide on the laptop, `cost_repeats_inference.csv`), so the card can only ever speed up the part that costs least.
-#   3. fits: crisprHAL 2's published configuration (48 epochs, batch 1,024, 26,853 guides: the training part of SLICER's cost fold) on the T4, and the two XGBoost shapes
+#   3. fits: crisprHAL 2's published configuration (48 epochs, batch 1,024, 26,853 guides: the training part of FACER's cost fold) on the T4, and the two XGBoost shapes
 #      on the T4 and on this machine's CPU threads.
 # Scoring cost of a tree ensemble depends on the number of trees and their depth and not on the values, and so does the cost of a fixed number of epochs of a network, so
 # random inputs are a fair stand-in for timing and say nothing about accuracy.
 #
 # AFTER IT RUNS: the cell downloads cost_gpu.csv (one row per repeat). Save it as results/cost_gpu.csv in the project; the cost figure and the audit read it.
-# This file replaces colab/inference_bench_t4.py, inference_bench_onecore.py, slicer_cpu_check.py and crisprhal_inference_bench.py (their medians stay in results/inference_*.csv).
+# This file replaces colab/inference_bench_t4.py, inference_bench_onecore.py, facer_cpu_check.py and crisprhal_inference_bench.py (their medians stay in results/inference_*.csv).
 # ============================================================================
 import json, os, subprocess, sys, textwrap, time
 from collections import deque
@@ -74,7 +74,7 @@ WORKER = textwrap.dedent('''
         return xgb.XGBRegressor(n_estimators=trees, learning_rate=0.05, max_depth=depth, subsample=0.8, colsample_bytree=0.8, tree_method="hist", random_state=41,
                                 device=device if has_gpu else "cpu"), X, y
 
-    SHAPES = (("SLICER default shape", 400, 4, 300), ("SLICER tuned shape", 4000, 5, 450))
+    SHAPES = (("FACER default shape", 400, 4, 300), ("FACER tuned shape", 4000, 5, 450))
 
     def write():
         with open(OUT, "w", newline="") as f:

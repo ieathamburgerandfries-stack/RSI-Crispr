@@ -1,4 +1,4 @@
-"""What one training fold costs: floating-point operations, CPU-seconds and peak memory of SLICER, a cut-down SLICER and crisprHAL 2, and of a dense network on the reduced columns.
+"""What one training fold costs: floating-point operations, CPU-seconds and peak memory of FACER, a cut-down FACER and crisprHAL 2, and of a dense network on the reduced columns.
 
 Two groups of questions, one set of child-process helpers.
 
@@ -24,7 +24,7 @@ Run:
 
 Flags:
     --what {cpu,flops,panel,memory,netcost,both}   what to compute (default both): `flops` is the analytic training FLOPs of crisprHAL 2 (published and tuned) and of
-                        SLICER (as published and reduced without selection), from the architecture; `cpu` is the measured CPU-seconds, wall seconds and peak memory of
+                        FACER (as published and reduced without selection), from the architecture; `cpu` is the measured CPU-seconds, wall seconds and peak memory of
                         one fold in five configurations (imports only; all columns with XGBoost selection and fit; all columns with LightGBM; reduced columns
                         with LightGBM and no selection; reduced columns with ridge), each in a fresh child process; `panel` is the combined table, in which the
                         CPU-seconds, wall seconds and peak memory are numbers typed into the function, not measured by this command, and only the FLOPs and
@@ -256,10 +256,10 @@ def flops_crisprhal(n_train: int = 26853, epochs: int = 48, length: int = 378,
                      f"{n_train:,} guides, train = 3x forward")
 
 
-def flops_slicer(n_train: int = 26853, n_cols: int = 6517, n_trees: int = 400,
+def flops_facer(n_train: int = 26853, n_cols: int = 6517, n_trees: int = 400,
                  depth: int = 4, colsample: float = 0.8,
                  n_select_trees: int = 300, select_cols: int | None = None,
-                 n_final_cols: int = 300, label: str = "SLICER, as published",
+                 n_final_cols: int = 300, label: str = "FACER, as published",
                  ) -> dict:
     """FLOPs for histogram-based boosting.
 
@@ -301,7 +301,7 @@ def bytes_crisprhal(n_train: int = 26853, epochs: int = 48, length: int = 378,
     return 3 * b * n_train * epochs
 
 
-def bytes_slicer(n_train: int = 26853, n_cols: int = 6517, n_trees: int = 400,
+def bytes_facer(n_train: int = 26853, n_cols: int = 6517, n_trees: int = 400,
                  depth: int = 4, colsample: float = 0.8,
                  n_select_trees: int = 300, select_cols: int | None = None,
                  n_final_cols: int = 300) -> int:
@@ -333,14 +333,14 @@ def panel(verbose: bool = True) -> pd.DataFrame:
          flops_crisprhal(epochs=64, filters=192, gru=192,
                          dense=(64, 64))["train_flops"],
          bytes_crisprhal(epochs=64, filters=192, gru=192), 32000.0, 4148.0, 8, 4.6),
-        ("SLICER, as published", flops_slicer()["train_flops"],
-         bytes_slicer(), 65.8, 13.8, 8, 3.76),
-        ("SLICER, minimum cost", flops_slicer(
+        ("FACER, as published", flops_facer()["train_flops"],
+         bytes_facer(), 65.8, 13.8, 8, 3.76),
+        ("FACER, minimum cost", flops_facer(
             n_cols=712, select_cols=0, n_select_trees=0,
             n_final_cols=712)["train_flops"],
-         bytes_slicer(n_cols=712, select_cols=0, n_select_trees=0,
+         bytes_facer(n_cols=712, select_cols=0, n_select_trees=0,
                       n_final_cols=712), 7.5, 3.6, 8, 2.83),
-        ("SLICER, ridge on reduced columns", np.nan, np.nan, 3.4, 2.9, 8, 3.09),
+        ("FACER, ridge on reduced columns", np.nan, np.nan, 3.4, 2.9, 8, 3.09),
     ):
         rows.append(dict(
             model=label, train_flops=f, bytes_moved=byt,
@@ -366,9 +366,9 @@ def flops(verbose: bool = True) -> pd.DataFrame:
         flops_crisprhal(),
         flops_crisprhal(epochs=64, filters=192, gru=192,
                         dense=(64, 64)) | {"model": "crisprHAL 2, tuned"},
-        flops_slicer(),
-        flops_slicer(n_cols=712, select_cols=0, n_select_trees=0,
-                     n_final_cols=712, label="SLICER, reduced, no selection"),
+        flops_facer(),
+        flops_facer(n_cols=712, select_cols=0, n_select_trees=0,
+                     n_final_cols=712, label="FACER, reduced, no selection"),
     ]
     df = pd.DataFrame(rows)
     base = df.loc[df["model"] == "crisprHAL 2", "train_flops"].iloc[0]

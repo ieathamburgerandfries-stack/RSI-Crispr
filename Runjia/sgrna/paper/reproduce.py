@@ -117,7 +117,7 @@ CASES = [
     dict(name="diagnose-no-information", cmd=["sgrna.controls.diagnose", "--what", "no-information"], writes=["no_information.csv"], project=True),
     dict(name="boostmec-oracle", cmd=["sgrna.compare.boostmec", "oracle"], writes=["boostmec_oracle.csv"]),
     dict(name="boostmec-size", cmd=["sgrna.compare.boostmec", "size"], writes=["model_size.csv"]),
-    dict(name="boostmec-compare", cmd=["sgrna.compare.boostmec", "compare"], writes=["boostmec_vs_slicer_confirm.csv"]),
+    dict(name="boostmec-compare", cmd=["sgrna.compare.boostmec", "compare"], writes=["boostmec_vs_facer_confirm.csv"]),
     dict(name="diagnose-redundancy-ceiling", cmd=["sgrna.controls.diagnose", "--what", "redundancy", "ceiling"], writes=["redundancy.csv", "ceiling.json"]),
 ]
 

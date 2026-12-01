@@ -9,7 +9,7 @@ Which cohort and protocol each claim sits on (a value can occur for a different 
           fit inside crisprHAL 2's 378 nt input (`headtohead.csv`, arm curated_matched) against crisprHAL 2 at its published
           configuration on the same folds (`crisprhal_rerun.csv`). The 378-nt contexts are the released files in external_data.
     [30], [54]  cost: `cost_panel.csv` (CPU-seconds, hand-entered for crisprHAL 2), `complexity.json`, `sample_complexity.csv`
-          (fold-mean rho at nested training sizes, fixed test folds), `cost_slicer.csv` / `cost_crisprhal.csv` (forward pass, batch
+          (fold-mean rho at nested training sizes, fixed test folds), `cost_facer.csv` / `cost_crisprhal.csv` (forward pass, batch
           100), `e2e_*.csv` (featurisation + model, one host thread).
     [31], [55]  `sealed_holdout.csv`: 20% of genes sealed, 15 draws, XGBoost champion, 80%-matched training size; and
           `sealed_organism.csv`: trained on all 33,567 E. coli guides, scored zero-shot on the 25,210 C. rodentium guides.
@@ -29,8 +29,8 @@ Run:
 Flags: none. `verify_numbers` runs the same checks through `paper_numbers.run`, so `./run_audit.sh` covers them.
 
 Reads:   results/ (the fork's): ablation_curated.csv, ablation_label_curated.csv, ablation_label_published.csv, ablation_main.csv, blend_with_hal.csv,
-         clean_vs_hal.csv, complexity.json, cost_crisprhal.csv, cost_panel.csv, cost_slicer.csv, crisprhal_rerun.csv, crisprhal_wide_window.csv,
-         curation_variance.csv, data_efficiency.csv, e2e_crisprhal.csv, e2e_slicer.csv, e2e_slicer_locus.csv, eukaryote_transfer.csv, family_a_at_tuned.csv,
+         clean_vs_hal.csv, complexity.json, cost_crisprhal.csv, cost_panel.csv, cost_facer.csv, crisprhal_rerun.csv, crisprhal_wide_window.csv,
+         curation_variance.csv, data_efficiency.csv, e2e_crisprhal.csv, e2e_facer.csv, e2e_facer_locus.csv, eukaryote_transfer.csv, family_a_at_tuned.csv,
          family_a_at_tuned_summary.csv, headtohead.csv, heldout_compare.csv, hypotheses_followup_hinge.csv, hypotheses_followup_replication.csv,
          hypotheses_followup_within.csv, hypotheses_h2_curve.csv, panel_espcas9.csv, panel_wt.csv, sample_complexity.csv, sealed_holdout.csv,
          sealed_organism.csv, seed_stability.csv, topend_confirm.csv, transfer.csv, transfer_model.csv, vs_crisprhal_espcas9.csv, vs_crisprhal_folds.csv,
@@ -99,8 +99,8 @@ def run(chk):
     chk(P + "[30] 790,533: crisprHAL 2 WT-SpCas9 trainable parameters (complexity.json)", float(hal_params), 790533, 0)
     chk(P + "[30] 125x: parameters / leaf values", hal_params / leaves, 125, 0)
     cp = pd.read_csv(RES / "cost_panel.csv").set_index("model")
-    cpu = float(cp.loc["crisprHAL 2, published", "cpu_seconds"]) / float(cp.loc["SLICER, as published", "cpu_seconds"])
-    chk(P + "[30] about 150x: fit CPU-seconds, crisprHAL 2 published / SLICER as published (exact 152, rounded to tens)", round(cpu, -1), 150, 0)
+    cpu = float(cp.loc["crisprHAL 2, published", "cpu_seconds"]) / float(cp.loc["FACER, as published", "cpu_seconds"])
+    chk(P + "[30] about 150x: fit CPU-seconds, crisprHAL 2 published / FACER as published (exact 152, rounded to tens)", round(cpu, -1), 150, 0)
     sc = pd.read_csv(RES / "sample_complexity.csv")
     piv = sc.pivot_table(index="n_train", columns="model", values="spearman")
     hal_full = float(sc[(sc.model == "crisprHAL 2") & (sc.seed == 41) & (sc.n_train == 26853)].spearman.mean())
@@ -112,14 +112,14 @@ def run(chk):
     t8, t13 = float(de.loc[8000, "tuned d099x"]), float(de.loc[13880, "tuned d099x"])
     n_match = 8000 + (hal_full - t8) / (t13 - t8) * (13880 - 8000)
     chk(P + "[30] about 9,100: labels at which the tuned model interpolates to crisprHAL 2's 26,853-guide rho (to 100)", round(n_match, -2), 9100, 0)
-    e2 = pd.read_csv(OUT / "e2e_slicer.csv")
+    e2 = pd.read_csv(OUT / "e2e_facer.csv")
     eh = pd.read_csv(OUT / "e2e_crisprhal.csv")
     tuned = lambda b: float(e2[(e2.model == "tuned XGBoost (d099x)") & (e2.batch == b)].ms_per_guide.iloc[0])
     hal_e = lambda b: float(eh[eh.batch == b].ms_per_guide.iloc[0])
     ratios = [hal_e(b) / tuned(b) for b in (1, 100, 10000)]
     chk(P + "[30] 13x: end to end per guide, slowest ratio (10,000 guides), tuned model", min(ratios), 13, 0)
     chk(P + "[30] 21x: end to end per guide, fastest ratio (1 guide), tuned model", max(ratios), 21, 0)
-    el = pd.read_csv(OUT / "e2e_slicer_locus.csv")
+    el = pd.read_csv(OUT / "e2e_facer_locus.csv")
     loc = float(el[(el.model == "tuned XGBoost (d099x)") & (el.width_nt == 100_000)].ms_per_guide.iloc[0])
     chk(P + "[30] 34x: crisprHAL 2 (10,000-guide batch) / tuned model over every NGG site in a 100 kb locus", hal_e(10000) / loc, 34, 0)
     chk(P + "[30] 100 kb: the locus width of that benchmark, in kb", float(el[el.width_nt == 100_000].width_nt.iloc[0]) / 1000, 100, 0)
@@ -146,7 +146,7 @@ def run(chk):
     chk(P + "[31] +0.0172: tuned minus champion, C. rodentium zero-shot, trained on all E. coli guides",
         float(so.loc["tuned XGBoost (d099x)", "minus_champion"]), 0.0172, 4)
 
-    # ------------------------------------------------------------------ [46] default SLICER against crisprHAL 2
+    # ------------------------------------------------------------------ [46] default FACER against crisprHAL 2
     print("paper C [46] default (frozen champion) against crisprHAL 2 as released")
     vs = {c: pd.read_csv(OUT / f"vs_crisprhal_{c}.csv") for c in ("espcas9", "wt", "folds")}
     def row(c, arm, cond=None):
@@ -154,13 +154,13 @@ def run(chk):
         return d[d.arm == arm].iloc[0]
     for c, lab, d_, lo_, hi_ in (("espcas9", "eSpCas9", 0.0021, -0.0031, 0.0072), ("wt", "SpCas9", 0.0039, -0.0047, 0.0124)):
         r = row(c, "champion")
-        chk(P + f"[46] default SLICER minus crisprHAL 2 as released, {lab}", float(r["diff"]), d_, 4)
+        chk(P + f"[46] default FACER minus crisprHAL 2 as released, {lab}", float(r["diff"]), d_, 4)
         chk(P + f"[46]   {lab} lower bound", float(r.lo), lo_, 4)
         chk(P + f"[46]   {lab} upper bound", float(r.hi), hi_, 4)
     # 'equivalent': the largest margin the 95% interval needs is the larger of |lo| and |hi| (no margin was pre-declared)
     chk(P + "[46] smallest margin at which eSpCas9 equivalence holds (max |bound|)", float(max(abs(row("espcas9", "champion").lo), abs(row("espcas9", "champion").hi))), 0.0072, 4)
     chk(P + "[46] smallest margin at which SpCas9 equivalence holds (max |bound|)", float(max(abs(row("wt", "champion").lo), abs(row("wt", "champion").hi))), 0.0124, 4)
-    chk(P + "[46] +0.0115: default SLICER minus crisprHAL 2 (published config), our five folds, pooled out-of-fold, paired on guides",
+    chk(P + "[46] +0.0115: default FACER minus crisprHAL 2 (published config), our five folds, pooled out-of-fold, paired on guides",
         float(row("folds", "champion", "default")["diff"]), 0.0115, 4)
     hc = pd.read_csv(RES / "heldout_compare.csv").set_index("pairing")
     chk(P + "[46] +0.0115: same quantity in heldout_compare.csv (untuned vs crisprHAL 2 published)", float(hc.loc["untuned", "difference"]), 0.0115, 4)
@@ -289,7 +289,7 @@ def run(chk):
     within = tr[tr.within.astype(bool)].set_index(["model", "scored_on"]).rho
     tr = tr[~tr.within.astype(bool)].copy()
     tr["ret"] = [r_.rho / within[(r_.model, r_.scored_on)] for r_ in tr.itertuples()]
-    pm = "pipeline (SLICER base, champion settings)"
+    pm = "pipeline (FACER base, champion settings)"
     def pairs(a, b):
         return tr[(tr.model == pm) & (tr.species_trained == a) & tr.species_scored.isin(b)]
     hm, mh = pairs("human", ["mouse"]), pairs("mouse", ["human"])
@@ -307,11 +307,11 @@ def run(chk):
         hit = piv.index[piv[model] >= thr]
         return float(hit.min()) if len(hit) else 0.0
     for thr, s_, h_ in ((0.62, 4000, 8000), (0.66, 8000, 13880), (0.68, 8000, 20000), (0.70, 20000, 0)):
-        chk(P + f"[54] labels to reach rho {thr:.2f}, default SLICER", reach("SLICER", thr), s_, 0)
+        chk(P + f"[54] labels to reach rho {thr:.2f}, default FACER", reach("FACER", thr), s_, 0)
         chk(P + f"[54] labels to reach rho {thr:.2f}, crisprHAL 2" + (" (0 = not reached at 26,853)" if h_ == 0 else ""), reach("crisprHAL 2", thr), h_, 0)
     chk(P + "[54] 13,880 is one of the five training sizes of the curve (and the published matrix's row count)", 1.0 if 13880 in piv.index else 0.0, 1, 0)
     chk(P + "[54] crisprHAL 2 best fold-mean rho at 26,853 guides is below 0.70", 1.0 if hal_full < 0.70 else 0.0, 1, 0)
-    cs = pd.read_csv(OUT / "cost_slicer.csv")
+    cs = pd.read_csv(OUT / "cost_facer.csv")
     ch = pd.read_csv(OUT / "cost_crisprhal.csv")
     fwd = lambda m: float(cs[(cs.model == m) & (cs.batch == 100)].per_guide_ms.iloc[0])
     chk(P + "[54] forward pass per guide, default model (batch 100)", fwd("original champion"), 0.002, 3)

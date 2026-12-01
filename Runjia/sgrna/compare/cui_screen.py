@@ -31,7 +31,7 @@ to show the size of the trap.
 
     python -m sgrna.compare.cui_screen --build
     python -m sgrna.compare.cui_screen --run
-    python -m sgrna.compare.cui_screen --final-exam slicer          # or crisprhal (TensorFlow environment), compare
+    python -m sgrna.compare.cui_screen --final-exam facer          # or crisprhal (TensorFlow environment), compare
 
 ------------------------------------------------------------------------------------------------------------------------------
 --final-exam: both models, neither trained on this screen
@@ -51,7 +51,7 @@ change of readout.
 that the screen would have to measure cutting, and no unused cutting screen
 exists. Using this as *the* final exam would quietly swap the question.
 
-**One asymmetry to declare.** SLICER's feature family has already been evaluated
+**One asymmetry to declare.** FACER's feature family has already been evaluated
 against this label once (`cui_screen.py`, the mechanism test), so for our side
 this screen is no longer untouched -- nothing was selected on it, and the result
 there was a null, but the record should say so. crisprHAL has never seen it.
@@ -67,7 +67,7 @@ Run:
     ./run_ext.sh sgrna.compare.cui_screen --build [--force]
     ./run_ext.sh sgrna.compare.cui_screen --run  # the six analyses are --run --essentiality --strand --position --marginals --cas9-reference
     ./run_ext.sh sgrna.compare.cui_screen --essentiality --marginals       # any of them, alone or together
-    ./run_ext.sh sgrna.compare.cui_screen --final-exam slicer              # or compare; both in the main interpreter
+    ./run_ext.sh sgrna.compare.cui_screen --final-exam facer              # or compare; both in the main interpreter
     PY=../../.venv-crisprhal/bin/python ./run_ext.sh sgrna.compare.cui_screen --final-exam crisprhal      # TensorFlow interpreter (Keras), from Runjia/
 
 Flags:
@@ -90,21 +90,21 @@ Flags:
                         `a_flank_only` row
     --force             rebuild the cache even when it exists; only the build step reads it (`--build` or the bare command), so with `--run` or another analysis
                         flag and no `--build` it changes nothing
-    --final-exam {slicer,crisprhal,compare}   run one arm of the zero-shot exam (neither model trained on this screen) and exit without doing anything else;
-                        needs the cache from `--build`. `slicer`: the champion model trained on the curated Cas9 cohort (base features plus family A, 300
+    --final-exam {facer,crisprhal,compare}   run one arm of the zero-shot exam (neither model trained on this screen) and exit without doing anything else;
+                        needs the cache from `--build`. `facer`: the champion model trained on the curated Cas9 cohort (base features plus family A, 300
                         selected columns, seed 41) predicts Cui's guides, columns matched by name. `crisprhal`: their shipped WT-SpCas9 network predicts them
-                        from the 378 nt context (189 + 23 + 166). `compare`: paired bootstrap (2,000 resamples, seed 0) of |rho| of SLICER minus |rho| of
+                        from the 378 nt context (189 + 23 + 166). `compare`: paired bootstrap (2,000 resamples, seed 0) of |rho| of FACER minus |rho| of
                         crisprHAL 2 on the guides both scored, with a 95% interval, from the two prediction files. Each arm reports the Spearman over all guides
                         and the mean Spearman inside genes with at least 10 guides.
 
 Reads:   external_data/CRISPRBact/badSeed_public/screen_data.csv (Cui's screen); the E. coli genome (data/reference, through `sgrna.build.genome`); the cache
-         data/interim/cui_crispri/X.npy and meta.json; `--cas9-reference` and `--final-exam slicer`: the curated cohort (data/interim/expanded_X.npy,
+         data/interim/cui_crispri/X.npy and meta.json; `--cas9-reference` and `--final-exam facer`: the curated cohort (data/interim/expanded_X.npy,
          expanded_meta.json, features/a_flank_curated.csv); `--final-exam crisprhal`: external_data/crisprHAL (models/WT-SPCAS9.keras and its encoder);
          `--final-exam compare`: the two prediction files; every cross-validated arm resumes from its fold checkpoint folds_cui_*.csv
 Writes:  in the main project's results/ (`config.RESULTS`, which `run_ext.sh` does not redirect): cui_screen.csv (`--run`, `--cas9-reference`),
          cui_essentiality_split.csv, cui_essential_strand.csv, cui_essential_position.csv, cui_essential_marginals.csv and cui_strand_summary.csv
-         (`--marginals`), preds_cui_slicer.csv and preds_cui_crisprhal.csv (the two exam arms), and one fold checkpoint `folds_cui_*.csv` per cross-validated
-         arm; results/cui_final_exam.csv (in the fork's results/, one row per exam arm: slicer, crisprhal, difference); and the cache
+         (`--marginals`), preds_cui_facer.csv and preds_cui_crisprhal.csv (the two exam arms), and one fold checkpoint `folds_cui_*.csv` per cross-validated
+         arm; results/cui_final_exam.csv (in the fork's results/, one row per exam arm: facer, crisprhal, difference); and the cache
          data/interim/cui_crispri/X.npy and meta.json (`--build`)
 """
 
@@ -556,10 +556,10 @@ def main(argv=None) -> int:
     ap.add_argument("--marginals", action="store_true")
     ap.add_argument("--cas9-reference", action="store_true")
     ap.add_argument("--force", action="store_true")
-    ap.add_argument("--final-exam", choices=["slicer", "crisprhal", "compare"], help="both models zero-shot on this screen: one arm, or their paired comparison")
+    ap.add_argument("--final-exam", choices=["facer", "crisprhal", "compare"], help="both models zero-shot on this screen: one arm, or their paired comparison")
     a = ap.parse_args(argv)
     if a.final_exam:
-        {"slicer": final_slicer, "crisprhal": final_crisprhal, "compare": final_compare}[a.final_exam]()
+        {"facer": final_facer, "crisprhal": final_crisprhal, "compare": final_compare}[a.final_exam]()
         return 0
     if a.build or not (a.run or a.cas9_reference or a.essentiality
                        or a.strand or a.position or a.marginals):
@@ -693,7 +693,7 @@ def strand_marginals(verbose: bool = True):
 FINAL_OUT = RESULTS_OUT / "cui_final_exam.csv"
 HAL_DIR = config.EXTERNAL / "crisprHAL"
 UP, DOWN = 189, 166                     # their WT-SpCas9 378 nt window
-FINAL_ORDER = ("slicer", "crisprhal", "difference")
+FINAL_ORDER = ("facer", "crisprhal", "difference")
 
 
 from .vs_crisprhal import _final_append       # one table writer for both final exams
@@ -713,7 +713,7 @@ def _within_gene(y, pred, gene, min_guides: int = 10) -> float:
     return float(np.mean(out))
 
 
-def final_slicer(verbose: bool = True) -> dict:
+def final_facer(verbose: bool = True) -> dict:
     """Champion trained on the curated Cas9 cohort, predicting Cui's guides."""
     import xgboost as xgb
 
@@ -751,14 +751,14 @@ def final_slicer(verbose: bool = True) -> dict:
     gene = np.asarray([g if isinstance(g, str) else "" for g in meta["gene"]],
                       dtype=object)
     ok = gene != ""
-    row = dict(arm="slicer", model="SLICER (trained on curated Cas9, zero-shot)",
+    row = dict(arm="facer", model="FACER (trained on curated Cas9, zero-shot)",
                n_test=int(len(yc)),
                spearman=float(spearmanr(yc, pred).statistic),
                spearman_within_gene=_within_gene(yc[ok], pred[ok], gene[ok]),
                seconds=round(time.time() - t0, 1))
     pd.DataFrame({"protospacer": meta["protospacers"], "y": yc,
                   "pred": pred}).to_csv(
-        config.RESULTS / "preds_cui_slicer.csv", index=False)
+        config.RESULTS / "preds_cui_facer.csv", index=False)
     _final_append(row, FINAL_OUT, FINAL_ORDER)
     return row
 
@@ -816,7 +816,7 @@ def final_crisprhal(verbose: bool = True) -> dict:
 
 def final_compare(n_boot: int = 2000, seed: int = 0, verbose: bool = True) -> dict:
     """Paired bootstrap of the difference, on the guides both arms scored."""
-    a = pd.read_csv(config.RESULTS / "preds_cui_slicer.csv").set_index("protospacer")
+    a = pd.read_csv(config.RESULTS / "preds_cui_facer.csv").set_index("protospacer")
     b = pd.read_csv(config.RESULTS / "preds_cui_crisprhal.csv").set_index("protospacer")
     j = a.join(b, lsuffix="_s", rsuffix="_h", how="inner")
     y = j["y_s"].to_numpy()
@@ -830,7 +830,7 @@ def final_compare(n_boot: int = 2000, seed: int = 0, verbose: bool = True) -> di
         d[i] = (abs(spearmanr(y[k], ps[k]).statistic)
                 - abs(spearmanr(y[k], ph[k]).statistic))
     lo, hi = np.percentile(d, [2.5, 97.5])
-    row = dict(arm="difference", model="|SLICER| - |crisprHAL|, paired on guides",
+    row = dict(arm="difference", model="|FACER| - |crisprHAL|, paired on guides",
                n_test=len(y), spearman=float(obs), ci_lo=float(lo),
                ci_hi=float(hi))
     _final_append(row, FINAL_OUT, FINAL_ORDER)

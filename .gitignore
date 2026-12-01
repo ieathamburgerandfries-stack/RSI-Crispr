@@ -33,4 +33,4 @@ __pycache__/
 Runjia/results/ext/pam_variants/oof_*.npy
 
 # the design tool makes an empty project root for sgrna.config when none is set
-Runjia/.slicer_root/
+Runjia/.facer_root/

@@ -1,4 +1,4 @@
-"""Picking the guide SLICER ranks first beats a random pick: among curated guides within 250 bp its measured score sits at the 0.77 percentile, against 0.5 for chance.
+"""Picking the guide FACER ranks first beats a random pick: among curated guides within 250 bp its measured score sits at the 0.77 percentile, against 0.5 for chance.
 
 Every curated guide gets an out-of-fold prediction (the paper's five whole-gene folds, seed 41: the model never saw the guide's gene). The circular genome is cut into disjoint
 windows of 250, 500 and 1,000 bp; in each window that holds at least four curated guides, the guide with the highest prediction is the model's pick. Its quality is the

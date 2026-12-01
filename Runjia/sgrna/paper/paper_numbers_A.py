@@ -152,7 +152,7 @@ def run(chk):
     chk(P + "[3]   positions encoded one base at a time = 10 + PAM N + 15", float(len(seq_pos)), 26, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # [4] SLICER's settings
+    # [4] FACER's settings
     tc = json.loads((OUT / "tune_configs.json").read_text())
     chk(P + "[4] default version: columns kept (tune_configs.json champion nf)", float(tc["champion"]["nf"]), 300, 0)
     chk(P + "[4] default version: trees (tune_configs.json champion n_estimators)", float(tc["champion"]["n_estimators"]), 400, 0)

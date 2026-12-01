@@ -1,136 +1,136 @@
 model,trained_on,scored_on,rho,within,species_trained,species_scored,same_library
-"pipeline (SLICER base, champion settings)",E. coli,chari2015Train293T,-0.11322183559208124,False,E. coli,human,False
-"pipeline (SLICER base, champion settings)",E. coli,doench2014-Hs,0.10800100652770224,False,E. coli,human,False
-"pipeline (SLICER base, champion settings)",E. coli,doench2016_hg19,-0.04180242665879191,False,E. coli,human,False
-"pipeline (SLICER base, champion settings)",E. coli,hart2016-HelaLib1Avg,-0.04078488170941219,False,E. coli,human,False
-"pipeline (SLICER base, champion settings)",E. coli,hart2016-Hct1161lib1Avg,-0.03010241392162533,False,E. coli,human,False
-"pipeline (SLICER base, champion settings)",E. coli,wang2015_hg19,-0.023480019497263596,False,E. coli,human,False
-"pipeline (SLICER base, champion settings)",E. coli,xu2015TrainHl60,-0.11375878676358724,False,E. coli,human,False
-"pipeline (SLICER base, champion settings)",E. coli,xu2015TrainKbm7,-0.0922461043922356,False,E. coli,human,False
-"pipeline (SLICER base, champion settings)",E. coli,doench2014-Mm,0.012189500735243754,False,E. coli,mouse,False
-"pipeline (SLICER base, champion settings)",E. coli,xu2015TrainMEsc,-0.02124155840194173,False,E. coli,mouse,False
-"pipeline (SLICER base, champion settings)",E. coli,morenoMateos2015,-0.23756145125778153,False,E. coli,zebrafish,False
-"pipeline (SLICER base, champion settings)",chari2015Train293T,doench2014-Hs,0.31301071259663976,False,human,human,False
-"pipeline (SLICER base, champion settings)",chari2015Train293T,doench2016_hg19,0.14563803587603172,False,human,human,False
-"pipeline (SLICER base, champion settings)",chari2015Train293T,hart2016-HelaLib1Avg,0.19660949025819954,False,human,human,False
-"pipeline (SLICER base, champion settings)",chari2015Train293T,hart2016-Hct1161lib1Avg,0.21571026328216142,False,human,human,False
-"pipeline (SLICER base, champion settings)",chari2015Train293T,wang2015_hg19,0.10307885122041396,False,human,human,False
-"pipeline (SLICER base, champion settings)",chari2015Train293T,xu2015TrainHl60,0.28239852224947637,False,human,human,False
-"pipeline (SLICER base, champion settings)",chari2015Train293T,xu2015TrainKbm7,0.2961756669958308,False,human,human,False
-"pipeline (SLICER base, champion settings)",chari2015Train293T,doench2014-Mm,0.3717096106963775,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",chari2015Train293T,xu2015TrainMEsc,0.20372872361386407,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",chari2015Train293T,morenoMateos2015,0.1709171515768106,False,human,zebrafish,False
-"pipeline (SLICER base, champion settings)",doench2014-Hs,chari2015Train293T,0.3110836243141396,False,human,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Hs,doench2016_hg19,0.15806990563158688,False,human,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Hs,hart2016-HelaLib1Avg,0.29873843639387504,False,human,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Hs,hart2016-Hct1161lib1Avg,0.2866482520952738,False,human,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Hs,wang2015_hg19,0.12298423417933335,False,human,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Hs,xu2015TrainHl60,0.4305809460374522,False,human,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Hs,xu2015TrainKbm7,0.4569903203112853,False,human,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Hs,doench2014-Mm,0.4389439819585722,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",doench2014-Hs,xu2015TrainMEsc,0.32623979794823715,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",doench2014-Hs,morenoMateos2015,0.04824444605016341,False,human,zebrafish,False
-"pipeline (SLICER base, champion settings)",doench2016_hg19,chari2015Train293T,0.24861239539426072,False,human,human,False
-"pipeline (SLICER base, champion settings)",doench2016_hg19,doench2014-Hs,0.3111611708459773,False,human,human,False
-"pipeline (SLICER base, champion settings)",doench2016_hg19,hart2016-HelaLib1Avg,0.1689626663861698,False,human,human,False
-"pipeline (SLICER base, champion settings)",doench2016_hg19,hart2016-Hct1161lib1Avg,0.16436333104888018,False,human,human,False
-"pipeline (SLICER base, champion settings)",doench2016_hg19,wang2015_hg19,0.10537867254777682,False,human,human,False
-"pipeline (SLICER base, champion settings)",doench2016_hg19,xu2015TrainHl60,0.3248397318946578,False,human,human,False
-"pipeline (SLICER base, champion settings)",doench2016_hg19,xu2015TrainKbm7,0.3402767107901396,False,human,human,False
-"pipeline (SLICER base, champion settings)",doench2016_hg19,doench2014-Mm,0.18668841318659637,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",doench2016_hg19,xu2015TrainMEsc,0.21625276302260674,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",doench2016_hg19,morenoMateos2015,0.1328921677216355,False,human,zebrafish,False
-"pipeline (SLICER base, champion settings)",hart2016-HelaLib1Avg,chari2015Train293T,0.24958986142060344,False,human,human,False
-"pipeline (SLICER base, champion settings)",hart2016-HelaLib1Avg,doench2014-Hs,0.3619087146269531,False,human,human,False
-"pipeline (SLICER base, champion settings)",hart2016-HelaLib1Avg,doench2016_hg19,0.15738510461275257,False,human,human,False
-"pipeline (SLICER base, champion settings)",hart2016-HelaLib1Avg,hart2016-Hct1161lib1Avg,0.6159989167676672,False,human,human,True
-"pipeline (SLICER base, champion settings)",hart2016-HelaLib1Avg,wang2015_hg19,0.15419671706826815,False,human,human,False
-"pipeline (SLICER base, champion settings)",hart2016-HelaLib1Avg,xu2015TrainHl60,0.4361676733270549,False,human,human,False
-"pipeline (SLICER base, champion settings)",hart2016-HelaLib1Avg,xu2015TrainKbm7,0.4402497993425883,False,human,human,False
-"pipeline (SLICER base, champion settings)",hart2016-HelaLib1Avg,doench2014-Mm,0.35725374137548666,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",hart2016-HelaLib1Avg,xu2015TrainMEsc,0.2693480982651147,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",hart2016-HelaLib1Avg,morenoMateos2015,0.10423437118182398,False,human,zebrafish,False
-"pipeline (SLICER base, champion settings)",hart2016-Hct1161lib1Avg,chari2015Train293T,0.23527814118089585,False,human,human,False
-"pipeline (SLICER base, champion settings)",hart2016-Hct1161lib1Avg,doench2014-Hs,0.3688310382387621,False,human,human,False
-"pipeline (SLICER base, champion settings)",hart2016-Hct1161lib1Avg,doench2016_hg19,0.1275002040310014,False,human,human,False
-"pipeline (SLICER base, champion settings)",hart2016-Hct1161lib1Avg,hart2016-HelaLib1Avg,0.5959068168686316,False,human,human,True
-"pipeline (SLICER base, champion settings)",hart2016-Hct1161lib1Avg,wang2015_hg19,0.1854405349338691,False,human,human,False
-"pipeline (SLICER base, champion settings)",hart2016-Hct1161lib1Avg,xu2015TrainHl60,0.4142893440808547,False,human,human,False
-"pipeline (SLICER base, champion settings)",hart2016-Hct1161lib1Avg,xu2015TrainKbm7,0.41369502997409485,False,human,human,False
-"pipeline (SLICER base, champion settings)",hart2016-Hct1161lib1Avg,doench2014-Mm,0.3613648942821141,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",hart2016-Hct1161lib1Avg,xu2015TrainMEsc,0.24297333007937152,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",hart2016-Hct1161lib1Avg,morenoMateos2015,0.039943410847716736,False,human,zebrafish,False
-"pipeline (SLICER base, champion settings)",wang2015_hg19,chari2015Train293T,0.16680785566959483,False,human,human,False
-"pipeline (SLICER base, champion settings)",wang2015_hg19,doench2014-Hs,0.11992371325793531,False,human,human,False
-"pipeline (SLICER base, champion settings)",wang2015_hg19,doench2016_hg19,0.17288251643694083,False,human,human,False
-"pipeline (SLICER base, champion settings)",wang2015_hg19,hart2016-HelaLib1Avg,0.2256235961088392,False,human,human,False
-"pipeline (SLICER base, champion settings)",wang2015_hg19,hart2016-Hct1161lib1Avg,0.22474155762361658,False,human,human,False
-"pipeline (SLICER base, champion settings)",wang2015_hg19,xu2015TrainHl60,0.2539096893748489,False,human,human,False
-"pipeline (SLICER base, champion settings)",wang2015_hg19,xu2015TrainKbm7,0.2721391922619364,False,human,human,False
-"pipeline (SLICER base, champion settings)",wang2015_hg19,doench2014-Mm,0.15163890630007154,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",wang2015_hg19,xu2015TrainMEsc,0.12479434468540901,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",wang2015_hg19,morenoMateos2015,0.23750670981301217,False,human,zebrafish,False
-"pipeline (SLICER base, champion settings)",xu2015TrainHl60,chari2015Train293T,0.3267315494509995,False,human,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainHl60,doench2014-Hs,0.4615200221769284,False,human,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainHl60,doench2016_hg19,0.21930025017732616,False,human,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainHl60,hart2016-HelaLib1Avg,0.3584659569518253,False,human,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainHl60,hart2016-Hct1161lib1Avg,0.37713488194068295,False,human,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainHl60,wang2015_hg19,0.2215261725043557,False,human,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainHl60,xu2015TrainKbm7,0.7554756421047737,False,human,human,True
-"pipeline (SLICER base, champion settings)",xu2015TrainHl60,doench2014-Mm,0.48160762867934404,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",xu2015TrainHl60,xu2015TrainMEsc,0.3633241179618659,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",xu2015TrainHl60,morenoMateos2015,0.16415156810323125,False,human,zebrafish,False
-"pipeline (SLICER base, champion settings)",xu2015TrainKbm7,chari2015Train293T,0.332946670051126,False,human,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainKbm7,doench2014-Hs,0.4731245903524552,False,human,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainKbm7,doench2016_hg19,0.21683793085217176,False,human,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainKbm7,hart2016-HelaLib1Avg,0.3576236695558171,False,human,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainKbm7,hart2016-Hct1161lib1Avg,0.3844914686756108,False,human,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainKbm7,wang2015_hg19,0.22182918021452244,False,human,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainKbm7,xu2015TrainHl60,0.7460326476494272,False,human,human,True
-"pipeline (SLICER base, champion settings)",xu2015TrainKbm7,doench2014-Mm,0.47995187466994305,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",xu2015TrainKbm7,xu2015TrainMEsc,0.37267132011152676,False,human,mouse,False
-"pipeline (SLICER base, champion settings)",xu2015TrainKbm7,morenoMateos2015,0.19172798081640888,False,human,zebrafish,False
-"pipeline (SLICER base, champion settings)",doench2014-Mm,chari2015Train293T,0.3632548803440577,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Mm,doench2014-Hs,0.47195572489168947,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Mm,doench2016_hg19,0.12237467218587109,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Mm,hart2016-HelaLib1Avg,0.23842423996862447,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Mm,hart2016-Hct1161lib1Avg,0.2745797520393734,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Mm,wang2015_hg19,0.09483413147890957,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Mm,xu2015TrainHl60,0.385752928152678,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Mm,xu2015TrainKbm7,0.408721561766391,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",doench2014-Mm,xu2015TrainMEsc,0.2465485192487046,False,mouse,mouse,False
-"pipeline (SLICER base, champion settings)",doench2014-Mm,morenoMateos2015,0.03544986306723298,False,mouse,zebrafish,False
-"pipeline (SLICER base, champion settings)",xu2015TrainMEsc,chari2015Train293T,0.24833995950299978,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainMEsc,doench2014-Hs,0.38766135976258964,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainMEsc,doench2016_hg19,0.20589374687363585,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainMEsc,hart2016-HelaLib1Avg,0.23781683985087204,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainMEsc,hart2016-Hct1161lib1Avg,0.2349590401232833,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainMEsc,wang2015_hg19,0.07027912960423222,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainMEsc,xu2015TrainHl60,0.41872806875904206,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainMEsc,xu2015TrainKbm7,0.430960963617277,False,mouse,human,False
-"pipeline (SLICER base, champion settings)",xu2015TrainMEsc,doench2014-Mm,0.3265268875980642,False,mouse,mouse,False
-"pipeline (SLICER base, champion settings)",xu2015TrainMEsc,morenoMateos2015,0.1498787625696978,False,mouse,zebrafish,False
-"pipeline (SLICER base, champion settings)",morenoMateos2015,chari2015Train293T,0.12905671432687196,False,zebrafish,human,False
-"pipeline (SLICER base, champion settings)",morenoMateos2015,doench2014-Hs,0.032806650979698246,False,zebrafish,human,False
-"pipeline (SLICER base, champion settings)",morenoMateos2015,doench2016_hg19,0.11523409955067478,False,zebrafish,human,False
-"pipeline (SLICER base, champion settings)",morenoMateos2015,hart2016-HelaLib1Avg,0.09920951986590437,False,zebrafish,human,False
-"pipeline (SLICER base, champion settings)",morenoMateos2015,hart2016-Hct1161lib1Avg,0.08158586557800093,False,zebrafish,human,False
-"pipeline (SLICER base, champion settings)",morenoMateos2015,wang2015_hg19,0.11473070882652114,False,zebrafish,human,False
-"pipeline (SLICER base, champion settings)",morenoMateos2015,xu2015TrainHl60,0.1855877649629695,False,zebrafish,human,False
-"pipeline (SLICER base, champion settings)",morenoMateos2015,xu2015TrainKbm7,0.19094891564578262,False,zebrafish,human,False
-"pipeline (SLICER base, champion settings)",morenoMateos2015,doench2014-Mm,0.07983405040317501,False,zebrafish,mouse,False
-"pipeline (SLICER base, champion settings)",morenoMateos2015,xu2015TrainMEsc,0.056505575617529336,False,zebrafish,mouse,False
-"pipeline (SLICER base, champion settings)",chari2015Train293T,chari2015Train293T,0.3790690215835036,True,human,human,True
-"pipeline (SLICER base, champion settings)",doench2014-Hs,doench2014-Hs,0.48440053439606645,True,human,human,True
-"pipeline (SLICER base, champion settings)",doench2016_hg19,doench2016_hg19,0.22407024850718021,True,human,human,True
-"pipeline (SLICER base, champion settings)",hart2016-HelaLib1Avg,hart2016-HelaLib1Avg,0.3906983722685519,True,human,human,True
-"pipeline (SLICER base, champion settings)",hart2016-Hct1161lib1Avg,hart2016-Hct1161lib1Avg,0.427942704120597,True,human,human,True
-"pipeline (SLICER base, champion settings)",wang2015_hg19,wang2015_hg19,0.1758548169639398,True,human,human,True
-"pipeline (SLICER base, champion settings)",xu2015TrainHl60,xu2015TrainHl60,0.5166559363879938,True,human,human,True
-"pipeline (SLICER base, champion settings)",xu2015TrainKbm7,xu2015TrainKbm7,0.5477562426852204,True,human,human,True
-"pipeline (SLICER base, champion settings)",doench2014-Mm,doench2014-Mm,0.5388149872749207,True,mouse,mouse,True
-"pipeline (SLICER base, champion settings)",xu2015TrainMEsc,xu2015TrainMEsc,0.31938969454541305,True,mouse,mouse,True
-"pipeline (SLICER base, champion settings)",morenoMateos2015,morenoMateos2015,0.39845817062708255,True,zebrafish,zebrafish,True
+"pipeline (FACER base, champion settings)",E. coli,chari2015Train293T,-0.11322183559208124,False,E. coli,human,False
+"pipeline (FACER base, champion settings)",E. coli,doench2014-Hs,0.10800100652770224,False,E. coli,human,False
+"pipeline (FACER base, champion settings)",E. coli,doench2016_hg19,-0.04180242665879191,False,E. coli,human,False
+"pipeline (FACER base, champion settings)",E. coli,hart2016-HelaLib1Avg,-0.04078488170941219,False,E. coli,human,False
+"pipeline (FACER base, champion settings)",E. coli,hart2016-Hct1161lib1Avg,-0.03010241392162533,False,E. coli,human,False
+"pipeline (FACER base, champion settings)",E. coli,wang2015_hg19,-0.023480019497263596,False,E. coli,human,False
+"pipeline (FACER base, champion settings)",E. coli,xu2015TrainHl60,-0.11375878676358724,False,E. coli,human,False
+"pipeline (FACER base, champion settings)",E. coli,xu2015TrainKbm7,-0.0922461043922356,False,E. coli,human,False
+"pipeline (FACER base, champion settings)",E. coli,doench2014-Mm,0.012189500735243754,False,E. coli,mouse,False
+"pipeline (FACER base, champion settings)",E. coli,xu2015TrainMEsc,-0.02124155840194173,False,E. coli,mouse,False
+"pipeline (FACER base, champion settings)",E. coli,morenoMateos2015,-0.23756145125778153,False,E. coli,zebrafish,False
+"pipeline (FACER base, champion settings)",chari2015Train293T,doench2014-Hs,0.31301071259663976,False,human,human,False
+"pipeline (FACER base, champion settings)",chari2015Train293T,doench2016_hg19,0.14563803587603172,False,human,human,False
+"pipeline (FACER base, champion settings)",chari2015Train293T,hart2016-HelaLib1Avg,0.19660949025819954,False,human,human,False
+"pipeline (FACER base, champion settings)",chari2015Train293T,hart2016-Hct1161lib1Avg,0.21571026328216142,False,human,human,False
+"pipeline (FACER base, champion settings)",chari2015Train293T,wang2015_hg19,0.10307885122041396,False,human,human,False
+"pipeline (FACER base, champion settings)",chari2015Train293T,xu2015TrainHl60,0.28239852224947637,False,human,human,False
+"pipeline (FACER base, champion settings)",chari2015Train293T,xu2015TrainKbm7,0.2961756669958308,False,human,human,False
+"pipeline (FACER base, champion settings)",chari2015Train293T,doench2014-Mm,0.3717096106963775,False,human,mouse,False
+"pipeline (FACER base, champion settings)",chari2015Train293T,xu2015TrainMEsc,0.20372872361386407,False,human,mouse,False
+"pipeline (FACER base, champion settings)",chari2015Train293T,morenoMateos2015,0.1709171515768106,False,human,zebrafish,False
+"pipeline (FACER base, champion settings)",doench2014-Hs,chari2015Train293T,0.3110836243141396,False,human,human,False
+"pipeline (FACER base, champion settings)",doench2014-Hs,doench2016_hg19,0.15806990563158688,False,human,human,False
+"pipeline (FACER base, champion settings)",doench2014-Hs,hart2016-HelaLib1Avg,0.29873843639387504,False,human,human,False
+"pipeline (FACER base, champion settings)",doench2014-Hs,hart2016-Hct1161lib1Avg,0.2866482520952738,False,human,human,False
+"pipeline (FACER base, champion settings)",doench2014-Hs,wang2015_hg19,0.12298423417933335,False,human,human,False
+"pipeline (FACER base, champion settings)",doench2014-Hs,xu2015TrainHl60,0.4305809460374522,False,human,human,False
+"pipeline (FACER base, champion settings)",doench2014-Hs,xu2015TrainKbm7,0.4569903203112853,False,human,human,False
+"pipeline (FACER base, champion settings)",doench2014-Hs,doench2014-Mm,0.4389439819585722,False,human,mouse,False
+"pipeline (FACER base, champion settings)",doench2014-Hs,xu2015TrainMEsc,0.32623979794823715,False,human,mouse,False
+"pipeline (FACER base, champion settings)",doench2014-Hs,morenoMateos2015,0.04824444605016341,False,human,zebrafish,False
+"pipeline (FACER base, champion settings)",doench2016_hg19,chari2015Train293T,0.24861239539426072,False,human,human,False
+"pipeline (FACER base, champion settings)",doench2016_hg19,doench2014-Hs,0.3111611708459773,False,human,human,False
+"pipeline (FACER base, champion settings)",doench2016_hg19,hart2016-HelaLib1Avg,0.1689626663861698,False,human,human,False
+"pipeline (FACER base, champion settings)",doench2016_hg19,hart2016-Hct1161lib1Avg,0.16436333104888018,False,human,human,False
+"pipeline (FACER base, champion settings)",doench2016_hg19,wang2015_hg19,0.10537867254777682,False,human,human,False
+"pipeline (FACER base, champion settings)",doench2016_hg19,xu2015TrainHl60,0.3248397318946578,False,human,human,False
+"pipeline (FACER base, champion settings)",doench2016_hg19,xu2015TrainKbm7,0.3402767107901396,False,human,human,False
+"pipeline (FACER base, champion settings)",doench2016_hg19,doench2014-Mm,0.18668841318659637,False,human,mouse,False
+"pipeline (FACER base, champion settings)",doench2016_hg19,xu2015TrainMEsc,0.21625276302260674,False,human,mouse,False
+"pipeline (FACER base, champion settings)",doench2016_hg19,morenoMateos2015,0.1328921677216355,False,human,zebrafish,False
+"pipeline (FACER base, champion settings)",hart2016-HelaLib1Avg,chari2015Train293T,0.24958986142060344,False,human,human,False
+"pipeline (FACER base, champion settings)",hart2016-HelaLib1Avg,doench2014-Hs,0.3619087146269531,False,human,human,False
+"pipeline (FACER base, champion settings)",hart2016-HelaLib1Avg,doench2016_hg19,0.15738510461275257,False,human,human,False
+"pipeline (FACER base, champion settings)",hart2016-HelaLib1Avg,hart2016-Hct1161lib1Avg,0.6159989167676672,False,human,human,True
+"pipeline (FACER base, champion settings)",hart2016-HelaLib1Avg,wang2015_hg19,0.15419671706826815,False,human,human,False
+"pipeline (FACER base, champion settings)",hart2016-HelaLib1Avg,xu2015TrainHl60,0.4361676733270549,False,human,human,False
+"pipeline (FACER base, champion settings)",hart2016-HelaLib1Avg,xu2015TrainKbm7,0.4402497993425883,False,human,human,False
+"pipeline (FACER base, champion settings)",hart2016-HelaLib1Avg,doench2014-Mm,0.35725374137548666,False,human,mouse,False
+"pipeline (FACER base, champion settings)",hart2016-HelaLib1Avg,xu2015TrainMEsc,0.2693480982651147,False,human,mouse,False
+"pipeline (FACER base, champion settings)",hart2016-HelaLib1Avg,morenoMateos2015,0.10423437118182398,False,human,zebrafish,False
+"pipeline (FACER base, champion settings)",hart2016-Hct1161lib1Avg,chari2015Train293T,0.23527814118089585,False,human,human,False
+"pipeline (FACER base, champion settings)",hart2016-Hct1161lib1Avg,doench2014-Hs,0.3688310382387621,False,human,human,False
+"pipeline (FACER base, champion settings)",hart2016-Hct1161lib1Avg,doench2016_hg19,0.1275002040310014,False,human,human,False
+"pipeline (FACER base, champion settings)",hart2016-Hct1161lib1Avg,hart2016-HelaLib1Avg,0.5959068168686316,False,human,human,True
+"pipeline (FACER base, champion settings)",hart2016-Hct1161lib1Avg,wang2015_hg19,0.1854405349338691,False,human,human,False
+"pipeline (FACER base, champion settings)",hart2016-Hct1161lib1Avg,xu2015TrainHl60,0.4142893440808547,False,human,human,False
+"pipeline (FACER base, champion settings)",hart2016-Hct1161lib1Avg,xu2015TrainKbm7,0.41369502997409485,False,human,human,False
+"pipeline (FACER base, champion settings)",hart2016-Hct1161lib1Avg,doench2014-Mm,0.3613648942821141,False,human,mouse,False
+"pipeline (FACER base, champion settings)",hart2016-Hct1161lib1Avg,xu2015TrainMEsc,0.24297333007937152,False,human,mouse,False
+"pipeline (FACER base, champion settings)",hart2016-Hct1161lib1Avg,morenoMateos2015,0.039943410847716736,False,human,zebrafish,False
+"pipeline (FACER base, champion settings)",wang2015_hg19,chari2015Train293T,0.16680785566959483,False,human,human,False
+"pipeline (FACER base, champion settings)",wang2015_hg19,doench2014-Hs,0.11992371325793531,False,human,human,False
+"pipeline (FACER base, champion settings)",wang2015_hg19,doench2016_hg19,0.17288251643694083,False,human,human,False
+"pipeline (FACER base, champion settings)",wang2015_hg19,hart2016-HelaLib1Avg,0.2256235961088392,False,human,human,False
+"pipeline (FACER base, champion settings)",wang2015_hg19,hart2016-Hct1161lib1Avg,0.22474155762361658,False,human,human,False
+"pipeline (FACER base, champion settings)",wang2015_hg19,xu2015TrainHl60,0.2539096893748489,False,human,human,False
+"pipeline (FACER base, champion settings)",wang2015_hg19,xu2015TrainKbm7,0.2721391922619364,False,human,human,False
+"pipeline (FACER base, champion settings)",wang2015_hg19,doench2014-Mm,0.15163890630007154,False,human,mouse,False
+"pipeline (FACER base, champion settings)",wang2015_hg19,xu2015TrainMEsc,0.12479434468540901,False,human,mouse,False
+"pipeline (FACER base, champion settings)",wang2015_hg19,morenoMateos2015,0.23750670981301217,False,human,zebrafish,False
+"pipeline (FACER base, champion settings)",xu2015TrainHl60,chari2015Train293T,0.3267315494509995,False,human,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainHl60,doench2014-Hs,0.4615200221769284,False,human,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainHl60,doench2016_hg19,0.21930025017732616,False,human,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainHl60,hart2016-HelaLib1Avg,0.3584659569518253,False,human,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainHl60,hart2016-Hct1161lib1Avg,0.37713488194068295,False,human,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainHl60,wang2015_hg19,0.2215261725043557,False,human,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainHl60,xu2015TrainKbm7,0.7554756421047737,False,human,human,True
+"pipeline (FACER base, champion settings)",xu2015TrainHl60,doench2014-Mm,0.48160762867934404,False,human,mouse,False
+"pipeline (FACER base, champion settings)",xu2015TrainHl60,xu2015TrainMEsc,0.3633241179618659,False,human,mouse,False
+"pipeline (FACER base, champion settings)",xu2015TrainHl60,morenoMateos2015,0.16415156810323125,False,human,zebrafish,False
+"pipeline (FACER base, champion settings)",xu2015TrainKbm7,chari2015Train293T,0.332946670051126,False,human,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainKbm7,doench2014-Hs,0.4731245903524552,False,human,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainKbm7,doench2016_hg19,0.21683793085217176,False,human,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainKbm7,hart2016-HelaLib1Avg,0.3576236695558171,False,human,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainKbm7,hart2016-Hct1161lib1Avg,0.3844914686756108,False,human,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainKbm7,wang2015_hg19,0.22182918021452244,False,human,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainKbm7,xu2015TrainHl60,0.7460326476494272,False,human,human,True
+"pipeline (FACER base, champion settings)",xu2015TrainKbm7,doench2014-Mm,0.47995187466994305,False,human,mouse,False
+"pipeline (FACER base, champion settings)",xu2015TrainKbm7,xu2015TrainMEsc,0.37267132011152676,False,human,mouse,False
+"pipeline (FACER base, champion settings)",xu2015TrainKbm7,morenoMateos2015,0.19172798081640888,False,human,zebrafish,False
+"pipeline (FACER base, champion settings)",doench2014-Mm,chari2015Train293T,0.3632548803440577,False,mouse,human,False
+"pipeline (FACER base, champion settings)",doench2014-Mm,doench2014-Hs,0.47195572489168947,False,mouse,human,False
+"pipeline (FACER base, champion settings)",doench2014-Mm,doench2016_hg19,0.12237467218587109,False,mouse,human,False
+"pipeline (FACER base, champion settings)",doench2014-Mm,hart2016-HelaLib1Avg,0.23842423996862447,False,mouse,human,False
+"pipeline (FACER base, champion settings)",doench2014-Mm,hart2016-Hct1161lib1Avg,0.2745797520393734,False,mouse,human,False
+"pipeline (FACER base, champion settings)",doench2014-Mm,wang2015_hg19,0.09483413147890957,False,mouse,human,False
+"pipeline (FACER base, champion settings)",doench2014-Mm,xu2015TrainHl60,0.385752928152678,False,mouse,human,False
+"pipeline (FACER base, champion settings)",doench2014-Mm,xu2015TrainKbm7,0.408721561766391,False,mouse,human,False
+"pipeline (FACER base, champion settings)",doench2014-Mm,xu2015TrainMEsc,0.2465485192487046,False,mouse,mouse,False
+"pipeline (FACER base, champion settings)",doench2014-Mm,morenoMateos2015,0.03544986306723298,False,mouse,zebrafish,False
+"pipeline (FACER base, champion settings)",xu2015TrainMEsc,chari2015Train293T,0.24833995950299978,False,mouse,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainMEsc,doench2014-Hs,0.38766135976258964,False,mouse,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainMEsc,doench2016_hg19,0.20589374687363585,False,mouse,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainMEsc,hart2016-HelaLib1Avg,0.23781683985087204,False,mouse,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainMEsc,hart2016-Hct1161lib1Avg,0.2349590401232833,False,mouse,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainMEsc,wang2015_hg19,0.07027912960423222,False,mouse,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainMEsc,xu2015TrainHl60,0.41872806875904206,False,mouse,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainMEsc,xu2015TrainKbm7,0.430960963617277,False,mouse,human,False
+"pipeline (FACER base, champion settings)",xu2015TrainMEsc,doench2014-Mm,0.3265268875980642,False,mouse,mouse,False
+"pipeline (FACER base, champion settings)",xu2015TrainMEsc,morenoMateos2015,0.1498787625696978,False,mouse,zebrafish,False
+"pipeline (FACER base, champion settings)",morenoMateos2015,chari2015Train293T,0.12905671432687196,False,zebrafish,human,False
+"pipeline (FACER base, champion settings)",morenoMateos2015,doench2014-Hs,0.032806650979698246,False,zebrafish,human,False
+"pipeline (FACER base, champion settings)",morenoMateos2015,doench2016_hg19,0.11523409955067478,False,zebrafish,human,False
+"pipeline (FACER base, champion settings)",morenoMateos2015,hart2016-HelaLib1Avg,0.09920951986590437,False,zebrafish,human,False
+"pipeline (FACER base, champion settings)",morenoMateos2015,hart2016-Hct1161lib1Avg,0.08158586557800093,False,zebrafish,human,False
+"pipeline (FACER base, champion settings)",morenoMateos2015,wang2015_hg19,0.11473070882652114,False,zebrafish,human,False
+"pipeline (FACER base, champion settings)",morenoMateos2015,xu2015TrainHl60,0.1855877649629695,False,zebrafish,human,False
+"pipeline (FACER base, champion settings)",morenoMateos2015,xu2015TrainKbm7,0.19094891564578262,False,zebrafish,human,False
+"pipeline (FACER base, champion settings)",morenoMateos2015,doench2014-Mm,0.07983405040317501,False,zebrafish,mouse,False
+"pipeline (FACER base, champion settings)",morenoMateos2015,xu2015TrainMEsc,0.056505575617529336,False,zebrafish,mouse,False
+"pipeline (FACER base, champion settings)",chari2015Train293T,chari2015Train293T,0.3790690215835036,True,human,human,True
+"pipeline (FACER base, champion settings)",doench2014-Hs,doench2014-Hs,0.48440053439606645,True,human,human,True
+"pipeline (FACER base, champion settings)",doench2016_hg19,doench2016_hg19,0.22407024850718021,True,human,human,True
+"pipeline (FACER base, champion settings)",hart2016-HelaLib1Avg,hart2016-HelaLib1Avg,0.3906983722685519,True,human,human,True
+"pipeline (FACER base, champion settings)",hart2016-Hct1161lib1Avg,hart2016-Hct1161lib1Avg,0.427942704120597,True,human,human,True
+"pipeline (FACER base, champion settings)",wang2015_hg19,wang2015_hg19,0.1758548169639398,True,human,human,True
+"pipeline (FACER base, champion settings)",xu2015TrainHl60,xu2015TrainHl60,0.5166559363879938,True,human,human,True
+"pipeline (FACER base, champion settings)",xu2015TrainKbm7,xu2015TrainKbm7,0.5477562426852204,True,human,human,True
+"pipeline (FACER base, champion settings)",doench2014-Mm,doench2014-Mm,0.5388149872749207,True,mouse,mouse,True
+"pipeline (FACER base, champion settings)",xu2015TrainMEsc,xu2015TrainMEsc,0.31938969454541305,True,mouse,mouse,True
+"pipeline (FACER base, champion settings)",morenoMateos2015,morenoMateos2015,0.39845817062708255,True,zebrafish,zebrafish,True
 ridge on one-hot + dinucleotides,E. coli,chari2015Train293T,-0.09399207175742842,False,E. coli,human,False
 ridge on one-hot + dinucleotides,E. coli,doench2014-Hs,0.10061281617884882,False,E. coli,human,False
 ridge on one-hot + dinucleotides,E. coli,doench2016_hg19,-0.06314488331147845,False,E. coli,human,False

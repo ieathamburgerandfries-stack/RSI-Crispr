@@ -9,4 +9,4 @@ kmer_order_noselect,agrees,spearman,0.0024
 portability_364,agrees,spearman,0.0021
 additivity_reduced,DIFFERS,boosting_minus_ridge,0.6262
 dissection_supercoiling,agrees,spearman,0.0121
-their_split_slicer,DIFFERS,pick_percentile,0.0245
+their_split_facer,DIFFERS,pick_percentile,0.0245

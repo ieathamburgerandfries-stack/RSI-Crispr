@@ -21,17 +21,17 @@ Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`,
 
 Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv, ablation_main.csv, complexity.json, cost_panel.csv,
          crisprhal_matched_folds.csv, crisprhal_rerun.csv, crisprhal_tuned_folds.csv, cui_final_exam.csv, cui_screen.csv, curated_models.csv, data_ablation.csv,
-         data_efficiency.csv, e2e_crisprhal.csv, e2e_slicer_locus.csv, family_a_at_tuned_summary.csv, final_eval_espcas9.csv, gc_strata_corr.csv,
+         data_efficiency.csv, e2e_crisprhal.csv, e2e_facer_locus.csv, family_a_at_tuned_summary.csv, final_eval_espcas9.csv, gc_strata_corr.csv,
          gc_strata_corr_curated.csv, headtohead.csv, heldout_compare.csv, human_additivity_twin_summary.csv, inference_colab.csv, inference_cost.csv,
          inference_onecore.csv, inference_onecore_local.csv, interpret_position_profile.csv, matched_search_folds.csv, noshay_original.csv, panel_wt.csv,
-         sample_complexity.csv, sealed_holdout.csv, their_split_slicer.csv, topend_confirm.csv, tune_fullcv.csv, tuning.csv, vs_crisprhal_wt.csv
+         sample_complexity.csv, sealed_holdout.csv, their_split_facer.csv, topend_confirm.csv, tune_fullcv.csv, tuning.csv, vs_crisprhal_wt.csv
          the main project's results/ (`sgrna.common.MAIN_RESULTS`, files the fork does not track): folds_ladder_base_full+a_flank.csv, tuning_trials12.csv
          data/interim/transfer_WT-SpCas9/meta.json; external_data/crisprHAL/data/{WT-SpCas9_training,WT-SpCas9_testing,eSpCas9_testing}_data.csv; the source
          text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s)
 Writes:  nothing
 
 Provides: `run(chk)` makes the checks of Part 5 of the report (the frozen model against crisprHAL 2 on its own splits and on our folds, the two searches, data
-  efficiency, top-end objectives, split sizes, cost, Noshay's iRF and the Cui screen, SLICER's side of the predictor table, the ceiling arithmetic); labels
+  efficiency, top-end objectives, split sizes, cost, Noshay's iRF and the Cui screen, FACER's side of the predictor table, the ceiling arithmetic); labels
   start "report R6: ".
 """
 from __future__ import annotations
@@ -68,8 +68,8 @@ def run(chk):
     chk(P + "WT-SpCas9 interval lower", float(vw0["lo"]), -0.0047, 4)
     chk(P + "WT-SpCas9 interval upper (outside the +/-0.01 margin)", float(vw0["hi"]), 0.0124, 4)
     chk(P + "WT-SpCas9 interval upper exceeds 0.01", 1.0 if float(vw0["hi"]) > 0.01 else 0.0, 1, 0)
-    ts = pd.read_csv(RES / "their_split_slicer.csv")
-    chk(P + "WT-SpCas9 frozen, first run (their_split_slicer.csv)", float(ts.spearman.iloc[0]), 0.6997, 4)
+    ts = pd.read_csv(RES / "their_split_facer.csv")
+    chk(P + "WT-SpCas9 frozen, first run (their_split_facer.csv)", float(ts.spearman.iloc[0]), 0.6997, 4)
     chk(P + "WT-SpCas9 frozen, re-derived (panel_wt.csv)", float(pw.loc["original champion", "spearman"]), 0.6985, 4)
 
     # ---------------------------------------------------------------- our five folds: per-fold means against pooled
@@ -95,15 +95,15 @@ def run(chk):
     chk(P + "lift of the best configuration, pooled", float(hc.loc["tuned", "crisprhal"] - hc.loc["untuned", "crisprhal"]), 0.0072, 4)
 
     # ---------------------------------------------------------------- the nested search and the 12-draw search
-    print("report R6: the nested search of crisprHAL 2 and the small search of SLICER")
+    print("report R6: the nested search of crisprHAL 2 and the small search of FACER")
     tn = pd.read_csv(RES / "tuning.csv")
-    chk(P + "SLICER tuned on our folds, mean of the five per-fold scores (the report's old 0.7218 is not in any file)", float(tn.rho_tuned.mean()), 0.7212, 4)
+    chk(P + "FACER tuned on our folds, mean of the five per-fold scores (the report's old 0.7218 is not in any file)", float(tn.rho_tuned.mean()), 0.7212, 4)
     chk(P + "per-fold search draws, total", float(tn.trials.sum()), 627, 0)
     chk(P + "per-fold search draws, smallest", float(tn.trials.min()), 97, 0)
     chk(P + "per-fold search draws, largest", float(tn.trials.max()), 157, 0)
     chk(P + "crisprHAL 2 after its nested search (first run), mean of five folds", float(ms.hal_matched.mean()), 0.6987, 4)
-    d = (ms.slicer_tuned - ms.hal_matched).to_numpy()
-    chk(P + "paired lead, SLICER tuned over crisprHAL 2 nested search", float(d.mean()), 0.0225, 4)
+    d = (ms.facer_tuned - ms.hal_matched).to_numpy()
+    chk(P + "paired lead, FACER tuned over crisprHAL 2 nested search", float(d.mean()), 0.0225, 4)
     chk(P + "ahead in five of five folds", float((d > 0).sum()), 5, 0)
     t = d.mean() / (d.std(ddof=1) / np.sqrt(len(d)))
     chk(P + "paired t on five folds (the log's 19.69), p < 0.001 needs t > 8.61", 1.0 if t > 8.61 else 0.0, 1, 0)
@@ -166,16 +166,16 @@ def run(chk):
         1.0 if re.search(r"10000\.0,\s*1266\.0", txt) else 0.0, 1, 0)
     cp = pd.read_csv(RES / "cost_panel.csv").set_index("model")
     chk(P + "crisprHAL 2 CPU-s per wall-second implied by the two literals", 10000.0 / 1266.0, 7.9, 1)
-    chk(P + "exact CPU-seconds ratio", float(cp.loc["SLICER, as published", "ratio_cpu_seconds"]), 152, 0)
+    chk(P + "exact CPU-seconds ratio", float(cp.loc["FACER, as published", "ratio_cpu_seconds"]), 152, 0)
     cm = pd.read_csv(RES / "curated_models.csv").set_index("model")
-    w_slicer = float(cm.loc["xgboost", "seconds"])                       # five folds, champion
+    w_facer = float(cm.loc["xgboost", "seconds"])                       # five folds, champion
     w_pub = float(hr[(hr.arm == "our_folds") & (hr.seed == 41)].fit_seconds.sum())
     w_best = float(pd.read_csv(RES / "crisprhal_tuned_folds.csv").fit_seconds.sum())
-    chk(P + "wall-clock ratio against the published configuration (5,100 s / 116.4 s; Appendix B's 45x uses a rounded 1.9 min)", w_pub / w_slicer, 44, 0)
-    chk(P + "wall-clock ratio against the best configuration found (13,200 s / 116.4 s)", w_best / w_slicer, 113, 0)
+    chk(P + "wall-clock ratio against the published configuration (5,100 s / 116.4 s; Appendix B's 45x uses a rounded 1.9 min)", w_pub / w_facer, 44, 0)
+    chk(P + "wall-clock ratio against the best configuration found (13,200 s / 116.4 s)", w_best / w_facer, 113, 0)
     ol = pd.read_csv(RES / "inference_onecore_local.csv")
     g = lambda m, n: float(ol[(ol.model == m) & (ol.n_guides == n)].latency_ms.iloc[0])
-    sl, hl = "SLICER configuration (synthetic data)", "crisprHAL 2 WT-SpCas9 (shipped)"
+    sl, hl = "FACER configuration (synthetic data)", "crisprHAL 2 WT-SpCas9 (shipped)"
     chk(P + "laptop forward pass, 1 guide, crisprHAL 2 / frozen", g(hl, 1) / g(sl, 1), 329, 0)
     chk(P + "laptop forward pass, 10,000 guides, crisprHAL 2 / frozen", g(hl, 10000) / g(sl, 10000), 817, 0)
     rows = []                                    # the device names hold unquoted commas, so split from the right
@@ -195,11 +195,11 @@ def run(chk):
     chk(P + "T4, input on card, largest ratio (10,000 guides)", r(tc, hl, 10000) / r(tc, sl, 10000), 110, -1)
     ic = pd.read_csv(RES / "inference_cost.csv")
     gs = lambda m: float(ic[(ic.model.str.startswith(m)) & (ic.n_guides == 10000)].guides_per_s.iloc[0])
-    chk(P + "ten laptop cores, throughput ratio at 10,000 guides ('about 1,700')", gs("SLICER") / gs("crisprHAL"), 1700, -2)
+    chk(P + "ten laptop cores, throughput ratio at 10,000 guides ('about 1,700')", gs("FACER") / gs("crisprHAL"), 1700, -2)
     icl = pd.read_csv(RES / "inference_colab.csv").dropna(subset=["cold_start_s"])
     chk(P + "cold start, crisprHAL 2 on CPU", float(icl[(icl.model.str.startswith("crisprHAL")) & (icl.device.str.contains("CPU"))].cold_start_s.iloc[0]), 6.0, 1)
     chk(P + "cold start, crisprHAL 2 on the T4", float(icl[(icl.model.str.startswith("crisprHAL")) & (icl.device == "Colab T4")].cold_start_s.iloc[0]), 9.9, 1)
-    el = pd.read_csv(OUT / "e2e_slicer_locus.csv")
+    el = pd.read_csv(OUT / "e2e_facer_locus.csv")
     eh = pd.read_csv(OUT / "e2e_crisprhal.csv")
     fro = float(el[(el.model == "original champion") & (el.width_nt == 100_000)].ms_per_guide.iloc[0])
     chk(P + "every NGG site in 100 kb: frozen model ms per guide", fro, 0.0223, 4)
@@ -221,8 +221,8 @@ def run(chk):
     base, withA = float(am.loc["baseline", "spearman"]), float(am.loc["a_flank", "spearman"])
     chk(P + "champion XGBoost on the 6,232 published columns (ablation_main.csv)", base, 0.5273, 4)
     chk(P + "... with family A (5 seeds x 5 folds)", withA, 0.6068, 4)
-    chk(P + "SLICER minus iRF (node size 50)", withA - irf, 0.125, 3)
-    chk(P + "SLICER minus iRF (node size 5)", withA - irf5, 0.1315, 4)
+    chk(P + "FACER minus iRF (node size 50)", withA - irf, 0.125, 3)
+    chk(P + "FACER minus iRF (node size 5)", withA - irf5, 0.1315, 4)
     chk(P + "model class: champion minus iRF (node size 50)", base - irf, 0.045, 3)
     chk(P + "model class: champion minus iRF (node size 5)", base - irf5, 0.052, 3)
     chk(P + "family A on the published matrix", withA - base, 0.080, 3)
@@ -241,15 +241,15 @@ def run(chk):
     chk(P + "family A on the same partition at full data", a3 - float(da.loc["curated_full_base", "spearman"]), 0.1554, 4)
     cf = pd.read_csv(RES / "cui_final_exam.csv").set_index("arm")
     chk(P + "Cui zero-shot |rho|, crisprHAL 2", abs(float(cf.loc["crisprhal", "spearman"])), 0.0867, 4)
-    chk(P + "Cui zero-shot |rho|, SLICER (frozen champion)", abs(float(cf.loc["slicer", "spearman"])), 0.0609, 4)
-    chk(P + "Cui paired difference for SLICER", float(cf.loc["difference", "spearman"]), -0.0258, 4)
+    chk(P + "Cui zero-shot |rho|, FACER (frozen champion)", abs(float(cf.loc["facer", "spearman"])), 0.0609, 4)
+    chk(P + "Cui paired difference for FACER", float(cf.loc["difference", "spearman"]), -0.0258, 4)
     chk(P + "Cui interval lower", float(cf.loc["difference", "ci_lo"]), -0.0289, 4)
     chk(P + "Cui interval upper", float(cf.loc["difference", "ci_hi"]), -0.0227, 4)
     cs = pd.read_csv(RES / "cui_screen.csv")
     chk(P + "trained on the Cui screen: base columns, gene-grouped CV", float(cs[(cs.cv == "gene") & (cs.arm == "base")].spearman.iloc[0]), 0.458, 3)
 
-    # ---------------------------------------------------------------- what other predictors read: SLICER's side of the table
-    print("report R6: SLICER's side of the predictor table")
+    # ---------------------------------------------------------------- what other predictors read: FACER's side of the table
+    print("report R6: FACER's side of the predictor table")
     ac = pd.read_csv(RES / "ablation_curated.csv").set_index("family")
     chk(P + "curated base, random-row five-by-five CV", float(ac.loc["baseline", "spearman"]), 0.545, 3)
     chk(P + "curated base + family A (0.708, not 0.709)", float(ac.loc["a_flank", "spearman"]), 0.708, 3)

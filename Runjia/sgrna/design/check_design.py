@@ -13,7 +13,7 @@ Flags: none. The command takes no arguments (`--help` prints the first line of t
     guides chosen with seed 0 and loads the tuned model.
 
 Reads:   data/reference/NC_000913.2.fasta; data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv and curated_guide_index.csv (the stored
-         columns and flanks); models/slicer_tuned.json and .ubj and models/resources/ (the shipped model and lookup tables)
+         columns and flanks); models/facer_tuned.json and .ubj and models/resources/ (the shipped model and lookup tables)
 Writes:  results/design_check.csv (item and value: how many of the 600 protospacers, PAMs and flanks match, how many columns compared, the largest difference in
          a column and in a prediction, how many guides are listed at distance 0 by their own cut site, the Spearman rho of the prediction against the measured
          score)
@@ -44,7 +44,7 @@ def main() -> int:
     sub = idx.iloc[pick]
     ctx = pd.DataFrame([D.site_context(g, int(l) - 1, s) for l, s in zip(sub["left"], sub["strand"])])
     same = {k: int((ctx[k].to_numpy() == sub[k].astype(str).to_numpy()).sum()) for k in ("protospacer", "pam", "upstream", "downstream")}
-    sl = D.Slicer("tuned")
+    sl = D.Facer("tuned")
     F = sl.features(ctx)
     S = np.hstack([X[pick], A[pick]])
     nan_same = bool((np.isnan(F) == np.isnan(S)).all())

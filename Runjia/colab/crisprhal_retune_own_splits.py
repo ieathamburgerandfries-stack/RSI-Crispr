@@ -3,7 +3,7 @@
 #   -- run in Google Colab on a GPU runtime (Runtime -> Change runtime type -> T4)
 #   -- paste the whole file into one cell; set ENZYME below; run SMOKE=1 first (3 minutes)
 #
-# WHY. The final SLICER model, as shipped, leads crisprHAL 2, as released, on its authors' own splits (+0.0286 rho on eSpCas9,
+# WHY. The final FACER model, as shipped, leads crisprHAL 2, as released, on its authors' own splits (+0.0286 rho on eSpCas9,
 # +0.0226 on WT-SpCas9). That is a claim about the two models as used. It is not a claim about the architectures: our settings had
 # a 200-draw joint search and theirs are the released weights. This script is the arm that would let it be one: it gives their
 # architecture a search of its own, chosen without ever touching their test file.
@@ -24,19 +24,19 @@
 # environment or the data handling is wrong. (2) the published configuration retrained here must land within ~0.01 of those; if
 # it does not, the training harness is wrong and nothing else here can be trusted.
 #
-# INTERPRETATION, FIXED IN ADVANCE so it cannot be read after the fact. SLICER (tuned) reaches 0.7172 / 0.7193 (single / average
+# INTERPRETATION, FIXED IN ADVANCE so it cannot be read after the fact. FACER (tuned) reaches 0.7172 / 0.7193 (single / average
 # of five) on the WT test file and 0.8107 / 0.8104 on the eSp test file. Compare the tuned 5-seed ensemble to the published
 # 5-seed ensemble (what tuning bought) and to those figures (what is left of the lead):
 #   * gain over the published ensemble <= ~0.005 (about the seed-to-seed spread) -> tuning buys them nothing; the lead stands
 #     and the as-shipped claim also holds against their architecture, tuned.
-#   * tuned ensemble lands between the published ensemble and SLICER                 -> the lead narrows by the gain; quote it.
-#   * tuned ensemble reaches SLICER's figure                                         -> the lead was a tuning-effort artefact
+#   * tuned ensemble lands between the published ensemble and FACER                 -> the lead narrows by the gain; quote it.
+#   * tuned ensemble reaches FACER's figure                                         -> the lead was a tuning-effort artefact
 #     and the honest result on their splits is parity. Say it plainly.
 # A paired bootstrap on guides is needed for any of those (the per-guide predictions are saved for it).
 #
 # THINGS THAT STAY UNEQUAL, DISCLOSED. (a) The search is 40 draws by default against our 200; more draws only help them, so a
 # null here is a lower bound on what a bigger search would find, not proof of none. (b) Inner validation is a random split by
-# protospacer, matching how THEIR test file was made; ours was judged on whole held-out genes, which is stricter. (c) SLICER's
+# protospacer, matching how THEIR test file was made; ours was judged on whole held-out genes, which is stricter. (c) FACER's
 # settings were chosen on genes that include their WT test guides (the 1,204 CONFIRM genes, untouched by any search, are the clean
 # comparison; see the report's Part 5). (d) GPU kernels are not bit-reproducible, so a re-run moves rho by ~0.002.
 #
@@ -46,7 +46,7 @@
 #
 # WHAT TO BRING BACK (from OUTDIR): retune_<enzyme>_search.csv, _stage2.csv, _final.csv, _summary.json and the three
 # preds_final_<wt|espcas9>_crisprhal_{shipped,published5,retuned5}.csv files (columns protospacer,y,pred), which have the same
-# format as the stored shipped-weights predictions, so the paired bootstrap against SLICER is one command at home.
+# format as the stored shipped-weights predictions, so the paired bootstrap against FACER is one command at home.
 # ============================================================================
 # %% ---- settings -------------------------------------------------------------------------------------------------------
 import contextlib, io, os, sys, json, time, subprocess
@@ -90,9 +90,9 @@ from models import models, modelVersionInputLength, modelVersionDefaultEpochs
 from processing import processing
 
 SPEC = {"WT": dict(model="WT-SPCAS9", tag="wt", train="data/WT-SpCas9_training_data.csv", test="data/WT-SpCas9_testing_data.csv",
-                    shipped="models/WT-SPCAS9.keras", published_test=0.6945, slicer=(0.7172, 0.7193)),
+                    shipped="models/WT-SPCAS9.keras", published_test=0.6945, facer=(0.7172, 0.7193)),
         "ESP": dict(model="ESPCAS9", tag="espcas9", train="data/eSpCas9_training_data.csv", test="data/eSpCas9_testing_data.csv",
-                    shipped="models/ESPCAS9.keras", published_test=0.7821, slicer=(0.8107, 0.8104))}[ENZYME]
+                    shipped="models/ESPCAS9.keras", published_test=0.7821, facer=(0.8107, 0.8104))}[ENZYME]
 MODEL = SPEC["model"]
 LEN, UP = modelVersionInputLength[MODEL][0], modelVersionInputLength[MODEL][1]   # context length; nt upstream of the protospacer
 DEFAULT_EPOCHS = modelVersionDefaultEpochs[MODEL]
@@ -285,13 +285,13 @@ if winner is not None:
     g = lambda arm, seed: float(R[(R.arm == arm) & (R.seed == seed)]["test_rho"].iloc[0]) if ((R.arm == arm) & (R.seed == seed)).any() else float("nan")
     summ = dict(enzyme=ENZYME, n_test=int(len(te)), shipped=g("shipped weights", "-"), published_mean=g("published", "mean of seeds"),
                 published_ensemble=g("published", "ensemble"), retuned_mean=g("retuned", "mean of seeds"), retuned_ensemble=g("retuned", "ensemble"),
-                winner_draw=winner, n_draws=N_DRAWS, slicer_single=SPEC["slicer"][0], slicer_avg5=SPEC["slicer"][1])
+                winner_draw=winner, n_draws=N_DRAWS, facer_single=SPEC["facer"][0], facer_avg5=SPEC["facer"][1])
     summ["gain_from_tuning_ensemble"] = summ["retuned_ensemble"] - summ["published_ensemble"]
-    summ["slicer_lead_over_retuned_ensemble"] = SPEC["slicer"][1] - summ["retuned_ensemble"]
+    summ["facer_lead_over_retuned_ensemble"] = SPEC["facer"][1] - summ["retuned_ensemble"]
     json.dump(summ, open(f"{OUTDIR}/retune_{SPEC['tag']}_summary.json", "w"), indent=1)
     print("\n" + "=" * 78 + f"\n{ENZYME}: test rho on {len(te):,} protospacers (their test file, scored once)\n" + "=" * 78)
     for k, v in summ.items(): print(f"  {k:36s} {v:.4f}" if isinstance(v, float) else f"  {k:36s} {v}")
     print(f"\n  positive control 1: shipped weights {summ['shipped']:.4f} (expect ~{SPEC['published_test']})")
     print(f"  positive control 2: published configuration retrained {summ['published_mean']:.4f} (expect within ~0.01 of the shipped weights)")
     print("  Reading rule (fixed in advance): gain from tuning <= ~0.005 -> the lead stands; between -> it narrows by the gain; "
-          "reaches SLICER -> parity. Bring back OUTDIR for the paired bootstrap.")
+          "reaches FACER -> parity. Bring back OUTDIR for the paired bootstrap.")

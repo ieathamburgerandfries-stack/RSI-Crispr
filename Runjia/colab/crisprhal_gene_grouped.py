@@ -6,7 +6,7 @@
 # their 2,023 nt windows and labels, and a column `gene_fold` (0 to 4) that puts every gene, and every guide outside a gene's 100 kb block, in one fold).
 #
 # WHY. The head-to-head of the report is on crisprHAL 2's own random splits. A random split lets a model that reads 378 nt of context recognise the locus of a held-out
-# guide from its neighbours in training. These folds are the ones SLICER's gene-grouped numbers use (seed 41), so the comparison carries no locus leakage for either model.
+# guide from its neighbours in training. These folds are the ones FACER's gene-grouped numbers use (seed 41), so the comparison carries no locus leakage for either model.
 # The model is crisprHAL 2's WT-SpCas9 network with its PUBLISHED configuration (48 epochs; nothing re-tuned), input = the 378 nt of its own context
 # (189 nt upstream, the 20-nt guide and PAM, 166 nt downstream), at its PUBLISHED batch size of 1,024. (A first run of this file used batch 256, the batch of the 2,023 nt width
 # experiment, where cuDNN cannot allocate the GRU workspace at 1,024; at 378 nt it can, and 256 cost crisprHAL 2 0.016 on random-row folds, 0.681 against 0.697, so that run

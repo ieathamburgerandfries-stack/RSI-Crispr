@@ -1,4 +1,4 @@
-"""crisprHAL 2 needs 1.7 to 2.5 times as many labelled guides as SLICER to reach the same accuracy, at every accuracy level that both models reach. The one architecture-free comparison.
+"""crisprHAL 2 needs 1.7 to 2.5 times as many labelled guides as FACER to reach the same accuracy, at every accuracy level that both models reach. The one architecture-free comparison.
 
 Every cost measure in Part 3 depends on how the computation is organised --
 FLOPs on the architecture, CPU-seconds on the hardware, bytes moved on the
@@ -20,7 +20,7 @@ Protocol, identical for both models so the curves are comparable:
   * Epochs, settings and architecture are held at each model's published
     defaults. Tuning at every size would measure tuning, not sample complexity.
 
-    python -m sgrna.compare.sample_complexity --model slicer
+    python -m sgrna.compare.sample_complexity --model facer
     .venv-crisprhal/bin/python -m sgrna.compare.sample_complexity --model crisprhal
 
 `--model tuned` is the same curve again with the tuned model (`data_efficiency.csv`): fold k of the same split, the same nested subsets of 4,000 to 26,853 guides (seed 41), selection refitted at every size, against
@@ -30,27 +30,27 @@ stopping), since 4,000 trees at a small n may overfit:
     python -m sgrna.compare.sample_complexity --model tuned [--folds 1 2] [--sizes 4000 8000]
 
 Run:
-    ./run_ext.sh sgrna.compare.sample_complexity --model slicer [--seeds N ...] [--folds N ...]
+    ./run_ext.sh sgrna.compare.sample_complexity --model facer [--seeds N ...] [--folds N ...]
     PY=../../.venv-crisprhal/bin/python ./run_ext.sh sgrna.compare.sample_complexity --model crisprhal [--seeds N ...] [--folds N ...]  # TensorFlow interpreter
     ./run_ext.sh sgrna.compare.sample_complexity --model tuned [--folds N ...] [--sizes N ...]
     ./run_ext.sh sgrna.compare.sample_complexity                                                           # the bare command is `--model none`: only prints the summary
 
 Flags:
-    --model {slicer,crisprhal,tuned,none}   which curve to fit (default none, which fits nothing and prints the summary of the stored file). `slicer`: SLICER's
+    --model {facer,crisprhal,tuned,none}   which curve to fit (default none, which fits nothing and prints the summary of the stored file). `facer`: FACER's
                         default LightGBM, column selection refitted at every size, on the curated rows with family A. `crisprhal`: their architecture at its
                         published defaults (their model-specific epochs, batch 1,024; needs TensorFlow). `tuned`: champion, tuned d099x and d099x with early
-                        stopping on a 10% inner split, all XGBoost, at seed 41. `slicer` and `crisprhal` skip rows already in the file and end by printing the
+                        stopping on a 10% inner split, all XGBoost, at seed 41. `facer` and `crisprhal` skip rows already in the file and end by printing the
                         summary; `tuned` ends by printing its own table beside crisprHAL 2's stored seed-41 curve
-    --seeds N [N ...]   `slicer` and `crisprhal` only: the seeds of the nested subsets and of the model (default 41 42 for `slicer`, 41 for `crisprhal`);
+    --seeds N [N ...]   `facer` and `crisprhal` only: the seeds of the nested subsets and of the model (default 41 42 for `facer`, 41 for `crisprhal`);
                         ignored by `tuned`, which uses 41
     --folds N [N ...]   which folds of `KFold(5, shuffle=True, random_state=41)` are the test sets, 1 to 5 (default all five)
-    --sizes N [N ...]   `tuned` only: the training sizes (default 4000 8000 13880 20000 26853, the sizes of the other two curves); `slicer` and `crisprhal`
+    --sizes N [N ...]   `tuned` only: the training sizes (default 4000 8000 13880 20000 26853, the sizes of the other two curves); `facer` and `crisprhal`
                         always use the default sizes and drop any larger than the training fold
 
 Reads:   data/interim/expanded_X.npy and expanded_meta.json (the curated cohort and its order), data/interim/features/a_flank_curated.csv (family A);
          `crisprhal`: external_data/crisprHAL (their model code and the WT-SpCas9 files); `tuned`: results/tune_configs.json, results/tune_stage2.csv (through
          `sgrna.tuning.tune_ecoli`) and sample_complexity.csv
-Writes:  sample_complexity.csv in the main project's results/ (`config.RESULTS`, which `run_ext.sh` does not redirect; `slicer` and `crisprhal`: one row per
+Writes:  sample_complexity.csv in the main project's results/ (`config.RESULTS`, which `run_ext.sh` does not redirect; `facer` and `crisprhal`: one row per
          model, seed, fold and training size, replacing a row with the same key); results/data_efficiency.csv (`tuned`: one row per arm, fold and size,
          rewritten after every size)
 """
@@ -110,8 +110,8 @@ def _append(row: dict):
     df.to_csv(OUT, index=False)
 
 
-def slicer(sizes=SIZES, seeds=(41, 42), folds=(1, 2, 3, 4, 5), verbose: bool = True):
-    """SLICER's curve: selection and champion refitted at every training size."""
+def facer(sizes=SIZES, seeds=(41, 42), folds=(1, 2, 3, 4, 5), verbose: bool = True):
+    """FACER's curve: selection and champion refitted at every training size."""
     import lightgbm as lgb
 
     from .headtohead import _assemble
@@ -128,7 +128,7 @@ def slicer(sizes=SIZES, seeds=(41, 42), folds=(1, 2, 3, 4, 5), verbose: bool = T
       tr_all, va = _fixed_split(len(y), fold=fold)
       for seed in seeds:
         for n, idx in _nested_subsets(tr_all, sizes, seed).items():
-            if ("SLICER", seed, fold, n) in done:
+            if ("FACER", seed, fold, n) in done:
                 continue
             t0 = time.time()
             X_tr, X_va = _impute(X[idx], X[va])
@@ -139,14 +139,14 @@ def slicer(sizes=SIZES, seeds=(41, 42), folds=(1, 2, 3, 4, 5), verbose: bool = T
                                   **DEFAULT)
             m.fit(X_tr[:, top], y[idx])
             pred = m.predict(X_va[:, top])
-            row = dict(model="SLICER", seed=seed, fold=fold, n_train=int(n),
+            row = dict(model="FACER", seed=seed, fold=fold, n_train=int(n),
                        n_test=int(len(va)),
                        spearman=float(spearmanr(y[va], pred).statistic),
                        r2=float(r2_score(y[va], pred)),
                        fit_seconds=round(time.time() - t0, 1))
             _append(row)
             if verbose:
-                print(f"  SLICER fold {fold} n={n:6d} seed {seed}: rho "
+                print(f"  FACER fold {fold} n={n:6d} seed {seed}: rho "
                       f"{row['spearman']:.4f}  ({row['fit_seconds']:.0f}s)",
                       flush=True)
 
@@ -196,7 +196,7 @@ def crisprhal(sizes=SIZES, seeds=(41,), folds=(1, 2, 3, 4, 5), verbose: bool = T
 
 
 def tuned(sizes=SIZES, folds=(1, 2, 3, 4, 5), seed: int = 41):
-    """The data-efficiency curve of the tuned model: champion, tuned d099x, and d099x with early stopping, on the same folds and nested subsets as `slicer` (written to data_efficiency.csv)."""
+    """The data-efficiency curve of the tuned model: champion, tuned d099x, and d099x with early stopping, on the same folds and nested subsets as `facer` (written to data_efficiency.csv)."""
     import xgboost as xgb
 
     from sgrna.harness.curated import load_base, load_block
@@ -285,14 +285,14 @@ def summary():
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--model", choices=["slicer", "crisprhal", "tuned", "none"],
+    ap.add_argument("--model", choices=["facer", "crisprhal", "tuned", "none"],
                     default="none")
     ap.add_argument("--seeds", type=int, nargs="*", default=None)
     ap.add_argument("--folds", type=int, nargs="*", default=None)
     ap.add_argument("--sizes", type=int, nargs="*", default=None, help="tuned: training sizes (default: the five of the curve)")
     a = ap.parse_args(argv)
-    if a.model == "slicer":
-        slicer(seeds=tuple(a.seeds) if a.seeds else (41, 42),
+    if a.model == "facer":
+        facer(seeds=tuple(a.seeds) if a.seeds else (41, 42),
                folds=tuple(a.folds) if a.folds else (1, 2, 3, 4, 5))
     elif a.model == "tuned":
         tuned(sizes=tuple(a.sizes) if a.sizes else SIZES, folds=tuple(a.folds) if a.folds else (1, 2, 3, 4, 5))

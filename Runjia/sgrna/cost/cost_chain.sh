@@ -13,13 +13,13 @@ HAL="$PROJECT/.venv-crisprhal/bin/python"
 
 step() { echo; echo "=== $(date '+%H:%M:%S')  $*"; uptime; }
 
-step "SLICER inference, one thread"
+step "FACER inference, one thread"
 ./run_ext.sh sgrna.cost.cost_repeats inference
 step "crisprHAL 2 inference, one thread"
 PY="$HAL" TF_CPP_MIN_LOG_LEVEL=3 ./run_ext.sh sgrna.cost.cost_repeats hal
 step "BoostMEC inference, one thread (released model)"
 ./run_ext.sh sgrna.compare.boostmec inference
-step "SLICER fits"
+step "FACER fits"
 ./run_ext.sh sgrna.cost.cost_repeats fit
 step "BoostMEC fits"
 ./run_ext.sh sgrna.compare.boostmec fit

@@ -1,8 +1,8 @@
-"""Fit the shipped SLICER models (tuned and default) on all 33,567 curated guides and save them with everything needed to score a new guide.
+"""Fit the shipped FACER models (tuned and default) on all 33,567 curated guides and save them with everything needed to score a new guide.
 
 A model is the column selection (the top `nf` of the 6,517 base + flank columns by a throw-away boosted-tree ranking), the medians that fill missing values, and the
 boosted trees (XGBoost). Settings are the paper's: the tuned model (`d099x`: 450 columns, 4,000 trees, depth 5) and the default one (`champion`: 300 columns, 400 trees,
-depth 4), seed 41. They are written to `Runjia/models/` as `slicer_<name>.ubj` (the trees) and `slicer_<name>.json` (columns, medians, provenance).
+depth 4), seed 41. They are written to `Runjia/models/` as `facer_<name>.ubj` (the trees) and `facer_<name>.json` (columns, medians, provenance).
 
     python -m sgrna.design.train_model                 # both
     python -m sgrna.design.train_model --model tuned
@@ -22,7 +22,7 @@ Provides: `train(which, threads=8, verbose=True)` fits one model (`which` is "tu
 
 Reads:   data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (the 33,567 curated guides with family A); results/tune_configs.json
          and tune_stage2.csv (the configuration and its tree count)
-Writes:  models/slicer_tuned.ubj and slicer_tuned.json, models/slicer_default.ubj and slicer_default.json (under `Runjia/`; the trees, and the selected columns,
+Writes:  models/facer_tuned.ubj and facer_tuned.json, models/facer_default.ubj and facer_default.json (under `Runjia/`; the trees, and the selected columns,
          medians, label quantiles and provenance)
 """
 from __future__ import annotations

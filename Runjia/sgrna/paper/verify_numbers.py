@@ -229,7 +229,7 @@ def main():
         chk(f"fit seconds {c} {arm}", float(vsrow(c, arm).fit_seconds), v, 1 if v < 10 else 0)
 
     print("Cost")
-    cs = pd.read_csv(OUT / "cost_slicer.csv"); ch = pd.read_csv(OUT / "cost_crisprhal.csv"); cf = pd.read_csv(OUT / "cost_featurise.csv").set_index("part")
+    cs = pd.read_csv(OUT / "cost_facer.csv"); ch = pd.read_csv(OUT / "cost_crisprhal.csv"); cf = pd.read_csv(OUT / "cost_featurise.csv").set_index("part")
     cl = lambda m, b: float(cs[(cs.model == m) & (cs.batch == b)].latency_ms.iloc[0])
     for m, vals in (("original champion", (0.04, 0.21, 16.21)), ("tuned XGBoost (d099x)", (0.13, 1.81, 149.4)),
                     ("XGBoost average of 5", (0.54, 6.28, 535.0)), ("mixed ensemble", (1.56, 16.74, 1398.7))):
@@ -323,7 +323,7 @@ def main():
     for arm, rho_, t10 in (("mse", 0.7215, 0.2912), ("weighted-3", 0.7174, 0.2852), ("weighted-9", 0.7102, 0.2890), ("pairwise", 0.5758, 0.2506), ("ndcg", 0.5119, 0.2289)):
         chk(f"top-end {arm} rho", float(te_.loc[arm, "spearman"]), rho_, 4); chk(f"top-end {arm} top-10% precision", float(te_.loc[arm, "top10pct_prec"]), t10, 4)
     rc_ = pd.read_csv(OUT / "topend_rank_capacity.csv"); chk("pairwise best rho over lr/depth/trees", float(rc_.spearman.max()), 0.6017, 4)
-    e2 = pd.read_csv(OUT / "e2e_slicer.csv"); eh = pd.read_csv(OUT / "e2e_crisprhal.csv")
+    e2 = pd.read_csv(OUT / "e2e_facer.csv"); eh = pd.read_csv(OUT / "e2e_crisprhal.csv")
     ee = lambda m, b: float(e2[(e2.model == m) & (e2.batch == b)].ms_per_guide.iloc[0])
     for m, vals in (("original champion", (0.63, 0.072, 0.079)), ("tuned XGBoost (d099x)", (0.72, 0.089, 0.093)), ("XGBoost average of 5", (1.16, 0.139, 0.141)), ("mixed ensemble", (2.16, 0.218, 0.206))):
         for b, v in zip((1, 100, 10000), vals):
@@ -629,7 +629,7 @@ def main():
         chk(f"22.1 precompute ms/guide at {w:,} nt", float(fl.loc[w, "precompute_ms_per_guide"]), pre, 4)
         chk(f"22.1 speed-up at {w:,} nt", float(fl.loc[w, "speedup"]), up, 1)
     chk("22.1 NGG site density (nt per site, 100 kb)", float(fl.loc[100_000, "nt_per_guide"]), 8.6, 1)
-    el = pd.read_csv(OUT / "e2e_slicer_locus.csv")
+    el = pd.read_csv(OUT / "e2e_facer_locus.csv")
     le = lambda m, w: float(el[(el.model == m) & (el.width_nt == w)].ms_per_guide.iloc[0])
     for m, vals in (("original champion", (0.0234, 0.0223, 0.0300)), ("tuned XGBoost (d099x)", (0.0392, 0.0361, 0.0477)),
                     ("XGBoost average of 5", (0.0890, 0.0835, 0.1003))):
@@ -871,7 +871,7 @@ def main():
         if "zebrafish" in (a_, b_): return "zebrafish <-> mammal"
         return "other"
     tr_["cat"] = [_cat(r_) for r_ in tr_.itertuples()]
-    pm_, rm_ = "pipeline (SLICER base, champion settings)", "ridge on one-hot + dinucleotides"
+    pm_, rm_ = "pipeline (FACER base, champion settings)", "ridge on one-hot + dinucleotides"
     for cat_, n_, mp_, mr_, rp_, rr_ in (("human -> human", 52, 0.263, 0.278, 0.70, 0.72), ("human -> mouse", 16, 0.342, 0.283, 0.73, 0.65), ("mouse -> human", 16, 0.261, 0.269, 0.70, 0.66),
                                           ("zebrafish <-> mammal", 20, 0.115, 0.099, 0.34, 0.30), ("E. coli -> eukaryote", 11, -0.041, -0.056, -0.13, -0.14)):
         a_, b_ = tr_[(tr_.cat == cat_) & (tr_.model == pm_)], tr_[(tr_.cat == cat_) & (tr_.model == rm_)]
@@ -902,52 +902,52 @@ def main():
 
     print("interpretability against crisprHAL 2 (vs_crisprhal_interpret.py)")
     fa = pd.read_csv(OUT / "interp_compare_faithfulness.csv"); fa_real = fa[~fa.shuffled_control].set_index(["model", "n"]).pearson
-    for m_, ks_, nb_ in (("crisprHAL 2", None, 25), ("SLICER (shipped)", None, 12), ("SLICER-104", None, 28)):
+    for m_, ks_, nb_ in (("crisprHAL 2", None, 25), ("FACER (shipped)", None, 12), ("FACER-104", None, 28)):
         chk(f"interp: blocks the sensitivity-n test draws from, {m_}", float(fa[fa.model == m_].n_blocks.iloc[0]), nb_, 0)
     chk("interp: sensitivity-n, crisprHAL 2, one block removed", float(fa_real[("crisprHAL 2", 1)]), 0.879, 3); chk("interp: sensitivity-n, crisprHAL 2, lowest over k", float(fa_real["crisprHAL 2"].min()), 0.860, 3)
     chk("interp: sensitivity-n, crisprHAL 2, highest over k", float(fa_real["crisprHAL 2"].max()), 0.881, 3)
-    chk("interp: sensitivity-n, SLICER shipped, one block removed", float(fa_real[("SLICER (shipped)", 1)]), 0.961, 3); chk("interp: sensitivity-n, SLICER shipped, highest over k", float(fa_real["SLICER (shipped)"].max()), 0.971, 3)
-    chk("interp: sensitivity-n, SLICER-104, lowest over k", float(fa_real["SLICER-104"].min()), 0.953, 3); chk("interp: sensitivity-n, SLICER-104, highest over k", float(fa_real["SLICER-104"].max()), 0.962, 3)
+    chk("interp: sensitivity-n, FACER shipped, one block removed", float(fa_real[("FACER (shipped)", 1)]), 0.961, 3); chk("interp: sensitivity-n, FACER shipped, highest over k", float(fa_real["FACER (shipped)"].max()), 0.971, 3)
+    chk("interp: sensitivity-n, FACER-104, lowest over k", float(fa_real["FACER-104"].min()), 0.953, 3); chk("interp: sensitivity-n, FACER-104, highest over k", float(fa_real["FACER-104"].max()), 0.962, 3)
     chk("interp: sensitivity-n of the shuffled controls, largest absolute value below 0.1", float(fa[fa.shuffled_control].pearson.abs().max() < 0.1), 1, 0)
     fd_ = pd.read_csv(OUT / "interp_compare_faithfulness_diff.csv").set_index(["model", "n"])
-    chk("interp: SLICER shipped minus crisprHAL 2, one block, difference", float(fd_.loc[("SLICER (shipped)", 1), "diff"]), 0.081, 3); chk("interp: ... lower bound", float(fd_.loc[("SLICER (shipped)", 1), "lo"]), 0.062, 3)
-    chk("interp: ... upper bound", float(fd_.loc[("SLICER (shipped)", 1), "hi"]), 0.100, 3); chk("interp: SLICER shipped minus crisprHAL 2, smallest over k", float(fd_.xs("SLICER (shipped)", level="model")["diff"].min()), 0.081, 3)
-    chk("interp: SLICER shipped minus crisprHAL 2, largest over k", float(fd_.xs("SLICER (shipped)", level="model")["diff"].max()), 0.111, 3)
-    chk("interp: SLICER-104 minus crisprHAL 2, smallest over k", float(fd_.xs("SLICER-104", level="model")["diff"].min()), 0.073, 3); chk("interp: SLICER-104 minus crisprHAL 2, largest over k", float(fd_.xs("SLICER-104", level="model")["diff"].max()), 0.099, 3)
+    chk("interp: FACER shipped minus crisprHAL 2, one block, difference", float(fd_.loc[("FACER (shipped)", 1), "diff"]), 0.081, 3); chk("interp: ... lower bound", float(fd_.loc[("FACER (shipped)", 1), "lo"]), 0.062, 3)
+    chk("interp: ... upper bound", float(fd_.loc[("FACER (shipped)", 1), "hi"]), 0.100, 3); chk("interp: FACER shipped minus crisprHAL 2, smallest over k", float(fd_.xs("FACER (shipped)", level="model")["diff"].min()), 0.081, 3)
+    chk("interp: FACER shipped minus crisprHAL 2, largest over k", float(fd_.xs("FACER (shipped)", level="model")["diff"].max()), 0.111, 3)
+    chk("interp: FACER-104 minus crisprHAL 2, smallest over k", float(fd_.xs("FACER-104", level="model")["diff"].min()), 0.073, 3); chk("interp: FACER-104 minus crisprHAL 2, largest over k", float(fd_.xs("FACER-104", level="model")["diff"].max()), 0.099, 3)
     dr_ = pd.read_csv(OUT / "interp_hal_cache" / "hal_eg_draws_control.csv").set_index(["n_blocks_removed", "draws"]).pearson
     chk("interp: expected gradients, 50 draws, one block (control guides)", float(dr_[(1, 50)]), 0.874, 3); chk("interp: expected gradients, 800 draws, one block", float(dr_[(1, 800)]), 0.896, 3)
     chk("interp: expected gradients, 800 draws, three blocks", float(dr_[(3, 800)]), 0.906, 3); chk("interp: expected gradients, 800 draws, six blocks", float(dr_[(6, 800)]), 0.901, 3)
     st = pd.read_csv(OUT / "interp_compare_stability.csv").set_index(["model", "unit", "comparison"])
     S_ = lambda m_, u_, c_: float(st.loc[(m_, u_, c_), "mean"])
     for m_, u_, a_, b_ in (("crisprHAL 2", "attribution: guide channels (80)", 0.986, 0.957), ("crisprHAL 2", "attribution: blocks (25)", 0.997, 0.992), ("crisprHAL 2", "substitution map (80)", 0.989, 0.981),
-                           ("SLICER (shipped)", "attribution: blocks (12)", 0.995, 0.990), ("SLICER (shipped)", "substitution map (80)", 0.998, 0.972),
-                           ("SLICER (shipped)", "attribution: columns (union of the two fits' selected columns)", 0.578, 0.278),
-                           ("SLICER-104", "attribution: guide channels (80)", 0.989, 0.843), ("SLICER-104", "attribution: blocks (28)", 0.994, 0.941), ("SLICER-104", "substitution map (80)", 0.999, 0.953)):
+                           ("FACER (shipped)", "attribution: blocks (12)", 0.995, 0.990), ("FACER (shipped)", "substitution map (80)", 0.998, 0.972),
+                           ("FACER (shipped)", "attribution: columns (union of the two fits' selected columns)", 0.578, 0.278),
+                           ("FACER-104", "attribution: guide channels (80)", 0.989, 0.843), ("FACER-104", "attribution: blocks (28)", 0.994, 0.941), ("FACER-104", "substitution map (80)", 0.999, 0.953)):
         chk(f"interp: refit agreement over seeds, {m_}, {u_[:40]}", S_(m_, u_, "refit seeds"), a_, 3); chk(f"interp: refit agreement over halves, {m_}, {u_[:40]}", S_(m_, u_, "random halves"), b_, 3)
     chk("interp: noise floor of expected gradients (second draw, 80 channels)", S_("crisprHAL 2", "attribution: guide channels (80)", "same model, second Monte Carlo draw (noise floor)"), 0.999, 3)
     chk("interp: pairs behind the seed comparison, crisprHAL 2", float(st.loc[("crisprHAL 2", "substitution map (80)", "refit seeds"), "pairs"]), 3, 0); chk("interp: pairs behind the halves comparison, crisprHAL 2", float(st.loc[("crisprHAL 2", "substitution map (80)", "random halves"), "pairs"]), 2, 0)
-    chk("interp: halves, crisprHAL 2 channels lowest pair above SLICER-104 highest pair", float(st.loc[("crisprHAL 2", "attribution: guide channels (80)", "random halves"), "min"] > st.loc[("SLICER-104", "attribution: guide channels (80)", "random halves"), "max"]), 1, 0)
-    chk("interp: seeds, SLICER shipped substitution map lowest pair above crisprHAL 2 highest pair", float(st.loc[("SLICER (shipped)", "substitution map (80)", "refit seeds"), "min"] > st.loc[("crisprHAL 2", "substitution map (80)", "refit seeds"), "max"]), 1, 0)
+    chk("interp: halves, crisprHAL 2 channels lowest pair above FACER-104 highest pair", float(st.loc[("crisprHAL 2", "attribution: guide channels (80)", "random halves"), "min"] > st.loc[("FACER-104", "attribution: guide channels (80)", "random halves"), "max"]), 1, 0)
+    chk("interp: seeds, FACER shipped substitution map lowest pair above crisprHAL 2 highest pair", float(st.loc[("FACER (shipped)", "substitution map (80)", "refit seeds"), "min"] > st.loc[("crisprHAL 2", "substitution map (80)", "refit seeds"), "max"]), 1, 0)
     va = pd.read_csv(OUT / "interp_compare_validity.csv"); va = va[va.fit == "shipped"].set_index(["model", "readout"])
-    for m_, r_, rho_, pe_ in (("crisprHAL 2", "substitution map (80)", 0.783, 0.931), ("crisprHAL 2", "attribution-implied map (80)", 0.862, 0.969), ("SLICER (shipped)", "substitution map (80)", 0.810, 0.941),
-                              ("SLICER-104", "substitution map (80)", 0.853, 0.958), ("SLICER-104", "attribution-implied map (80)", 0.857, 0.962)):
+    for m_, r_, rho_, pe_ in (("crisprHAL 2", "substitution map (80)", 0.783, 0.931), ("crisprHAL 2", "attribution-implied map (80)", 0.862, 0.969), ("FACER (shipped)", "substitution map (80)", 0.810, 0.941),
+                              ("FACER-104", "substitution map (80)", 0.853, 0.958), ("FACER-104", "attribution-implied map (80)", 0.857, 0.962)):
         chk(f"interp: map against the model-free map, {m_}, {r_[:12]}, Spearman", float(va.loc[(m_, r_), "spearman"]), rho_, 3); chk(f"interp: ... Pearson, {m_}, {r_[:12]}", float(va.loc[(m_, r_), "pearson"]), pe_, 3)
     vd = pd.read_csv(OUT / "interp_compare_validity_diff.csv").set_index("model")
-    chk("interp: SLICER shipped minus crisprHAL 2 on the substitution map", float(vd.loc["SLICER (shipped)", "spearman_minus_crisprhal"]), 0.027, 3); chk("interp: ... lower bound", float(vd.loc["SLICER (shipped)", "lo"]), -0.010, 3); chk("interp: ... upper bound", float(vd.loc["SLICER (shipped)", "hi"]), 0.071, 3)
-    chk("interp: SLICER-104 minus crisprHAL 2 on the substitution map", float(vd.loc["SLICER-104", "spearman_minus_crisprhal"]), 0.070, 3); chk("interp: ... lower bound", float(vd.loc["SLICER-104", "lo"]), 0.033, 3); chk("interp: ... upper bound", float(vd.loc["SLICER-104", "hi"]), 0.122, 3)
+    chk("interp: FACER shipped minus crisprHAL 2 on the substitution map", float(vd.loc["FACER (shipped)", "spearman_minus_crisprhal"]), 0.027, 3); chk("interp: ... lower bound", float(vd.loc["FACER (shipped)", "lo"]), -0.010, 3); chk("interp: ... upper bound", float(vd.loc["FACER (shipped)", "hi"]), 0.071, 3)
+    chk("interp: FACER-104 minus crisprHAL 2 on the substitution map", float(vd.loc["FACER-104", "spearman_minus_crisprhal"]), 0.070, 3); chk("interp: ... lower bound", float(vd.loc["FACER-104", "lo"]), 0.033, 3); chk("interp: ... upper bound", float(vd.loc["FACER-104", "hi"]), 0.122, 3)
     cm = pd.read_csv(OUT / "interp_compare_cross_model.csv").set_index(["a", "b"]).spearman
-    chk("interp: substitution maps, crisprHAL 2 against SLICER shipped", float(cm[("crisprHAL 2", "SLICER (shipped)")]), 0.974, 3); chk("interp: substitution maps, crisprHAL 2 against SLICER-104", float(cm[("crisprHAL 2", "SLICER-104")]), 0.968, 3)
-    chk("interp: substitution maps, SLICER shipped against SLICER-104", float(cm[("SLICER (shipped)", "SLICER-104")]), 0.985, 3)
+    chk("interp: substitution maps, crisprHAL 2 against FACER shipped", float(cm[("crisprHAL 2", "FACER (shipped)")]), 0.974, 3); chk("interp: substitution maps, crisprHAL 2 against FACER-104", float(cm[("crisprHAL 2", "FACER-104")]), 0.968, 3)
+    chk("interp: substitution maps, FACER shipped against FACER-104", float(cm[("FACER (shipped)", "FACER-104")]), 0.985, 3)
     fe = pd.read_csv(OUT / "interp_compare_flank_edits.csv").set_index(["model", "edit"]).mean_change
     for e_, hv_, sv_ in (("GC +5 points, both flanks", 0.312, 0.502), ("GC +10 points, both flanks", 0.478, 0.614), ("GC -5 points, both flanks", -0.567, -0.884), ("GC -10 points, both flanks", -1.662, -2.518),
                          ("order shuffled, composition kept", 0.031, 0.263)):
-        chk(f"interp: flank edit, crisprHAL 2, {e_}", float(fe[("crisprHAL 2", e_)]), hv_, 3); chk(f"interp: flank edit, SLICER shipped, {e_}", float(fe[("SLICER (shipped)", e_)]), sv_, 3)
+        chk(f"interp: flank edit, crisprHAL 2, {e_}", float(fe[("crisprHAL 2", e_)]), hv_, 3); chk(f"interp: flank edit, FACER shipped, {e_}", float(fe[("FACER (shipped)", e_)]), sv_, 3)
     for e_, hv_, sv_ in (("5% of bases swapped, GC kept", -0.002, 0.015), ("20% of bases swapped, GC kept", -0.009, 0.055)):
-        chk(f"interp: flank edit, crisprHAL 2, {e_}", float(fe[("crisprHAL 2", e_)]), hv_, 3); chk(f"interp: flank edit, SLICER shipped, {e_}", float(fe[("SLICER (shipped)", e_)]), sv_, 3)
+        chk(f"interp: flank edit, crisprHAL 2, {e_}", float(fe[("crisprHAL 2", e_)]), hv_, 3); chk(f"interp: flank edit, FACER shipped, {e_}", float(fe[("FACER (shipped)", e_)]), sv_, 3)
     chk("interp: crisprHAL 2 fall (GC -5) over rise (GC +5)", float(fe[("crisprHAL 2", "GC -5 points, both flanks")] / -fe[("crisprHAL 2", "GC +5 points, both flanks")]), 1.8, 1)
-    chk("interp: SLICER fall (GC -5) over rise (GC +5)", float(fe[("SLICER (shipped)", "GC -5 points, both flanks")] / -fe[("SLICER (shipped)", "GC +5 points, both flanks")]), 1.8, 1)
-    chk("interp: crisprHAL 2 response over SLICER's, GC -5", float(fe[("crisprHAL 2", "GC -5 points, both flanks")] / fe[("SLICER (shipped)", "GC -5 points, both flanks")]), 0.64, 2)
-    chk("interp: crisprHAL 2 response over SLICER's, GC +5", float(fe[("crisprHAL 2", "GC +5 points, both flanks")] / fe[("SLICER (shipped)", "GC +5 points, both flanks")]), 0.62, 2)
+    chk("interp: FACER fall (GC -5) over rise (GC +5)", float(fe[("FACER (shipped)", "GC -5 points, both flanks")] / -fe[("FACER (shipped)", "GC +5 points, both flanks")]), 1.8, 1)
+    chk("interp: crisprHAL 2 response over FACER's, GC -5", float(fe[("crisprHAL 2", "GC -5 points, both flanks")] / fe[("FACER (shipped)", "GC -5 points, both flanks")]), 0.64, 2)
+    chk("interp: crisprHAL 2 response over FACER's, GC +5", float(fe[("crisprHAL 2", "GC +5 points, both flanks")] / fe[("FACER (shipped)", "GC +5 points, both flanks")]), 0.62, 2)
     rd = pd.read_csv(OUT / "interp_compare_readable.csv")
     for pop_, tag_, n_ in (("five curated folds (out-of-fold)", "folds", 30203), ("WT test partition (shipped models)", "WT test", 6057)):
         chk(f"interp: guides behind the surrogate test, {tag_}", float(rd[rd.population == pop_].n.iloc[0]), n_, 0)
@@ -958,17 +958,17 @@ def main():
                              (W_, "WT test", ((A_, 0.669, 0.692, 0.023, 0.014, 0.033, 0.696, 0.679, -0.017), (B_, 0.808, 0.845, 0.037, 0.030, 0.045, 0.848, 0.835, -0.013)))):
         for sur_, fh_, fs_, dd_, dlo_, dhi_, rh_, rs_, rdd_ in vals_:
             k_ = f"{nm_}, {sur_[:8]}"
-            chk(f"interp: surrogate fidelity, crisprHAL 2, {k_}", R_(pop_, sur_, "crisprHAL 2", "fidelity"), fh_, 3); chk(f"interp: surrogate fidelity, SLICER, {k_}", R_(pop_, sur_, "SLICER", "fidelity"), fs_, 3)
-            chk(f"interp: fidelity difference, {k_}", R_(pop_, sur_, "SLICER", "fidelity_minus_hal"), dd_, 3); chk(f"interp: ... lower bound, {k_}", R_(pop_, sur_, "SLICER", "fidelity_lo"), dlo_, 3)
-            chk(f"interp: ... upper bound, {k_}", R_(pop_, sur_, "SLICER", "fidelity_hi"), dhi_, 3)
-            chk(f"interp: share of accuracy kept, crisprHAL 2, {k_}", R_(pop_, sur_, "crisprHAL 2", "retained"), rh_, 3); chk(f"interp: share of accuracy kept, SLICER, {k_}", R_(pop_, sur_, "SLICER", "retained"), rs_, 3)
-            chk(f"interp: share kept, difference, {k_}", R_(pop_, sur_, "SLICER", "retained_minus_hal"), rdd_, 3)
-    chk("interp: label rho of the two models on the surrogate population, crisprHAL 2", R_(F_, B_, "crisprHAL 2", "model_rho"), 0.704, 3); chk("interp: label rho of the two models on the surrogate population, SLICER", R_(F_, B_, "SLICER", "model_rho"), 0.733, 3)
-    chk("interp: label rho recovered by the boosted surrogate of the model, crisprHAL 2", R_(F_, B_, "crisprHAL 2", "surrogate_of_model_rho"), 0.627, 3); chk("interp: ... SLICER", R_(F_, B_, "SLICER", "surrogate_of_model_rho"), 0.642, 3)
+            chk(f"interp: surrogate fidelity, crisprHAL 2, {k_}", R_(pop_, sur_, "crisprHAL 2", "fidelity"), fh_, 3); chk(f"interp: surrogate fidelity, FACER, {k_}", R_(pop_, sur_, "FACER", "fidelity"), fs_, 3)
+            chk(f"interp: fidelity difference, {k_}", R_(pop_, sur_, "FACER", "fidelity_minus_hal"), dd_, 3); chk(f"interp: ... lower bound, {k_}", R_(pop_, sur_, "FACER", "fidelity_lo"), dlo_, 3)
+            chk(f"interp: ... upper bound, {k_}", R_(pop_, sur_, "FACER", "fidelity_hi"), dhi_, 3)
+            chk(f"interp: share of accuracy kept, crisprHAL 2, {k_}", R_(pop_, sur_, "crisprHAL 2", "retained"), rh_, 3); chk(f"interp: share of accuracy kept, FACER, {k_}", R_(pop_, sur_, "FACER", "retained"), rs_, 3)
+            chk(f"interp: share kept, difference, {k_}", R_(pop_, sur_, "FACER", "retained_minus_hal"), rdd_, 3)
+    chk("interp: label rho of the two models on the surrogate population, crisprHAL 2", R_(F_, B_, "crisprHAL 2", "model_rho"), 0.704, 3); chk("interp: label rho of the two models on the surrogate population, FACER", R_(F_, B_, "FACER", "model_rho"), 0.733, 3)
+    chk("interp: label rho recovered by the boosted surrogate of the model, crisprHAL 2", R_(F_, B_, "crisprHAL 2", "surrogate_of_model_rho"), 0.627, 3); chk("interp: ... FACER", R_(F_, B_, "FACER", "surrogate_of_model_rho"), 0.642, 3)
     ft = pd.read_csv(OUT / "interp_compare_fits.csv"); ft = ft[ft.fit != "shipped"].set_index(["model", "fit"]).test_rho
     chk("interp: crisprHAL 2 refits on all rows, test rho, lowest", float(min(ft[("crisprHAL 2", "full1")], ft[("crisprHAL 2", "full2")])), 0.691, 3); chk("interp: crisprHAL 2 refits on all rows, test rho, highest", float(max(ft[("crisprHAL 2", "full1")], ft[("crisprHAL 2", "full2")])), 0.692, 3); chk("interp: crisprHAL 2 refits on half the rows, test rho, lowest", float(ft["crisprHAL 2"][["halfA1", "halfB1", "halfA2", "halfB2"]].min()), 0.662, 3)
     chk("interp: crisprHAL 2 refits on half the rows, test rho, highest", float(ft["crisprHAL 2"][["halfA1", "halfB1", "halfA2", "halfB2"]].max()), 0.671, 3)
-    chk("interp: SLICER refits on half the rows, test rho, lowest", float(ft["SLICER (shipped)"][["halfA1", "halfB1", "halfA2", "halfB2"]].min()), 0.698, 3); chk("interp: SLICER refits on half the rows, test rho, highest", float(ft["SLICER (shipped)"][["halfA1", "halfB1", "halfA2", "halfB2"]].max()), 0.705, 3)
+    chk("interp: FACER refits on half the rows, test rho, lowest", float(ft["FACER (shipped)"][["halfA1", "halfB1", "halfA2", "halfB2"]].min()), 0.698, 3); chk("interp: FACER refits on half the rows, test rho, highest", float(ft["FACER (shipped)"][["halfA1", "halfB1", "halfA2", "halfB2"]].max()), 0.705, 3)
 
     print("results/: every tracked file is in the generated index, and no two are the same file")
     import hashlib, subprocess

@@ -1,6 +1,6 @@
-# SLICER
+# FACER
 
-SLICER picks the SpCas9 guide that cuts best at a chosen site in a bacterial genome. Give it a genome and a cut site; it returns the guide it predicts will cut best there.
+FACER (Flank-Aware Cost-Efficient Ranker) picks the SpCas9 guide that cuts best at a chosen site in a bacterial genome. Give it a genome and a cut site; it returns the guide it predicts will cut best there.
 
 It is a small gradient-boosted model (XGBoost) that reads the guide and the 1,000 nt of DNA on either side of its target. That flank is what the project found: it adds **+0.161** Spearman ρ over the 20-mer alone in *E. coli* (0.547 to 0.707), and the tuned model reaches **ρ 0.7314** with whole genes held out (0.7215 on 1,204 genes no setting was chosen on). On crisprHAL 2's own published splits it leads crisprHAL 2, the published state of the art, by +0.0226 ρ on SpCas9 and +0.0286 on eSpCas9. The evidence is in [`Runjia/PROGRESS_REPORT.md`](Runjia/PROGRESS_REPORT.md).
 
@@ -44,7 +44,7 @@ PYTHONPATH=. python -m sgrna.design.design_guide --genome genome.fasta --cut-sit
 ```
 note: no NGG guide cuts exactly at 1234567; widened the window to 2 bp, the smallest that has one (use --exact to refuse)
 gnl|ECOLI|COLI-K12  cut between 1234567 and 1234568   (4,639,675 bp, circular)
-best guide (SLICER tuned):  5'-GGCAAAGGCATCGGCGTGAT-3'   PAM CGG   strand -
+best guide (FACER tuned):  5'-GGCAAAGGCATCGGCGTGAT-3'   PAM CGG   strand -
   protospacer 1234567-1234586; cuts after 1234569 (+2 bp from the requested site); predicted score -2.52; NGG copies of the 20-mer: 1; sites sharing the seed: 1
   for scale: in the E. coli screen the median measured score is +0.3 and the top tenth starts at +3.6
 ```
@@ -66,7 +66,7 @@ These steps were run from a clean export of the tracked files with every other t
 
 ### What the score means, and what it does not
 
-The score is SLICER's prediction of the *E. coli* screen's cutting score (higher cuts more). It ranks guides within a site; it is not a probability of cutting. It is validated for SpCas9 in *E. coli* and one other bacterium (*C. rodentium*); it is not for eukaryotes, whose guide rules differ. There is no off-target model: `sites sharing the seed` is a coarse count of NGG sites sharing the 12 PAM-proximal nucleotides.
+The score is FACER's prediction of the *E. coli* screen's cutting score (higher cuts more). It ranks guides within a site; it is not a probability of cutting. It is validated for SpCas9 in *E. coli* and one other bacterium (*C. rodentium*); it is not for eukaryotes, whose guide rules differ. There is no off-target model: `sites sharing the seed` is a coarse count of NGG sites sharing the 12 PAM-proximal nucleotides.
 
 ## Reproduce the research
 
@@ -77,7 +77,7 @@ The score is SLICER's prediction of the *E. coli* screen's cutting score (higher
 ```
 Runjia/
 ├── sgrna/        the pipeline, by function: build, features, harness, tuning, cohorts, controls, interpret, compare, cost, design, paper
-├── models/       the two shipped models (slicer_tuned, slicer_default) and the lookup tables they need
+├── models/       the two shipped models (facer_tuned, facer_default) and the lookup tables they need
 ├── results/      every tracked result file, in one flat folder
 ├── colab/        the GPU runs that had to happen on Colab
 └── run_ext.sh, run_audit.sh      run any module with the environment it needs; the audit
@@ -95,3 +95,5 @@ Runjia/
 ## Data and credits
 
 The project extends the quantum chemical tensor feature set of [Noshay et al. 2023, NAR 51:10147](https://doi.org/10.1093/nar/gkad736). The models train on the 33,567 curated guides of crisprHAL 2 ([Browne et al.](https://github.com/tbrowne5/crisprHAL)) from the *E. coli* screen of Guo et al. (2018). Large outputs (`*.npy`, `*.pkl`, reference genomes) are not versioned; see [`.gitignore`](.gitignore).
+
+FACER was called SLICER until 1 December 2026. The old name survives in git history and in the notes of the `family-A-v1` release.

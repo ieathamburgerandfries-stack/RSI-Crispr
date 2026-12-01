@@ -1,5 +1,5 @@
 """Audit of the numbers added to the paper (point form) in the second pass of 23 Nov 2026: one protocol, the reach of the flank signal, controls, the transfer matrix,
-SLICER against crisprHAL 2 on more metrics, and the data counts behind the Methods. Every check recomputes its number from a stored file by a different route
+FACER against crisprHAL 2 on more metrics, and the data counts behind the Methods. Every check recomputes its number from a stored file by a different route
 from the one that wrote the text (the text is generated from the same files by a build script outside the repository, so a stale figure in the Doc cannot survive a
 changed file).
 
@@ -163,18 +163,18 @@ def run(chk):
     tn = pd.read_csv(OUT / "transfer_vs_crisprhal_nuclease.csv")
     ab = tn[tn.subset.str.startswith("guides absent")].set_index("model")
     chk(P + "[D11] eSpCas9 guides absent from the SpCas9 screen", float(ab.n.iloc[0]), 25922, 0)
-    chk(P + "[D11]   SLICER default, trained on the 26,830 SpCas9 training guides: rho", float(ab.loc["slicer_default", "rho"]), 0.659, 3)
-    chk(P + "[D11]   SLICER tuned", float(ab.loc["slicer_tuned", "rho"]), 0.678, 3)
-    chk(P + "[D11]   crisprHAL 2 released WT weights", float(ab.loc["slicer_default", "crisprhal"]), 0.633, 3)
-    chk(P + "[D11]   lead of the default model", float(ab.loc["slicer_default", "diff"]), 0.025, 3)
-    chk(P + "[D11]   its lower end", float(ab.loc["slicer_default", "lo"]), 0.021, 3)
-    chk(P + "[D11]   its upper end", float(ab.loc["slicer_default", "hi"]), 0.030, 3)
-    chk(P + "[D11]   lead of the tuned model", float(ab.loc["slicer_tuned", "diff"]), 0.044, 3)
-    chk(P + "[D11]   flank features' share of the default model's rho", float(ab.loc["slicer_default", "rho"] - ab.loc["slicer_base_only", "rho"]), 0.110, 3)
+    chk(P + "[D11]   FACER default, trained on the 26,830 SpCas9 training guides: rho", float(ab.loc["facer_default", "rho"]), 0.659, 3)
+    chk(P + "[D11]   FACER tuned", float(ab.loc["facer_tuned", "rho"]), 0.678, 3)
+    chk(P + "[D11]   crisprHAL 2 released WT weights", float(ab.loc["facer_default", "crisprhal"]), 0.633, 3)
+    chk(P + "[D11]   lead of the default model", float(ab.loc["facer_default", "diff"]), 0.025, 3)
+    chk(P + "[D11]   its lower end", float(ab.loc["facer_default", "lo"]), 0.021, 3)
+    chk(P + "[D11]   its upper end", float(ab.loc["facer_default", "hi"]), 0.030, 3)
+    chk(P + "[D11]   lead of the tuned model", float(ab.loc["facer_tuned", "diff"]), 0.044, 3)
+    chk(P + "[D11]   flank features' share of the default model's rho", float(ab.loc["facer_default", "rho"] - ab.loc["facer_base_only", "rho"]), 0.110, 3)
     kg = pd.read_csv(OUT / "transfer_vs_crisprhal_kingdom.csv")
-    chk(P + "[D11] E. coli to eukaryotes, SLICER 20-mer features: median rho", float(kg.slicer_base.median()), -0.041, 3)
-    chk(P + "[D11]   datasets with a positive rho", float((kg.slicer_base > 0).sum()), 2, 0)
-    chk(P + "[D11]   largest rho", float(kg.slicer_base.max()), 0.108, 3)
+    chk(P + "[D11] E. coli to eukaryotes, FACER 20-mer features: median rho", float(kg.facer_base.median()), -0.041, 3)
+    chk(P + "[D11]   datasets with a positive rho", float((kg.facer_base > 0).sum()), 2, 0)
+    chk(P + "[D11]   largest rho", float(kg.facer_base.max()), 0.108, 3)
     chk(P + "[D11] E. coli to eukaryotes, crisprHAL 2 architecture on 23 nt: median rho", float(kg.crisprhal_core23.median()), -0.022, 3)
     chk(P + "[D11]   datasets with a positive rho", float((kg.crisprhal_core23 > 0).sum()), 4, 0)
     chk(P + "[D11]   largest rho", float(kg.crisprhal_core23.max()), 0.138, 3)
@@ -216,31 +216,31 @@ def run(chk):
     chk(P + "[D12]   ... and the best published predictor", float((td.own_cv_rho > td.published_best).sum()), 3, 0)
     chk(P + "[D12]   published predictors read per table", float(td.published_tools.min()), 6, 0)
 
-    # ---------------------------------------------------------------------------------------------------- SLICER against crisprHAL 2 on more metrics
+    # ---------------------------------------------------------------------------------------------------- FACER against crisprHAL 2 on more metrics
     mp = pd.read_csv(OUT / "metrics_panel.csv")
     g = lambda sp, mo, me, col="value": float(mp[(mp.split == sp) & (mp.model == mo) & (mp.metric == me)][col].iloc[0])
     for (sp, me), claimed in {("SpCas9", "auroc_efficient"): 0.011, ("eSpCas9", "auroc_efficient"): 0.016, ("SpCas9", "auroc_dud"): 0.008, ("eSpCas9", "auroc_dud"): 0.011,
                               ("SpCas9", "precision_top10"): 0.019, ("eSpCas9", "precision_top10"): 0.003, ("SpCas9", "ndcg_top10"): 0.012, ("eSpCas9", "ndcg_top10"): 0.004}.items():
-        chk(P + f"[D13] tuned SLICER minus crisprHAL 2, {me}, {sp}", g(sp, "SLICER tuned", me, "diff_vs_crisprhal"), claimed, 3)
-    chk(P + "[D13] AUROC for duds, SpCas9, interval lower end (0.000: the interval touches zero)", g("SpCas9", "SLICER tuned", "auroc_dud", "diff_lo"), 0.000, 3)
-    chk(P + "[D13] top-decile precision SpCas9, interval", g("SpCas9", "SLICER tuned", "precision_top10", "diff_lo"), -0.012, 3)
-    chk(P + "[D13]   upper end", g("SpCas9", "SLICER tuned", "precision_top10", "diff_hi"), 0.052, 3)
-    chk(P + "[D13] calibration slope, tuned SLICER SpCas9", g("SpCas9", "SLICER tuned", "calibration_slope"), 1.01, 2)
+        chk(P + f"[D13] tuned FACER minus crisprHAL 2, {me}, {sp}", g(sp, "FACER tuned", me, "diff_vs_crisprhal"), claimed, 3)
+    chk(P + "[D13] AUROC for duds, SpCas9, interval lower end (0.000: the interval touches zero)", g("SpCas9", "FACER tuned", "auroc_dud", "diff_lo"), 0.000, 3)
+    chk(P + "[D13] top-decile precision SpCas9, interval", g("SpCas9", "FACER tuned", "precision_top10", "diff_lo"), -0.012, 3)
+    chk(P + "[D13]   upper end", g("SpCas9", "FACER tuned", "precision_top10", "diff_hi"), 0.052, 3)
+    chk(P + "[D13] calibration slope, tuned FACER SpCas9", g("SpCas9", "FACER tuned", "calibration_slope"), 1.01, 2)
     chk(P + "[D13]   crisprHAL 2", g("SpCas9", "crisprHAL 2", "calibration_slope"), 1.08, 2)
-    chk(P + "[D13] calibration slope, tuned SLICER eSpCas9", g("eSpCas9", "SLICER tuned", "calibration_slope"), 1.05, 2)
+    chk(P + "[D13] calibration slope, tuned FACER eSpCas9", g("eSpCas9", "FACER tuned", "calibration_slope"), 1.05, 2)
     chk(P + "[D13]   crisprHAL 2", g("eSpCas9", "crisprHAL 2", "calibration_slope"), 1.05, 2)
-    chk(P + "[D13] pick percentile of the 100 best, SpCas9: tuned minus crisprHAL 2", g("SpCas9", "SLICER tuned", "pick100_pctile", "diff_vs_crisprhal"), 1.0, 1)
-    chk(P + "[D13]   eSpCas9", g("eSpCas9", "SLICER tuned", "pick100_pctile", "diff_vs_crisprhal"), -0.8, 1)
+    chk(P + "[D13] pick percentile of the 100 best, SpCas9: tuned minus crisprHAL 2", g("SpCas9", "FACER tuned", "pick100_pctile", "diff_vs_crisprhal"), 1.0, 1)
+    chk(P + "[D13]   eSpCas9", g("eSpCas9", "FACER tuned", "pick100_pctile", "diff_vs_crisprhal"), -0.8, 1)
     for sp_, lo_, hi_ in (("SpCas9", -3.1, 5.2), ("eSpCas9", -3.2, 1.4)):
-        chk(P + f"[D13]   pick percentile interval, {sp_}, lower end", g(sp_, "SLICER tuned", "pick100_pctile", "diff_lo"), lo_, 1)
-        chk(P + f"[D13]   upper end", g(sp_, "SLICER tuned", "pick100_pctile", "diff_hi"), hi_, 1)
-    chk(P + "[D13] tuned SLICER rho on the SpCas9 split (this panel and vs_crisprhal_wt.csv agree)", g("SpCas9", "SLICER tuned", "spearman"),
+        chk(P + f"[D13]   pick percentile interval, {sp_}, lower end", g(sp_, "FACER tuned", "pick100_pctile", "diff_lo"), lo_, 1)
+        chk(P + f"[D13]   upper end", g(sp_, "FACER tuned", "pick100_pctile", "diff_hi"), hi_, 1)
+    chk(P + "[D13] tuned FACER rho on the SpCas9 split (this panel and vs_crisprhal_wt.csv agree)", g("SpCas9", "FACER tuned", "spearman"),
         float(pd.read_csv(OUT / "vs_crisprhal_wt.csv").query("arm.str.startswith('tuned')").rho.iloc[0]), 3)
 
     for me, a_, b_ in (("spearman", 0.717, 0.695), ("pearson", 0.738, 0.720), ("kendall", 0.529, 0.507), ("r2", 0.544, 0.515)):
-        chk(P + f"[D13] SpCas9 split, {me}: tuned SLICER", g("SpCas9", "SLICER tuned", me), a_, 3)
+        chk(P + f"[D13] SpCas9 split, {me}: tuned FACER", g("SpCas9", "FACER tuned", me), a_, 3)
         chk(P + f"[D13]   crisprHAL 2", g("SpCas9", "crisprHAL 2", me), b_, 3)
-    chk(P + "[D13] AUROC for efficient guides, SpCas9 split: tuned SLICER, crisprHAL 2 (0.825, 0.814)", g("SpCas9", "SLICER tuned", "auroc_efficient") - g("SpCas9", "crisprHAL 2", "auroc_efficient"), 0.011, 3)
+    chk(P + "[D13] AUROC for efficient guides, SpCas9 split: tuned FACER, crisprHAL 2 (0.825, 0.814)", g("SpCas9", "FACER tuned", "auroc_efficient") - g("SpCas9", "crisprHAL 2", "auroc_efficient"), 0.011, 3)
 
     # ---------------------------------------------------------------------------------------------------- the position-20 rule and the eukaryotic datasets
     c = pd.read_csv(OUT / "eukaryote_contrast_g_minus_t.csv")
@@ -264,8 +264,8 @@ def run(chk):
     inf = pd.read_csv(OUT / "cost_repeats_inference.csv")
     gi = inf.groupby(["model", "batch"]).ms_per_guide
     cnt, med, sd, mean = gi.count(), gi.median(), gi.std(ddof=1), gi.mean()
-    CPU = {("SLICER default", 1): (300, "0.629"), ("SLICER default", 100): (60, "0.0726"), ("SLICER default", 10000): (15, "0.0795"),
-           ("SLICER tuned", 1): (300, "0.716"), ("SLICER tuned", 100): (60, "0.0885"), ("SLICER tuned", 10000): (15, "0.0935"),
+    CPU = {("FACER default", 1): (300, "0.629"), ("FACER default", 100): (60, "0.0726"), ("FACER default", 10000): (15, "0.0795"),
+           ("FACER tuned", 1): (300, "0.716"), ("FACER tuned", 100): (60, "0.0885"), ("FACER tuned", 10000): (15, "0.0935"),
            ("BoostMEC", 1): (300, "2.94"), ("BoostMEC", 100): (60, "3.07"), ("BoostMEC", 10000): (15, "3.11"),
            ("crisprHAL 2", 1): (200, "15.4"), ("crisprHAL 2", 100): (40, "1.37"), ("crisprHAL 2", 10000): (8, "1.22")}
     for (m, b), (n_, txt) in CPU.items():
@@ -282,8 +282,8 @@ def run(chk):
         c_ = inf[(inf.model == den) & (inf.batch == b)].ms_per_guide.to_numpy()
         r = [np.median(rng.choice(a_, len(a_))) / np.median(rng.choice(c_, len(c_))) for _ in range(B)]
         return np.median(a_) / np.median(c_), np.percentile(r, 2.5), np.percentile(r, 97.5)
-    for num, den, b, (r_, lo_, hi_) in (("crisprHAL 2", "SLICER default", 1, ("24.5", "24.4", "24.5")), ("crisprHAL 2", "SLICER default", 100, ("18.8", "18.8", "18.9")),
-                                         ("crisprHAL 2", "SLICER default", 10000, ("15.4", "15.3", "15.4")), ("BoostMEC", "SLICER default", 100, ("42.3", "42.2", "42.5"))):
+    for num, den, b, (r_, lo_, hi_) in (("crisprHAL 2", "FACER default", 1, ("24.5", "24.4", "24.5")), ("crisprHAL 2", "FACER default", 100, ("18.8", "18.8", "18.9")),
+                                         ("crisprHAL 2", "FACER default", 10000, ("15.4", "15.3", "15.4")), ("BoostMEC", "FACER default", 100, ("42.3", "42.2", "42.5"))):
         e = ratio(num, den, b)
         claim(f"[D15] {num} / {den}, batch {b:,}: ratio of medians", e[0], r_)
         claim("[D15]   lower end of the bootstrap interval", e[1], lo_)
@@ -297,14 +297,14 @@ def run(chk):
         a = ft[(ft.batch == b) & ft.model.str.contains("array")].ms_per_guide.to_numpy()
         rng = np.random.default_rng(0)
         r = [np.median(rng.choice(o, len(o))) / np.median(rng.choice(a, len(a))) for _ in range(4000)]
-        claim(f"[D15b] SLICER default through the original featurisers, median ms per guide, batch {b:,}", np.median(o), o_)
-        claim(f"[D15b] SLICER default through the array featurisers, median ms per guide, batch {b:,}", np.median(a), a_)
+        claim(f"[D15b] FACER default through the original featurisers, median ms per guide, batch {b:,}", np.median(o), o_)
+        claim(f"[D15b] FACER default through the array featurisers, median ms per guide, batch {b:,}", np.median(a), a_)
         claim(f"[D15b] original / array, batch {b:,}: ratio of medians", np.median(o) / np.median(a), r_)
         claim("[D15b]   lower end of the bootstrap interval", np.percentile(r, 2.5), lo_)
         claim("[D15b]   upper end", np.percentile(r, 97.5), hi_)
     claim("[D15b] load average while the two paths were timed, lowest", min(ft.load1_start.min(), ft.load1_end.min()), "2.3")
     claim("[D15b]   highest", max(ft.load1_start.max(), ft.load1_end.max()), "2.6")
-    # top-5% precision, tuned SLICER minus crisprHAL 2 as released (topk_panel.csv): the two splits of Appendix A2's table
+    # top-5% precision, tuned FACER minus crisprHAL 2 as released (topk_panel.csv): the two splits of Appendix A2's table
     tk = pd.read_csv(OUT / "topk_panel.csv").set_index(["split", "arm"])
     for sp, (d_, lo_, hi_) in {"wt": ("+0.048", "+0.003", "+0.074"), "espcas9": ("+0.019", "−0.017", "+0.049")}.items():
         r = tk.loc[(sp, "tuned XGBoost")]
@@ -312,7 +312,7 @@ def run(chk):
         claim("[D16b]   lower end", r.lo_top5pct_precision, lo_)
         claim("[D16b]   upper end", r.hi_top5pct_precision, hi_)
     for sp, (a_, h_) in {"wt": ("0.164", "0.116"), "espcas9": ("0.362", "0.343")}.items():
-        claim(f"[D16b] top-5% precision of tuned SLICER, {sp}", tk.loc[(sp, "tuned XGBoost")].top5pct_precision, a_)
+        claim(f"[D16b] top-5% precision of tuned FACER, {sp}", tk.loc[(sp, "tuned XGBoost")].top5pct_precision, a_)
         claim(f"[D16b] top-5% precision of crisprHAL 2, {sp}", tk.loc[(sp, "crisprHAL 2")].top5pct_precision, h_)
     # sensitivity-n over every subset size (interp_extra.py; the four rows quoted individually are audited in report_checks_R3.py)
     sn = pd.read_csv(OUT / "interp_sensitivity_n.csv")
@@ -439,21 +439,21 @@ def run(chk):
     claim("[D18]   10,000 guides, ms per guide", gm("crisprHAL 2", "T4", "raw contexts on host", 10000).median(), "0.311")
     claim("[D18] encoded batch on the card, 10,000 guides, ms per guide", gm("crisprHAL 2", "T4", "encoded batch on the card", 10000).median(), "0.0837")
     ra = np.random.default_rng(0)
-    a_ = gm("crisprHAL 2", "T4", "encoded batch on the card", 10000).to_numpy(); c_ = inf[(inf.model == "SLICER default") & (inf.batch == 10000)].ms_per_guide.to_numpy()
+    a_ = gm("crisprHAL 2", "T4", "encoded batch on the card", 10000).to_numpy(); c_ = inf[(inf.model == "FACER default") & (inf.batch == 10000)].ms_per_guide.to_numpy()
     rr_ = [np.median(ra.choice(a_, len(a_))) / np.median(ra.choice(c_, len(c_))) for _ in range(4000)]
-    claim("[D18]   ... times SLICER default's whole path on one CPU thread (ratio of medians)", np.median(a_) / np.median(c_), "1.05")
+    claim("[D18]   ... times FACER default's whole path on one CPU thread (ratio of medians)", np.median(a_) / np.median(c_), "1.05")
     claim("[D18]     lower end", np.percentile(rr_, 2.5), "1.04")
     claim("[D18]     upper end", np.percentile(rr_, 97.5), "1.07")
     claim("[D18] best batch size on the card at 10,000 guides", gp[(gp.what == "best batch size") & (gp.placement == "encoded batch on the card") & (gp.batch == 10000)].value.iloc[0], "2048")
-    for lab, vals in (("SLICER default shape", ("0.00636", "0.00519", "0.000617")), ("SLICER tuned shape", ("0.0690", "0.0194", "0.00803"))):
+    for lab, vals in (("FACER default shape", ("0.00636", "0.00519", "0.000617")), ("FACER tuned shape", ("0.0690", "0.0194", "0.00803"))):
         for (dev, pl), txt in zip((("Colab CPU", "one CPU thread"), ("T4", "matrix on host"), ("T4", "matrix on the card")), vals):
             claim(f"[D18] {lab}, forward pass at 10,000 guides, {pl}", gm(lab, dev, pl, 10000).median(), txt)
     gf = gp[gp.unit == "s"]
     gfv = lambda model, device: gf[(gf.model == model) & (gf.device == device)].value
-    claim("[D18] fits on the T4 of the default shape, s", gfv("SLICER default shape", "T4").median(), "3.20")
-    claim("[D18]   on Colab's CPU", gfv("SLICER default shape", "Colab CPU, all threads").median(), "23.8")
-    claim("[D18] tuned shape on the T4, s", gfv("SLICER tuned shape", "T4").median(), "29.0")
-    claim("[D18]   on Colab's CPU", gfv("SLICER tuned shape", "Colab CPU, all threads").median(), "479")
+    claim("[D18] fits on the T4 of the default shape, s", gfv("FACER default shape", "T4").median(), "3.20")
+    claim("[D18]   on Colab's CPU", gfv("FACER default shape", "Colab CPU, all threads").median(), "23.8")
+    claim("[D18] tuned shape on the T4, s", gfv("FACER tuned shape", "T4").median(), "29.0")
+    claim("[D18]   on Colab's CPU", gfv("FACER tuned shape", "Colab CPU, all threads").median(), "479")
     claim("[D18] crisprHAL 2 fit on the T4: fits", len(gfv("crisprHAL 2", "T4")), "3")
     claim("[D18]   median seconds", gfv("crisprHAL 2", "T4").median(), "326")
     claim("[D18]   shortest, minutes", gfv("crisprHAL 2", "T4").min() / 60, "5.4")
@@ -464,7 +464,7 @@ def run(chk):
             claim("[D18] an earlier Colab session: crisprHAL 2 on the card at 10,000 guides, ms per guide", float(q[-3]) / 10000, "0.0762")
     # fits on the laptop
     fit = pd.read_csv(OUT / "cost_repeats_fit.csv")
-    FIT = {"SLICER default": (10, "12.8", "81.5"), "SLICER tuned": (5, "24.5", "132"), "BoostMEC, final fit": (5, "13.2", "46.0"), "BoostMEC, with its tree count": (5, "29.2", "181"), "crisprHAL 2": (3, "1,037", "9,617")}
+    FIT = {"FACER default": (10, "12.8", "81.5"), "FACER tuned": (5, "24.5", "132"), "BoostMEC, final fit": (5, "13.2", "46.0"), "BoostMEC, with its tree count": (5, "29.2", "181"), "crisprHAL 2": (3, "1,037", "9,617")}
     for m, (n_, w_, c_) in FIT.items():
         q = fit[fit.model == m]
         claim(f"[D15] fits timed, {m}", len(q), str(n_))
@@ -476,15 +476,15 @@ def run(chk):
     claim("[D15]   CPU minutes", hq.cpu_seconds.median() / 60, "160")
     claim("[D15]   cores busy on average", (hq.cpu_seconds / hq.wall_seconds).median(), "9.3")
     wm = lambda m: fit[fit.model == m].wall_seconds.median()
-    claim("[D15] crisprHAL 2 on the laptop over SLICER default, fit time", wm("crisprHAL 2") / wm("SLICER default"), "81")
-    claim("[D15] crisprHAL 2 on the T4 over SLICER default", gfv("crisprHAL 2", "T4").median() / wm("SLICER default"), "25")
-    claim("[D15] computing the training features, SLICER default (26,853 guides, one thread, s)", 26853 * med[("SLICER default", 10000)] / 1000, "2.13")
+    claim("[D15] crisprHAL 2 on the laptop over FACER default, fit time", wm("crisprHAL 2") / wm("FACER default"), "81")
+    claim("[D15] crisprHAL 2 on the T4 over FACER default", gfv("crisprHAL 2", "T4").median() / wm("FACER default"), "25")
+    claim("[D15] computing the training features, FACER default (26,853 guides, one thread, s)", 26853 * med[("FACER default", 10000)] / 1000, "2.13")
     claim("[D15]   BoostMEC", 26853 * med[("BoostMEC", 10000)] / 1000, "83.5")
     rr = pd.read_csv(OUT / "crisprhal_rerun.csv")
     hf = rr[(rr.arm == "our_folds") & rr.model.str.startswith("crisprHAL2")].fit_seconds
     claim("[D15] earlier fits of crisprHAL 2 on this CPU (five folds, other sessions): median minutes", hf.median() / 60, "17.0")
     sz = pd.read_csv(OUT / "model_size.csv").set_index("model")
-    SIZE = {"SLICER default": (400, "6,338", "0.68", "0.15"), "SLICER tuned": (4000, "113,540", "10.2", "2.71"), "BoostMEC (released)": (1582, "136,142", "11.5", "4.14")}
+    SIZE = {"FACER default": (400, "6,338", "0.68", "0.15"), "FACER tuned": (4000, "113,540", "10.2", "2.71"), "BoostMEC (released)": (1582, "136,142", "11.5", "4.14")}
     for m, (t_, lv_, mb_, gz_) in SIZE.items():
         claim(f"[D15] stored model, {m}: trees", sz.loc[m, "trees"], str(t_))
         claim("[D15]   leaves", sz.loc[m, "leaves"], lv_)
@@ -503,7 +503,7 @@ def run(chk):
     q = sh[(sh.batch == 10000) & sh.seconds.notna()]
     claim("[D19]   10,000 guides, fastest run", q.seconds.min(), "52.7")
     claim("[D19]   slowest run", q.seconds.max(), "54.5")
-    claim("[D19] ... times SLICER default's whole path at 10,000 guides", q.ms_per_guide.median() / med[("SLICER default", 10000)], "67.3")
+    claim("[D19] ... times FACER default's whole path at 10,000 guides", q.ms_per_guide.median() / med[("FACER default", 10000)], "67.3")
     claim("[D19] ... times the Python version of BoostMEC's features", q.ms_per_guide.median() / med[("BoostMEC", 10000)], "1.72")
     assert sh[sh.batch == 1].note.astype(str).str.startswith("fails").all(), "a one-guide input must have failed as shipped"
     st = pd.read_csv(OUT / "boostmec_shipped_stages.csv")
@@ -566,21 +566,21 @@ def run(chk):
     claim("[D21]   second", orc2.paper_prediction.iloc[1], "28.42")
     # ---------------------------------------------------------------------------------------------------- the head-to-head on whole-gene folds, and the window sweep
     gg = pd.read_csv(OUT / "gene_grouped_vs_crisprhal.csv").set_index(["model", "against"])
-    pub = gg.loc[("SLICER default", "crisprHAL 2")]
+    pub = gg.loc[("FACER default", "crisprHAL 2")]
     claim("[D22] whole-gene folds, crisprHAL 2 at its published batch (1,024): mean rho over the five folds", pub.crisprhal_mean, "0.693")
-    claim("[D22]   SLICER default model on the same folds", pub["mean"], "0.707")
+    claim("[D22]   FACER default model on the same folds", pub["mean"], "0.707")
     claim("[D22]   lead of the default model", pub.lead_mean, "0.014")
     claim("[D22]     sd of the lead over the folds", pub.lead_sd, "0.006")
-    claim("[D22]     folds in which SLICER default is ahead", pub.folds_ahead, "5")
-    tu = gg.loc[("SLICER tuned", "crisprHAL 2")]
-    claim("[D22]   SLICER tuned model", tu["mean"], "0.723")
+    claim("[D22]     folds in which FACER default is ahead", pub.folds_ahead, "5")
+    tu = gg.loc[("FACER tuned", "crisprHAL 2")]
+    claim("[D22]   FACER tuned model", tu["mean"], "0.723")
     claim("[D22]   lead of the tuned model", tu.lead_mean, "0.031")
     claim("[D22]     folds ahead", tu.folds_ahead, "5")
-    b256 = gg.loc[("SLICER default", "crisprHAL 2 (batch 256)")]
+    b256 = gg.loc[("FACER default", "crisprHAL 2 (batch 256)")]
     claim("[D22] the earlier run at batch 256: crisprHAL 2 mean", b256.crisprhal_mean, "0.680")
     claim("[D22]   below its published batch by", pub.crisprhal_mean - b256.crisprhal_mean, "0.013")
     claim("[D22]   the default model's lead then", b256.lead_mean, "0.027")
-    claim("[D22]   the tuned model's lead then", gg.loc[("SLICER tuned", "crisprHAL 2 (batch 256)")].lead_mean, "0.044")
+    claim("[D22]   the tuned model's lead then", gg.loc[("FACER tuned", "crisprHAL 2 (batch 256)")].lead_mean, "0.044")
     rr2 = pd.read_csv(OUT / "crisprhal_rerun.csv")
     claim("[D22] crisprHAL 2 at its published configuration on our five random-row folds (seed 41)", rr2[(rr2.arm == "our_folds") & (rr2.seed == 41) & rr2.model.str.startswith("crisprHAL2")].spearman.mean(), "0.697")
     fsd = pd.read_csv(OUT / "flank_scale.csv")
@@ -649,7 +649,7 @@ def run(chk):
     t4fit = float(cgp[(cgp.model == "crisprHAL 2") & (cgp.what == "fit")].value.median())
     srch = mf[mf.stage == "search"]
     wins = sum(bool(g.loc[g.spearman.idxmax(), "is_published_config"]) for _, g in srch.groupby("fold"))
-    claim("[D26] SLICER's original version: draws searched over five folds", tu.trials.sum(), "627")
+    claim("[D26] FACER's original version: draws searched over five folds", tu.trials.sum(), "627")
     claim("[D26]   hours of search and column selection on the laptop", (tu.search_seconds.sum() + tu.select_seconds.sum()) / 3600, "2.4")
     claim("[D26] crisprHAL 2's matched search: draws over five folds", len(srch), "28")
     claim("[D26]   fits including the five final refits", len(mf), "33")
@@ -687,10 +687,10 @@ def run(chk):
     # same-session comparison on the Colab VM: the forward pass of crisprHAL 2 on the card against the trees' forward pass on the VM's CPU; and the cross-machine ratio from raw contexts
     cf = cgp[cgp.what.isin(["forward", "score"])]
     hal_fwd = float(cf[(cf.model == "crisprHAL 2") & (cf.what == "forward") & (cf.batch == 10000)].value.median())
-    tree_fwd = float(cf[(cf.model == "SLICER default shape") & (cf.device == "Colab CPU") & (cf.batch == 10000)].value.median())
+    tree_fwd = float(cf[(cf.model == "FACER default shape") & (cf.device == "Colab CPU") & (cf.batch == 10000)].value.median())
     hal_raw = float(cf[(cf.model == "crisprHAL 2") & (cf.what == "score") & (cf.batch == 10000)].value.median())
-    claim("[D26] Colab session, 10,000 guides: crisprHAL 2 forward pass on the card over SLICER's trees forward pass on the VM's CPU", hal_fwd / tree_fwd, "13")
-    claim("[D26]   crisprHAL 2 from raw contexts on the T4 over SLICER's whole path on the laptop (different machines)", hal_raw / float(inf[(inf.model == "SLICER default") & (inf.batch == 10000)].ms_per_guide.median()), "3.9")
+    claim("[D26] Colab session, 10,000 guides: crisprHAL 2 forward pass on the card over FACER's trees forward pass on the VM's CPU", hal_fwd / tree_fwd, "13")
+    claim("[D26]   crisprHAL 2 from raw contexts on the T4 over FACER's whole path on the laptop (different machines)", hal_raw / float(inf[(inf.model == "FACER default") & (inf.batch == 10000)].ms_per_guide.median()), "3.9")
     bm41 = pd.read_csv(OUT / "boostmec_released.csv")
     bm41 = bm41[bm41.seed == 41].rho
     claim("[D26] BoostMEC on the folds of seed 41: mean rho", bm41.mean(), "0.619")
@@ -710,7 +710,7 @@ def run(chk):
     claim("[D27]   at the window (nt)", max(b4, key=b4.get), "250")
     cfd = cgp[(cgp.what == "forward") & (cgp.batch == 10000)]
     hf = cfd[cfd.model == "crisprHAL 2"].value
-    tf = cfd[(cfd.model == "SLICER default shape") & (cfd.device == "Colab CPU")].value
+    tf = cfd[(cfd.model == "FACER default shape") & (cfd.device == "Colab CPU")].value
     claim("[D27] Colab session, forward pass at 10,000 guides: coefficient of variation of the repeats on the card, %", 100 * hf.std(ddof=1) / hf.mean(), "2.7")
     claim("[D27]   of the trees on the VM's CPU, %", 100 * tf.std(ddof=1) / tf.mean(), "30")
     claim("[D27] native importance, agreement between tree families per column, 104-column model", cmstab.loc[("native", "column"), "agreement"], "0.70")
@@ -723,18 +723,18 @@ def run(chk):
     claim("[D16]   rho, mean over folds", bm.loc[ix].rho.mean(), "0.620")
     claim("[D16]   sd over folds", bm.loc[ix].rho.std(ddof=1), "0.009")
     claim("[D16]   over the 20-mer alone", (bm.loc[ix].rho - base_.loc[ix]).mean(), "0.074")
-    claim("[D16]   against SLICER's default model with the flank features", (bm.loc[ix].rho - al_.loc[ix]).mean(), "-0.087")
-    claim("[D16]   folds in which SLICER is ahead", ((al_.loc[ix] - bm.loc[ix].rho) > 0).sum(), "15")
+    claim("[D16]   against FACER's default model with the flank features", (bm.loc[ix].rho - al_.loc[ix]).mean(), "-0.087")
+    claim("[D16]   folds in which FACER is ahead", ((al_.loc[ix] - bm.loc[ix].rho) > 0).sum(), "15")
     claim("[D16]   mean trees chosen by its ten-fold rule", bm.trees.mean(), "919")
     claim("[D16]   mean leaves", bm.leaves.mean(), "88,309")
     ss = pd.read_csv(OUT / "boostmec_searched.csv")
-    cvx = pd.read_csv(OUT / "boostmec_vs_slicer_confirm.csv").set_index("arm")
+    cvx = pd.read_csv(OUT / "boostmec_vs_facer_confirm.csv").set_index("arm")
     me = cvx.loc["BoostMEC, its search"]
     claim("[D17] BoostMEC after its own search: guides in the genes held out of the search", me.n_guides, "8,943")
     claim("[D17]   rho there (three seeds, mean)", me.rho, "0.623")
-    claim("[D17]   SLICER default model on the same genes", cvx.loc["SLICER default", "rho"], "0.707")
-    claim("[D17]   SLICER tuned model on the same genes", cvx.loc["SLICER tuned", "rho"], "0.722")
-    for arm, (d_, lo_, hi_) in {"SLICER default": ("-0.084", "-0.103", "-0.066"), "SLICER tuned": ("-0.099", "-0.117", "-0.080")}.items():
+    claim("[D17]   FACER default model on the same genes", cvx.loc["FACER default", "rho"], "0.707")
+    claim("[D17]   FACER tuned model on the same genes", cvx.loc["FACER tuned", "rho"], "0.722")
+    for arm, (d_, lo_, hi_) in {"FACER default": ("-0.084", "-0.103", "-0.066"), "FACER tuned": ("-0.099", "-0.117", "-0.080")}.items():
         claim(f"[D17]   BoostMEC minus {arm}", cvx.loc[arm, "boostmec_minus_arm"], d_)
         claim("[D17]     interval, lower end", cvx.loc[arm, "diff_lo"], lo_)
         claim("[D17]     upper end", cvx.loc[arm, "diff_hi"], hi_)

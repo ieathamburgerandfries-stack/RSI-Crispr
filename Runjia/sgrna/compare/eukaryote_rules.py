@@ -54,7 +54,7 @@ Flags:
                    reliability and bootstrap intervals, the G-minus-T contrast at positions 20 and 18, and the AT-rich flank step; writes
                    eukaryote_orientation.csv, eukaryote_maps.csv, eukaryote_map_pairs.csv, eukaryote_contrast_g_minus_t.csv, eukaryote_flank_step.csv
         transfer   everything `maps` does first (naming `transfer` alone still runs it), then the transfer matrix: each table with at least 300 guides and E.
-                   coli as a source, scored on every other table, with five-fold cross-validation on the diagonal, for SLICER's 20-mer pipeline (champion
+                   coli as a source, scored on every other table, with five-fold cross-validation on the diagonal, for FACER's 20-mer pipeline (champion
                    settings, seed 41) and for a ridge regression on one-hot bases and dinucleotides; writes eukaryote_transfer.csv
         diagonal   the pipeline's own cross-validated score on each table (the diagonal of `eukaryote_transfer.csv`, which must already exist) beside the median
                    and the best of the six published predictors; writes transfer_diagonal.csv (in one command with `transfer` it runs first and so reads the
@@ -273,9 +273,9 @@ def transfer(D, ec, rng):
     Xr = {k: _onehot_dinuc(_codes(D[k]["protos"])) for k in big}; Xr["E. coli"] = _onehot_dinuc(_codes(ec["protos"]))
     Y = {k: D[k]["y"] for k in big}; Y["E. coli"] = ec["y"]
     specs = member_specs(["champion"])
-    models = {"pipeline (SLICER base, champion settings)": lambda Xa, ya, Xt: train_predict(specs, Xa, ya, Xt, seed=41)[0]["champion"],
+    models = {"pipeline (FACER base, champion settings)": lambda Xa, ya, Xt: train_predict(specs, Xa, ya, Xt, seed=41)[0]["champion"],
               "ridge on one-hot + dinucleotides": lambda Xa, ya, Xt: RidgeCV(alphas=np.logspace(-1, 3, 9)).fit(Xa, ya).predict(Xt)}
-    feats = {"pipeline (SLICER base, champion settings)": Xb, "ridge on one-hot + dinucleotides": Xr}
+    feats = {"pipeline (FACER base, champion settings)": Xb, "ridge on one-hot + dinucleotides": Xr}
     rows = []
     trainers = ["E. coli"] + big
     for mname, fit in models.items():
@@ -305,7 +305,7 @@ def transfer(D, ec, rng):
 
 
 def diagonal() -> pd.DataFrame:
-    """The diagonal of `eukaryote_transfer.csv` (SLICER's 20-mer pipeline, five-fold CV on each table, 0.18 to 0.55) set beside the six published predictors: is it a weak model or hard data?
+    """The diagonal of `eukaryote_transfer.csv` (FACER's 20-mer pipeline, five-fold CV on each table, 0.18 to 0.55) set beside the six published predictors: is it a weak model or hard data?
     The 20-mer pipeline beats the median predictor on all 11 tables and the best on 3."""
     D = load_all()
     t = pd.read_csv(OUT / "eukaryote_transfer.csv")

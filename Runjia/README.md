@@ -1,4 +1,4 @@
-# SLICER: reproducing the research
+# FACER: reproducing the research
 
 This guide continues the quick start in the [repository README](../README.md), which installs the model and runs the design tool. From there it takes you, one command at a time, to everything else the project can do: rebuilding the
 features and the shipped models from the raw data, reproducing the headline numbers, running the comparisons with crisprHAL 2, BoostMEC and Noshay et al.'s iRF, and checking that nothing in the repository has drifted.
@@ -101,7 +101,7 @@ Reads crisprHAL's curated guides, locates each on the genome with 1,000 nt of fl
 ./run_ext.sh sgrna.design.train_model                     # about a minute: the tuned model, then the default model
 ```
 
-Selects the top columns (450 for the tuned model, 300 for the default) by a throw-away boosted-tree ranking, fits XGBoost on all 33,567 guides (tuned: 4,000 trees, depth 5; default: 400 trees, depth 4; seed 41) and writes `models/slicer_{tuned,default}.{ubj,json}`.
+Selects the top columns (450 for the tuned model, 300 for the default) by a throw-away boosted-tree ranking, fits XGBoost on all 33,567 guides (tuned: 4,000 trees, depth 5; default: 400 trees, depth 4; seed 41) and writes `models/facer_{tuned,default}.{ubj,json}`.
 The four files come out **byte for byte** the ones in the repository, so the shipped models are exactly what this step makes. `--model tuned|default` fits one.
 
 ### 1.7 Check the design tool against the training data
@@ -159,10 +159,10 @@ git clone https://github.com/tbrowne5/crisprHAL ../../external_data/crisprHAL   
 
 It is the interpreter for the crisprHAL 2 side of `sgrna.compare.vs_crisprhal` (conditions `hal-espcas9`, `hal-wt`, `transfer-tf`), `sgrna.compare.crisprhal_runs`, `sgrna.interpret.hal_readout`, the crisprHAL 2 half of `sgrna.interpret.vs_crisprhal_interpret` and `sgrna.cost.latency --parts hal-model hal-e2e`; select it with `PY=../../.venv-crisprhal/bin/python`, as below.
 
-**SLICER against crisprHAL 2.** `sgrna.compare.vs_crisprhal --condition ...` has one condition per comparison; the ones that need TensorFlow (`hal-espcas9`, `hal-wt`, `transfer-tf`) are run with the other interpreter:
+**FACER against crisprHAL 2.** `sgrna.compare.vs_crisprhal --condition ...` has one condition per comparison; the ones that need TensorFlow (`hal-espcas9`, `hal-wt`, `transfer-tf`) are run with the other interpreter:
 
 ```bash
-./run_ext.sh sgrna.compare.vs_crisprhal --condition final-slicer                                          # SLICER on crisprHAL 2's own splits
+./run_ext.sh sgrna.compare.vs_crisprhal --condition final-facer                                          # FACER on crisprHAL 2's own splits
 PY=../../.venv-crisprhal/bin/python ./run_ext.sh sgrna.compare.vs_crisprhal --condition hal-espcas9         # crisprHAL 2's released weights on the same data
 ./run_ext.sh sgrna.compare.vs_crisprhal --condition final-compare                                         # the paired difference and its bootstrap interval
 ```
@@ -170,11 +170,11 @@ PY=../../.venv-crisprhal/bin/python ./run_ext.sh sgrna.compare.vs_crisprhal --co
 The retraining of crisprHAL 2 on this project's folds (`sgrna.compare.crisprhal_runs --run rerun|tune|width`) is a long run on a CPU (full 48-epoch fits) and is also run with `PY=../../.venv-crisprhal/bin/python`; the GPU scripts it replaces are in `colab/`.
 The full list of conditions, with the file each writes, is the header of `sgrna/compare/vs_crisprhal.py`.
 
-**SLICER against BoostMEC.** BoostMEC (Zarate et al. 2022) is run three ways, one `part` at a time (`sgrna/compare/boostmec.py` lists them): its released model in Python (`oracle`, `size`, `inference`, `fit`), its own Docker image run unmodified
+**FACER against BoostMEC.** BoostMEC (Zarate et al. 2022) is run three ways, one `part` at a time (`sgrna/compare/boostmec.py` lists them): its released model in Python (`oracle`, `size`, `inference`, `fit`), its own Docker image run unmodified
 (`inspect`, `check`, `time`, `stages`, `rnafold`, `cohort`), and retrained as its authors trained it (`released`, `search`, `compare`, `report`). The image is `oazarate/boostmec:latest` (amd64; on Apple silicon it runs under emulation) and its
 repository is cloned to `<project>/external_data/BoostMEC/repo`. Running the unmodified pipeline on all 33,567 guides reproduces the stored features and predictions byte for byte.
 
-**SLICER against Noshay et al.'s iRF.** Their program is the C++ iterative random forest named in the Data Availability section of Noshay et al. 2023 (github.com/jailGroup/RangerBasediRF). It includes `mpi.h` unconditionally and runs its iterations only in its MPI branch, so it needs an MPI before it can be built:
+**FACER against Noshay et al.'s iRF.** Their program is the C++ iterative random forest named in the Data Availability section of Noshay et al. 2023 (github.com/jailGroup/RangerBasediRF). It includes `mpi.h` unconditionally and runs its iterations only in its MPI branch, so it needs an MPI before it can be built:
 
 ```bash
 brew install open-mpi                                                                      # macOS; on Linux install Open MPI with your package manager (not tried)
@@ -186,7 +186,7 @@ git clone https://github.com/jailGroup/RangerBasediRF ../../external_data/Ranger
 It runs their program with the command line of their own driver on the same five random folds (seed 41) of the published 13,880-row matrix and writes `results/noshay_original.csv`: mean ρ 0.4819 at node size 50 and 0.4753 at 5 (their paper gives no node size; their driver's default is 5, its example 50).
 Their program exits with signal 6 at the end of every training run, inside `MPI_Finalize` under Open MPI 5, after it has written its forest; the exit code (134) is recorded and the fold is accepted only if the files exist. A refit with the same seed gives identical figures.
 
-**Cost.** `sgrna.cost.latency --parts ...` times scoring a guide (model, featuriser, end to end, per locus); on a quiet machine SLICER's default model scores a guide in tens of microseconds to 1.4 ms depending on the path, and is 0.68 MB.
+**Cost.** `sgrna.cost.latency --parts ...` times scoring a guide (model, featuriser, end to end, per locus); on a quiet machine FACER's default model scores a guide in tens of microseconds to 1.4 ms depending on the path, and is 0.68 MB.
 
 ## Part 4: check the repository
 

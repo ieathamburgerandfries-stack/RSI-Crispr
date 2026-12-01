@@ -3,7 +3,7 @@
 The earlier cost tables quote medians of very few repeats (three at 10,000 guides, one for crisprHAL 2), so a statement such as '13x to 21x faster' gave a range
 that mixes the effect of batch size with measurement noise and cannot be read as an interval. Here each configuration is timed many times on an otherwise idle
 machine, one host thread, and the raw timings are written out (`cost_repeats_inference.csv`, one row per repeat) for a violin plot; ratios are formed per
-repeat pair and summarised by their median and 95% range. Fit times are repeated the same way (`cost_repeats_fit.csv`): SLICER's default model (300 columns
+repeat pair and summarised by their median and 95% range. Fit times are repeated the same way (`cost_repeats_fit.csv`): FACER's default model (300 columns
 selected from 6,517 by a 300-tree XGBoost, then 400 trees) and the tuned model (4,000 trees, depth 5) on one training fold, process CPU-seconds and wall seconds,
 each repeated; crisprHAL 2's published configuration is fitted three times on the same training fold (`hal_fit`, about 17 minutes of wall-clock each). The T4 fits of
 the width experiment (`crisprhal_wide_window_folds.csv`) are stored results, not repeated here; BoostMEC is timed by `compare/boostmec.py` (parts `inference` and `fit`) into the same two files.
@@ -12,7 +12,7 @@ Quiet means that nothing of ours runs at the same time (the commands are chained
 average is written next to every configuration (`load1_start`, `load1_end`; browsers and chat programs were open, nothing else). Each row carries the session it
 was timed in, and `cost_repeats_machine.json` the processor and library versions; all rows of one table come from one session.
 
-    OMP_NUM_THREADS=1 python -m sgrna.cost.cost_repeats inference          # SLICER, main environment
+    OMP_NUM_THREADS=1 python -m sgrna.cost.cost_repeats inference          # FACER, main environment
     .venv-crisprhal/bin/python -m sgrna.cost.cost_repeats hal              # crisprHAL 2, TensorFlow environment
     python -m sgrna.cost.cost_repeats fit                                   # fit times, main environment
     .venv-crisprhal/bin/python -m sgrna.cost.cost_repeats hal_fit          # crisprHAL 2 fit times on this CPU, TensorFlow environment
@@ -22,28 +22,28 @@ was timed in, and `cost_repeats_machine.json` the processor and library versions
 Run:
     (the part is the first command-line word; there are no `--` flags; the two crisprHAL 2 parts need the TensorFlow interpreter, `PY=<project>/.venv-crisprhal/bin/python
     ./run_ext.sh ...`, as `cost_chain.sh` does)
-    ./run_ext.sh sgrna.cost.cost_repeats inference        # SLICER default and tuned, raw 20-mer plus flanks to score, one thread
+    ./run_ext.sh sgrna.cost.cost_repeats inference        # FACER default and tuned, raw 20-mer plus flanks to score, one thread
     PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost_repeats hal          # crisprHAL 2 inference, one thread
-    ./run_ext.sh sgrna.cost.cost_repeats fit              # SLICER fit times
+    ./run_ext.sh sgrna.cost.cost_repeats fit              # FACER fit times
     PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost_repeats hal_fit      # crisprHAL 2 fit times, three fits of about 17 minutes
     ./run_ext.sh sgrna.cost.cost_repeats featurisers      # original against array featurisers
-    ./run_ext.sh sgrna.cost.cost_repeats summary          # print the distributions and the crisprHAL 2 / SLICER ratios; writes nothing
+    ./run_ext.sh sgrna.cost.cost_repeats summary          # print the distributions and the crisprHAL 2 / FACER ratios; writes nothing
     ./run_ext.sh sgrna.cost.cost_repeats                  # no part, or an unknown one: prints this text
 
 Flags: none; the first command-line word selects the part (`sys.argv[1]`):
-    inference           SLICER default (configuration `champion`) and SLICER tuned (`d099x`), as `latency._make_models` builds them (trained on random data of
+    inference           FACER default (configuration `champion`) and FACER tuned (`d099x`), as `latency._make_models` builds them (trained on random data of
                         the real width and tree count): the featurisers `base_fast.matrix_fast` and `a_flank_fast.build_matrix` on the first b curated guides, then the model;
                         batches b = 1, 100 and 10,000 with 300, 60 and 15 repeats
-    featurisers         the SLICER default model scored through the original featurisers (`featurise.matrix`, `features.a_flank.build`) and through the array
+    featurisers         the FACER default model scored through the original featurisers (`featurise.matrix`, `features.a_flank.build`) and through the array
                         ones, alternating repeat by repeat (100, 20 and 3 repeats at batches 1, 100 and 10,000); stops with an AssertionError if the two paths do not give the
                         same scores (atol 1e-5)
     hal                 crisprHAL 2 (the shipped WT-SPCAS9 Keras model) on random 378-nt contexts, one-hot encoded and predicted, with 200, 40 and 8 repeats at
                         batches 1, 100 and 10,000
-    fit                 SLICER default (10 fits) and tuned (5 fits) on the training part of the first fold of a five-fold split with seed 41 (26,853 guides):
+    fit                 FACER default (10 fits) and tuned (5 fits) on the training part of the first fold of a five-fold split with seed 41 (26,853 guides):
                         process CPU seconds and wall seconds per fit
     hal_fit             crisprHAL 2's published configuration (48 epochs, batch 1,024) fitted 3 times on the same training part, wall and process CPU seconds;
                         every thread TensorFlow chooses is used
-    summary             per model and batch the number of repeats, median, mean, sd and 2.5% and 97.5% quantiles of the ms per guide, and crisprHAL 2 / SLICER
+    summary             per model and batch the number of repeats, median, mean, sd and 2.5% and 97.5% quantiles of the ms per guide, and crisprHAL 2 / FACER
                         time ratios (median and 95% range of 4,000 random pairings)
 Environment: for `inference`, `hal` and `featurisers` the module sets OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, VECLIB_MAXIMUM_THREADS and MKL_NUM_THREADS to 1
     before importing anything (whatever the caller set); `hal` and `hal_fit` set TF_CPP_MIN_LOG_LEVEL to 3; environment variable EXT_OUT names the folder of
@@ -123,7 +123,7 @@ def inference():
     idx = pd.read_csv(config.INTERIM / "curated_guide_index.csv")
     idx["located"] = idx["located"].astype(bool)
     tables, vm = qct.load_tables(), featurise.load_v_mapping()
-    models = _make_models({"SLICER default": ["champion"], "SLICER tuned": ["d099x"]})
+    models = _make_models({"FACER default": ["champion"], "FACER tuned": ["d099x"]})
     machine()
     rows = []
     for lab, fns in models.items():
@@ -140,7 +140,7 @@ def inference():
 
 
 def featurisers():
-    """The same SLICER default model scored through the original per-guide featurisers and through the array-based ones, alternating in one session.
+    """The same FACER default model scored through the original per-guide featurisers and through the array-based ones, alternating in one session.
 
     Both paths give identical columns (`controls/equiv_check.py`), so this isolates what the array rewrite is worth: raw sequence to score, one thread,
     `featurise.matrix` + `features.a_flank.build` against `base_fast.matrix_fast` + `a_flank_fast.build_matrix`, then the same column selection, imputation and
@@ -157,7 +157,7 @@ def featurisers():
     idx = pd.read_csv(config.INTERIM / "curated_guide_index.csv")
     idx["located"] = idx["located"].astype(bool)
     tables, vm = qct.load_tables(), featurise.load_v_mapping()
-    (fn,) = _make_models({"SLICER default": ["champion"]})["SLICER default"]
+    (fn,) = _make_models({"FACER default": ["champion"]})["FACER default"]
     machine()
     reps = {1: 100, 100: 20, 10_000: 3}
     rows = []
@@ -180,7 +180,7 @@ def featurisers():
             for lab, f in (("original featurisers", original), ("array featurisers", array)):
                 t = time.perf_counter()
                 f()
-                rows.append(dict(model="SLICER default, " + lab, batch=b, rep=rep, ms_per_guide=1000 * (time.perf_counter() - t) / b,
+                rows.append(dict(model="FACER default, " + lab, batch=b, rep=rep, ms_per_guide=1000 * (time.perf_counter() - t) / b,
                                  session=SESSION, load1_start=l0, load1_end=load1()))
         for lab in ("original featurisers", "array featurisers"):
             print(f"  {lab:22s} batch {b:6d}: median {np.median([r['ms_per_guide'] for r in rows if r['batch'] == b and lab in r['model']]):.4f} ms/guide", flush=True)
@@ -234,7 +234,7 @@ def fit():
     tr, va = next(iter(KFold(5, shuffle=True, random_state=41).split(np.arange(len(y)))))
     machine()
     rows = []
-    for lab, member, reps in (("SLICER default", "champion", 10), ("SLICER tuned", "d099x", 5)):
+    for lab, member, reps in (("FACER default", "champion", 10), ("FACER tuned", "d099x", 5)):
         specs = member_specs([member])
         for i in range(reps):
             l0 = load1()
@@ -248,14 +248,14 @@ def fit():
 
 
 def save_fit(rows):
-    """Write the fit timings of the models in `rows`, keeping the rows of the other models (SLICER, BoostMEC and crisprHAL 2 are timed by different commands)."""
+    """Write the fit timings of the models in `rows`, keeping the rows of the other models (FACER, BoostMEC and crisprHAL 2 are timed by different commands)."""
     new = pd.DataFrame(rows)
     old = pd.read_csv(FIT) if FIT.exists() else pd.DataFrame()
     pd.concat([old[~old.model.isin(set(new.model))] if len(old) else old, new]).to_csv(FIT, index=False)
 
 
 def hal_fit(reps: int = 3):
-    """crisprHAL 2's published configuration (48 epochs, batch 1,024) fitted on this CPU on the training part of fold 1 of SLICER's cost folds (26,853 guides), timed on
+    """crisprHAL 2's published configuration (48 epochs, batch 1,024) fitted on this CPU on the training part of fold 1 of FACER's cost folds (26,853 guides), timed on
     an otherwise idle machine; wall and process CPU seconds. Run from the TensorFlow environment; every thread TensorFlow chooses is used, as when one trains on a laptop.
 
         .venv-crisprhal/bin/python -m sgrna.cost.cost_repeats hal_fit
@@ -311,7 +311,7 @@ def summary():
     s.columns = ["reps", "median", "mean", "sd", "q025", "q975"]
     print(s.round(4).to_string())
     h = d[d.model == "crisprHAL 2"].set_index(["batch", "rep"]).ms_per_guide
-    for lab in ("SLICER default", "SLICER tuned"):
+    for lab in ("FACER default", "FACER tuned"):
         for b in REPS:
             sl = d[(d.model == lab) & (d.batch == b)].ms_per_guide.to_numpy()
             hh = h.loc[b].to_numpy()

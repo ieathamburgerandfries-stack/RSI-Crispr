@@ -164,7 +164,7 @@ def _pos_base(eg, X):
 
 
 def sensitivity_n(model, X, eg, bgX, n_rows=100, n_bg=50, seed=0):
-    """Sensitivity-n at block level, as `interp_extra.sensitivity_n` does for SLICER (same subsets sizes, 40 subsets each)."""
+    """Sensitivity-n at block level, as `interp_extra.sensitivity_n` does for FACER (same subsets sizes, 40 subsets each)."""
     rng = np.random.default_rng(seed)
     rows = np.arange(n_rows)                                                   # the first guides of the shared permutation
     names = list(BLOCKS)

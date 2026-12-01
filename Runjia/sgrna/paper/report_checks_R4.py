@@ -8,7 +8,7 @@ What is checked here, and on which cohort / protocol (a number can occur for a d
     (d)   curated 33,567-guide cohort, per-base effects (`mechanism_position_base*.csv`), the E. coli - human map comparison, the champion's and the
           tuned model's gain by guide position (`interpret_position_profile.csv`, DEV genes, seed 41).
     P1-P5 the CRISPOR tables (`eukaryote_*.csv`): pairs of different libraries only; 'corrected' = divided by the split-half reliabilities; the
-          transfer shares are per-pair transfer rho / the target's own random-row five-fold rho, pipeline model (SLICER base, champion settings).
+          transfer shares are per-pair transfer rho / the target's own random-row five-fold rho, pipeline model (FACER base, champion settings).
     H1-H3 the 30,203 genic guides, gene bootstrap (`hypotheses_*.csv`); the target-GC strata are the curated 33,567 guides with the 500-nt flank GC.
     (c)   `novel_resolution.csv`: curated genic guides, gene-grouped five-fold CV, seeds 41-43 (15 fits), tuned d099x settings, top-450 selector.
     (g)   the position-20 contrast of the two bacterial transfer screens, computed from `data/interim/transfer_*/meta.json` (the only quantity here that

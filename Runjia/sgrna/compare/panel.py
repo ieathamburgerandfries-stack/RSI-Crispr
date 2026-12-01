@@ -1,14 +1,14 @@
-"""Beyond rank correlation: the other things a guide-efficiency model is judged on, for SLICER and crisprHAL 2 (SLICER's lead is not a Spearman artefact, and the top of the ranking is where it is smallest).
+"""Beyond rank correlation: the other things a guide-efficiency model is judged on, for FACER and crisprHAL 2 (FACER's lead is not a Spearman artefact, and the top of the ranking is where it is smallest).
 
 A guide-design tool is used to pick guides, so the question is not only how well the whole ranking correlates with the label but how well the top is identified, how well duds are avoided, and whether the scores mean the
 same thing on a new batch. Six parts, each its own panel (the panels were built one after another, so their metric sets differ on purpose; the table says which file holds which). Where crisprHAL 2 is a column it is the
-model as shipped, scored on crisprHAL 2's own two test files (eSpCas9: 11,898 guides, SpCas9: 6,737) with SLICER trained on the matching training file (`vs_crisprhal.hal_split`); differences carry paired bootstrap
+model as shipped, scored on crisprHAL 2's own two test files (eSpCas9: 11,898 guides, SpCas9: 6,737) with FACER trained on the matching training file (`vs_crisprhal.hal_split`); differences carry paired bootstrap
 intervals over test guides.
 
   part     what it answers                                                                                                   file                 metrics
   folds    untuned and tuned LightGBM against crisprHAL 2 on identical cross-validation folds (nine metrics, the first       metric_panel.csv     rho, tau, r, R2, calibration slope, top-decile precision, NDCG@10, pick percentile
            panel; the report's "nine-metric panel")                                                                                              (pooled and within a gene)
-  splits   the full panel on crisprHAL 2's two test files, SLICER default (champion) and tuned (d099x)                       metrics_panel.csv    rank / linear (rho, r, tau, R2), top of the list (precision and recall of the top 10%,
+  splits   the full panel on crisprHAL 2's two test files, FACER default (champion) and tuned (d099x)                       metrics_panel.csv    rank / linear (rho, r, tau, R2), top of the list (precision and recall of the top 10%,
                                                                                                                                                   precision of the top 1%, NDCG, pick percentile of 10 / 50 / 100), classification (AUROC and AUPRC
                                                                                                                                                   for 'efficient' = top quartile, AUROC for 'dud' = bottom decile), calibration slope
   raw      the six-metric panel for the tuned and mixed models, with every member's RAW test prediction saved so blends are   panel_<split>.csv    rho, tau, r, R2, top-decile precision, pick percentile of the 10 best
@@ -35,8 +35,8 @@ Run:
 Flags:
     --parts PART [PART ...]   which panels to build, in the order given (required; choices folds, splits, raw, topk, seeds, blend). The table above says what
                               each answers and its file. `folds` also needs crisprHAL 2's stored out-of-fold predictions
-                              preds_crisprhal_{default,tuned}_fold*.csv in the main project's results/ (an arm without them is skipped) and fits SLICER's own
-                              out-of-fold predictions; `splits`, `raw` and `seeds` fit SLICER on crisprHAL 2's training files through `vs_crisprhal.hal_split`;
+                              preds_crisprhal_{default,tuned}_fold*.csv in the main project's results/ (an arm without them is skipped) and fits FACER's own
+                              out-of-fold predictions; `splits`, `raw` and `seeds` fit FACER on crisprHAL 2's training files through `vs_crisprhal.hal_split`;
                               `topk`, `seeds` and `blend` read both splits' saved files whatever `--splits` says
     --splits SPLIT [SPLIT ...]   `raw` only: which of crisprHAL 2's two splits to process, `espcas9` or `wt` (default both)
     --mix GROUPS        `raw` only: members of the "mixed ensemble" arm as groups of member names `g1a,g1b;g2a,g2b`, each group averaged and then the groups
@@ -154,8 +154,8 @@ def metrics_folds(y_true, y_pred, groups=None) -> dict:
     )
 
 
-def _slicer_oof(tuned: bool, seed: int = 41, n_splits: int = 5, verbose: bool = True):
-    """Out-of-fold predictions for SLICER on the curated head-to-head arm."""
+def _facer_oof(tuned: bool, seed: int = 41, n_splits: int = 5, verbose: bool = True):
+    """Out-of-fold predictions for FACER on the curated head-to-head arm."""
     import lightgbm as lgb
     from sklearn.model_selection import KFold
 
@@ -198,10 +198,10 @@ def folds(verbose: bool = True) -> pd.DataFrame:
     path = OUT / "metric_panel.csv"
     rows = []
     groups = None
-    for label, tuned in (("SLICER, untuned", False), ("SLICER, tuned", True)):
+    for label, tuned in (("FACER, untuned", False), ("FACER, tuned", True)):
         if verbose:
             print(f"  {label} ...", flush=True)
-        y, pred = _slicer_oof(tuned, verbose=verbose)
+        y, pred = _facer_oof(tuned, verbose=verbose)
         groups = groups if groups is not None else _gene_groups(len(y))
         rows.append(dict(model=label, **metrics_folds(y, pred, groups)))
         pd.DataFrame(rows).to_csv(path, index=False)
@@ -253,7 +253,7 @@ def metrics_splits(y, p):
 
 
 def _splits_data(cond):
-    """(y, {SLICER arm: prediction}, crisprHAL 2 prediction, n_train) on the guides both models scored, in the order `splits` has always used (espcas9: crisprHAL's own order)."""
+    """(y, {FACER arm: prediction}, crisprHAL 2 prediction, n_train) on the guides both models scored, in the order `splits` has always used (espcas9: crisprHAL's own order)."""
     Xtr, ytr, Xte, yte, order, hal = V.hal_split(SPLITS[cond])
     preds, _ = V.train_predict(V.member_specs(["champion", "d099x"]), Xtr, ytr, Xte)
     if cond == "eSpCas9":
@@ -269,7 +269,7 @@ def splits() -> pd.DataFrame:
     rows = []
     for cond in ("SpCas9", "eSpCas9"):
         y, sl, ph, ntr = _splits_data(cond)
-        models = {"SLICER default": sl["champion"], "SLICER tuned": sl["d099x"], "crisprHAL 2": ph}
+        models = {"FACER default": sl["champion"], "FACER tuned": sl["d099x"], "crisprHAL 2": ph}
         point = {m: metrics_splits(y, p) for m, p in models.items()}
         rng = np.random.default_rng(0)
         boot = {m: [] for m in models}

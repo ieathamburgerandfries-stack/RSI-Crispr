@@ -4,12 +4,12 @@
 #
 # RAN 16 OCTOBER. Result: 0.6987 mean over the five folds (0.6890, 0.7011,
 # 0.7044, 0.6993, 0.6997) against their published configuration's 0.6971 and
-# SLICER's 0.7212 (mean of its five per-fold scores). Their published configuration WON the inner search in four
+# FACER's 0.7212 (mean of its five per-fold scores). Their published configuration WON the inner search in four
 # folds of five; the fifth picked a draw 0.0016 ahead on the inner split, which
 # is noise. 33 fits, ~2.6 GPU-hours, because patience stopped every fold after
 # 5-8 draws.
 #
-# CORRECTION to the premise below: this is NOT the search SLICER got. SLICER's
+# CORRECTION to the premise below: this is NOT the search FACER got. FACER's
 # tuned arm used 97-157 draws per fold (627 total, results/tuning.csv); the
 # "12 per fold" came from tune.py's CLI default rather than from the run that
 # produced the number. Equalising honestly is ~100 draws per fold, ~500 fits,
@@ -17,11 +17,11 @@
 # search finds nothing better than their defaults, while the same small search
 # on our side buys +0.0103.
 #
-# WHY. The held-out-fold margin is SLICER 0.7213 against crisprHAL 0.7040,
+# WHY. The held-out-fold margin is FACER 0.7213 against crisprHAL 0.7040,
 # +0.0172 with a guide-paired 95% CI of [+0.0136, +0.0209]. That margin is an
 # UPPER BOUND, and the report says so, because the two searches were not equal:
 #
-#   SLICER      97-157 random draws inside EACH of 5 outer folds, chosen on an
+#   FACER      97-157 random draws inside EACH of 5 outer folds, chosen on an
 #               inner 80/20 split of that fold's training rows (627 total)
 #   crisprHAL   10 draws on ONE inner split of fold 1's training rows, because
 #               each fit cost ~17 CPU-minutes locally (7.3 h for the search)
@@ -45,7 +45,7 @@
 #
 # INTERPRETATION, FIXED IN ADVANCE so the result cannot be read after the fact.
 # Their own fully-tuned PUBLISHED WT model scores 0.695 on their own WT split,
-# where SLICER scores 0.6997 at the same data scale (~26.8k training rows). So:
+# where FACER scores 0.6997 at the same data scale (~26.8k training rows). So:
 #
 #   * tuned crisprHAL reaches >= ~0.716 on our folds  ->  the +0.0172 was mostly
 #     a tuning-effort artefact; the honest conclusion on our folds is parity,
@@ -65,7 +65,7 @@
 # the 16 Oct result to 60/8, so patience -- not the draw ceiling -- decides
 # when a fold's search stops, which is the honest form of "give it the same
 # OPPORTUNITY to improve" (equal wall-clock minutes on a GPU was considered and
-# rejected: SLICER is CPU-bound and cheap per draw, crisprHAL is GPU-bound and
+# rejected: FACER is CPU-bound and cheap per draw, crisprHAL is GPU-bound and
 # expensive per draw, so equal minutes just swaps one hardware confound for
 # another -- see the project log). The actual GPU is now read back and stamped
 # on every row (`gpu` column), since "Runtime -> T4" requests a tier, not
@@ -286,9 +286,9 @@ if len(f) == 5:
     print(f"\nmatched-search crisprHAL 2: mean rho {f['spearman'].mean():.4f} "
           f"(folds {', '.join(f'{v:.4f}' for v in f['spearman'])})")
     print(f"effective draws per fold: {eff.to_dict()}  (ceiling {TRIALS}; "
-          f"SLICER's own search used 97-157/fold; GPU: {GPU_NAME})")
-    print("16 Oct run (ceiling 12, patience 4): 0.6987 mean -- compare against that, not just against SLICER")
-    print("SLICER tuned on the same folds: 0.7213 pooled out-of-fold")
+          f"FACER's own search used 97-157/fold; GPU: {GPU_NAME})")
+    print("16 Oct run (ceiling 12, patience 4): 0.6987 mean -- compare against that, not just against FACER")
+    print("FACER tuned on the same folds: 0.7213 pooled out-of-fold")
     print("crisprHAL at its 10-draw search: 0.7040 pooled out-of-fold")
 
 # --- cell 4: bring it home --------------------------------------------------

@@ -278,28 +278,28 @@ def run(chk):
     chk(P + "Summary 7: ... t interval, lower end (the interval is the normal one, not this)", float(ad.mean() - tq * se), 0.0014, 4)
     chk(P + "Summary 7: ... t interval, upper end", float(ad.mean() + tq * se), 0.0159, 4)
     cc = pd.read_csv(RES / "cost_panel.csv").set_index("model")
-    chk(P + "Summary 6: CPU-seconds to fit per fold, crisprHAL 2 published over SLICER as published (crisprHAL's 10,000 is hand-entered)",
-        float(cc.loc["crisprHAL 2, published", "cpu_seconds"] / cc.loc["SLICER, as published", "cpu_seconds"]), 152, 0)
+    chk(P + "Summary 6: CPU-seconds to fit per fold, crisprHAL 2 published over FACER as published (crisprHAL's 10,000 is hand-entered)",
+        float(cc.loc["crisprHAL 2, published", "cpu_seconds"] / cc.loc["FACER, as published", "cpu_seconds"]), 152, 0)
 
     fa = pd.read_csv(OUT / "interp_compare_faithfulness.csv")
     chk(P + "Summary 4: test guides in the sensitivity-n test (crisprHAL 2, SpCas9 split)", float(fa[fa.model == "crisprHAL 2"].rows.max()), 100, 0)
     vd = pd.read_csv(OUT / "interp_compare_validity_diff.csv").set_index("model")
-    chk(P + "Summary 4: substitution map against the model-free map, SLICER-104 minus crisprHAL 2", float(vd.loc["SLICER-104", "spearman_minus_crisprhal"]), 0.070, 3)
-    chk(P + "Summary 4: ... lower end", float(vd.loc["SLICER-104", "lo"]), 0.033, 3)
-    chk(P + "Summary 4: ... upper end", float(vd.loc["SLICER-104", "hi"]), 0.122, 3)
-    chk(P + "Summary 4: ... shipped SLICER minus crisprHAL 2", float(vd.loc["SLICER (shipped)", "spearman_minus_crisprhal"]), 0.027, 3)
-    chk(P + "Summary 4: ... lower end (interval contains zero)", float(vd.loc["SLICER (shipped)", "lo"]), -0.010, 3)
-    chk(P + "Summary 4: ... upper end", float(vd.loc["SLICER (shipped)", "hi"]), 0.071, 3)
+    chk(P + "Summary 4: substitution map against the model-free map, FACER-104 minus crisprHAL 2", float(vd.loc["FACER-104", "spearman_minus_crisprhal"]), 0.070, 3)
+    chk(P + "Summary 4: ... lower end", float(vd.loc["FACER-104", "lo"]), 0.033, 3)
+    chk(P + "Summary 4: ... upper end", float(vd.loc["FACER-104", "hi"]), 0.122, 3)
+    chk(P + "Summary 4: ... shipped FACER minus crisprHAL 2", float(vd.loc["FACER (shipped)", "spearman_minus_crisprhal"]), 0.027, 3)
+    chk(P + "Summary 4: ... lower end (interval contains zero)", float(vd.loc["FACER (shipped)", "lo"]), -0.010, 3)
+    chk(P + "Summary 4: ... upper end", float(vd.loc["FACER (shipped)", "hi"]), 0.071, 3)
     st = pd.read_csv(OUT / "interp_compare_stability.csv")
     sub = st[st.unit == "substitution map (80)"].set_index(["model", "comparison"])["mean"]
-    chk(P + "Summary 4: substitution map across refit seeds, SLICER (shipped)", float(sub[("SLICER (shipped)", "refit seeds")]), 0.998, 3)
+    chk(P + "Summary 4: substitution map across refit seeds, FACER (shipped)", float(sub[("FACER (shipped)", "refit seeds")]), 0.998, 3)
     chk(P + "Summary 4: ... crisprHAL 2", float(sub[("crisprHAL 2", "refit seeds")]), 0.989, 3)
-    chk(P + "Summary 4: substitution map across random halves, SLICER (shipped)", float(sub[("SLICER (shipped)", "random halves")]), 0.972, 3)
+    chk(P + "Summary 4: substitution map across random halves, FACER (shipped)", float(sub[("FACER (shipped)", "random halves")]), 0.972, 3)
     chk(P + "Summary 4: ... crisprHAL 2", float(sub[("crisprHAL 2", "random halves")]), 0.981, 3)
     rd = pd.read_csv(OUT / "interp_compare_readable.csv")
-    r5 = rd[(rd.population == "five curated folds (out-of-fold)") & (rd.surrogate == "boosted trees (champion settings)") & (rd.model == "SLICER")].iloc[0]
-    chk(P + "Summary 4: 104-column surrogate, fidelity, SLICER minus crisprHAL 2 (30,203 guides)", float(r5.fidelity_minus_hal), 0.041, 3)
-    chk(P + "Summary 4: ... share of the model's accuracy the surrogate keeps, SLICER minus crisprHAL 2", float(r5.retained_minus_hal), -0.015, 3)
+    r5 = rd[(rd.population == "five curated folds (out-of-fold)") & (rd.surrogate == "boosted trees (champion settings)") & (rd.model == "FACER")].iloc[0]
+    chk(P + "Summary 4: 104-column surrogate, fidelity, FACER minus crisprHAL 2 (30,203 guides)", float(r5.fidelity_minus_hal), 0.041, 3)
+    chk(P + "Summary 4: ... share of the model's accuracy the surrogate keeps, FACER minus crisprHAL 2", float(r5.retained_minus_hal), -0.015, 3)
 
     print("report R1: What earns a place")
     gcc = pd.read_csv(RES / "gc_strata_corr_curated.csv").set_index("stratum")

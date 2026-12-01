@@ -1,7 +1,7 @@
-"""Pick the SpCas9 guide SLICER predicts will cut best at a site in a genome.
+"""Pick the SpCas9 guide FACER predicts will cut best at a site in a genome.
 
 Give it a genome (FASTA) and a cut site; it lists every NGG guide, on either strand, that cuts at that site (or within `--window` bp of it), reads the DNA around
-each (the 1,000 nt on either side, as the model was trained), scores them with SLICER and prints the best 20-nt spacer.
+each (the 1,000 nt on either side, as the model was trained), scores them with FACER and prints the best 20-nt spacer.
 
     python -m sgrna.design.design_guide --genome genome.fasta --cut-site 1234567
     python -m sgrna.design.design_guide --genome genome.fasta --contig NC_000913.2 --cut-site 1234567 --window 15 --top 5 --out guides.csv
@@ -10,7 +10,7 @@ The cut site is the 1-based coordinate of the base just before the cut on the pl
 the PAM, between positions 17 and 18 of the protospacer, so a guide on the plus strand whose protospacer ends at `right` cuts after `right - 3`, and a guide on the
 minus strand whose protospacer starts at `left` cuts after `left + 2`.
 
-What the score is: SLICER's prediction of the E. coli screen's cutting score (higher cuts more; the median guide of the screen scores about 0 and the top tenth about 4).
+What the score is: FACER's prediction of the E. coli screen's cutting score (higher cuts more; the median guide of the screen scores about 0 and the top tenth about 4).
 It ranks guides within a site (the paper's held-out correlation is about 0.73); it is not a probability of cutting. Guides whose 20-mer occurs at more than one NGG site
 of the genome are set aside unless nothing else is left, because the screen's score rises with the number of cuts. `seed_sites` counts the NGG sites that share the
 12 PAM-proximal nt: a coarse off-target flag, not an off-target model.
@@ -31,7 +31,7 @@ Flags:
     --exact             do not widen the window when no guide cuts within it; without this flag the window grows one bp at a time, up to 200 bp, until a guide
                         is found, and a note says by how much
     --top N             how many guides to print in the table (default 5); the best guide is always printed
-    --model {tuned,default}   which shipped model scores the guides: `models/slicer_tuned.*` (default) or `models/slicer_default.*`
+    --model {tuned,default}   which shipped model scores the guides: `models/facer_tuned.*` (default) or `models/facer_default.*`
     --linear            treat the sequence as linear: flanks are cut short at the ends and a guide needs its whole protospacer and PAM inside the sequence
                         (default: circular, as a bacterial chromosome, with flanks wrapping)
     --keep-repeats      keep guides whose 20-mer has NGG copies at more than one site in the sequence (default: set them aside, unless every candidate is a
@@ -39,18 +39,18 @@ Flags:
     --out FILE          write the ranked candidates to this CSV (those kept after the set-aside above): rank, spacer, pam, strand, left, right, cut_after,
                         distance, score, copies, seed_sites, flank_5, flank_3, unique
 Environment: environment variable RSI09_ROOT; if it is not set (a user of the tool has no project), the module creates an empty project root
-    `Runjia/.slicer_root` (with `data/raw` and `external_data`) and uses it, because `sgrna.config` insists on one. `run_ext.sh` sets it to the project root.
+    `Runjia/.facer_root` (with `data/raw` and `external_data`) and uses it, because `sgrna.config` insists on one. `run_ext.sh` sets it to the project root.
 
 Imported by: design.check_design, check_family_a_table, design_benchmark, family_a_table and train_model.
 
-Provides: constants MODELS (the `models/` folder) and FLANK (1,000); `model_path(which, ext)` (path of `models/slicer_<which><ext>`); `revcomp(s)`;
+Provides: constants MODELS (the `models/` folder) and FLANK (1,000); `model_path(which, ext)` (path of `models/facer_<which><ext>`); `revcomp(s)`;
     `read_records(path, only=None)` (dict of every record of a FASTA, or only those named); `read_fasta(path, contig=None)` (name and sequence of one record);
     `site_context(g, s, strand, circular=True, flank=1000)` (upstream, protospacer, PAM and downstream of the guide at g[s:s+20]); `cut_after(s, strand)` (the
     plus-strand coordinate of the base before the cut); `find_candidates(g, cut_site, window=0, circular=True)` (every NGG guide cutting within the window);
-    class `Slicer(which="tuned")` (loads a shipped model; `.features(ctx)`, `.predict_features(X)`, `.predict(ctx)`); `design(genome, cut_site, window=0,
-    model="tuned", circular=True, allow_widen=True, keep_repeats=False, slicer=None, verbose=True)` (the ranked table the command prints).
+    class `Facer(which="tuned")` (loads a shipped model; `.features(ctx)`, `.predict_features(X)`, `.predict(ctx)`); `design(genome, cut_site, window=0,
+    model="tuned", circular=True, allow_widen=True, keep_repeats=False, facer=None, verbose=True)` (the ranked table the command prints).
 
-Reads:   --genome; models/slicer_tuned.json and .ubj (or slicer_default.*), models/resources/qct_lookup_tables.json and v_column_mapping.json (all under
+Reads:   --genome; models/facer_tuned.json and .ubj (or facer_default.*), models/resources/qct_lookup_tables.json and v_column_mapping.json (all under
          `Runjia/`)
 Writes:  --out only (a CSV of the candidates)
 """
@@ -66,7 +66,7 @@ from pathlib import Path
 # The featurisers import `sgrna.config`, which wants a project root. A user of the tool has none, so give it an empty one.
 _RUNJIA = Path(__file__).resolve().parents[2]
 if "RSI09_ROOT" not in os.environ:
-    _root = _RUNJIA / ".slicer_root"
+    _root = _RUNJIA / ".facer_root"
     (_root / "data" / "raw").mkdir(parents=True, exist_ok=True)
     (_root / "external_data").mkdir(parents=True, exist_ok=True)
     os.environ["RSI09_ROOT"] = str(_root)
@@ -78,8 +78,8 @@ MODELS = _RUNJIA / "models"
 
 
 def model_path(which: str, ext: str) -> Path:
-    """`models/slicer_<which><ext>`; built from pieces so the code map does not mistake the prefix for a result file."""
-    return MODELS / ("slicer" + "_" + which + ext)
+    """`models/facer_<which><ext>`; built from pieces so the code map does not mistake the prefix for a result file."""
+    return MODELS / ("facer" + "_" + which + ext)
 FLANK = 1000
 COMP = str.maketrans("ACGTN", "TGCAN")
 
@@ -199,8 +199,8 @@ def _count_sites(g: str, spacer: str, circular: bool) -> tuple[int, int]:
 
 
 # ---------------------------------------------------------------------------------------------------------------- scoring
-class Slicer:
-    """A shipped SLICER model with the resources to featurise a guide."""
+class Facer:
+    """A shipped FACER model with the resources to featurise a guide."""
 
     def __init__(self, which: str = "tuned"):
         import xgboost as xgb
@@ -236,7 +236,7 @@ class Slicer:
 
 # ---------------------------------------------------------------------------------------------------------------- the tool
 def design(genome: str, cut_site: int, window: int = 0, model: str = "tuned", circular: bool = True, allow_widen: bool = True,
-           keep_repeats: bool = False, slicer: Slicer | None = None, verbose: bool = True) -> pd.DataFrame:
+           keep_repeats: bool = False, facer: Facer | None = None, verbose: bool = True) -> pd.DataFrame:
     """Candidate guides for a cut site, best first. Columns: spacer, pam, strand, left, right, cut_after, distance, score, copies, seed_sites, flank_5, flank_3, unique, rank."""
     g = genome
     if not 1 <= cut_site <= len(g):
@@ -251,7 +251,7 @@ def design(genome: str, cut_site: int, window: int = 0, model: str = "tuned", ci
     if used != window and verbose:
         print(f"note: no NGG guide cuts exactly at {cut_site}; widened the window to {used} bp, the smallest that has one (use --exact to refuse)", file=sys.stderr)
     ctx = pd.DataFrame(cands)
-    sl = slicer or Slicer(model)
+    sl = facer or Facer(model)
     ctx["score"] = sl.predict(ctx)
     counts = [_count_sites(g, p, circular) for p in ctx["protospacer"]]
     ctx["copies"] = [c[0] for c in counts]
@@ -294,7 +294,7 @@ def main(argv=None) -> int:
         res.to_csv(a.out, index=False)
     b = res.iloc[0]
     print(f"{name}  cut between {a.cut_site} and {a.cut_site + 1}   ({len(g):,} bp, {'linear' if a.linear else 'circular'})")
-    print(f"best guide (SLICER {a.model}):  5'-{b.spacer}-3'   PAM {b.pam}   strand {b.strand}")
+    print(f"best guide (FACER {a.model}):  5'-{b.spacer}-3'   PAM {b.pam}   strand {b.strand}")
     print(f"  protospacer {b.left}-{b.right}; cuts after {b.cut_after} ({b.distance:+d} bp from the requested site); predicted score {b.score:+.2f}; NGG copies of the 20-mer: {b.copies}; sites sharing the seed: {b.seed_sites}")
     if b.copies > 1:
         print(f"  WARNING: this 20-mer has {b.copies} NGG sites in the sequence and will cut at all of them; no candidate here is unique")

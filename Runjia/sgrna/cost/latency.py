@@ -1,13 +1,13 @@
-"""Scoring latency of SLICER against crisprHAL 2, on one thread, in the three forms it has been measured: the model alone (0.002 ms per guide for SLICER's default model against 1.32 ms for crisprHAL 2 at a batch of 100), end to end with featurisation, and over a stretch of chromosome the way a design tool scores it.
+"""Scoring latency of FACER against crisprHAL 2, on one thread, in the three forms it has been measured: the model alone (0.002 ms per guide for FACER's default model against 1.32 ms for crisprHAL 2 at a batch of 100), end to end with featurisation, and over a stretch of chromosome the way a design tool scores it.
 
 The repeated, quiet-session timings that the report quotes are `cost_repeats`; these parts are the single-pass benchmarks that came before it, kept because their result files are audited. Training cost is the wrong clock for a
 guide-design tool (a user fits once and then scores every candidate guide for every target), and these parts measure the clock that matters. Models are fitted on random data of the real width and tree count, so
 timings do not depend on what was learned; every library runs on one thread (XGBoost `n_jobs=1`, LightGBM `n_jobs=1`, CatBoost `thread_count=1`, TensorFlow intra- and inter-op threads 1, and the BLAS thread variables below).
 
-  model        the model alone on random input of the right width, batches of 1, 100 and 10,000               -> cost_slicer.csv       (--members adds the mixed ensemble)
+  model        the model alone on random input of the right width, batches of 1, 100 and 10,000               -> cost_facer.csv       (--members adds the mixed ensemble)
   featurise    the 6,517 columns per guide, including the 1,000-nt flank windows, warm and on one thread       -> cost_featurise.csv
-  e2e          featurisation + column selection + imputation + model, on the cohort's guides                  -> e2e_slicer.csv
-  locus        every NGG site of a stretch of chromosome through the per-locus precompute: the design path    -> e2e_slicer_locus.csv
+  e2e          featurisation + column selection + imputation + model, on the cohort's guides                  -> e2e_facer.csv
+  locus        every NGG site of a stretch of chromosome through the per-locus precompute: the design path    -> e2e_facer_locus.csv
   inference    one fit of the champion, then latency and throughput of scoring 1, 100 and 10,000 guides      -> inference_cost.csv    (the oldest of the three; crisprHAL 2's numbers are recorded in HAL_INFERENCE)
   hal-model    crisprHAL 2's shipped WT-SpCas9 network alone, TensorFlow, one thread                          -> cost_crisprhal.csv
   hal-e2e      crisprHAL 2 with its one-hot encoding of random 378-nt contexts, then the network              -> e2e_crisprhal.csv
@@ -23,7 +23,7 @@ byte, so no `reproduce` case covers this module (`--quick` checks the code path 
 Report section: Part 5.
 
 Run:
-    ./run_ext.sh sgrna.cost.latency --parts model featurise e2e locus [--members d099x,...]     # the SLICER parts, one thread, in one process
+    ./run_ext.sh sgrna.cost.latency --parts model featurise e2e locus [--members d099x,...]     # the FACER parts, one thread, in one process
     ./run_ext.sh sgrna.cost.latency --parts inference [--reps 5]
         # the single-fit part (runs at the libraries' default thread counts when it is the only part)
     ./run_ext.sh sgrna.cost.latency --parts model --quick                                       # smoke test
@@ -47,13 +47,13 @@ Environment: the module sets OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, VECLIB_MAXIM
     is the only part named on the command line; the `hal-*` parts set TF_CPP_MIN_LOG_LEVEL to 3; the output folder is `EXT_OUT` as everywhere (through
     `common.OUT`).
 
-Imported by: cost.cost_repeats (`_make_models`: the SLICER models fitted on random data of the real width and tree count; `e2e_runner`: the call that scores guides from raw sequence; `raw_times`: the timing loop).
+Imported by: cost.cost_repeats (`_make_models`: the FACER models fitted on random data of the real width and tree count; `e2e_runner`: the call that scores guides from raw sequence; `raw_times`: the timing loop).
 
 Reads:   results/tune_configs.json, tune_stage2.csv and mix_finalists.csv (the configurations and tree counts; mix_finalists.csv is optional for `model`);
          data/interim/curated_guide_index.csv (featurise, e2e); data/interim/qct_lookup_tables.json and v_column_mapping.json (featurise, e2e, locus);
          data/reference/NC_000913.2.fasta (locus); data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (featurise, inference);
          external_data/crisprHAL/models/WT-SPCAS9.keras (hal-*)
-Writes:  results/cost_slicer.csv, cost_featurise.csv, e2e_slicer.csv, e2e_slicer_locus.csv, inference_cost.csv (one per part, as in the table); the `hal-*`
+Writes:  results/cost_facer.csv, cost_featurise.csv, e2e_facer.csv, e2e_facer_locus.csv, inference_cost.csv (one per part, as in the table); the `hal-*`
          parts write cost_crisprhal.csv and e2e_crisprhal.csv to `<ROOT>/RSI-Crispr-fork/Runjia/results/`
 """
 import os
@@ -111,7 +111,7 @@ def e2e_runner(sub, vm, tables, fns):
 # crisprHAL 2's shipped WT-SpCas9 model, measured on the same machine and the same CPU with `colab/crisprhal_inference_bench.py` under `.venv-crisprhal` (TensorFlow 2.19.1). It is kept here as recorded numbers
 # because it needs the other interpreter; re-run that script to refresh them. Both models are on this machine's CPU. The like-for-like GPU comparison was run on a Colab T4 (`colab/inference_bench_t4.py`,
 # `results/inference_colab.csv`, `results/inference_t4.csv`, superseded by `results/inference_onecore.csv`): crisprHAL 2 takes 78.0 / 99.7 / 2,768 ms for 1 / 100 / 10,000 guides there and 9.8 s to cold-start,
-# and SLICER on the same instance's CPU is 38-160x faster.
+# and FACER on the same instance's CPU is 38-160x faster.
 HAL_INFERENCE = {
     "import_and_load_s": 13.4,
     1: dict(latency_s=0.04426, guides_per_s=23),
@@ -308,7 +308,7 @@ def inference_side(n_score=(1, 100, 10_000), reps: int = 5, seed: int = 41, verb
             m.predict(batch)
             ts.append(time.perf_counter() - t0)
         med = float(np.median(ts))
-        rows.append(dict(model="SLICER champion", n_guides=n, n_columns=len(top), n_trees=n_trees, latency_s=med, guides_per_s=n / med if med else np.nan,
+        rows.append(dict(model="FACER champion", n_guides=n, n_columns=len(top), n_trees=n_trees, latency_s=med, guides_per_s=n / med if med else np.nan,
                          fit_seconds=fit_s, cold_start_s=np.nan))
         if n in HAL_INFERENCE:
             h = HAL_INFERENCE[n]
@@ -318,7 +318,7 @@ def inference_side(n_score=(1, 100, 10_000), reps: int = 5, seed: int = 41, verb
             print(f"  score {n:>7,} guides: {med * 1e3:9.2f} ms  {n / med:12,.0f} guides/s", flush=True)
     out = pd.DataFrame(rows)
     if verbose:
-        ours = out[out.model.str.startswith("SLICER")].iloc[-1]
+        ours = out[out.model.str.startswith("FACER")].iloc[-1]
         theirs = out[out.model.str.startswith("crisprHAL")]
         print(f"\n  one fit took {fit_s:.1f} s; scoring runs at {ours.guides_per_s:,.0f} guides/s")
         if len(theirs):
@@ -398,13 +398,13 @@ def main(argv=None) -> int:
             continue
         from ..common import OUT          # the package; the hal-* parts above run without it
         if part == "model":
-            pd.DataFrame(model_side(mix)).to_csv(OUT / "cost_slicer.csv", index=False)
+            pd.DataFrame(model_side(mix)).to_csv(OUT / "cost_facer.csv", index=False)
         elif part == "featurise":
             pd.DataFrame(featurise_side()).to_csv(OUT / "cost_featurise.csv", index=False)
         elif part == "e2e":
-            pd.DataFrame(e2e_side(sets)).to_csv(OUT / "e2e_slicer.csv", index=False)
+            pd.DataFrame(e2e_side(sets)).to_csv(OUT / "e2e_facer.csv", index=False)
         elif part == "locus":
-            pd.DataFrame(locus_side(sets)).to_csv(OUT / "e2e_slicer_locus.csv", index=False)
+            pd.DataFrame(locus_side(sets)).to_csv(OUT / "e2e_facer_locus.csv", index=False)
         elif part == "inference":
             inference_side(reps=a.reps).to_csv(OUT / "inference_cost.csv", index=False)
     return 0

@@ -1,7 +1,7 @@
 """Figures for the point-form paper, every one drawn from stored result files (no schematics).
 
 Each figure shows the data its caption's claim rests on: the reach of the flank signal (displacement and window size), what the signal is (the step, the slope
-by the guide's last base, the resolution of the composition), transfer between datasets (the full matrix, SLICER against crisprHAL 2, the position-20 rule),
+by the guide's last base, the resolution of the composition), transfer between datasets (the full matrix, FACER against crisprHAL 2, the position-20 rule),
 the measured replicate agreement and what it caps, the input-width experiment, and the cost distributions.
 
     python -m sgrna.paper.figures_paper --fig all
@@ -17,7 +17,7 @@ Flags:
 
 Reads:   results/flank_scale.csv, flank_reach_retention.csv (retention), flank_window_tune.csv (optional), signal_decile.csv, signal_slope.csv, novel_resolution.csv, eukaryote_transfer.csv,
          transfer_to_ecoli.csv, transfer_vs_crisprhal_kingdom.csv, eukaryote_contrast_g_minus_t.csv, crisprhal_gene_grouped_fcolab_b1024.csv,
-         boostmec_released.csv, gene_grouped_slicer.csv, crisprhal_wide_window_folds.csv, headtohead.csv, cost_gpu.csv, cost_repeats_inference.csv,
+         boostmec_released.csv, gene_grouped_facer.csv, crisprhal_wide_window_folds.csv, headtohead.csv, cost_gpu.csv, cost_repeats_inference.csv,
          cost_repeats_fit.csv;
          external_data/crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv (the ceiling figure)
 Writes:  results/figures/<name>.pdf and results/figures/<name>.png (600 dpi), written by `figures._save`, with the names in the key list above;
@@ -286,10 +286,10 @@ def fig_transfer():
     ax.axhline(0.5, color="white", lw=1.2)
     ax.axvline(len(cols) - 1.5, color="white", lw=1.2)
     bx = fig.add_subplot(gs[1])
-    k = k.sort_values("slicer_base")
+    k = k.sort_values("facer_base")
     y = np.arange(len(k))
-    bx.hlines(y, k.crisprhal_core23, k.slicer_base, color=GRID, lw=1.2)
-    bx.plot(k.slicer_base, y, "o", color=BLUE, ms=3.6, label="SLICER, 20-mer")
+    bx.hlines(y, k.crisprhal_core23, k.facer_base, color=GRID, lw=1.2)
+    bx.plot(k.facer_base, y, "o", color=BLUE, ms=3.6, label="FACER, 20-mer")
     bx.plot(k.crisprhal_core23, y, "s", color=ORANGE, ms=3.4, label="crisprHAL 2, 23 nt")
     bx.axvline(0, color=INK2, lw=0.5)
     bx.set_yticks(y)
@@ -335,14 +335,14 @@ def fig_rule():
 
 # ------------------------------------------------------------------------------------------------ Figure 5: ceiling
 def _fold_scores():
-    """rho per whole-gene fold (seed 41, the folds crisprHAL 2 was run on): crisprHAL 2 at its published batch, BoostMEC with its released hyperparameters, SLICER default and tuned."""
+    """rho per whole-gene fold (seed 41, the folds crisprHAL 2 was run on): crisprHAL 2 at its published batch, BoostMEC with its released hyperparameters, FACER default and tuned."""
     hal = pd.read_csv(R / "crisprhal_gene_grouped_fcolab_b1024.csv")
     hal = hal[hal.model == "crisprHAL 2"].sort_values("fold").spearman.to_numpy()
     bm = pd.read_csv(R / "boostmec_released.csv")
     bm = bm[bm.seed == 41].sort_values("fold").rho.to_numpy()
-    sl = pd.read_csv(R / "gene_grouped_slicer.csv")
-    return {"crisprHAL 2": hal, "BoostMEC": bm, "SLICER default": sl[sl.model == "SLICER default"].sort_values("fold").spearman.to_numpy(),
-            "SLICER tuned": sl[sl.model == "SLICER tuned"].sort_values("fold").spearman.to_numpy()}
+    sl = pd.read_csv(R / "gene_grouped_facer.csv")
+    return {"crisprHAL 2": hal, "BoostMEC": bm, "FACER default": sl[sl.model == "FACER default"].sort_values("fold").spearman.to_numpy(),
+            "FACER tuned": sl[sl.model == "FACER tuned"].sort_values("fold").spearman.to_numpy()}
 
 
 def fig_ceiling():
@@ -366,7 +366,7 @@ def fig_ceiling():
     rel = 2 * rho / (1 + rho)
     ceil = float(np.sqrt(rel))
     sc = _fold_scores()
-    order = [("crisprHAL 2", ORANGE), ("BoostMEC", PURPLE), ("SLICER default", BLUE), ("SLICER tuned", GREEN)]
+    order = [("crisprHAL 2", ORANGE), ("BoostMEC", PURPLE), ("FACER default", BLUE), ("FACER tuned", GREEN)]
     x = np.arange(len(order))
     mean = np.array([sc[k].mean() for k, _ in order])
     sd = np.array([sc[k].std(ddof=1) for k, _ in order])
@@ -407,7 +407,7 @@ def fig_width():
     sx = np.array([o[1] for o in order if o[2]], float)
     for f in h.index:
         ax.plot(sx, [h.loc[f, o[2]] for o in order if o[2]], color=BLUE, lw=0.4, alpha=0.35)
-    ax.plot(sx, [h[o[2]].mean() for o in order if o[2]], color=BLUE, marker="o", ms=3.6, lw=1.2, label="SLICER")
+    ax.plot(sx, [h[o[2]].mean() for o in order if o[2]], color=BLUE, marker="o", ms=3.6, lw=1.2, label="FACER")
     ax.set_xscale("log")
     ax.set_xticks(xs)
     ax.set_xticklabels(["23\n(guide+PAM)", "378\n(crisprHAL 2's\ninput)", "1,023", "2,023"])
@@ -454,10 +454,10 @@ def fig_cost():
     fit = pd.read_csv(R / "cost_repeats_fit.csv")
     gpu, gpu_fit, _ = _gpu_data()
     cg = pd.read_csv(R / "cost_gpu.csv")
-    colab_trees = {int(b): g.value.to_numpy() for b, g in cg[(cg.model == "SLICER default shape") & (cg.device == "Colab CPU") & (cg.what == "forward")].groupby("batch")}
+    colab_trees = {int(b): g.value.to_numpy() for b, g in cg[(cg.model == "FACER default shape") & (cg.device == "Colab CPU") & (cg.what == "forward")].groupby("batch")}
     fig, ax = plt.subplots(1, 3, figsize=(DOUBLE * 0.98, 2.8), gridspec_kw=dict(width_ratios=[1.5, 1.0, 1.15]))
-    models = ["SLICER default", "SLICER tuned", "BoostMEC", "crisprHAL 2"]
-    cols = {"SLICER default": BLUE, "SLICER tuned": GREEN, "BoostMEC": PURPLE, "crisprHAL 2": ORANGE}
+    models = ["FACER default", "FACER tuned", "BoostMEC", "crisprHAL 2"]
+    cols = {"FACER default": BLUE, "FACER tuned": GREEN, "BoostMEC": PURPLE, "crisprHAL 2": ORANGE}
     batches = [1, 100, 10_000]
     lo, hi = 10 ** -2.4, 10 ** 2.6
     for bi, b in enumerate(batches):
@@ -480,10 +480,10 @@ def fig_cost():
     from matplotlib.patches import Patch
     ax[0].legend(handles=[Patch(color=cols[m], label=m) for m in models], frameon=False, loc="upper right", fontsize=5.8, ncol=2, columnspacing=0.8, handlelength=1.2)
     ax[1].legend(handles=[Patch(color=ORANGE, label="crisprHAL 2, raw contexts, host to card"), Patch(color="#f5b08f", label="crisprHAL 2, forward pass, batch on the card"),
-                          Patch(color=BLUE, label="SLICER's trees (default shape), forward pass, Colab CPU")],
+                          Patch(color=BLUE, label="FACER's trees (default shape), forward pass, Colab CPU")],
                  frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=5.4, handlelength=1.2)
-    groups = [("SLICER default", fit[fit.model == "SLICER default"].wall_seconds.to_numpy(), BLUE),
-              ("SLICER tuned", fit[fit.model == "SLICER tuned"].wall_seconds.to_numpy(), GREEN),
+    groups = [("FACER default", fit[fit.model == "FACER default"].wall_seconds.to_numpy(), BLUE),
+              ("FACER tuned", fit[fit.model == "FACER tuned"].wall_seconds.to_numpy(), GREEN),
               ("BoostMEC, final fit", fit[fit.model == "BoostMEC, final fit"].wall_seconds.to_numpy(), PURPLE),
               ("BoostMEC, + tree count", fit[fit.model == "BoostMEC, with its tree count"].wall_seconds.to_numpy(), PURPLE),
               ("crisprHAL 2, laptop CPU", fit[fit.model == "crisprHAL 2"].wall_seconds.to_numpy(), ORANGE), ("crisprHAL 2, T4", gpu_fit, ORANGE)]

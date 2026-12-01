@@ -6,10 +6,10 @@
 # data/interim/crisprhal_widewindow_input.csv.gz in the project folder, 19.9 MB, the 33,567 curated guides in the order of
 # data/interim/curated_guide_index.csv). Everything else is fetched by this cell.
 #
-# WHY. SLICER reads up to +/-1,000 nt of flank, crisprHAL 2 reads 378 nt (189 up, 166 down). Restricting SLICER to their span
-# showed their convolutions win by about 0.02, so SLICER's lead comes from DNA their input never reaches. This retrains crisprHAL 2
+# WHY. FACER reads up to +/-1,000 nt of flank, crisprHAL 2 reads 378 nt (189 up, 166 down). Restricting FACER to their span
+# showed their convolutions win by about 0.02, so FACER's lead comes from DNA their input never reaches. This retrains crisprHAL 2
 # at four widths with its PUBLISHED configuration (epochs, dropout, filters and GRU width as released, tuned at 378 nt; nothing is
-# re-tuned) on the same rows, label and folds as the SLICER arms: KFold(5, shuffle=True, random_state=41) over the 33,567 curated
+# re-tuned) on the same rows, label and folds as the FACER arms: KFold(5, shuffle=True, random_state=41) over the 33,567 curated
 # guides. The question is only whether the published configuration is degraded by input wider than it was designed for.
 #
 # STATUS: every arm has been run (fold 1 at all widths in the first Colab run; folds 2-5 in a second; the 23 nt arm and the 378 nt arms of
@@ -122,7 +122,7 @@ for fold, arms in PLAN.items():
         print(f"fold {fold} {name:>10} ({r['input_nt']:>4} nt): rho {r['spearman']:.4f}   {r['fit_minutes']:.1f} min", flush=True)
 
 print("\n", pd.DataFrame(rows)[["fold", "arm", "input_nt", "spearman", "fit_minutes"]].to_string(index=False))
-print("\nSLICER on the same folds (results/headtohead.csv): full flank 0.7079 / 0.7121 / 0.7112 / 0.7136 on folds 2-5 "
+print("\nFACER on the same folds (results/headtohead.csv): full flank 0.7079 / 0.7121 / 0.7112 / 0.7136 on folds 2-5 "
       "and 0.6944 on fold 1; matched to 378 nt 0.6724 / 0.6733 / 0.6793 / 0.6802 and 0.6568")
 try:
     from google.colab import files

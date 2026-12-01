@@ -1,4 +1,4 @@
-"""The ceiling on any predictor of a replicate-averaged label is the square root of its Spearman-Brown reliability, not the replicate agreement the field quotes: 0.946 [0.944, 0.947] for the label SLICER trains on, measured from crisprHAL 2's per-replicate counts, and tabulated here for any agreement and replicate count.
+"""The ceiling on any predictor of a replicate-averaged label is the square root of its Spearman-Brown reliability, not the replicate agreement the field quotes: 0.946 [0.944, 0.947] for the label FACER trains on, measured from crisprHAL 2's per-replicate counts, and tabulated here for any agreement and replicate count.
 
 Two parts, both Finding 6 (the field's "a correlation of ~0.7 is an upper limit" restored to a square root, then corrected for the label being an average over replicates):
 

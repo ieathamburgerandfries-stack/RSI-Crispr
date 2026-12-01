@@ -9,7 +9,7 @@ the report writes it. The report's claims here sit on four different protocols, 
   the three tests that need no refit                           the curated 33,567-guide cohort, one fit of the production recipe on a
                                                                four whole-gene folds of five (`interp_extra.py`)
   the compact model                                            the 30,203 genic guides, gene-grouped folds (`compact_model_*.csv`)
-  SLICER against crisprHAL 2                                   crisprHAL 2's WT-SpCas9 split, 100 or 1,000 or 1,500 test guides
+  FACER against crisprHAL 2                                   crisprHAL 2's WT-SpCas9 split, 100 or 1,000 or 1,500 test guides
                                                                (`interp_compare_*.csv`)
   the ceiling                                                  crisprHAL 2's per-replicate counts (`curated_ceiling.json`)
 
@@ -33,7 +33,7 @@ Reads:   results/ (the fork's): additivity_reduced.csv, compact_model_shap_colum
 Writes:  nothing
 
 Provides: `run(chk)` makes the checks of Finding 5 (the gain artefact and the faithfulness probe, the three tests that need no refit, the shuffle edit by column
-  group, SLICER against crisprHAL 2 with protocol and interval labels) and Finding 6 (the label's ceiling, re-derived from crisprHAL 2's replicate counts);
+  group, FACER against crisprHAL 2 with protocol and interval labels) and Finding 6 (the label's ceiling, re-derived from crisprHAL 2's replicate counts);
   labels start "report R3: ".
 """
 from __future__ import annotations
@@ -296,38 +296,38 @@ def _shuffle(chk):
 
 
 def _compare(chk, RES):
-    print("R3 SLICER against crisprHAL 2: protocol and interval labels")
+    print("R3 FACER against crisprHAL 2: protocol and interval labels")
     fa = pd.read_csv(OUT / "interp_compare_faithfulness.csv")
     real = fa[~fa.shuffled_control].set_index(["model", "n"])
     chk(P + "sensitivity-n: guides", float(fa.rows.min()), 100, 0)
     chk(P + "sensitivity-n: block subsets per block count", float(fa.subsets.min()), 40, 0)
     d = pd.read_csv(OUT / "interp_compare_faithfulness_diff.csv").set_index(["model", "n"])
     for n in (1, 3, 6):
-        for model in ("SLICER (shipped)", "SLICER-104"):
+        for model in ("FACER (shipped)", "FACER-104"):
             o, h = real.loc[(model, n)], real.loc[("crisprHAL 2", n)]
             se = math.hypot(o.se, h.se)
             chk(P + f"faithfulness interval is the difference +/- 1.96 se, {model}, {n} blocks: lower end", float(o.pearson - h.pearson - 1.96 * se), float(d.loc[(model, n), "lo"]), 4)
-    chk(P + "faithfulness: every lower bound above 0, both SLICER readings", float((d.lo > 0).all()), 1, 0)
+    chk(P + "faithfulness: every lower bound above 0, both FACER readings", float((d.lo > 0).all()), 1, 0)
     st = pd.read_csv(OUT / "interp_compare_stability.csv").set_index(["model", "unit", "comparison"])
     chk(P + "refit pairs over seeds", float(st.loc[("crisprHAL 2", "substitution map (80)", "refit seeds"), "pairs"]), 3, 0)
     chk(P + "refit pairs over halves", float(st.loc[("crisprHAL 2", "substitution map (80)", "random halves"), "pairs"]), 2, 0)
-    a = st.loc[("SLICER-104", "attribution: guide channels (80)", "refit seeds")]; b = st.loc[("crisprHAL 2", "attribution: guide channels (80)", "refit seeds")]
-    chk(P + "SLICER-104 and crisprHAL 2 channel agreement over seeds: ranges overlap", float(a["min"] <= b["max"] and b["min"] <= a["max"]), 1, 0)
-    a = st.loc[("SLICER (shipped)", "substitution map (80)", "random halves")]; b = st.loc[("crisprHAL 2", "substitution map (80)", "random halves")]
-    chk(P + "substitution map over halves: crisprHAL 2's lowest pair above SLICER's highest", float(b["min"] > a["max"]), 1, 0)
+    a = st.loc[("FACER-104", "attribution: guide channels (80)", "refit seeds")]; b = st.loc[("crisprHAL 2", "attribution: guide channels (80)", "refit seeds")]
+    chk(P + "FACER-104 and crisprHAL 2 channel agreement over seeds: ranges overlap", float(a["min"] <= b["max"] and b["min"] <= a["max"]), 1, 0)
+    a = st.loc[("FACER (shipped)", "substitution map (80)", "random halves")]; b = st.loc[("crisprHAL 2", "substitution map (80)", "random halves")]
+    chk(P + "substitution map over halves: crisprHAL 2's lowest pair above FACER's highest", float(b["min"] > a["max"]), 1, 0)
     vd = pd.read_csv(OUT / "interp_compare_validity_diff.csv").set_index("model")
-    chk(P + "substitution map against the model-free map: SLICER-104's interval excludes 0", float(vd.loc["SLICER-104", "lo"] > 0), 1, 0)
-    chk(P + "... the shipped SLICER's interval includes 0", float(vd.loc["SLICER (shipped)", "lo"] < 0 < vd.loc["SLICER (shipped)", "hi"]), 1, 0)
+    chk(P + "substitution map against the model-free map: FACER-104's interval excludes 0", float(vd.loc["FACER-104", "lo"] > 0), 1, 0)
+    chk(P + "... the shipped FACER's interval includes 0", float(vd.loc["FACER (shipped)", "lo"] < 0 < vd.loc["FACER (shipped)", "hi"]), 1, 0)
     rd = pd.read_csv(OUT / "interp_compare_readable.csv")
-    s = rd[(rd.population == "five curated folds (out-of-fold)") & (rd.surrogate == "boosted trees (champion settings)") & (rd.model == "SLICER")].iloc[0]
-    chk(P + "boosted surrogate, five folds: share of accuracy kept, SLICER minus crisprHAL 2", float(s.retained_minus_hal), -0.015, 3)
+    s = rd[(rd.population == "five curated folds (out-of-fold)") & (rd.surrogate == "boosted trees (champion settings)") & (rd.model == "FACER")].iloc[0]
+    chk(P + "boosted surrogate, five folds: share of accuracy kept, FACER minus crisprHAL 2", float(s.retained_minus_hal), -0.015, 3)
     chk(P + "... its interval is below 0", float(s.retained_hi < 0), 1, 0)
     fe = pd.read_csv(OUT / "interp_compare_flank_edits.csv")
     chk(P + "flank edits of the comparison: guides per model", float(fe.guides.min()), 1500, 0)
     am = pd.read_csv(OUT / "interp_compare_validity.csv")
-    chk(P + "attribution-implied map against the model-free map, crisprHAL 2 minus SLICER-104 (shipped fits)", float(
+    chk(P + "attribution-implied map against the model-free map, crisprHAL 2 minus FACER-104 (shipped fits)", float(
         am[(am.model == "crisprHAL 2") & (am.fit == "shipped") & (am.readout == "attribution-implied map (80)")].spearman.iloc[0]
-        - am[(am.model == "SLICER-104") & (am.fit == "shipped") & (am.readout == "attribution-implied map (80)")].spearman.iloc[0]), 0.005, 3)
+        - am[(am.model == "FACER-104") & (am.fit == "shipped") & (am.readout == "attribution-implied map (80)")].spearman.iloc[0]), 0.005, 3)
     cs = pd.read_csv(OUT / "compact_model_shap_columns.csv")
     chk(P + "compact model: the seven largest columns by mean |SHAP|", float(set(cs.column[:7]) == {"p20.G", "p20.T", "p20.C", "p20.A", "p18.G", "p15.C", "p14.C"}), 1, 0)
     chk(P + "compact model: A at position 20 ranks sixth", float(list(cs.column).index("p20.A")), 5, 0)

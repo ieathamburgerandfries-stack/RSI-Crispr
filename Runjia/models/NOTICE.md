@@ -31,7 +31,7 @@ SOFTWARE.
 **`resources/v_column_mapping.json`** says which (position, k-mer) indicator each position-by-k-mer column of the feature matrix of Noshay et al. (2023, *Nucleic Acids Research* 51:10147,
 CC BY 4.0, https://doi.org/10.1093/nar/gkad736) is. It was decoded from that matrix; credit Noshay et al.
 
-**`slicer_tuned.*` and `slicer_default.*`** are SLICER models trained on the 33,567 curated guides of the *E. coli* SpCas9 screen: the curated release of Browne et al. (2026, CC BY,
+**`facer_tuned.*` and `facer_default.*`** are FACER models trained on the 33,567 curated guides of the *E. coli* SpCas9 screen: the curated release of Browne et al. (2026, CC BY,
 https://doi.org/10.7717/peerj.20706) of the screen of Guo et al. (2018, *Nucleic Acids Research* 46:7052, CC BY-NC, https://doi.org/10.1093/nar/gky572). Because the training guides and scores
 come from a CC BY-NC article, use the models for non-commercial research, and cite all three papers.
 

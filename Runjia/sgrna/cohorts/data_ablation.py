@@ -1,6 +1,6 @@
-"""Hold SLICER fixed and change only the training data.
+"""Hold FACER fixed and change only the training data.
 
-Finding 12 compares SLICER against crisprHAL 2 and reports parity. It does not
+Finding 12 compares FACER against crisprHAL 2 and reports parity. It does not
 say *where* the parity comes from -- the model, the features, or the 2.4x larger
 curated cohort the model is now trained on. A reviewer is entitled to ask, and
 the question has a clean form: freeze the architecture, the feature set and the

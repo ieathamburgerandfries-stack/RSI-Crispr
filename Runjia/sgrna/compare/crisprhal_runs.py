@@ -10,7 +10,7 @@ class and encoder imported unchanged from `external_data/crisprHAL`. (Their ship
     .venv-crisprhal/bin/python -m sgrna.compare.crisprhal_runs --run rerun --arm their_split        # or our_folds
     .venv-crisprhal/bin/python -m sgrna.compare.crisprhal_runs --run tune --stage both               # or search, final, summary
     .venv-crisprhal/bin/python -m sgrna.compare.crisprhal_runs --run width --fold 2                  # one fold, all four widths; --arms native_378 for one; --check for the data check only
-    python -m sgrna.compare.crisprhal_runs --run width --assemble                                    # joins every fold's file and compares with SLICER
+    python -m sgrna.compare.crisprhal_runs --run width --assemble                                    # joins every fold's file and compares with FACER
 
 ------------------------------------------------------------------------------------------------------------------------------
 rerun
@@ -36,14 +36,14 @@ Resumable: one row per (arm, seed, fold) in `results/crisprhal_rerun.csv`.
 ------------------------------------------------------------------------------------------------------------------------------
 tune
 ------------------------------------------------------------------------------------------------------------------------------
-Why this exists. The head-to-head margin is +0.0107 in SLICER's favour, and
-tuning SLICER alone is worth +0.0103 -- the whole margin. So the comparison as it
+Why this exists. The head-to-head margin is +0.0107 in FACER's favour, and
+tuning FACER alone is worth +0.0103 -- the whole margin. So the comparison as it
 stands is tuned-against-untuned in our favour, and the report refuses to call it
 a win for that reason. The fix is to search their settings too and then say
 whichever thing is true.
 
 Design, and where it is deliberately unequal. Their model costs ~17 min of CPU
-per fit here, so a nested search matching SLICER's (12 draws inside each of 5
+per fit here, so a nested search matching FACER's (12 draws inside each of 5
 outer folds = 60 fits) would be about 17 hours. Instead:
 
   stage 1   12 random draws, evaluated on ONE inner split carved out of outer
@@ -52,7 +52,7 @@ outer folds = 60 fits) would be about 17 hours. Instead:
   stage 2   the winning configuration re-fitted on all 5 outer folds, which is
             the number comparable with `--run rerun --arm our_folds`.
 
-That is a weaker search than SLICER received, in two ways worth stating in the
+That is a weaker search than FACER received, in two ways worth stating in the
 paper: fewer effective evaluations, and a single inner split rather than one per
 fold. **If their tuned score closes the gap, parity is the honest conclusion and
 the weakness of the search only strengthens it.** If it does not close the gap,
@@ -71,7 +71,7 @@ crisprHAL 2 at wider input, on the folds the first run did not cover (local CPU;
 The width experiment of Finding 2 (`colab/crisprhal_wide_window.py`) was first run on one fold of one seed. On a CPU the 378 nt arm takes
 about 75 minutes a fold and the 2,023 nt arm hours, so this file was used only for the 23 nt arm (folds 2-5) and the 378 nt arm (folds 2 and 3); the single Colab file
 `colab/crisprhal_wide_window.py` (one paste, a T4, about three hours) runs the rest. This repeats it on the other
-folds of the same split -- `KFold(5, shuffle=True, random_state=41)` over the 33,567 curated guides, the split the SLICER arms in
+folds of the same split -- `KFold(5, shuffle=True, random_state=41)` over the 33,567 curated guides, the split the FACER arms in
 `results/headtohead.csv` use -- with the same code path: crisprHAL's own `models` class, its published configuration (epochs, dropout,
 filters, GRU width as released, tuned at 378 nt), trained through Keras directly (which raises on failure) at batch 256, the batch the
 2,023 nt arm needs. Nothing is re-tuned: the question stays "is the published configuration degraded by input wider than it was
@@ -117,7 +117,7 @@ Flags:
                         comparison is printed before every fit
     --assemble          `width` only: join the Colab file `crisprhal_wide_window.csv` (crisprHAL 2 rows at batch 256) with every
                         `crisprhal_wide_window_f<fold>.csv`, keep one value per arm and fold (the local CPU run when both exist), write the folds and summary
-                        tables, and compare each arm with SLICER's arms of `headtohead.csv` on the same folds (core_23 against `curated_all`, native_378 against
+                        tables, and compare each arm with FACER's arms of `headtohead.csv` on the same folds (core_23 against `curated_all`, native_378 against
                         `curated_matched`, wide_2023 against `curated_flank`)
 
 Reads:   external_data/crisprHAL (their code and data/WT-SpCas9_training_data.csv, WT-SpCas9_testing_data.csv); data/interim/expanded_meta.json (the 33,567
@@ -513,7 +513,7 @@ def check_against_released(full, y):
 
 
 def assemble() -> None:
-    """Join every fold into one table, and compare the widths fold by fold against SLICER on the same folds (`headtohead.csv`)."""
+    """Join every fold into one table, and compare the widths fold by fold against FACER on the same folds (`headtohead.csv`)."""
     first = pd.read_csv(OUT / "crisprhal_wide_window.csv")
     first = first[(first.model == "crisprHAL 2") & (first.batch == 256)].assign(note="Colab T4, first run")
     parts = [first[["model", "arm", "input_nt", "batch", "fold", "spearman", "fit_minutes", "note"]]]
@@ -526,17 +526,17 @@ def assemble() -> None:
     allf.drop(columns="local").to_csv(OUT / "crisprhal_wide_window_folds.csv", index=False)
     hh = pd.read_csv(OUT / "headtohead.csv")
     hh = hh[hh.seed == SEED].pivot_table(index="fold", columns="arm", values="spearman")
-    slicer = {"core_23": "curated_all", "native_378": "curated_matched", "wide_2023": "curated_flank"}
+    facer = {"core_23": "curated_all", "native_378": "curated_matched", "wide_2023": "curated_flank"}
     hal = allf.pivot_table(index="fold", columns="arm", values="spearman")
     rows = []
     for arm in ["core_23", "native_378", "mid_1023", "wide_2023"]:
         if arm not in hal: continue
         h = hal[arm].dropna()
         r = dict(arm=arm, input_nt=int(allf[allf.arm == arm].input_nt.iloc[0]), n_folds=len(h), crisprhal_mean=h.mean(), crisprhal_sd=h.std(ddof=1))
-        if arm in slicer:
-            sl = hh[slicer[arm]].loc[h.index]
+        if arm in facer:
+            sl = hh[facer[arm]].loc[h.index]
             d = (sl - h)
-            r.update(slicer_mean=sl.mean(), slicer_sd=sl.std(ddof=1), lead_mean=d.mean(), lead_sd=d.std(ddof=1), folds_slicer_ahead=int((d > 0).sum()))
+            r.update(facer_mean=sl.mean(), facer_sd=sl.std(ddof=1), lead_mean=d.mean(), lead_sd=d.std(ddof=1), folds_facer_ahead=int((d > 0).sum()))
         if arm != "native_378" and "native_378" in hal:
             dd = (h - hal["native_378"].loc[h.index].dropna()).dropna()
             r.update(vs_378_mean=dd.mean(), vs_378_sd=dd.std(ddof=1), folds_below_378=int((dd < 0).sum()), n_paired=len(dd))
@@ -616,7 +616,7 @@ def main(argv=None) -> int:
     ap.add_argument("--batch", type=int, default=256, help="width")
     ap.add_argument("--threads", type=int, default=0, help="width: TensorFlow threads (0 = default)")
     ap.add_argument("--check", action="store_true", help="width: only compare the 378 nt slice with the released files, then stop")
-    ap.add_argument("--assemble", action="store_true", help="width: join every fold's file and compare with SLICER")
+    ap.add_argument("--assemble", action="store_true", help="width: join every fold's file and compare with FACER")
     a = ap.parse_args(argv)
     if a.run == "rerun":
         if not a.arm:

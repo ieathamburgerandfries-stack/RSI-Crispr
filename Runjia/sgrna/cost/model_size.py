@@ -1,14 +1,14 @@
-"""SLICER's default model stores 6,338 leaf values against 790,533 parameters for crisprHAL 2, but the tuned SLICER model is larger on disk than crisprHAL 2's file.
+"""FACER's default model stores 6,338 leaf values against 790,533 parameters for crisprHAL 2, but the tuned FACER model is larger on disk than crisprHAL 2's file.
 
-Three parts (a positional argument; no argument runs `slicer`): `slicer` and `hal` write `model_size.csv`, `complexity` writes `complexity.json` and counts the same objects on a model fitted on the whole cohort.
+Three parts (a positional argument; no argument runs `facer`): `facer` and `hal` write `model_size.csv`, `complexity` writes `complexity.json` and counts the same objects on a model fitted on the whole cohort.
 
-SLICER's deployed model is the boosted trees alone (the 300-tree selector that picks the columns is not needed at prediction time, only the list of selected
+FACER's deployed model is the boosted trees alone (the 300-tree selector that picks the columns is not needed at prediction time, only the list of selected
 columns). Both are refitted here on one training fold of the curated cohort exactly as `vs_crisprhal.train_predict` fits them, and the booster is counted:
 trees, total nodes, leaves (the numbers a model has to remember: one value per leaf, a split per inner node) and the size of the saved file (XGBoost's binary UBJ format, and its JSON form). crisprHAL 2 is
 counted from its released Keras file (parameters) and the file on disk; each file is also gzipped (level 9), so that LightGBM's text format (BoostMEC, `boostmec.py size`),
 XGBoost's binary one and Keras' zip can be compared on the bytes that carry information.
 
-    OMP_NUM_THREADS=2 ./run_ext.sh sgrna.cost.model_size                    # SLICER, main environment
+    OMP_NUM_THREADS=2 ./run_ext.sh sgrna.cost.model_size                    # FACER, main environment
     .venv-crisprhal/bin/python -m sgrna.cost.model_size hal               # crisprHAL 2, TensorFlow environment
     ./run_ext.sh sgrna.cost.model_size complexity                          # the default model fitted on the whole cohort: how much of it is used
 
@@ -41,13 +41,13 @@ equivalent at all:
     sum of one-dimensional effects and can be read as one.
 
 Run:
-    (the part is the first command-line word, `sys.argv[1]`; there are no `--` flags; with no word it runs `slicer`, with `slicer`, `hal` or `complexity` that part, and with any other word, `--help` included, it prints this header and runs nothing)
-    OMP_NUM_THREADS=2 ./run_ext.sh sgrna.cost.model_size                                  # `slicer`, the default
+    (the part is the first command-line word, `sys.argv[1]`; there are no `--` flags; with no word it runs `facer`, with `facer`, `hal` or `complexity` that part, and with any other word, `--help` included, it prints this header and runs nothing)
+    OMP_NUM_THREADS=2 ./run_ext.sh sgrna.cost.model_size                                  # `facer`, the default
     PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.model_size hal       # crisprHAL 2, TensorFlow interpreter (as `cost_chain.sh` runs it)
     ./run_ext.sh sgrna.cost.model_size complexity                                         # the default model on the whole cohort
 
 Flags: none; the first command-line word selects the part:
-    slicer              (default) SLICER's default (`champion`) and tuned (`d099x`) models fitted on the training part of the first fold of a five-fold split
+    facer              (default) FACER's default (`champion`) and tuned (`d099x`) models fitted on the training part of the first fold of a five-fold split
                         with seed 41, then counted: trees, nodes, leaves, inner nodes, columns used and offered, maximum depth, and the bytes of the saved XGBoost file (UBJ),
                         its JSON form and the gzipped UBJ; replaces those two rows of `model_size.csv`
     hal                 crisprHAL 2's released Keras file `WT-SPCAS9.keras`: parameter count, bytes and gzipped bytes; replaces its row of `model_size.csv`
@@ -56,10 +56,10 @@ Flags: none; the first command-line word selects the part:
                         counts beside them (`HAL_PARAMS`, typed in); writes `complexity.json`
 Environment: environment variable EXT_OUT names the folder of both files (default `Runjia/results`); `hal` sets TF_CPP_MIN_LOG_LEVEL to 3.
 
-Reads:   data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (`slicer`, `complexity`); results/tune_configs.json, tune_stage2.csv
-         and mix_finalists.csv (`slicer`, for the configurations and tree counts); external_data/crisprHAL/models/WT-SPCAS9.keras (`hal`);
+Reads:   data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (`facer`, `complexity`); results/tune_configs.json, tune_stage2.csv
+         and mix_finalists.csv (`facer`, for the configurations and tree counts); external_data/crisprHAL/models/WT-SPCAS9.keras (`hal`);
          results/model_size.csv (to keep the other models' rows)
-Writes:  results/model_size.csv (`slicer`, `hal`; one row per model, the rows of other models, such as BoostMEC's, are kept) and results/complexity.json
+Writes:  results/model_size.csv (`facer`, `hal`; one row per model, the rows of other models, such as BoostMEC's, are kept) and results/complexity.json
          (`complexity`)
 """
 from __future__ import annotations
@@ -80,7 +80,7 @@ COMPLEXITY_OUT = OUTF.parent / "complexity.json"
 HAL_PARAMS = {"WT-SpCas9": 790_533, "eSpCas9": 823_301, "layers": 37}
 
 
-def slicer() -> None:
+def facer() -> None:
     sys.path.insert(0, str(RUNJIA))
     import tempfile
 
@@ -102,7 +102,7 @@ def slicer() -> None:
     s.fit(Atr, ytr)
     top = np.argsort(s.feature_importances_)[::-1][:900]
     rows = []
-    for lab, member in (("SLICER default", "champion"), ("SLICER tuned", "d099x")):
+    for lab, member in (("FACER default", "champion"), ("FACER tuned", "d099x")):
         kind, name, k, cfg = member_specs([member])[0]
         cfg = dict(cfg, n_estimators=k)
         cols = top[:int(cfg["nf"])]
@@ -212,4 +212,4 @@ def complexity(seed: int = 41, verbose: bool = True):
 
 
 if __name__ == "__main__":
-    {"slicer": slicer, "hal": hal, "complexity": complexity}.get(sys.argv[1] if len(sys.argv) > 1 else "slicer", lambda: print(__doc__))()      # an unknown word, `--help` included, prints this header and starts nothing
+    {"facer": facer, "hal": hal, "complexity": complexity}.get(sys.argv[1] if len(sys.argv) > 1 else "facer", lambda: print(__doc__))()      # an unknown word, `--help` included, prints this header and starts nothing
