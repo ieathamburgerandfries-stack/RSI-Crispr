@@ -133,6 +133,8 @@ Writes:  `rerun`: results/crisprhal_rerun.csv (one row per arm, seed and fold; r
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import sys
@@ -148,6 +150,20 @@ from .. import config
 from ..common import OUT
 
 HAL_DIR = config.EXTERNAL / "crisprHAL"
+
+
+def build_hal(models, *args, **kwargs):
+    """`models(...)` of crisprHAL's code without the banner its constructor prints for every build ("INITIALIZATION OF MODELS", "<model> model loaded.", blank lines).
+
+    The constructor catches its own exceptions and reports them only by printing, so what it said is raised when it holds an error. Also used by `sample_complexity`,
+    `vs_crisprhal` and `cost_repeats`.
+    """
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        m = models(*args, **kwargs)
+    if "ERROR" in said.getvalue():
+        raise RuntimeError(said.getvalue().strip())
+    return m
 META_PATH = config.INTERIM / "expanded_meta.json"
 RESULTS_PATH = OUT / "crisprhal_rerun.csv"                     # rerun
 SEARCH_PATH = OUT / "crisprhal_tuning.csv"                     # tune
@@ -248,7 +264,7 @@ def rerun(arm: str, seed: int = 41, n_splits: int = 5, epochs: int | None = None
         tf.keras.backend.clear_session()
         tf.keras.utils.set_random_seed(seed + fold)
         X_tr, X_va = proc.onehotencode(s_tr), proc.onehotencode(s_va)
-        m = models(MODEL, summary=False)
+        m = build_hal(models, MODEL, summary=False)
         t0 = time.time()
         m.train(X_tr, y_tr, epochs=epochs, batch_size=1024, verbose=2 if verbose else 0)
         pred = np.asarray(m.predict(X_va, verbose=0)).ravel()
@@ -305,7 +321,7 @@ def _fit_eval(models, proc, cfg, s_tr, y_tr, s_va, y_va, seed, default_epochs,
     tf.keras.utils.set_random_seed(seed)
     kw = {k: v for k, v in cfg.items() if k not in ("epochs", "batch_size")}
     epochs = cfg["epochs"] or default_epochs
-    m = models(MODEL, summary=False, **kw)
+    m = build_hal(models, MODEL, summary=False, **kw)
     t0 = time.time()
     m.train(proc.onehotencode(s_tr), y_tr, epochs=epochs,
             batch_size=cfg["batch_size"], verbose=0)
@@ -565,7 +581,7 @@ def width(a) -> int:
         seqs = np.array([s[HALF - up:HALF + CORE + down] for s in full])
         hal_models.modelVersionInputLength[MODEL][0] = length
         tf.keras.backend.clear_session(); tf.keras.utils.set_random_seed(SEED)
-        m = models(MODEL, summary=False)
+        m = build_hal(models, MODEL, summary=False)
         if getattr(m, "model", None) is None or m.model.input_shape[1] != length:
             raise RuntimeError(f"{name}: did not build at {length} nt")
         X = proc.onehotencode(seqs[tr]).astype("float32"); Xv = proc.onehotencode(seqs[va]).astype("float32")

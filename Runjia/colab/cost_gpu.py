@@ -37,7 +37,7 @@ if "google.colab" in sys.modules:
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "xgboost"], check=True)
 
 WORKER = textwrap.dedent('''
-    import os, sys, time, json, csv, subprocess
+    import contextlib, io, os, sys, time, json, csv, subprocess
     phase, HAL, OUT = os.environ["COST_PHASE"], os.environ["HAL_DIR"], os.environ["COST_OUT"]
     REPS = {int(k): v for k, v in json.loads(os.environ["COST_REPS"]).items()}
     FIT = int(os.environ["COST_FIT"]); SKIP = os.environ.get("COST_SKIP", "").split(",")
@@ -160,7 +160,11 @@ WORKER = textwrap.dedent('''
                 tf.keras.backend.clear_session(); tf.keras.utils.set_random_seed(41 + i)
                 ctx = np.array(["".join(rng.choice(list("ACGT"), 378)) for _ in range(n_train)])
                 X = proc.onehotencode(ctx); y = rng.normal(size=n_train)
-                m = models("WT-SPCAS9", summary=False)
+                said = io.StringIO()    # crisprHAL's constructor prints a banner and blank lines per fit: keep what it says only if it holds an error
+                with contextlib.redirect_stdout(said):
+                    m = models("WT-SPCAS9", summary=False)
+                if "ERROR" in said.getvalue():
+                    raise RuntimeError(said.getvalue().strip())
                 t0 = time.perf_counter(); m.train(X, y, epochs=epochs, batch_size=1024, verbose=0); t = time.perf_counter() - t0
                 add("crisprHAL 2", CARD, "synthetic contexts", "fit", n_train, i, t, "s")
                 print(f"  crisprHAL 2 fit {i + 1}/{FIT}: {t / 60:.2f} min", flush=True)

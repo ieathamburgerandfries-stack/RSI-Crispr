@@ -49,7 +49,7 @@
 # format as the stored shipped-weights predictions, so the paired bootstrap against SLICER is one command at home.
 # ============================================================================
 # %% ---- settings -------------------------------------------------------------------------------------------------------
-import os, sys, json, time, subprocess
+import contextlib, io, os, sys, json, time, subprocess
 
 ENZYME = os.environ.get("ENZYME", "WT")        # "WT" (their SpCas9 split, 26,994 train rows) or "ESP" (eSpCas9, 47,591)
 SMOKE = bool(int(os.environ.get("SMOKE", "0")))  # 1 = a few minutes end to end on tiny data, to check the harness
@@ -153,7 +153,11 @@ class ValRho(tf.keras.callbacks.Callback):
 
 def build(cfg, seed):
     tf.keras.backend.clear_session(); tf.keras.utils.set_random_seed(seed)
-    m = models(MODEL, summary=False, **{k: cfg[k] for k in NAMES})
+    said = io.StringIO()    # crisprHAL's constructor prints a banner and blank lines per fit: keep what it says only if it holds an error
+    with contextlib.redirect_stdout(said):
+        m = models(MODEL, summary=False, **{k: cfg[k] for k in NAMES})
+    if "ERROR" in said.getvalue():
+        raise RuntimeError(said.getvalue().strip())
     return m.model            # call Keras directly: their train()/predict() wrappers swallow exceptions and return None on failure
 
 def fit(cfg, epochs, X, y, seed, callbacks=None, validation=None):

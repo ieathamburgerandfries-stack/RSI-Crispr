@@ -16,7 +16,7 @@
 #   python -m sgrna.compare.vs_crisprhal --condition gene-assemble
 # If the session runs out of compute units first, paste the printed lines back: each fold prints its rho when it finishes and the csv is rewritten after every fold.
 # ============================================================================
-import os, subprocess, sys, time
+import contextlib, io, os, subprocess, sys, time
 
 BATCH, SEED, HALF, CORE = 1024, 41, 1000, 23
 UP, DOWN = 189, 166
@@ -61,7 +61,11 @@ rows = []
 for k in range(5):
     tr, va = np.where(fold != k)[0], np.where(fold == k)[0]
     tf.keras.backend.clear_session(); tf.keras.utils.set_random_seed(SEED)
-    m = models(MODEL, summary=False)
+    said = io.StringIO()    # crisprHAL's constructor prints a banner and blank lines per fit: keep what it says only if it holds an error
+    with contextlib.redirect_stdout(said):
+        m = models(MODEL, summary=False)
+    if "ERROR" in said.getvalue():
+        raise RuntimeError(said.getvalue().strip())
     if getattr(m, "model", None) is None or m.model.input_shape[1] != UP + CORE + DOWN:
         raise RuntimeError("did not build at 378 nt")
     X = proc.onehotencode(seqs[tr]).astype("float32"); Xv = proc.onehotencode(seqs[va]).astype("float32")

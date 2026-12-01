@@ -86,6 +86,9 @@
 # RESULTS.md's citation deliberately, the same way the Noshay reimplementation
 # was retired in favour of the original-code run (EXTENSION_LOG #51).
 
+# FOLDS (1 Dec): a session can run just some of the outer folds (see FOLDS below), each subset in its own resume file, so that several Colab sessions can work on
+# different folds at once.
+#
 # FIX (1 Dec): a session that ran into Colab's time limit lost its resume file, which lived in /content, so "2-4 free sessions with the resume"
 # was not true. The file is now written to Drive (/MyDrive/rsi09/); the first cell run in a session asks once for access to Drive, and the
 # next session resumes from the last finished fit (the output says how many fits it found). Set PERSIST_TO_DRIVE = False to keep it in
@@ -132,7 +135,10 @@ print(f"tensorflow {tf.__version__} | GPU: {GPU_NAME}")
 
 DATA = "/content/crisprhal_widewindow_input.csv.gz"
 HAL = "/content/crisprHAL"
-OUT_NAME = "crisprhal_matched_folds_v2.csv"      # resume file; download this into results/
+FOLDS = (1, 2, 3, 4, 5)                          # the outer folds THIS session runs: set (3,) to run only fold 3, e.g. in a second Colab session beside another one
+                                                 # that does the rest. A subset writes its own file (..._v2_folds3.csv): two sessions that shared one file would
+                                                 # overwrite each other's rows. Concatenate the files into crisprhal_matched_folds_v2.csv afterwards.
+OUT_NAME = ("crisprhal_matched_folds_v2" + ("" if tuple(FOLDS) == (1, 2, 3, 4, 5) else "_folds" + "".join(map(str, FOLDS))) + ".csv")   # resume file; download this into results/
                                                  # under this name -- NOT crisprhal_matched_folds.csv (see UPDATE above)
 OUT = "/content/" + OUT_NAME
 PERSIST_TO_DRIVE = True    # /content is wiped when Colab ends a session (time limit, idle, disconnect) and the file cannot be
@@ -237,6 +243,8 @@ def record(row):
 
 outer = list(KFold(5, shuffle=True, random_state=SEED).split(np.arange(len(y))))
 for fold, (tr, va) in enumerate(outer, start=1):
+    if fold not in FOLDS:
+        continue
     inner = KFold(int(round(1 / INNER_FRAC)), shuffle=True,
                   random_state=SEED + fold)
     itr, iva = next(iter(inner.split(tr)))
@@ -271,6 +279,8 @@ for fold, (tr, va) in enumerate(outer, start=1):
               flush=True)
 
 f = done[done["stage"] == "final"]
+if tuple(FOLDS) != (1, 2, 3, 4, 5):
+    print(f"\nfolds {list(FOLDS)} of this session are in {OUT}; the other folds are in their own files: concatenate them (one header) into crisprhal_matched_folds_v2.csv")
 if len(f) == 5:
     eff = done[done["stage"] == "search"].groupby("fold")["draw"].max() + 1
     print(f"\nmatched-search crisprHAL 2: mean rho {f['spearman'].mean():.4f} "

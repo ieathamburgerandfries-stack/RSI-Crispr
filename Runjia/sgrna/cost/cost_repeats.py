@@ -273,6 +273,7 @@ def hal_fit(reps: int = 3):
     os.chdir(hal_dir)
     from models import models, modelVersionDefaultEpochs
     from processing import processing
+    from sgrna.compare.crisprhal_runs import build_hal
     proc = processing()
     os.chdir(cwd)
     epochs = modelVersionDefaultEpochs["WT-SPCAS9"]
@@ -293,7 +294,7 @@ def hal_fit(reps: int = 3):
     for i in range(reps):
         tf.keras.backend.clear_session()
         tf.keras.utils.set_random_seed(41 + i)
-        m = models("WT-SPCAS9", summary=False)
+        m = build_hal(models, "WT-SPCAS9", summary=False)
         l0 = load1()
         c0, w0 = time.process_time(), time.perf_counter()
         m.train(X, y[tr], epochs=epochs, batch_size=1024, verbose=0)

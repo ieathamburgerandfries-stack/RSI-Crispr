@@ -65,6 +65,8 @@ if not os.path.exists("/content/crisprhal_widewindow_input.csv.gz"):
     _up = files.upload()                                     # choose crisprhal_widewindow_input.csv.gz
     os.replace(next(iter(_up)), "/content/crisprhal_widewindow_input.csv.gz")
 
+import contextlib
+import io
 import json
 import os
 import sys
@@ -165,7 +167,11 @@ def fit_score(cfg, length, tr_seq, tr_y, va_seq, va_y):
     # so patch the registry before constructing.
     hal_models.modelVersionInputLength[MODEL][0] = length
     kw = {k: v for k, v in cfg.items() if k not in ("epochs", "batch_size")}
-    m = models(MODEL, summary=False, **kw)
+    said = io.StringIO()    # crisprHAL's constructor prints a banner and blank lines per fit: keep what it says only if it holds an error
+    with contextlib.redirect_stdout(said):
+        m = models(MODEL, summary=False, **kw)
+    if "ERROR" in said.getvalue():
+        raise RuntimeError(said.getvalue().strip())
     # Their __init__ swallows build errors into a print and leaves self.model
     # unset, and their train() returns None identically on success and failure.
     # Both have already cost this project a scored run of an untrained network,

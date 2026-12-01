@@ -32,7 +32,7 @@
 # values already transcribed) and run   python -m sgrna.compare.crisprhal_runs --run width --assemble   (the assemble step reads every
 # results/crisprhal_wide_window_f*.csv; the harness check is printed, not saved).
 # ============================================================================
-import os, subprocess, sys, time
+import contextlib, io, os, subprocess, sys, time
 
 # ---- what to run: {fold: [arms]} ------------------------------------------------------------------------------------------------
 # Arms: core_23 (guide + PAM), native_378 (their span: 189 up, 166 down), mid_1023 (+/-500), wide_2023 (+/-1,000).
@@ -87,7 +87,11 @@ def fit(fold, name):
     seqs = np.array([s[HALF - up:HALF + CORE + down] for s in full])
     hal_models.modelVersionInputLength[MODEL][0] = length
     tf.keras.backend.clear_session(); tf.keras.utils.set_random_seed(SEED)
-    m = models(MODEL, summary=False)
+    said = io.StringIO()    # crisprHAL's constructor prints a banner and blank lines per fit: keep what it says only if it holds an error
+    with contextlib.redirect_stdout(said):
+        m = models(MODEL, summary=False)
+    if "ERROR" in said.getvalue():
+        raise RuntimeError(said.getvalue().strip())
     if getattr(m, "model", None) is None or m.model.input_shape[1] != length:
         raise RuntimeError(f"fold {fold} {name}: did not build at {length} nt")
     X = proc.onehotencode(seqs[tr]).astype("float32"); Xv = proc.onehotencode(seqs[va]).astype("float32")

@@ -818,7 +818,9 @@ def transfer_tf() -> None:
     hal_models.modelVersionInputLength["WT-SPCAS9"][0] = 23
     tf_.keras.backend.clear_session()
     tf_.keras.utils.set_random_seed(41)
-    m = models("WT-SPCAS9", summary=False)
+    from .crisprhal_runs import build_hal
+
+    m = build_hal(models, "WT-SPCAS9", summary=False)
     t0 = time.time()
     m.model.fit(proc.onehotencode(ec.seq23.to_numpy()).astype("float32"), ec.y.to_numpy(), epochs=hal_models.modelVersionDefaultEpochs["WT-SPCAS9"], batch_size=256, verbose=0)
     pe = np.asarray(m.model.predict(proc.onehotencode(euk.seq23.to_numpy()).astype("float32"), batch_size=512, verbose=0)).ravel()

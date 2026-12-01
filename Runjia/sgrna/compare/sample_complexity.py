@@ -155,7 +155,7 @@ def crisprhal(sizes=SIZES, seeds=(41,), folds=(1, 2, 3, 4, 5), verbose: bool = T
     """crisprHAL 2's curve: their architecture, their defaults, our split."""
     import tensorflow as tf
 
-    from sgrna.compare.crisprhal_runs import MODEL, META_PATH, _load_hal, _read
+    from sgrna.compare.crisprhal_runs import MODEL, META_PATH, _load_hal, _read, build_hal
 
     models, default_epochs, proc = _load_hal()
     meta = json.loads(META_PATH.read_text())
@@ -179,7 +179,7 @@ def crisprhal(sizes=SIZES, seeds=(41,), folds=(1, 2, 3, 4, 5), verbose: bool = T
             tf.keras.backend.clear_session()
             tf.keras.utils.set_random_seed(seed)
             t0 = time.time()
-            m = models(MODEL, summary=False)
+            m = build_hal(models, MODEL, summary=False)
             m.train(proc.onehotencode(seqs[idx]), y[idx],
                     epochs=default_epochs, batch_size=1024, verbose=0)
             pred = np.asarray(m.predict(X_va, verbose=0)).ravel()
