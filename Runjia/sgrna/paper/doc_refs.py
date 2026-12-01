@@ -19,8 +19,8 @@ A dotted name resolves if some prefix of it is a module or package and the remai
 
 What is exempt, and why
 -----------------------
-* `REMOVED.md`, which exists to name things that are gone, and this file, which discusses references by example;
-* any reference that `REMOVED.md` itself lists as removed, so a docstring may say "folded in from colab/cell3_v3.py";
+* this file, which discusses references by example;
+* any `.py` path that git history records as deleted (`git log --diff-filter=D`), so a docstring may say "folded in from colab/cell3_v3.py";
 * text between `<!-- docrefs:ignore:begin -->` and `<!-- docrefs:ignore:end -->`, for a table that names old paths on purpose.
 
     ./run_ext.sh sgrna.paper.doc_refs            # list stale references, exit 1 if any
@@ -36,8 +36,8 @@ Flags:
     --fix    repair, in place, each stale `sgrna.<stem>[.attr]` or `sgrna/<stem>.py` whose stem is exactly one module of the package today (an
              `sgrna.ext.<stem>` prefix is dropped); a reference with no single target is only listed
 
-Reads:   every `.md`, `.py` and `.sh` file under the folder that holds `sgrna/` and `results/` (`Runjia/`), except `REMOVED.md` and this file;
-         REMOVED.md (the paths it lists as removed are not stale); the module tree of `sgrna/`
+Reads:   every `.md`, `.py` and `.sh` file under the folder that holds `sgrna/` and `results/` (`Runjia/`), except this file;
+         `git log --diff-filter=D --name-only` (the paths it lists as deleted are not stale; nothing is read when there is no git history); the module tree of `sgrna/`
 Writes:  nothing; with `--fix`, the files that hold a repaired reference
 
 Provides: `scan()` returns (file, line, kind, reference) for every reference that does not resolve (kind is `path`, `dotted` or `colab`); `fix(bad)` repairs
@@ -49,13 +49,14 @@ from __future__ import annotations
 import argparse
 import collections
 import re
+import subprocess
 from pathlib import Path
 
 from .. import common
 
 RUNJIA = Path(common.OUT).parent            # the folder that holds sgrna/, colab/ and the documents
 PKG = RUNJIA / "sgrna"
-EXEMPT_FILES = ("REMOVED.md", "doc_refs.py")          # this file discusses references by example, so it is not scanned
+EXEMPT_FILES = ("doc_refs.py",)          # this file discusses references by example, so it is not scanned
 EXEMPT_GLOBS = ()
 
 _IGNORE = re.compile(r"<!-- docrefs:ignore:begin -->.*?<!-- docrefs:ignore:end -->", re.S)
@@ -87,8 +88,13 @@ def _dotted_ok(name: str) -> bool:
 
 
 def _removed() -> set[str]:
-    f = RUNJIA / "REMOVED.md"
-    return set(re.findall(r"[A-Za-z0-9_./]+\.py", f.read_text())) if f.exists() else set()
+    """Every `.py` path that git history records as deleted, with and without the leading `Runjia/` (docs write either)."""
+    try:
+        out = subprocess.run(["git", "log", "--diff-filter=D", "--name-only", "--format="], capture_output=True, text=True, cwd=RUNJIA, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return set()
+    paths = {p for p in out.split("\n") if p.endswith(".py")}
+    return paths | {p.removeprefix("Runjia/") for p in paths}
 
 
 def stems() -> dict[str, list[str]]:

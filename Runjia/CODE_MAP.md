@@ -3,7 +3,7 @@
 What the code in this folder is, how it is organised, and which part of the report each module supports. It is written for a reader who has not seen the project, such as a judge or reviewer, and has two halves.
 The first is a hand-written tour: the project in a paragraph, the ten blocks of code the report's claims depend on, how a module is laid out, how to run one and what to keep in mind when changing one. Every number in it
 appears in the project's own documents (a check in `./run_audit.sh` enforces that). The second half, between the two markers further down, is **generated from the code** (`./run_ext.sh sgrna.paper.code_map`): a table by the
-report section each module supports and one table per package. The audit fails if a module is missing from it, so it cannot drift from the files. To install and run the model, read the [repository README](../README.md), and [`README.md`](README.md) to reproduce the research; what was deleted, and why, is in [`REMOVED.md`](REMOVED.md).
+report section each module supports and one table per package. The audit fails if a module is missing from it, so it cannot drift from the files. To install and run the model, read the [repository README](../README.md), and [`README.md`](README.md) to reproduce the research; what was deleted is in git history (`git log --diff-filter=D --name-only`), and what looks removable and is kept is under "What looks removable and is kept" below.
 
 ## The project in one paragraph
 
@@ -51,10 +51,10 @@ Organised by what each module is *for* and not by when it was written; the exact
 | **the tooling** | `sgrna/paper` | The audit, the figures, the import and reference guards, and the generator of this map. |
 
 Plus `colab/` (the GPU runs that had to happen on Colab), `models/` (the two shipped models and their lookup tables), `results/` (every number the report cites, as CSV) and the documents: `PROGRESS_REPORT.md` (what is claimed),
-`EXTENSION_LOG.md` (the working record), `REMOVED.md` (what was deleted and why) and this file.
+`EXTENSION_LOG.md` (the working record, including what was merged and deleted and why) and this file.
 
 **Why there are many files, and fewer than there were.** The report makes many claims and each was tested with its own controls: a claim, its null, its shuffled control and its robustness check are separate questions, and each is the
-provenance of a sentence in the report. An audit of the whole folder (recorded in `REMOVED.md`) found almost no dead code, because the report names each experiment's result and the audit checks the number. It also found
+provenance of a sentence in the report. An audit of the whole folder (22 November 2026) found almost no dead code, because the report names each experiment's result and the audit checks the number. It also found
 clusters of modules that ran one pipeline with a different arm table, fold scheme, split seed or model (`EXTENSION_LOG.md` section 33). The rule is one module per question and one flag per variation: those clusters are now one module
 each, with the variations as parts, conditions or flags (`flank_scale --parts window partition resolution displacement asymmetric`, `vs_crisprhal --condition ...`, `boostmec <part>`), and every merge was checked by re-running the merged command
 against the result file it replaced (`EXTENSION_LOG.md` sections 41 to 48). What stays separate is one analysis each with no shared pipeline. If the folder should be smaller, the lever is the report's scope, not tidying: see the by-section table below.
@@ -199,6 +199,22 @@ the code. `./run_ext.sh sgrna.<package>.<module> --help` prints the options from
 * **After moving or editing a module:** `git mv`, then `./run_ext.sh sgrna.paper.import_check`, `./run_ext.sh sgrna.paper.doc_refs` and `./run_audit.sh`, and regenerate this map with `./run_ext.sh sgrna.paper.code_map`. The tables below and
   `results/INDEX.md` are generated; the audit fails if they omit a module or result file. After merging modules, add a case to `sgrna/paper/reproduce.py` so the merge is checked against the file it replaced.
 
+## What looks removable and is kept
+
+A module or result file stays if **any one** of four things holds, and goes only if none does: (1) `PROGRESS_REPORT.md`, `results/RESULTS.md` or a README names it, or names a result file it writes; (2) the audit (`paper/verify_numbers.py`, `figures.py`) reads it; (3) a module that stays imports it, launches it or reads a file it writes, including files whose names are built at run time (`mix_configs_{kind}.json`, `folds_<tag>.csv`), which a text search cannot see; (4) a teammate's document cites it as evidence (`Jacky/EXPERIMENT_CATALOG.md` indexes much of `results/`). In the sweep of 22 November 2026, of 151 modules and 253 tracked result files only a handful failed all four: the code base is roughly a hundred one-question scripts, each the provenance of a claim, and the problem was navigability rather than dead code. What was deleted is in git history (`git log --diff-filter=D --name-only`); this table records what stays although it looks removable, so that the next sweep does not repeat the reasoning.
+
+| item | why it looks removable | why it stays |
+|---|---|---|
+| `baseline_ecoli_sgRNA_model_swappable.py` and the top-level `USE THIS!! FINAL_baseline_ecoli_sgRNA_model_5seeds.py` | referenced by no code | the teammates' original baseline, and the place the report says `N_FEATURES = 300` and the champion settings were inherited from (Part 4's decision register): provenance, not clutter |
+| `results/rederived/`, `results/rederivation_check.csv` | duplicates of seven `results/*.csv` files | the originals' producers were lost; `controls/rederive.py` rebuilt them, and this is the evidence that they agree |
+| `results/folds_human_*.csv`, `folds_humangc_*.csv`, `folds_base_plus_*.csv` (12 files, each under 1 KB) | no document of the report names them and no module reads them | the harness's per-fold records of the human experiments that `Jacky/EXPERIMENT_CATALOG.md` lists as load-bearing (the human ladder, the chromatin tier, the GC+GC² ablation): a teammate's evidence, not this report's claims |
+| `results/mix_*_stage1.csv`, `mix_configs_*.json`, `tune_stage1.csv` | 100 to 270 KB search logs nobody cites | `mix_ecoli` and `tune_ecoli` read them by names built at run time, and the latency benchmark times the report's "mixed ensemble" row from them |
+| `sgrna/tuning/mlp_worker.py` | imported by nothing | launched as a subprocess, to keep PyTorch out of the XGBoost process (they hang together on macOS) |
+| `results/importance_model_pairs.csv`, `_methods.csv`, `_blocks.csv` (`interpret/importance.py`) | no document names them, and they existed only in the untracked main-project folder | Finding 5's headline table is their output: agreement between models' importances, 0.050 / 0.258 / 0.496 per column for the default, permutation and SHAP. The table is the five *tree* families (SHAP is undefined for the linear models), not seven as its caption once said |
+| `results/geom_importance.csv` (`cohorts/shape_ablate.py`) | no document names it | the report's Appendix B4 states its conclusion without naming it; the R² 0.963 it once quoted had no producer and did not reproduce (0.968 by ridge, 0.937 by boosting, 0.86 to 0.97 across the five), so the module computes it and the audit checks it |
+| `results/asymmetry_strand_audit.csv` (`interpret/flank_signal.py`) | completed work that no section of the report mentions | *Is the PAM-side flank's advantage a transcription effect?* On the published matrix family A gains +0.072 from the downstream flank and +0.027 from the upstream one. The orientation test cannot be run on that screen (all 13,879 guides joined to the gene table are on the template strand); the expression-conditioned test can, and the gap is flat across expression terciles. Kept at the user's decision of 22 November 2026 |
+| `results/memory_comparison.csv` (`cost/cost.py --what memory`) | no section of the report gives a memory figure | one fold's peak memory is about five times lower with the stored reduced matrix (0.65 GB) than with all 6,517 columns, at ρ 0.682 against 0.694; a dense network on the reduced columns trains more than four times faster at the same ρ. Kept at the user's decision of 22 November 2026 |
+
 ## What this code does not show
 
 - The lead over crisprHAL 2 is a statement about the two models **as shipped**, which is how both are used in practice. Whether boosted trees beat its architecture under equal tuning is a separate question that has not been tested (the Colab script `colab/crisprhal_retune_own_splits.py` is written, not run).
@@ -209,7 +225,7 @@ the code. `./run_ext.sh sgrna.<package>.<module> --help` prints the options from
 
 <!-- generated:begin -->
 
-**120 modules, 40,676 lines** of Python in 12 folders (not counting the `__init__.py` markers).
+**120 modules, 40,682 lines** of Python in 12 folders (not counting the `__init__.py` markers).
 
 #### By the report section each module supports
 
@@ -230,11 +246,11 @@ the code. `./run_ext.sh sgrna.<package>.<module> --help` prints the options from
 | Appendix B4 | The flank's shape and 3D structure add nothing that its composition does not already hold | 6 | 1,842 | 9 | build, cohorts, compare, features |
 | Appendix B5 | A boundary experiment, demoted: the dCas9 / CRISPRi screens | 4 | 2,137 | 66 | compare, paper |
 | Appendix C0 | Reproducibility: versions, seeds and protocol | 1 | 228 | 0 | (top) |
-| tooling | the audit, the figures, the guards and this map | 7 | 2,688 | 0 | paper |
+| tooling | the audit, the figures, the guards and this map | 7 | 2,694 | 0 | paper |
 | library | shared code the experiments are built on | 8 | 1,388 | 1 | (top), build |
 | — | no section of the report points at it | 8 | 1,509 | 8 | cost, design, paper |
 
-Read the table above as the price list for the report: each claim carries its code and its result files with it. A module is placed in the section that cites it (or the result files it writes) most often. The `—` row, if there is one, is completed work that no section of the report points at. Each such module is listed in `REMOVED.md` under "Considered for removal and kept", with what it found; they were kept by decision, not by oversight.
+Read the table above as the price list for the report: each claim carries its code and its result files with it. A module is placed in the section that cites it (or the result files it writes) most often. The `—` row, if there is one, is completed work that no section of the report points at. Each such file is listed in the table "What looks removable and is kept" above, with what it found; they were kept by decision, not by oversight.
 
 #### Result files that exist only outside this repository
 
@@ -415,14 +431,14 @@ The tool the project is for: give it a genome and a cut site and it returns the 
 | `family_a_table` | 291 | Family A for any genome: a FASTA file in, the 348 flank columns of every NGG guide out. | — | — |
 | `train_model` | 90 | Fit the shipped SLICER models (tuned and default) on all 33,567 curated guides and save them with everything needed to score a new guide. | — | `tune_configs.json` |
 
-### `sgrna/paper/`  —  24 modules, 8,237 lines
+### `sgrna/paper/`  —  24 modules, 8,243 lines
 
 The tooling the paper rests on: the audit, the figures, the import and reference guards, and the code map.
 
 | module | lines | what it does | reported in | writes |
 |---|---:|---|---|---|
 | `code_map` | 443 | Generate the per-module tables of CODE_MAP.md from the code itself, so the map cannot drift from the files. | tooling | — |
-| `doc_refs` | 181 | Every module, path and Colab script that a document or a docstring names still exists. | tooling | — |
+| `doc_refs` | 187 | Every module, path and Colab script that a document or a docstring names still exists. | tooling | — |
 | `figures` | 445 | Publication figures, to ACS graphics specifications, generated from the result files. | tooling | — |
 | `figures_paper` | 525 | Figures for the point-form paper, every one drawn from stored result files (no schematics). | Finding 7 | `boostmec_released.csv`, `cost_gpu.csv` +17 |
 | `hooks` | 99 | The audit's whole coupling to experiment code, in one table: every module, function or constant of `sgrna/` that a check imports to recompute a number. | tooling | — |

@@ -779,7 +779,7 @@ guide of order 2, matched on out-of-fold recoverability (R² 0.34–0.48 against
   off-target descriptors are uninformative; a cohort retaining multi-targeting guides is needed.
 - **No nickase claim.** Base and prime editors bind and nick rather than cut, which puts them between cutting and
   binding-only assays; this needs an editing-outcome readout. Nuclease-information analysis was removed as having no
-  substance for this project (`REMOVED.md`).
+  substance for this project (it is in git history).
 
 ### Table of limits
 
@@ -1499,7 +1499,7 @@ Out-of-fold R² of predicting each new column from position-specific mono- and d
 
 **Of eleven feature families, one is the finding (family A, +0.164 ρ on the curated cohort, random-row folds); the other ten add only +0.039 beyond it (all eleven jointly give +0.203), and nothing confined to the 20-mer exceeds +0.019.** Five of the ten return +0.001 to +0.019 (`b_energy`, `c_folding`, `j_periodicity`, `f_methylation`, `h_offtarget`); five show real standalone gains: three are family A or gene dosage in other clothes (`i_shape`, `d_mechanics`'s flank columns, `d_supercoiling`) and two read external position-indexed tracks (`e_nucleoid`, `g_transcription`). The table is a ranking of families, not a budget.
 
-Design: base representation against base + one family, 5 seeds × 5 folds, selection inside each training split (`python -m sgrna.cohorts.curated_ablation --all`); baseline ρ 0.5445 ± 0.0010. The published column is each family's own run in Appendix C (`ablation_main`; `ablation_grouped` for the three positional families; `ablation_shape`, +0.0356 in the run of 10 October 2026, recorded in the removed `RESULTS_archive_2026-10-10.md` (`REMOVED.md`), with its joint arm in `ablation_shape_joint.csv`; `ablation_jper`), whose baselines differ slightly between rows (0.5272–0.5273 random-row, 0.5283 100 kb-grouped). The gene-grouped column (`curated_ablation --grouping gene`) holds out whole genes on the 30,203 guides inside an annotated gene (4,013 groups, 5 seeds × 5 folds, baseline ρ 0.5584; the 3,364 outside every annotated gene are dropped), so Δρ compares across columns and the ρ levels do not.
+Design: base representation against base + one family, 5 seeds × 5 folds, selection inside each training split (`python -m sgrna.cohorts.curated_ablation --all`); baseline ρ 0.5445 ± 0.0010. The published column is each family's own run in Appendix C (`ablation_main`; `ablation_grouped` for the three positional families; `ablation_shape`, +0.0356 in the run of 10 October 2026, recorded in the removed `RESULTS_archive_2026-10-10.md` (git history), with its joint arm in `ablation_shape_joint.csv`; `ablation_jper`), whose baselines differ slightly between rows (0.5272–0.5273 random-row, 0.5283 100 kb-grouped). The gene-grouped column (`curated_ablation --grouping gene`) holds out whole genes on the 30,203 guides inside an annotated gene (4,013 groups, 5 seeds × 5 folds, baseline ρ 0.5584; the 3,364 outside every annotated gene are dropped), so Δρ compares across columns and the ρ levels do not.
 
 | family | reads | columns (dense continuous) | published Δρ | **curated Δρ** | gene-grouped Δρ | retained |
 |---|---|---:|---:|---:|---:|---:|

@@ -17,7 +17,7 @@ Appendix B5 of the report (22 November) because it did not identify a mechanism,
 questions, per-fold dumps (`folds_*.csv`), per-run settings (`*_settings.json`)
 and prediction dumps (`preds_*.csv`). Those files are still here and still
 readable; they are just not load-bearing. The long-form commentary written up to
-10 October 2026 is in git history (`REMOVED.md` says how to restore it).
+10 October 2026 is in git history (`git log --diff-filter=D -- Runjia/results/RESULTS_archive_2026-10-10.md`).
 
 **Which cohort a number belongs to.** The project pivoted on 13 October 2026 from
 Noshay's published 13,880-row matrix and `cut.score` to crisprHAL 2's curated

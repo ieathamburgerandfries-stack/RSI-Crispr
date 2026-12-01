@@ -20,7 +20,7 @@ Flags: none.
     environment variable AUDIT_RAW=PATH      also write every check as JSON (label, computed, claimed, decimals) at full precision to PATH; the printed lines keep five decimals
     environment variable RSI_AUDIT_HEAVY=1   (read by `report_checks_R2`) redo the refit that is otherwise taken from its stored file (about a minute)
 
-Reads:   every file under results/ that a check names; the documents `PROGRESS_REPORT.md`, `results/RESULTS.md`, `CODE_MAP.md`, `results/INDEX.md`, `REMOVED.md`; the source of every module (for the static scans).
+Reads:   every file under results/ that a check names; the documents `PROGRESS_REPORT.md`, `results/RESULTS.md`, `CODE_MAP.md`, `results/INDEX.md`; the source of every module (for the static scans).
 Writes:  nothing under results/ (the import sweep is run with `write=False`, so the stored `import_check.json` receipt is not touched).
 """
 from __future__ import annotations

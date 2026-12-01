@@ -264,7 +264,7 @@ def _untracked_table() -> str:
     lines = [f"{len(rows_)} modules write small summary files that exist in the main project's untracked `results/` folder and "
              f"not here ({sum(len(f) for _, f, _ in rows_)} files, {total / 1024:.0f} KB). The report states these modules' conclusions, "
              "but a clone of this repository cannot verify them. Six such files were checked against the report and brought in on "
-             "22 Nov 2026 (see `REMOVED.md`); the rest have not been, and copying them in unchecked would only make them look "
+             "22 Nov 2026; the rest have not been, and copying them in unchecked would only make them look "
              "like evidence. Listed so the gap is visible; it is row 10 of the open-questions register in the report's Part 4.", "",
              "| module | files | KB |", "|---|---|---:|"]
     for m, fs, kb in rows_:
@@ -278,8 +278,8 @@ def render(data: dict[str, list[dict]]) -> str:
              "#### By the report section each module supports", "", by_section(data), "",
              "Read the table above as the price list for the report: each claim carries its code and its result files with it. "
              "A module is placed in the section that cites it (or the result files it writes) most often. The `—` row, if "
-             "there is one, is completed work that no section of the report points at. Each such module is listed in "
-             "`REMOVED.md` under \"Considered for removal and kept\", with what it found; they were kept by decision, not by oversight.", "",
+             "there is one, is completed work that no section of the report points at. Each such file is listed in "
+             "the table \"What looks removable and is kept\" above, with what it found; they were kept by decision, not by oversight.", "",
              "#### Result files that exist only outside this repository", "", _untracked_table(), "",
              "#### Package by package", ""]
     for pkg, blurb in PACKAGES:
@@ -370,7 +370,7 @@ def results_index(data: dict[str, list[dict]]) -> str:
         else:
             role = "receipt"
         if sec == "—":
-            sec = "not placed in a section (kept by decision; see REMOVED.md)"
+            sec = "not placed in a section (kept by decision; see CODE_MAP.md, \"What looks removable and is kept\")"
         groups.setdefault(sec, []).append((f, path.stat().st_size, role, ", ".join(f"`{m['module']}`" for m in mods) or "—", _csv_cols(path)))
     def order(label):
         if label in ("figures", "documents") or label.startswith(("re-derived", "not placed")):

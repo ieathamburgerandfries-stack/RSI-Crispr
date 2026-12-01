@@ -88,7 +88,7 @@ Runjia/
 | [`Runjia/PROGRESS_REPORT.md`](Runjia/PROGRESS_REPORT.md) | the claims, with the evidence and the limit of each |
 | [`Runjia/CODE_MAP.md`](Runjia/CODE_MAP.md) | a tour of the code and every module, by the report section it supports |
 | [`Runjia/results/INDEX.md`](Runjia/results/INDEX.md), [`RESULTS.md`](Runjia/results/RESULTS.md) | every result file with the module that wrote it; each claim with its file and command |
-| [`Runjia/EXTENSION_LOG.md`](Runjia/EXTENSION_LOG.md), [`REMOVED.md`](Runjia/REMOVED.md) | the working record, and what was deleted and how to restore it |
+| [`Runjia/EXTENSION_LOG.md`](Runjia/EXTENSION_LOG.md) | the working record: what was tried, merged and deleted, and why (deleted files are in git history) |
 
 `USE THIS!! FINAL_baseline_ecoli_sgRNA_model_5seeds.py` is the team's original baseline script (XGBoost, five seeds, Colab); `Runjia/` reproduces its figure as a check on every change, and `Runjia/baseline_ecoli_sgRNA_model_swappable.py` is the same baseline with the model swappable (XGBoost, LightGBM, CatBoost, random forest, Ridge). The shared repository also holds `Jacky/` and `Joshua/`, teammates' experiments. Third-party terms for the files in `Runjia/models/` are in [`Runjia/models/NOTICE.md`](Runjia/models/NOTICE.md).
 

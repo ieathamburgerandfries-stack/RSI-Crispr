@@ -106,7 +106,7 @@ Within a group the order is alphabetical.
 | `tune_split2_confirm.csv` | 1.1 | audited | `tune_ecoli` | arm, rho, rho_lo, rho_hi, d_vs_champion, d_lo, d_hi … |
 | `tune_split2_stage1.csv` | 57.9 | audited | `tune_ecoli` | draw, seed, fold, k, rho |
 | `tune_split2_stage2.csv` | 7.6 | receipt | `tune_ecoli` | draw, seed, fold, k, rho |
-| `tune_stage1.csv` | 270.9 | receipt | `tune_ecoli` | draw, seed, fold, k, rho |
+| `tune_stage1.csv` | 270.9 | cited | `tune_ecoli` | draw, seed, fold, k, rho |
 | `tune_stage2.csv` | 69.4 | cited | `tune_ecoli`, `report_checks_R7` | draw, seed, fold, k, rho |
 
 ### Finding 5 — On a redundant matrix, per-column importance is unstable across fits, but SHAP at block level and edit tests are faithful; SLICER is interpretable, more faithful than crisprHAL 2, and ties or splits with it on stability, truth and compressibility depending on the reading used
@@ -496,7 +496,7 @@ Within a group the order is alphabetical.
 | `figures/p_fig_retention.pdf` | 19.0 | figure | — |  |
 | `figures/p_fig_retention.png` | 153.7 | figure | — |  |
 
-### not placed in a section (kept by decision; see REMOVED.md)
+### not placed in a section (kept by decision; see CODE_MAP.md, "What looks removable and is kept")
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|

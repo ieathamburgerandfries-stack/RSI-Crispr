@@ -124,7 +124,7 @@ def run(chk):
         float(ajj.loc["a_flank+j_periodicity", "spearman"] - am.loc["a_flank", "spearman"]), 0.0004, 4)
     chk(P + "B2 i_shape on top of family A, published (ablation_shape_joint minus ablation_main A)",
         float(ash.loc["a_flank+i_shape", "spearman"] - am.loc["a_flank", "spearman"]), 0.0010, 4)
-    # i_shape's published standalone +0.0356 is recorded only in line 97 of the archive of 10 October 2026, deleted from the tree on 1 December (no stored csv; `REMOVED.md` says how to restore it): 11 families
+    # i_shape's published standalone +0.0356 is recorded only in line 97 of the archive of 10 October 2026, deleted from the tree on 1 December (no stored csv; it is in git history: `git log --diff-filter=D -- Runjia/results/RESULTS_archive_2026-10-10.md`): 11 families
     pub["i_shape"] = 0.0356
     fams11 = ["b_energy", "d_mechanics", "c_folding", "f_methylation", "a_flank", "d_supercoiling", "e_nucleoid", "g_transcription",
               "h_offtarget", "i_shape", "j_periodicity"]
