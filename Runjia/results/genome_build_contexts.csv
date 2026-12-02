@@ -1,0 +1,8 @@
+set,n,same_in_2,same_in_3,differ_in_3,absent_in_3
+"published matrix, located guides",13879,13879,13845,34,0.0
+"curated cohort, located guides",33567,33567,33498,69,0.0
+"crisprHAL 2 released contexts, eSpCas9_training_data.csv",1232,1231,1232,0,
+"crisprHAL 2 released contexts, WT-SpCas9_training_data.csv",757,757,757,0,
+"crisprHAL 2 released contexts, eSpCas9_testing_data.csv",326,326,326,0,
+"crisprHAL 2 released contexts, WT-SpCas9_testing_data.csv",185,184,185,0,
+"crisprHAL 2 released contexts, all four files (random sample)",2500,2498,2500,0,

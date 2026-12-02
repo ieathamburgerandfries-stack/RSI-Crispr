@@ -119,6 +119,8 @@ CASES = [
     dict(name="boostmec-size", cmd=["sgrna.compare.boostmec", "size"], writes=["model_size.csv"]),
     dict(name="boostmec-compare", cmd=["sgrna.compare.boostmec", "compare"], writes=["boostmec_vs_facer_confirm.csv"]),
     dict(name="diagnose-redundancy-ceiling", cmd=["sgrna.controls.diagnose", "--what", "redundancy", "ceiling"], writes=["redundancy.csv", "ceiling.json"]),
+    dict(name="genome-build-contexts", cmd=["sgrna.controls.genome_build", "--parts", "contexts"], writes=["genome_build_contexts.csv", "genome_build_family_a.csv"]),
+    dict(name="genome-build-summary", cmd=["sgrna.controls.genome_build", "--parts", "cv", "--summarise-only"], writes=["genome_build_cv_summary.csv"], rtol=1e-9),
 ]
 
 

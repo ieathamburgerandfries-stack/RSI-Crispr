@@ -746,6 +746,44 @@ def run(chk):
     claim("[D19] the released BoostMEC model (human cells) on the E. coli cohort: rho", zc.rho_released_model_on_ecoli.iloc[0], "-0.066")
     claim("[D19]   the shipped pipeline on all cohort guides, seconds", zc.pipeline_seconds.iloc[0], "171")
     claim("[D19]   Python loader against its predictions: largest difference (0 to rounding)", zc.max_abs_diff_python_loader_vs_shipped.iloc[0], "0.0")
+    # does the reference build matter? FACER remade on NC_000913.3 (sgrna/controls/genome_build.py, from the stored results; not in the report or the Doc)
+    gb = pd.read_csv(OUT / "genome_build_contexts.csv").set_index("set")
+    gpub, gcur = gb.loc["published matrix, located guides"], gb.loc["curated cohort, located guides"]
+    ghal = gb.loc["crisprHAL 2 released contexts, all four files (random sample)"]
+    claim("[D28] NC_000913.3 against NC_000913.2: published guides located", gpub.n, "13,879")
+    claim("[D28]   whose +-1 kb context is unchanged on .3", gpub.same_in_3, "13,845")
+    claim("[D28]   that differ", gpub.differ_in_3, "34")
+    claim("[D28] curated guides located", gcur.n, "33,567")
+    claim("[D28]   whose +-1 kb context is unchanged on .3", gcur.same_in_3, "33,498")
+    claim("[D28]   that differ", gcur.differ_in_3, "69")
+    claim("[D28]   share unchanged, %", 100 * gcur.same_in_3 / gcur.n, "99.8")
+    claim("[D28]   guides of the two cohorts whose protospacer and PAM are absent from .3", gpub.absent_in_3 + gcur.absent_in_3, "0")
+    claim("[D28] crisprHAL 2's released contexts, a random sample of", ghal.n, "2,500")
+    claim("[D28]   occur in NC_000913.3", ghal.same_in_3, "2,500")
+    claim("[D28]   occur in NC_000913.2", ghal.same_in_2, "2,498")
+    gfa = pd.read_csv(OUT / "genome_build_family_a.csv").iloc[0]
+    claim("[D28] family A rebuilt on .3 for the curated guides that differ: cells (69 guides x 348 columns)", gfa.cells_total, "24,012")
+    claim("[D28]   cells that change", gfa.cells_changed, "1,013")
+    claim("[D28]   columns touched (of 348)", gfa.columns_touched, "92")
+    claim("[D28]   cells that change among the one-hot columns", gfa.cells_changed_seq, "2")
+    claim("[D28] curated guides outside genes", gfa.guides_outside_genes, "3,364")
+    claim("[D28]   whose 100 kb block would change with .3 coordinates", gfa.outside_genes_block_changes, "67")
+    gsm = pd.read_csv(OUT / "genome_build_cv_summary.csv").iloc[0]
+    claim("[D28] whole-gene cross-validation, 3 seeds x 5 folds: folds", gsm.n_folds, "15")
+    claim("[D28]   mean rho of the 20-mer alone", gsm.rho_20mer, "0.5461")
+    claim("[D28]   with family A on .2", gsm.rho_a_on_2, "0.7074")
+    claim("[D28]   with family A rebuilt on .3", gsm.rho_a_on_3, "0.7071")
+    claim("[D28]   gain on .2", gsm.gain_on_2, "0.1612")
+    claim("[D28]   gain on .3", gsm.gain_on_3, "0.1609")
+    claim("[D28]   paired difference (.3 minus .2)", gsm.diff_mean, "-0.0003")
+    claim("[D28]     interval, lower end", gsm.diff_lo, "-0.0012")
+    claim("[D28]     upper end", gsm.diff_hi, "0.0005")
+    claim("[D28]     folds in which the .3 arm is ahead", gsm.folds_ahead, "6")
+    chk(P + "[D28] the .2 arm equals the stored whole-gene run of family A (ablation_paper_folds_summary.csv)", float(gsm.rho_a_on_2),
+        float(pd.read_csv(OUT / "ablation_paper_folds_summary.csv").set_index("family").loc["a_flank", "rho"]), 4)
+    gsd = pd.read_csv(OUT / "genome_build_cv_seeds.csv")
+    claim("[D28] rank correlation of the two arms' predictions on the 69 guides that differ: lowest of the three seeds", gsd.rank_corr_changed.min(), "0.971")
+    claim("[D28]   highest", gsd.rank_corr_changed.max(), "0.986")
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
