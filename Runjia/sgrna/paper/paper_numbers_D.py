@@ -784,6 +784,24 @@ def run(chk):
     gsd = pd.read_csv(OUT / "genome_build_cv_seeds.csv")
     claim("[D28] rank correlation of the two arms' predictions on the 69 guides that differ: lowest of the three seeds", gsd.rank_corr_changed.min(), "0.971")
     claim("[D28]   highest", gsd.rank_corr_changed.max(), "0.986")
+    # crisprHAL 2's matched search run again with patience 8 (colab/crisprhal_tune_matched.py, 1 and 2 Dec); `crisprhal_matched_search_v2_log.csv` is TRANSCRIBED from the Colab log
+    # (the run's own csv was lost with the session for folds 1-4), so these checks compare the report with that transcription, not with a file the run wrote
+    lg = pd.read_csv(OUT / "crisprhal_matched_search_v2_log.csv")
+    lf = lg[lg.stage == "final"].sort_values("fold")
+    ms = pd.read_csv(OUT / "matched_search_folds.csv").sort_values("fold")
+    claim("[D29] crisprHAL 2's search with patience 8 (transcribed Colab log): draws over five folds", (lg.stage == "search").sum(), "56")
+    claim("[D29]   fits including the five final refits", len(lg), "61")
+    claim("[D29]   GPU hours (T4), draws and refits", lg.minutes.sum() / 60, "5.1")
+    claim("[D29]   folds in which the published configuration (draw 0) was refitted", lf.is_published_config.sum(), "3")
+    claim("[D29]   folds that stopped exactly eight draws after their best", sum((g.shape[0] - 1 - int(g.spearman.to_numpy().argmax())) == 8 for _, g in lg[lg.stage == "search"].groupby("fold")), "5")
+    claim("[D29]   mean held-out rho of the refitted models over the five folds", lf.spearman.mean(), "0.6985")
+    claim("[D29]   crisprHAL 2 at its published configuration on the same folds", ms.hal_default.mean(), "0.6971")
+    claim("[D29]     gain of the search", lf.spearman.mean() - ms.hal_default.mean(), "0.0014")
+    claim("[D29]   the 16 October search (patience 4), same folds", ms.hal_matched.mean(), "0.6987")
+    claim("[D29]   tuned FACER minus the searched crisprHAL 2, mean over the folds", (ms.facer_tuned.to_numpy() - lf.spearman.to_numpy()).mean(), "0.0227")
+    claim("[D29]     folds in which tuned FACER is ahead", (ms.facer_tuned.to_numpy() > lf.spearman.to_numpy()).sum(), "5")
+    claim("[D29]   default FACER minus the searched crisprHAL 2", (ms.facer_untuned.to_numpy() - lf.spearman.to_numpy()).mean(), "0.0096")
+    claim("[D29]     folds in which default FACER is ahead", (ms.facer_untuned.to_numpy() > lf.spearman.to_numpy()).sum(), "5")
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
