@@ -31,6 +31,12 @@ SOFTWARE.
 **`resources/v_column_mapping.json`** says which (position, k-mer) indicator each position-by-k-mer column of the feature matrix of Noshay et al. (2023, *Nucleic Acids Research* 51:10147,
 CC BY 4.0, https://doi.org/10.1093/nar/gkad736) is. It was decoded from that matrix; credit Noshay et al.
 
+**`resources/A_family_a_column_list.csv`** lists the 348 family A columns in the order the builders emit them, one row each, with the block, group and prefix of
+Appendix Table 1 and the parsed facets (side, window, molecular unit, descriptor, position, summary statistic). It is derived from this project's own code:
+`sgrna.features.a_flank.build` and `sgrna.build.a_flank_fast._plan` agree on the 348 names and their order, and both match the `eng.flank.*` header of
+`data/interim/features/a_flank.csv`. Nothing in it is third-party except the descriptor short names (`HLgapeV`, `HLgapeVE`, `Hbondenergy`, `Hbondstacking`,
+`Noelectrons`), which are the property names of Noshay et al. credited above with the dots and the `raw` suffix removed.
+
 **`facer_tuned.*` and `facer_default.*`** are FACER models trained on the 33,567 curated guides of the *E. coli* SpCas9 screen: the curated release of Browne et al. (2026, CC BY,
 https://doi.org/10.7717/peerj.20706) of the screen of Guo et al. (2018, *Nucleic Acids Research* 46:7052, CC BY-NC, https://doi.org/10.1093/nar/gky572). Because the training guides and scores
 come from a CC BY-NC article, use the models for non-commercial research, and cite all three papers.
