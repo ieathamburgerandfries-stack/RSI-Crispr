@@ -43,6 +43,9 @@
 # COST, from measurement: their published configuration fits one WT fold in 5.5 minutes on a Colab T4. With early stopping a
 # draw averages ~8 minutes, so WT is ~8-10 T4-hours in total (40 draws, 6 finalists x 2 partitions, 10 final fits): 2-3 free
 # sessions with the resume below. eSpCas9 has 1.8x the rows and a longer input: about 3x that. Run WT first.
+#   On CPU with ALLOW_CPU=1: 18.4 s an epoch on an Apple M5 (10 cores), so a 48-epoch WT fit is 14.7 minutes, about 2.7x a T4 --
+#   not the "many times" the GPU assert used to claim. A whole WT run is then about a day, unattended and resumable, which is
+#   often the better trade than 2-3 supervised Colab sessions. eSpCas9 (1.76x the rows, 406 nt, 74 default epochs) is ~3x that.
 #
 # WHAT TO BRING BACK (from OUTDIR): retune_<enzyme>_search.csv, _stage2.csv, _final.csv, _summary.json and the three
 # preds_final_<wt|espcas9>_crisprhal_{shipped,published5,retuned5}.csv files (columns protospacer,y,pred), which have the same
@@ -53,6 +56,7 @@ import contextlib, io, os, sys, json, time, subprocess
 
 ENZYME = os.environ.get("ENZYME", "WT")        # "WT" (their SpCas9 split, 26,994 train rows) or "ESP" (eSpCas9, 47,591)
 SMOKE = bool(int(os.environ.get("SMOKE", "0")))  # 1 = a few minutes end to end on tiny data, to check the harness
+ALLOW_CPU = bool(int(os.environ.get("ALLOW_CPU", "0")))  # 1 = allow a CPU run (slower but unattended and resumable); 0 = require a GPU
 N_DRAWS = int(os.environ.get("N_DRAWS", "40"))   # random draws after draw 0 (their published configuration)
 TOP_K = 5                                        # finalists re-scored on fresh partitions
 SEEDS = 5                                        # final retrains per arm (our comparison arm is an average of five)
@@ -82,8 +86,10 @@ from scipy.stats import spearmanr
 import tensorflow as tf
 tf.get_logger().setLevel("ERROR")                # a fresh model per fit makes Keras warn about retracing; it is harmless here
 print("tensorflow", tf.__version__, "| outputs ->", OUTDIR)
-if not SMOKE:
-    assert tf.config.list_physical_devices("GPU"), "no GPU: Runtime -> Change runtime type -> T4 (their GRU is many times slower on CPU)"
+if not SMOKE and not ALLOW_CPU:
+    assert tf.config.list_physical_devices("GPU"), ("no GPU: Runtime -> Change runtime type -> T4. To run on CPU anyway set ALLOW_CPU=1 -- "
+                                                   "measured at 18.4 s an epoch on an Apple M5 (a 48-epoch WT fit in 14.7 min, about 2.7x a T4), "
+                                                   "so a whole WT run is about a day; eSpCas9 is roughly three times that.")
 
 sys.path.insert(0, HAL); os.chdir(HAL)
 from models import models, modelVersionInputLength, modelVersionDefaultEpochs
