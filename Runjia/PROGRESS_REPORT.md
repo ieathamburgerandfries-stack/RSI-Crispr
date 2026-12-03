@@ -138,7 +138,10 @@ column) the increment is
 **+0.1563** [+0.1515, +0.1616] at the champion's settings and **+0.1697** [+0.1659, +0.1738] at the
 tuned ones, 15 of 15 folds either way, and tuning is worth **+0.0162** with these columns against
 **+0.0028** without, so almost all of what the hyperparameter search bought is the ability to use
-the flanking DNA (the base-only arm was not tuned in its own right; Finding 4, `EXTENSION_LOG.md` §16).
+the flanking DNA. Both figures apply one search's settings to both arms; a matched search for the base-only
+arm has since been run and buys it +0.0073 [+0.0030, +0.0118] on the sealed genes against +0.0143 for the
+flank arm, which widens family A's increment there from +0.1477 to +0.1547 (Finding 4, `EXTENSION_LOG.md`
+§16 and §58).
 
 **The effect is spatially local.** Giving each guide the flank track read from a position offset by
 a circular chromosome shift keeps every column's distribution, smoothness and long-range
