@@ -477,7 +477,12 @@ def main():
     chk("19 our replicate agreement -> our ceiling", math.sqrt(sb(0.8097)), 0.946, 3)
     chk("19 understatement at r=0.71", math.sqrt(sb(0.71)) - 0.7, 0.211, 3)
     chk("19 understatement at r=0.77", math.sqrt(sb(0.77)) - 0.7, 0.233, 3)
-    chk("19 tuned model as % of our ceiling", 0.7314 / 0.946 * 100, 77.3, 1)
+    _cf = pd.read_csv(OUT / "tune_confirm.csv").set_index("arm")
+    _hd = float(_cf.loc["d099x", "rho"])        # the headline figure: the tuned model on the 1,204 genes no search touched
+    chk("19 headline model (tuned, untouched CONFIRM genes) as % of our ceiling", _hd / 0.946 * 100, 76.3, 1)
+    chk("19   its gap to our ceiling", 0.946 - _hd, 0.2245, 4)
+    chk("19   its gap to the second estimator's ceiling (0.942)", 0.942 - _hd, 0.2205, 4)
+    chk("19 the same model in gene-grouped CV, where its settings were chosen, as % of our ceiling", 0.7314 / 0.946 * 100, 77.3, 1)
 
     print("20 our own two questions")
     rc = pd.read_csv(OUT / "novel_relative_composition.csv").set_index("columns")
@@ -656,7 +661,7 @@ def main():
     lb = pd.read_csv(OUT / "local_sequence_bound_summary.csv").set_index(["arm", "matrix"])
     lr = pd.read_csv(OUT / "local_sequence_bound.csv")
     chk("22.3 folds measured", float(len(lr)) / 6, 15, 0)                      # 3 matrices x 2 configurations per fold
-    chk("22.3 base+A at the tuned configuration reproduces the headline rho",
+    chk("22.3 base+A at the tuned configuration reproduces the gene-grouped CV rho (0.7314, not the 0.7215 headline)",
         float(lr[(lr.matrix == "base+A") & (lr.arm == "d099x")].rho.mean()), 0.7314, 4)
     chk("22.3 base+A at the champion", float(lr[(lr.matrix == "base+A") & (lr.arm == "champion")].rho.mean()), 0.7151, 4)
     for arm, mat, rho_, dl, lo_, hi_, npick in (

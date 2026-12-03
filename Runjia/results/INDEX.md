@@ -18,7 +18,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**457 files** in 21 groups.
+**460 files** in 21 groups.
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
 
@@ -169,6 +169,7 @@ Within a group the order is alphabetical.
 | `cost_gpu.csv` | 275.1 | cited | `figures_paper`, `paper_numbers_D` | model, device, placement, what, batch, rep, value … |
 | `cost_repeats_fit.csv` | 2.5 | cited | `cost_repeats`, `figures_paper`, `paper_numbers_D` | model, rep, cpu_seconds, wall_seconds, n_train, session, load1_start … |
 | `cost_repeats_inference.csv` | 85.0 | cited | `cost_repeats`, `figures_paper`, `paper_numbers_D` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
+| `crisprhal_gene_grouped_3seeds.csv` | 1.5 | cited | `gene_grouped3`, `figures_paper`, `paper_numbers_D` | model, seed, fold, spearman, r2, fit_minutes, n_train … |
 | `eukaryote_contrast_g_minus_t.csv` | 5.9 | audited | `eukaryote_rules`, `figures_paper`, `paper_numbers_B`, `paper_numbers_D`, `report_checks_R4` | group, n, species, underpowered, g_minus_t_pos20, pos20_lo, pos20_hi … |
 | `eukaryote_flank_step.csv` | 2.3 | audited | `eukaryote_rules`, `report_checks_R4` | dataset, species, n, flank_gc_at_decile_edge, gap_sd, lo, hi … |
 | `eukaryote_map_pairs.csv` | 10.9 | audited | `eukaryote_rules`, `paper_numbers_B`, `report_checks_R4`, `report_checks_R5` | a, b, species_a, species_b, same_library, rho, lo … |
@@ -181,6 +182,7 @@ Within a group the order is alphabetical.
 | `flank_scale_summary.csv` | 7.1 | cited | `flank_scale`, `paper_numbers_D` | part, arm, base_rho, n_folds, rho, gain, gain_sd_over_folds … |
 | `flank_window_tune.csv` | 11.5 | cited | `flank_scale`, `figures_paper`, `paper_numbers_D` | part, arm, up, down, seed, fold, rho |
 | `flank_window_tune_summary.csv` | 4.5 | cited | `flank_scale`, `paper_numbers_D` | arm, part, up, down, n_folds_41, gain_41, gain_sd_41 … |
+| `gene_grouped_facer_3seeds.csv` | 1.3 | receipt | `gene_grouped3`, `figures_paper` | model, seed, fold, n_test, spearman |
 | `hypotheses_audit_gate.csv` | 0.4 | audited | `mechanism` | base_at_20, n, label_sd, share_in_lowest_quartile, rho_all, rho_above_global_q25, n_above |
 | `hypotheses_audit_scale.csv` | 0.6 | audited | `mechanism`, `paper_numbers_A` | window_nt, flank_gc_at_decile_edge, deficit, deficit_in_sd, rho_below, rho_above, rho_full |
 | `hypotheses_followup_absolute.csv` | 0.2 | audited | `mechanism` | dataset, absolute_threshold_gc, n_below, share_below, deficit, lo, hi |
@@ -264,7 +266,7 @@ Within a group the order is alphabetical.
 | `cost_featurise.csv` | 0.2 | audited | `latency` | part, n_guides, per_guide_ms |
 | `cost_flops.csv` | 0.6 | cited | `cost` | model, forward_flops_per_guide, train_flops, note, vs_crisprHAL |
 | `cost_panel.csv` | 0.7 | cited | `cost`, `paper_numbers_C`, `report_checks_R1`, `report_checks_R6`, `report_checks_R7` | model, train_flops, bytes_moved, flops_per_byte, cpu_seconds, wall_seconds, peak_gb … |
-| `crisprhal_gene_grouped_fcolab_b1024.csv` | 0.5 | cited | `vs_crisprhal`, `figures_paper` | model, fold, spearman, r2, fit_minutes, n_train, n_test … |
+| `crisprhal_gene_grouped_fcolab_b1024.csv` | 0.5 | cited | `vs_crisprhal`, `paper_numbers_D` | model, fold, spearman, r2, fit_minutes, n_train, n_test … |
 | `crisprhal_gene_grouped_fcolab_b256.csv` | 0.5 | cited | `vs_crisprhal` | model, fold, spearman, r2, fit_minutes, n_train, n_test … |
 | `cui_screen.csv` | 0.5 | cited | `cui_screen`, `report_checks_R2`, `report_checks_R6`, `report_checks_R8` | cv, arm, n_rows, n_cols, spearman, spearman_sd |
 | `data_ablation.csv` | 0.7 | cited | `data_ablation`, `report_checks_R6` | arm, training_data, n_train, n_cols, label, spearman, vs_crisprhal |
@@ -277,7 +279,7 @@ Within a group the order is alphabetical.
 | `flank_locus_bench.csv` | 0.7 | audited | `flank_locus`, `paper_numbers_D` | width_nt, n_guides, nt_per_guide, a_flank_fast_ms_per_guide, flank_locus_ms_per_guide, precompute_ms, precompute_ms_per_guide … |
 | `fold_distance.csv` | 0.3 | audited | `fold_distance` | scheme, n_guides, guide_len, min, p1, median, frac_identical … |
 | `folds_ladder_base_full+a_flank.csv` | 1.6 | cited | `folds`, `run_ablation`, `paper_numbers_C`, `report_checks_R6`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
-| `gene_grouped_facer.csv` | 0.4 | receipt | `vs_crisprhal`, `figures_paper` | model, fold, n_test, spearman |
+| `gene_grouped_facer.csv` | 0.4 | receipt | `vs_crisprhal` | model, fold, n_test, spearman |
 | `gene_grouped_vs_crisprhal.csv` | 0.7 | cited | `vs_crisprhal`, `paper_numbers_D` | model, against, mean, sd, crisprhal_mean, crisprhal_sd, lead_mean … |
 | `headtohead.csv` | 2.8 | cited | `crisprhal_runs`, `headtohead`, `figures_paper`, `paper_numbers`, `paper_numbers_C`, `report_checks_R2`, `report_checks_R6`, `report_checks_R8` | arm, model, seed, fold, n_rows, n_cols, spearman … |
 | `heldout_compare.csv` | 0.4 | cited | `vs_crisprhal`, `paper_numbers_C`, `report_checks_R6` | pairing, n, facer, crisprhal, difference, ci_lo, ci_hi … |
@@ -363,6 +365,7 @@ Within a group the order is alphabetical.
 | `folds_humangc_base_plus_gc_gc2.csv` | 0.6 | receipt | `folds`, `run_ablation`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
 | `folds_humangc_only.csv` | 0.5 | receipt | `folds`, `run_ablation`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
 | `folds_shift_baseline.csv` | 1.8 | audited | `folds`, `run_ablation`, `paper_numbers_A`, `report_checks_R2`, `report_checks_R7`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
+| `gene_grouped_vs_crisprhal_3seeds.csv` | 0.4 | receipt | `gene_grouped3`, `paper_numbers_D` | model, against, mean, sd, n_folds, crisprhal_mean, crisprhal_sd … |
 | `genome_build_contexts.csv` | 0.5 | cited | `genome_build`, `paper_numbers_D` | set, n, same_in_2, same_in_3, differ_in_3, absent_in_3 |
 | `genome_build_cv_seeds.csv` | 0.3 | receipt | `genome_build`, `paper_numbers_D` | seed, n_changed, mean_abs_prediction_difference, mean_abs_prediction_difference_changed, rank_corr_changed |
 | `genome_build_cv_summary.csv` | 0.4 | receipt | `genome_build`, `paper_numbers_D` | n_folds, seeds, rho_20mer, rho_a_on_2, rho_a_on_3, gain_on_2, gain_on_3 … |
@@ -499,8 +502,8 @@ Within a group the order is alphabetical.
 | `figures/p_fig3_transfer.png` | 582.5 | figure | — |  |
 | `figures/p_fig4_rule.pdf` | 22.0 | figure | — |  |
 | `figures/p_fig4_rule.png` | 179.9 | figure | — |  |
-| `figures/p_fig5_ceiling.pdf` | 35.4 | figure | — |  |
-| `figures/p_fig5_ceiling.png` | 390.2 | figure | — |  |
+| `figures/p_fig5_ceiling.pdf` | 35.5 | figure | — |  |
+| `figures/p_fig5_ceiling.png` | 388.4 | figure | — |  |
 | `figures/p_fig6_width.pdf` | 21.5 | figure | — |  |
 | `figures/p_fig6_width.png` | 319.7 | figure | — |  |
 | `figures/p_fig7_cost.pdf` | 27.9 | figure | — |  |

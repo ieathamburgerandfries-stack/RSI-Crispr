@@ -2,7 +2,7 @@
 
 FACER (Flank-Aware Cost-Efficient Ranker) picks the SpCas9 guide that cuts best at a chosen site in a bacterial genome. Give it a genome and a cut site; it returns the guide it predicts will cut best there.
 
-It is a small gradient-boosted model (XGBoost) that reads the guide and the 1,000 nt of DNA on either side of its target. That flank is what the project found: it adds **+0.161** Spearman ρ over the 20-mer alone in *E. coli* (0.547 to 0.707), and the tuned model reaches **ρ 0.7314** with whole genes held out (0.7215 on 1,204 genes no setting was chosen on). On crisprHAL 2's own published splits it leads crisprHAL 2, the published state of the art, by +0.0226 ρ on SpCas9 and +0.0286 on eSpCas9. The evidence is in [`Runjia/PROGRESS_REPORT.md`](Runjia/PROGRESS_REPORT.md).
+It is a small gradient-boosted model (XGBoost) that reads the guide and the 1,000 nt of DNA on either side of its target. That flank is what the project found: it adds **+0.161** Spearman ρ over the 20-mer alone in *E. coli* (0.547 to 0.707), and the tuned model reaches **ρ 0.7215** on 1,204 genes no setting was chosen on — the figure we quote, because it holds out whole genes *and* was never seen by a search (the same model reads 0.7314 in gene-grouped cross-validation, where its settings were chosen). On crisprHAL 2's own published splits it leads crisprHAL 2, the published state of the art, by +0.0226 ρ on SpCas9 and +0.0286 on eSpCas9. The evidence is in [`Runjia/PROGRESS_REPORT.md`](Runjia/PROGRESS_REPORT.md).
 
 ## Quick start
 

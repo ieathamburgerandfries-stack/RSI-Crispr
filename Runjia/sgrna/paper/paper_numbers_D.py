@@ -628,7 +628,7 @@ def run(chk):
     arf = pd.read_csv(OUT / "ablation_curated.csv").set_index("family")
     claim("[D25] family ablation, paper folds: folds per family (3 seeds x 5)", apf.n_folds.min(), "15")
     claim("[D25]   20-mer with the same 300-column selection, mean rho over folds", apf.base_selected_rho.iloc[0], "0.5461")
-    claim("[D25]   20-mer with no selection (the headline baseline)", apf.base_no_selection_rho.iloc[0], "0.5466")
+    claim("[D25]   20-mer with no selection (the baseline of the one protocol)", apf.base_no_selection_rho.iloc[0], "0.5466")
     for fam, txt in (("a_flank", "0.1612"), ("b_energy", "0.0181"), ("c_folding", "0.0143"), ("f_methylation", "0.0077"), ("j_periodicity", "0.0081"),
                      ("h_offtarget", "\u22120.0003"), ("d_mechanics", "0.0972"), ("d_mechanics, guide columns only", "0.0103"), ("d_mechanics, flank columns only", "0.0963"),
                      ("e_nucleoid", "0.0651"), ("g_transcription", "0.0455")):
@@ -861,6 +861,30 @@ def run(chk):
     claim("[D31]   with each arm at its own search's best", float(fc.loc[fwin, "rho"]) - float(bc.loc[bwin, "rho"]), "0.1547")
     claim("[D31]   with each arm's aggregate (top-5 ensemble against top-3 average)", float(fc.loc["ensemble of top 5", "rho"]) - float(bc.loc["average of top 3", "rho"]), "0.1546")
     claim("[D31]   so the matched search widens the increment by", (float(fc.loc[fwin, "rho"]) - float(bc.loc[bwin, "rho"])) - (float(fc.loc["champion", "rho"]) - float(bc.loc["champion", "rho"])), "0.0070")
+    # The whole-gene head-to-head on all three seeds (colab/crisprhal_gene_grouped_3seeds.py -> compare/gene_grouped3.py --run assemble).
+    # Supersedes [D22]'s one-seed figures, which stay as this run's positive control: seed 41 must reproduce them within GPU noise.
+    g3 = pd.read_csv(OUT / "gene_grouped_vs_crisprhal_3seeds.csv").set_index(["model", "against"])
+    h3 = pd.read_csv(OUT / "crisprhal_gene_grouped_3seeds.csv")
+    h1 = pd.read_csv(OUT / "crisprhal_gene_grouped_fcolab_b1024.csv")
+    d3 = g3.loc[("FACER default", "crisprHAL 2")]; t3 = g3.loc[("FACER tuned", "crisprHAL 2")]
+    claim("[D32] whole-gene folds, three seeds: crisprHAL 2 at its published settings", d3.crisprhal_mean, "0.6933")
+    claim("[D32]   sd over the 15 folds", d3.crisprhal_sd, "0.0114")
+    claim("[D32]   folds", d3.n_folds, "15")
+    claim("[D32]   FACER default on the same folds", d3["mean"], "0.7074")
+    claim("[D32]     sd", d3["sd"], "0.0088")
+    claim("[D32]     lead", d3.lead_mean, "0.0140")
+    claim("[D32]       sd of the lead", d3.lead_sd, "0.0078")
+    claim("[D32]       folds ahead", d3.folds_ahead, "15")
+    claim("[D32]   FACER tuned on the same folds", t3["mean"], "0.7236")
+    claim("[D32]     sd", t3["sd"], "0.0079")
+    claim("[D32]     lead", t3.lead_mean, "0.0303")
+    claim("[D32]       sd of the lead", t3.lead_sd, "0.0074")
+    claim("[D32]       folds ahead", t3.folds_ahead, "15")
+    claim("[D32] positive control: seed 41 of the three-seed run against the stored one-seed run",
+          float(h3[h3.seed == 41].spearman.mean()) - float(h1[h1.model == "crisprHAL 2"].spearman.mean()), "0.0003")
+    claim("[D32]   largest per-fold difference between them",
+          float(max(abs(float(h3[(h3.seed == 41) & (h3.fold == f)].spearman.iloc[0]) -
+                        float(h1[(h1.model == "crisprHAL 2") & (h1.fold == f)].spearman.iloc[0])) for f in range(5))), "0.0019")
 
 
 # ---------------------------------------------------------------------------------------------------------------------------

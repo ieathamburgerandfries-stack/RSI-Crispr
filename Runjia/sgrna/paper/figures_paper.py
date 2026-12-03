@@ -16,8 +16,8 @@ Flags:
                   all)
 
 Reads:   results/flank_scale.csv, flank_reach_retention.csv (retention), flank_window_tune.csv (optional), signal_decile.csv, signal_slope.csv, novel_resolution.csv, eukaryote_transfer.csv,
-         transfer_to_ecoli.csv, transfer_vs_crisprhal_kingdom.csv, eukaryote_contrast_g_minus_t.csv, crisprhal_gene_grouped_fcolab_b1024.csv,
-         boostmec_released.csv, gene_grouped_facer.csv, crisprhal_wide_window_folds.csv, headtohead.csv, cost_gpu.csv, cost_repeats_inference.csv,
+         transfer_to_ecoli.csv, transfer_vs_crisprhal_kingdom.csv, eukaryote_contrast_g_minus_t.csv, crisprhal_gene_grouped_3seeds.csv,
+         boostmec_released.csv, gene_grouped_facer_3seeds.csv, crisprhal_wide_window_folds.csv, headtohead.csv, cost_gpu.csv, cost_repeats_inference.csv,
          cost_repeats_fit.csv;
          external_data/crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv (the ceiling figure)
 Writes:  results/figures/<name>.pdf and results/figures/<name>.png (600 dpi), written by `figures._save`, with the names in the key list above;
@@ -335,14 +335,16 @@ def fig_rule():
 
 # ------------------------------------------------------------------------------------------------ Figure 5: ceiling
 def _fold_scores():
-    """rho per whole-gene fold (seed 41, the folds crisprHAL 2 was run on): crisprHAL 2 at its published batch, BoostMEC with its released hyperparameters, FACER default and tuned."""
-    hal = pd.read_csv(R / "crisprhal_gene_grouped_fcolab_b1024.csv")
-    hal = hal[hal.model == "crisprHAL 2"].sort_values("fold").spearman.to_numpy()
-    bm = pd.read_csv(R / "boostmec_released.csv")
-    bm = bm[bm.seed == 41].sort_values("fold").rho.to_numpy()
-    sl = pd.read_csv(R / "gene_grouped_facer.csv")
-    return {"crisprHAL 2": hal, "BoostMEC": bm, "FACER default": sl[sl.model == "FACER default"].sort_values("fold").spearman.to_numpy(),
-            "FACER tuned": sl[sl.model == "FACER tuned"].sort_values("fold").spearman.to_numpy()}
+    """rho per whole-gene fold on the project's standard protocol -- 3 seeds x 5 folds, 15 folds per arm: crisprHAL 2 at its published
+    batch (`crisprhal_gene_grouped_3seeds.csv`, seed 41 reproducing the earlier one-seed run to 0.0003), BoostMEC with its released
+    hyperparameters, FACER default and tuned. The one-seed files (`crisprhal_gene_grouped_fcolab_b1024.csv`, `gene_grouped_facer.csv`)
+    are kept as the positive control for the three-seed run, not as the figure's source."""
+    hal = pd.read_csv(R / "crisprhal_gene_grouped_3seeds.csv")
+    hal = hal[hal.model == "crisprHAL 2"].sort_values(["seed", "fold"]).spearman.to_numpy()
+    bm = pd.read_csv(R / "boostmec_released.csv").sort_values(["seed", "fold"]).rho.to_numpy()
+    sl = pd.read_csv(R / "gene_grouped_facer_3seeds.csv").sort_values(["seed", "fold"])
+    return {"crisprHAL 2": hal, "BoostMEC": bm, "FACER default": sl[sl.model == "FACER default"].spearman.to_numpy(),
+            "FACER tuned": sl[sl.model == "FACER tuned"].spearman.to_numpy()}
 
 
 def fig_ceiling():
