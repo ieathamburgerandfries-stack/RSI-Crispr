@@ -10,9 +10,9 @@ Run:
 
 Flags: none.
 Provides:
-    run(chk)   one `chk(label, computed, claimed, decimals)` call per number of the second pass, labelled [D<n>] by the section of the paper it belongs to (D11 is the transfer comparison with crisprHAL 2, D15 the repeated timings, D17 and D19 BoostMEC)
+    run(chk)   one `chk(label, computed, claimed, decimals)` call per number of the second pass, labelled [D<n>] by the section of the paper it belongs to (D11 is the transfer comparison with crisprHAL 2, D15 the repeated timings, D17 and D19 BoostMEC, D29 crisprHAL 2's matched search, D30 the eSpCas9 retune, D31 the matched baseline search)
 
-Reads:   `results/` files by name inside each check (`transfer_vs_crisprhal_kingdom.csv`, `boostmec_*.csv`, `cost_repeats_*.csv`, `eukaryote_transfer.csv`, the nuclease and kingdom comparisons, the cohort counts, ...).
+Reads:   `results/` files by name inside each check (`transfer_vs_crisprhal_kingdom.csv`, `boostmec_*.csv`, `cost_repeats_*.csv`, `eukaryote_transfer.csv`, the nuclease and kingdom comparisons, the cohort counts, `tune_esp_confirm.csv` and `vs_crisprhal_espcas9_retuned.csv` for [D30], `tune_base_confirm.csv` with `tune_confirm.csv` for [D31], ...).
 Writes:  nothing.
 """
 from __future__ import annotations
@@ -835,6 +835,32 @@ def run(chk):
     claim("[D30]   training rows the retune was fitted on", er.loc[rwin, "n_train"], "47591")
     claim("[D30] what the locus-grouped and random-row evaluations differ by (indicative)", float(er.loc[rwin, "rho"]) - float(ec.loc[win, "rho"]), "0.0201")
     claim("[D30]   eSpCas9-specific tuning on their test file, against FACER as shipped there (0.7842)", float(er.loc[rwin, "rho"]) - 0.7842, "0.0282")
+    # The matched baseline search (sgrna/tuning/tune_ecoli.py --cohort base): the 20-mer alone, searched on plan 1's DEV genes
+    # and read on the same 1,204 sealed CONFIRM genes as the full cohort, so the two CONFIRM files are a matched pair and family
+    # A's increment can be read with each arm at its own best settings instead of both at the champion's.
+    bc = pd.read_csv(OUT / "tune_base_confirm.csv").set_index("arm")
+    fc = pd.read_csv(OUT / "tune_confirm.csv").set_index("arm")
+    bwin = next(a for a in bc.index if a.startswith("20-mer winner"))
+    fwin = next(a for a in fc.index if a.startswith("tuned best"))
+    claim("[D31] the 20-mer alone on the sealed genes: at the champion's settings", bc.loc["champion", "rho"], "0.5596")
+    claim("[D31]   at the depth-6 anchor's", bc.loc["depth6", "rho"], "0.5575")
+    claim("[D31]     over the champion", bc.loc["depth6", "d_vs_champion"], "-0.0021")
+    claim("[D31]   at its own search's winner (b024)", bc.loc[bwin, "rho"], "0.5669")
+    claim("[D31]     over the champion", bc.loc[bwin, "d_vs_champion"], "0.0073")
+    claim("[D31]       lower end", bc.loc[bwin, "d_lo"], "0.0030")
+    claim("[D31]       upper end", bc.loc[bwin, "d_hi"], "0.0118")
+    claim("[D31]   at its top-3 average", bc.loc["average of top 3", "rho"], "0.5700")
+    claim("[D31]     over the champion", bc.loc["average of top 3", "d_vs_champion"], "0.0105")
+    claim("[D31]       lower end", bc.loc["average of top 3", "d_lo"], "0.0070")
+    claim("[D31]       upper end", bc.loc["average of top 3", "d_hi"], "0.0139")
+    claim("[D31] base + family A on the same genes: at the champion's settings", fc.loc["champion", "rho"], "0.7073")
+    claim("[D31]   at its own search's winner (d099x)", fc.loc[fwin, "rho"], "0.7215")
+    claim("[D31]     over the champion", fc.loc[fwin, "d_vs_champion"], "0.0143")
+    claim("[D31]   so the searches are worth, flank arm against 20-mer arm", float(fc.loc[fwin, "d_vs_champion"]) - float(bc.loc[bwin, "d_vs_champion"]), "0.0070")
+    claim("[D31] family A's increment, both arms at the champion's settings", float(fc.loc["champion", "rho"]) - float(bc.loc["champion", "rho"]), "0.1477")
+    claim("[D31]   with each arm at its own search's best", float(fc.loc[fwin, "rho"]) - float(bc.loc[bwin, "rho"]), "0.1547")
+    claim("[D31]   with each arm's aggregate (top-5 ensemble against top-3 average)", float(fc.loc["ensemble of top 5", "rho"]) - float(bc.loc["average of top 3", "rho"]), "0.1546")
+    claim("[D31]   so the matched search widens the increment by", (float(fc.loc[fwin, "rho"]) - float(bc.loc[bwin, "rho"])) - (float(fc.loc["champion", "rho"]) - float(bc.loc["champion", "rho"])), "0.0070")
 
 
 # ---------------------------------------------------------------------------------------------------------------------------

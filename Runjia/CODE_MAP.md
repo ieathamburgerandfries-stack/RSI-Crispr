@@ -225,7 +225,7 @@ A module or result file stays if **any one** of four things holds, and goes only
 
 <!-- generated:begin -->
 
-**123 modules, 41,323 lines** of Python in 12 folders (not counting the `__init__.py` markers).
+**123 modules, 41,350 lines** of Python in 12 folders (not counting the `__init__.py` markers).
 
 #### By the report section each module supports
 
@@ -234,19 +234,19 @@ A module or result file stays if **any one** of four things holds, and goes only
 | Finding 1 | The published representation is a re-encoding of the guide, and holds about twenty variables | 4 | 1,925 | 36 | build, controls, interpret, paper |
 | Finding 2 | The DNA around the cut site predicts cutting — the one large effect, and it is local and compositional | 4 | 1,876 | 39 | controls, harness, interpret, paper |
 | Finding 3 | The effect belongs to the DNA, and transfers | 5 | 1,531 | 41 | build, compare, controls, paper |
-| Finding 4 | The model is out of *material*, and the tuning gain is evidence for it | 2 | 821 | 15 | cohorts, tuning |
+| Finding 4 | The model is out of *material*, and the tuning gain is evidence for it | 2 | 821 | 19 | cohorts, tuning |
 | Finding 5 | On a redundant matrix, per-column importance is unstable across fits, but SHAP at block level and edit tests are faithful; FACER is interpretable, more faithful than crisprHAL 2, and ties or splits with it on stability, truth and compressibility depending on the reading used | 7 | 3,251 | 54 | interpret, paper |
 | Finding 7 | What the signal is made of: GC over a few hundred bases, a seed region that inverts between kingdoms, and the two coupled | 5 | 2,517 | 54 | compare, interpret, paper |
 | Part 2 | Contributions | 1 | 300 | 3 | cohorts |
 | Part 4 | The freeze, and what remains | 2 | 887 | 11 | compare, controls |
 | Part 5 | Where this sits in the field | 23 | 6,742 | 109 | build, cohorts, compare, controls, cost, paper, tuning |
 | Appendix A | Controls and nulls | 5 | 1,731 | 65 | harness, paper |
-| Appendix B | The methods and controls behind the findings | 16 | 6,627 | 163 | cohorts, compare, controls, harness, interpret, paper, tuning |
+| Appendix B | The methods and controls behind the findings | 16 | 6,653 | 165 | cohorts, compare, controls, harness, interpret, paper, tuning |
 | Appendix B3 | The family ablations on the curated cohort, and what they measure | 13 | 2,889 | 10 | cohorts, features, paper |
 | Appendix B4 | The flank's shape and 3D structure add nothing that its composition does not already hold | 6 | 1,842 | 9 | build, cohorts, compare, features |
 | Appendix B5 | A boundary experiment, demoted: the dCas9 / CRISPRi screens | 4 | 2,137 | 66 | compare, paper |
 | Appendix C0 | Reproducibility: versions, seeds and protocol | 1 | 228 | 0 | (top) |
-| tooling | the audit, the figures, the guards and this map | 7 | 2,696 | 0 | paper |
+| tooling | the audit, the figures, the guards and this map | 7 | 2,697 | 0 | paper |
 | library | shared code the experiments are built on | 8 | 1,388 | 1 | (top), build |
 | — | no section of the report points at it | 10 | 1,935 | 13 | compare, controls, cost, design, paper |
 
@@ -333,7 +333,7 @@ Hyperparameter search and model mixing: the joint search on development genes (`
 | `mlp_worker` | 77 | Neural-network member of the E. coli mix, run in its own process. | Part 5 | — |
 | `selector_grid` | 271 | No depth or tree count of the column selector beats the inherited depth 4 with 300 trees: the best of 36 settings, +0.0021 on its own seed, is -0.0002 on 15 fresh folds. | Appendix B | `selector_grid.csv`, `tune_configs.json` |
 | `tune` | 273 | The margin survives tuning: a per-fold search adds +0.0131 rho to FACER's original model, so its lead over crisprHAL 2's best known settings is +0.0161. | Part 5 | `tuning.csv`, `tuning_trace.csv` |
-| `tune_ecoli` | 559 | Joint hyperparameter search for the E. coli model, with the selection kept apart from the confirmation. | Finding 4 | `tune_budget_check.csv`, `tune_configs.json` +9 |
+| `tune_ecoli` | 559 | Joint hyperparameter search for the E. coli model, with the selection kept apart from the confirmation. | Finding 4 | `tune_base_configs.json`, `tune_base_confirm.csv` +13 |
 | `tune_espcas9` | 100 | Hyperparameter search on crisprHAL 2's eSpCas9 TRAINING rows only, then one scoring on their test file. | Appendix B | `tune_esp_configs.json`, `tune_esp_confirm.csv` +3 |
 | `xgb_knobs` | 267 | Of eight XGBoost knobs never tuned before, only tree size matters: depth 6 adds +0.0063 rho, while the rest add at most +0.0024 or lower it. | Appendix B | `xgb_knobs.csv`, `xgb_knobs_verify.csv` |
 
@@ -434,7 +434,7 @@ The tool the project is for: give it a genome and a cut site and it returns the 
 | `family_a_table` | 291 | Family A for any genome: a FASTA file in, the 348 flank columns of every NGG guide out. | — | — |
 | `train_model` | 90 | Fit the shipped FACER models (tuned and default) on all 33,567 curated guides and save them with everything needed to score a new guide. | — | `tune_configs.json` |
 
-### `sgrna/paper/`  —  24 modules, 8,334 lines
+### `sgrna/paper/`  —  24 modules, 8,361 lines
 
 The tooling the paper rests on: the audit, the figures, the import and reference guards, and the code map.
 
@@ -450,7 +450,7 @@ The tooling the paper rests on: the audit, the figures, the import and reference
 | `paper_numbers_A` | 444 | Audit of the numbers in the draft paper's claims [0]-[19], [35]-[45] (group A): data sets and methods, the flank effect, its mechanism and the appendix constraints. | Appendix A | `ablation_curated.csv`, `ablation_curated_gene.csv` +41 |
 | `paper_numbers_B` | 235 | Audit of the numbers in the draft paper's claims [20]-[28], [32]-[34] and [49] (group B): every number is recomputed from a stored result file and compared with the value the paper prints. | Finding 3 | `ablation_curated.csv`, `ceiling_parametric.csv` +26 |
 | `paper_numbers_C` | 332 | Audit of paper claims [29]-[31], [46]-[48], [50]-[55] (group C): every number is recomputed from a stored result file. | Part 5 | `ablation_curated.csv`, `ablation_label_curated.csv` +39 |
-| `paper_numbers_D` | 844 | Audit of the numbers added to the paper (point form) in the second pass of 23 Nov 2026: one protocol, the reach of the flank signal, controls, the transfer matrix, FACER against crisprHAL 2 on more metrics … | Appendix B | `ablation_curated.csv`, `ablation_paper_folds_summary.csv` +67 |
+| `paper_numbers_D` | 870 | Audit of the numbers added to the paper (point form) in the second pass of 23 Nov 2026: one protocol, the reach of the flank signal, controls, the transfer matrix, FACER against crisprHAL 2 on more metrics … | Appendix B | `ablation_curated.csv`, `ablation_paper_folds_summary.csv` +69 |
 | `report_checks_CIT` | 93 | Checks on the report's citation-related numbers (tag CIT): each `got` is computed from a stored file. | Part 5 | `noshay_original.csv` |
 | `report_checks_R1` | 313 | Report checks R1: numbers of PROGRESS_REPORT.md in the Summary, 'How to read', 'What earns a place' and Finding 1 that had no line in the audit, recomputed from a stored file or from the repository's own code. | Finding 1 | `ablation_curated.csv`, `ablation_curated_gene.csv` +25 |
 | `report_checks_R2` | 347 | Audit of Findings 2 to 4 of PROGRESS_REPORT.md (Finding 2 on the flank effect, Finding 3 on transfer and confound controls, Finding 4 on the model being out of material) … | Finding 2 | `ablation_curated.csv`, `ablation_main.csv` +26 |
@@ -461,7 +461,7 @@ The tooling the paper rests on: the audit, the figures, the import and reference
 | `report_checks_R7` | 559 | Report checks R7: numbers of Appendix A and the first part of Appendix B of PROGRESS_REPORT.md (Controls and nulls; the methods and controls behind Findings 1-7, up to 'Why rho, and why R2') that had no line in the audit … | Appendix B | `ablation_curated.csv`, `ablation_curated_gene.csv` +58 |
 | `report_checks_R8` | 460 | Audit of the rest of the appendices of PROGRESS_REPORT.md (Appendix B2 why the imported families failed, B2a curation, B3 the family ablations on the curated cohort, B4 shape and 3D structure … | Appendix B5 | `ablation_curated.csv`, `ablation_curated_gene.csv` +52 |
 | `report_numbers` | 44 | Audit of the numbers added to the report by the line-by-line review of 23 Nov 2026 (modules R1 to R8 and CIT). | — | — |
-| `reproduce` | 227 | Do the modules still write the files the audit reads? | tooling | — |
+| `reproduce` | 228 | Do the modules still write the files the audit reads? | tooling | — |
 | `standalone` | 38 | Run one audit module on its own, with the same pass rule as the whole audit. | Appendix B3 | — |
 | `verify_numbers` | 1026 | Audit: recompute every headline number of Appendix B4 and the Finding 3 addendum from the result files and compare with the value typed into the report. | tooling | — |
 

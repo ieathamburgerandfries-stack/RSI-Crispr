@@ -70,6 +70,7 @@ CASES = [
     dict(name="tune-analysis", cmd=["sgrna.tuning.tune_ecoli", "--analyze"], stdout="tune_stage1_effects.txt"),
     dict(name="tune-confirm-split1", cmd=["sgrna.tuning.tune_ecoli", "--confirm"], writes=["tune_confirm.csv"]),
     dict(name="tune-confirm-split2", cmd=["sgrna.tuning.tune_ecoli", "--split", "2", "--confirm"], writes=["tune_split2_confirm.csv"]),
+    dict(name="tune-confirm-base-cohort", cmd=["sgrna.tuning.tune_ecoli", "--cohort", "base", "--confirm"], writes=["tune_base_confirm.csv"]),
     dict(name="ablation-family-a-at-tuned", cmd=["sgrna.cohorts.tuned_ablation", "--design", "family_a", "--summarise-only"], writes=["family_a_at_tuned_summary.csv"]),
     dict(name="ablation-local-sequence", cmd=["sgrna.cohorts.tuned_ablation", "--design", "local_sequence", "--summarise-only"], writes=["local_sequence_bound_summary.csv"]),
     dict(name="family-a-by-organism", cmd=["sgrna.compare.family_a_by_organism"], writes=["family_a_by_organism.csv"]),

@@ -12,8 +12,6 @@
   "undefined": [],
   "bad_calls": [],
   "duplicates": [],
-  "undocumented": [
-   "sgrna/tuning/tune_ecoli.py:515: argument --cohort is not named in the docstring"
-  ]
+  "undocumented": []
  }
 }
