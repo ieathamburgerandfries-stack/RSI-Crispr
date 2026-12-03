@@ -1,4 +1,4 @@
-"""Family D2 -- DNA supercoiling at the target, from GapR-seq.
+"""Family K -- DNA supercoiling at the target, from GapR-seq.
 
 Guo et al. (2018) could not explain why some chromosomal loci resist cutting
 regardless of guide sequence, and pointed at "unknown chromosomal factors".
@@ -73,7 +73,7 @@ Writes:  data/interim/features/d_supercoiling.csv (one row per sgRNAID; columns 
          data/interim/gapr_tracks.npz (the cache of the mean track per role, written on the first run)
 
 Provides: `load_tracks(force=False, verbose=True)` returns the mean track (float32 array over the genome) of each role (signal, control, rifampicin, truncated),
-  parsing the wiggles or reading the cache; `build(index, tracks=None)` returns the family-D2 DataFrame; `main()` is the bare command. Called through `REGISTRY`
+  parsing the wiggles or reading the cache; `build(index, tracks=None)` returns the family-K DataFrame; `main()` is the bare command. Called through `REGISTRY`
   by `sgrna.build.build_features` and `sgrna.compare.strand`; its block is read back through `load_block("d_supercoiling")` by
   `sgrna.build.make_diagnostic_blocks` and `sgrna.controls.rederive`.
 """

@@ -2,21 +2,22 @@
 
 Each module exposes `build(index) -> DataFrame` keyed by sgRNAID, with every
 other column prefixed `eng.`. Families are independent: build one, rebuild
-one, drop one, without touching the rest.
+one, drop one, without touching the rest. (Until 3 December 2026 the supercoiling family was lettered D2 and the duplex-thermodynamics family D1; the module names, and so every
+file and column name, are unchanged, which is why `d_supercoiling` is family K.)
 
 Family   Module            What it adds                        Needs
 -------  ----------------  ----------------------------------  ---------------
 A        a_flank           sequence + QCT outside the 20-mer    genome only
 B        b_energy          CRISPRoff dG decomposition           crisproff repo
 C        c_folding         sgRNA folding, spacer:scaffold       ViennaRNA
-D1       d_mechanics       DNA duplex thermodynamics            genome only
-D2       d_supercoiling    GapR-seq supercoiling density        GSE152880 wigs
+D        d_mechanics       DNA duplex thermodynamics            genome only
 E        e_nucleoid        Hi-C 3D structure, NAP dependence    Lioy 2018
 F        f_methylation     Dam/Dcm motifs at PAM and seed       genome only
 G        g_transcription   TSS distance, strand, expression     RegulonDB + P1K
 H        h_offtarget       off-target burden, target copies     genome only
 I        i_shape           flank DNA bendability / deformability genome only
 J        j_periodicity     GC skew + helical-repeat periodicity  genome only
+K        d_supercoiling    GapR-seq supercoiling density        GSE152880 wigs
 """
 
 from __future__ import annotations

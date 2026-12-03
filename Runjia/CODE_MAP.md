@@ -189,7 +189,7 @@ the code. `./run_ext.sh sgrna.<package>.<module> --help` prints the options from
   0.2897 / 0.5251. Exploratory sweeps only.
 * **Two configurations, two libraries.** The 13,880-row anchor uses XGBoost as predictor, which reproduces Noshay et al.'s figure. The curated head-to-head modules default to LightGBM as predictor (`--model lightgbm`) with XGBoost still
   selecting, and the main hyperparameter search in `tuning/` ran on LightGBM. They agree within 0.001 wherever both were run, but a number from one is not a number from the other.
-* **Grouped cross-validation is not optional for positional features.** About 20 guides sit in every gene, so plain `KFold` lets a model score by recognising a locus. Report anything positional (D2, E, G) under `arc5` or a blocked
+* **Grouped cross-validation is not optional for positional features.** About 20 guides sit in every gene, so plain `KFold` lets a model score by recognising a locus. Report anything positional (K, E, G) under `arc5` or a blocked
   scheme (`run_ablation.GROUP_CHOICES`, `load_groups`).
 * **A family's gain is an increment over a base, not a contribution.** Test each family alone, stacked and against permuted columns, or a gain may re-parameterise something already in the matrix (Appendix B3).
 * **`cross_validate` resumes from `results/folds_<tag>.csv`.** A recorded fold is skipped, which lets a long run survive a dropped session and is also how a cached result was once replayed into a control arm that never ran. Give every arm
@@ -289,15 +289,15 @@ Decode the published matrix, locate every guide on the genome, rebuild features 
 
 ### `sgrna/features/`  —  14 modules, 2,719 lines
 
-The eleven feature families A-J (family A, the flanking-DNA composition, is the one that matters) and the shape / 3D descriptors that Appendix B4 tested against it.
+The eleven feature families A-K (family A, the flanking-DNA composition, is the one that matters) and the shape / 3D descriptors that Appendix B4 tested against it.
 
 | module | lines | what it does | reported in | writes |
 |---|---:|---|---|---|
 | `a_flank` | 239 | Family A -- sequence and quantum descriptors outside the 20 nt protospacer. | Appendix B3 | — |
 | `b_energy` | 168 | Family B -- the R-loop free-energy decomposition (CRISPRoff / CRISPRspec). | Appendix B3 | — |
 | `c_folding` | 149 | Family C -- sgRNA folding, done on the transcript that is actually made. | Appendix B3 | — |
-| `d_mechanics` | 205 | Family D1 -- how hard the target duplex is to open, position by position. | Appendix B3 | — |
-| `d_supercoiling` | 234 | Family D2 -- DNA supercoiling at the target, from GapR-seq. | Appendix B3 | — |
+| `d_mechanics` | 205 | Family D -- how hard the target duplex is to open, position by position. | Appendix B3 | — |
+| `d_supercoiling` | 234 | Family K -- DNA supercoiling at the target, from GapR-seq. | Appendix B3 | — |
 | `dnashape` | 203 | The DNAshapeR pentamer query table, separated into the kinds of column it lumps together. | Appendix B4 | — |
 | `e_nucleoid` | 226 | Family E -- nucleoid organisation, the bacterial answer to chromatin. | Appendix B3 | — |
 | `f_methylation` | 128 | Family F -- Dam and Dcm methylation at the target site. | Appendix B3 | — |

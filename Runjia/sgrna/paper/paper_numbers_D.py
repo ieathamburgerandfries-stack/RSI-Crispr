@@ -328,7 +328,7 @@ def run(chk):
     _meta = json.loads((_I / "expanded_meta.json").read_text())
     claim("[D19] base columns of the curated cohort", len(_meta["feature_names"]), "6,169")
     _tot = 0
-    for _lab, _nm, _txt in (("A", "a_flank", "348"), ("B", "b_energy", "10"), ("C", "c_folding", "9"), ("D1", "d_mechanics", "30"), ("D2", "d_supercoiling", "26"),
+    for _lab, _nm, _txt in (("A", "a_flank", "348"), ("B", "b_energy", "10"), ("C", "c_folding", "9"), ("D", "d_mechanics", "30"), ("K", "d_supercoiling", "26"),
                             ("E", "e_nucleoid", "20"), ("F", "f_methylation", "17"), ("G", "g_transcription", "19"), ("H", "h_offtarget", "13"),
                             ("I", "i_shape", "152"), ("J", "j_periodicity", "24")):
         _n = len(pd.read_csv(_I / "features" / f"{_nm}_curated.csv", nrows=1).columns) - 1

@@ -51,7 +51,7 @@ BEGIN, END = "<!-- generated:begin -->", "<!-- generated:end -->"
 PACKAGES = [
     ("", "Three single files at the root of the package, not folders: `config.py` (project paths and shared constants), `io_utils.py` (reading the base matrix and writing feature blocks) and `common.py` (output folders and the resolver for results this repository does not track). Nearly every other module imports them."),
     ("build", "Decode the published matrix, locate every guide on the genome, rebuild features for guides outside it, and the array featurisers that score a guide in tens of microseconds."),
-    ("features", "The eleven feature families A-J (family A, the flanking-DNA composition, is the one that matters) and the shape / 3D descriptors that Appendix B4 tested against it."),
+    ("features", "The eleven feature families A-K (family A, the flanking-DNA composition, is the one that matters) and the shape / 3D descriptors that Appendix B4 tested against it."),
     ("harness", "The leakage-safe cross-validation harness every experiment runs through, plus the notebook front end."),
     ("tuning", None),
     ("cohorts", "Ablations on the curated cohort and the arguments about what its numbers mean (ceilings, inflation, label noise), including the shape ablations of Appendix B4."),

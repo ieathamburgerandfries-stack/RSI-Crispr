@@ -1,4 +1,4 @@
-"""Family D1 -- how hard the target duplex is to open, position by position.
+"""Family D -- how hard the target duplex is to open, position by position.
 
 Cas9 invades double-stranded DNA. Before an R-loop can form the duplex has to
 breathe open next to the PAM, so the *local* stability of the target -- not
@@ -34,7 +34,7 @@ Writes:  data/interim/features/d_mechanics.csv (one row per sgRNAID; columns `en
 
 Provides: `duplex_thermo(seq)` returns (dH, dS, dG37) of a matched DNA duplex; `melting_temperature(seq, conc)` returns Tm in degrees C; `stacking_profile(seq)`
   returns dG37 of each dinucleotide step; `sliding_dg(seq, window)` returns dG37 of every window-nt sub-duplex (default 5);
-  `features_for_guide(proto, pam, upstream, downstream)` returns the `eng.mech.*` values of one guide; `build(index)` returns the family-D1 DataFrame; `main()`
+  `features_for_guide(proto, pam, upstream, downstream)` returns the `eng.mech.*` values of one guide; `build(index)` returns the family-D DataFrame; `main()`
   is the bare command. Called through `REGISTRY` by `sgrna.build.build_features` and `sgrna.compare.strand`; no module imports it by name.
 """
 
