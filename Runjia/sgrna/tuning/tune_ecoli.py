@@ -22,6 +22,16 @@ is a free dimension: each model is fitted with up to 2,000 trees and scored at a
     python -m sgrna.tuning.tune_ecoli --confirm
     python -m sgrna.tuning.tune_ecoli --analyze            # what the 200 draws say about each knob (writes nothing; the stored copy is tune_stage1_effects.txt)
 
+**The baseline's own search** (`--cohort base`, `BASE_PLAN`) gives the 20-mer the search its comparison arm had. Every ablation reads the flank
+gain as rho(base + family A) - rho(base), and both arms have always been scored at settings chosen WITH family A present, so a part of the gain
+could be a tuning artefact: the baseline may simply be at the wrong settings for 6,169 columns. This holds plan 1's genes, split seed and
+gene grouping and changes only the columns (no family A) and the draw stream, so `tune_base_confirm.csv` and `tune_confirm.csv` are the two arms
+on the same CONFIRM genes, each at its own best settings. `--cohort base` takes only `--stage` and `--confirm`.
+
+    python -m sgrna.tuning.tune_ecoli --cohort base --stage 1      # 40 draws plus the champion and depth-6 anchors
+    python -m sgrna.tuning.tune_ecoli --cohort base --stage 2
+    python -m sgrna.tuning.tune_ecoli --cohort base --confirm
+
 **A second gene split** (`--split 2`) replicates the whole procedure, not the winner. Everything the first split claims rests on one partition of genes
 (`SPLIT_SEED = 2026`): the +0.0143 on held-out genes, the configurations d099x/d077x/..., the blend weights, and the untouched-genes comparison against
 crisprHAL 2. The bootstrap intervals resample genes *within* that split, so they cannot show split-to-split variation. Re-scoring d099x on a different
@@ -155,6 +165,13 @@ PLANS = {
             3, 3, "split-2 winner ({})", False, "average of top {}", "d099x"),
 }
 
+# The same procedure on the 20-mer alone (`--cohort base`), to give the baseline the search its comparison arm had.
+# Every ablation reads the flank gain as rho(base + family A) - rho(base) at settings chosen WITH family A present, so a
+# baseline left at those settings could make part of the gain a tuning artefact. This plan holds the genes, the split seed
+# and the grouping of plan 1 and changes only the columns (6,169 base, no family A) and the draw stream.
+BASE_PLAN = Plan(SPLIT_SEED, "tune_base_configs.json", "tune_base_stage1.csv", "tune_base_stage2.csv", "tune_base_confirm.csv",
+                 DIR / "base", "b", 150_000, 40, 71, (72,), 3, 3, "20-mer winner ({})", True, "average of top {}")
+
 
 # ------------------------------------------------------------------ data
 def _confirm_genes(genes, seed: int) -> set:
@@ -162,13 +179,16 @@ def _confirm_genes(genes, seed: int) -> set:
 
 
 class Cohort:
-    def __init__(self, plan: Plan | None = None):
+    def __init__(self, plan: Plan | None = None, base_only: bool = False):
         self.plan = plan or PLANS[1]
         self.plan.cache.mkdir(parents=True, exist_ok=True)
         X, y, _, protos = load_base()
-        A, _ = load_block("a_flank", protos)
         g, ok = load_groups("gene", protos)
-        self.X = np.hstack([X, A])[ok]
+        if base_only:                                  # the 20-mer alone, for BASE_PLAN
+            self.X = X[ok]
+        else:
+            A, _ = load_block("a_flank", protos)
+            self.X = np.hstack([X, A])[ok]
         self.y = y[ok]
         self.g = np.asarray(g[ok], dtype=object)
         genes = np.array(sorted(set(self.g)))
@@ -502,15 +522,19 @@ def main():
     ap.add_argument("--fullcv", action="store_true", help="split 1 only")
     ap.add_argument("--budget", action="store_true", help="split 1 only")
     ap.add_argument("--external", nargs="*", default=None, help="split 1 only: draw names to run on the eSpCas9 screen")
+    ap.add_argument("--cohort", choices=("full", "base"), default="full",
+                    help="full: base + family A (6,517 columns); base: the 20-mer alone (6,169), the baseline's own search on plan 1's genes")
     a = ap.parse_args()
     if a.split != 1 and (a.fullcv or a.budget or a.external is not None or a.analyze):
         ap.error("--fullcv, --budget, --external and --analyze belong to split 1")
+    if a.cohort == "base" and (a.split != 1 or a.fullcv or a.budget or a.external is not None):
+        ap.error("--cohort base runs on plan 1's genes and takes only --stage and --confirm")
     if a.analyze:
         analyze()
         if a.stage is None and not (a.confirm or a.fullcv or a.budget or a.external is not None):
             return
-    plan = PLANS[a.split]
-    co = Cohort(plan)
+    plan = BASE_PLAN if a.cohort == "base" else PLANS[a.split]
+    co = Cohort(plan, base_only=a.cohort == "base")
     print(f"cohort {co.X.shape}; DEV {len(co.dev):,} guides / CONFIRM {len(co.conf):,} guides "
           f"({len(set(co.g[co.dev]))} / {len(set(co.g[co.conf]))} genes)", flush=True)
     if a.split != 1:

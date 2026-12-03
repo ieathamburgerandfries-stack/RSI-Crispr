@@ -1,2 +1,6 @@
 # the design tool makes an empty project root for sgrna.config when RSI09_ROOT is not set
 .facer_root/
+
+# Run logs of the long searches (run_esp_tune.sh, the --cohort base run). results/ versions result
+# files, not transcripts: no .log has ever been tracked there, and the searches rewrite them on resume.
+results/*.log
