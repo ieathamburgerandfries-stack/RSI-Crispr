@@ -38,7 +38,8 @@ from .design_guide import MODELS, model_path
 
 SEED = 41
 NAMES = {"tuned": "d099x", "default": "champion"}
-PAPER = {"tuned": "five-fold CV holding whole genes out, 15 folds: rho 0.731 (sd 0.007)", "default": "five-fold CV holding whole genes out, 15 folds: rho 0.707 (sd 0.009)"}
+PAPER = {"tuned": "rho 0.7215 on the 1,204 genes no setting was chosen on (the headline figure); 0.7314 (sd 0.0065) in five-fold CV holding whole genes out, 15 folds, where its settings were chosen",
+         "default": "rho 0.7073 on the same 1,204 genes; 0.7074 (sd 0.0088) in five-fold CV holding whole genes out, 15 folds (nothing is searched for this model, so the two agree)"}
 
 
 def train(which: str, threads: int = 8, verbose: bool = True) -> Path:
