@@ -24,7 +24,8 @@ Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv,
          data_efficiency.csv, e2e_crisprhal.csv, e2e_facer_locus.csv, family_a_at_tuned_summary.csv, final_eval_espcas9.csv, gc_strata_corr.csv,
          gc_strata_corr_curated.csv, headtohead.csv, heldout_compare.csv, human_additivity_twin_summary.csv, inference_colab.csv, inference_cost.csv,
          inference_onecore.csv, inference_onecore_local.csv, interpret_position_profile.csv, matched_search_folds.csv, noshay_original.csv, panel_wt.csv,
-         sample_complexity.csv, sealed_holdout.csv, their_split_facer.csv, topend_confirm.csv, tune_fullcv.csv, tuning.csv, vs_crisprhal_wt.csv
+         sample_complexity.csv, sealed_holdout.csv, their_split_facer.csv, topend_confirm.csv, tune_cheap_confirm.csv, tune_cheap_cost.csv, tune_cheap_costmodel.csv, tune_cheap_sealed.csv,
+         tune_cheap_search.csv, tune_cheap_seeds.csv, tune_fullcv.csv, tuning.csv, vs_crisprhal_wt.csv
          the main project's results/ (`sgrna.common.MAIN_RESULTS`, files the fork does not track): folds_ladder_base_full+a_flank.csv, tuning_trials12.csv
          data/interim/transfer_WT-SpCas9/meta.json; external_data/crisprHAL/data/{WT-SpCas9_training,WT-SpCas9_testing,eSpCas9_testing}_data.csv; the source
          text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s)
@@ -42,6 +43,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.stats import t as student_t
 
 from ..common import OUT, MAIN_RESULTS
 from sgrna import config
@@ -318,6 +320,70 @@ def run(chk):
     chk(P + "headroom of a model at rho 0.70 below that ceiling, r = 0.71", sb(0.71) - 0.70, 0.21, 2)
     chk(P + "headroom of a model at rho 0.70 below that ceiling, r = 0.77", sb(0.77) - 0.70, 0.23, 2)
     chk(P + "headroom below the highest replicate figure, 0.77 - 0.70", 0.77 - 0.70, 0.07, 2)
+
+    # ---------------------------------------------------------------- the cost frontier: how much of the lead buys how much speed
+    print("report R6: the cost frontier of the frozen model")
+    _cm = pd.read_csv(OUT / "tune_cheap_costmodel.csv").iloc[0]
+    chk(P + "cost model, the ms a guide costs whatever the model is, x1e6", float(_cm.fixed_ms) * 1e6, 205, 0)
+    chk(P + "cost model, ms per tree, x1e6", float(_cm.per_tree_ms) * 1e6, 0.710, 3)
+    chk(P + "cost model, ms per tree and level, x1e6", float(_cm.per_tree_level_ms) * 1e6, 0.646, 3)
+    chk(P + "  its largest error, % of the mean", float(_cm.max_rel_error) * 100, 4.5, 1)
+    chk(P + "  the comparison count's largest error, % of the mean", float(_cm.comparisons_only_max_rel_error) * 100, 23.5, 1)
+    _cost = pd.read_csv(OUT / "tune_cheap_cost.csv").set_index("config")
+    _champ_ms = float(_cost.loc["400/d4/lr0.05/300 (the champion)", "ms_per_guide"])
+    chk(P + "the frozen model's scoring cost, ms per guide, batch 10,000 one thread", _champ_ms, 0.00144, 5)
+    chk(P + "  the fixed part as a share of it, %", float(_cm.fixed_ms) / _champ_ms * 100, 14, 0)
+    chk(P + "  so the most any model size can save, on the cost table's timing", _champ_ms / float(_cm.fixed_ms), 7.0, 1)
+    chk(P + "  the same on the calibration's own timing of the champion", float(_cm.max_speedup), 7.3, 1)
+    chk(P + "  both inside the band the report claims (about 7x)",
+        int(6.5 < _champ_ms / float(_cm.fixed_ms) < 7.5 and 6.5 < float(_cm.max_speedup) < 7.5), 1, 0)
+    chk(P + "  the two timings of the champion differ by, %",
+        abs(float(_cm.champion_ms) - _champ_ms) / _champ_ms * 100, 4, 0)
+    chk(P + "configurations in the grid", len(pd.read_csv(OUT / "tune_cheap_search.csv")), 480, 0)
+    _sealed = pd.read_csv(OUT / "tune_cheap_sealed.csv").set_index("config")
+    for _tag, _fast, _d, _lo, _hi in [("300/d3/lr0.12/300", 1.51, -0.0010, -0.0029, 0.0010),
+                                      ("100/d4/lr0.2/300", 2.90, -0.0125, -0.0147, -0.0102)]:
+        chk(P + f"{_tag}: cheaper than the frozen model by", _champ_ms / float(_cost.loc[_tag, "ms_per_guide"]), _fast, 2)
+        chk(P + f"{_tag}: sealed-gene difference from the champion", float(_sealed.loc[_tag, "d_vs_champion"]), _d, 4)
+        chk(P + f"{_tag}:   the interval, low", float(_sealed.loc[_tag, "d_lo"]), _lo, 4)
+        chk(P + f"{_tag}:   the interval, high", float(_sealed.loc[_tag, "d_hi"]), _hi, 4)
+    chk(P + "300/d3/lr0.12/300 is the cheapest the sealed genes cannot separate from the champion",
+        int(bool(_sealed.loc["300/d3/lr0.12/300", "indistinguishable"])), 1, 0)
+    _cf = pd.read_csv(OUT / "tune_cheap_confirm.csv")
+    for _tag, _lead, _lo, _hi, _ahead in [("300/d3/lr0.12/300", 0.0140, 0.0097, 0.0184, 15),
+                                          ("100/d4/lr0.2/300", 0.0053, 0.0010, 0.0096, 12)]:
+        _g = _cf[_cf.config == _tag]
+        _v = (_g.spearman - _g.crisprhal).to_numpy()
+        _h = student_t.ppf(0.975, len(_v) - 1) * _v.std(ddof=1) / np.sqrt(len(_v))
+        chk(P + f"{_tag}: lead over crisprHAL 2 on the 15 standard folds", float(_v.mean()), _lead, 4)
+        chk(P + f"{_tag}:   the interval, low", float(_v.mean() - _h), _lo, 4)
+        chk(P + f"{_tag}:   the interval, high", float(_v.mean() + _h), _hi, 4)
+        chk(P + f"{_tag}:   folds it is ahead in, of 15", int((_v > 0).sum()), _ahead, 0)
+
+    # the rest of EXTENSION_LOG section 66's load-bearing figures, which the report itself does not carry
+    chk(P + "cost model: a tree's own cost, in extra levels", float(_cm.fixed_cost_in_levels), 1.1, 1)
+    _seeds = pd.read_csv(OUT / "tune_cheap_seeds.csv")
+    chk(P + "points on the cost frontier", len(_seeds), 14, 0)
+    chk(P + "  of them clearing the floor on three seeds", int(_seeds.clears_floor.sum()), 12, 0)
+    chk(P + "the cheapest seed-41 survivor, below the floor once three seeds are averaged",
+        float(_seeds[(_seeds.n_estimators == 150) & (_seeds.max_depth == 2)].rho_mean.iloc[0]), 0.6960, 4)
+    _g = _cf[_cf.config == "300/d3/lr0.12/300"]
+    chk(P + "300/d3/lr0.12/300: standard-protocol rho", float(_g.spearman.mean()), 0.707367, 6)
+    chk(P + "  the champion's, from its own file", float(
+        pd.read_csv(OUT / "gene_grouped_facer_3seeds.csv").query("model == 'FACER default'").spearman.mean()), 0.707398, 6)
+    chk(P + "  the gap between them", abs(float(_g.spearman.mean()) - 0.7073981532332426), 0.00003, 5)
+    chk(P + "150/d3/lr0.2/300: cheaper than the frozen model by", _champ_ms / float(_cost.loc["150/d3/lr0.2/300", "ms_per_guide"]), 2.55, 2)
+    chk(P + "150/d3/lr0.2/300: sealed-gene difference from the champion",
+        float(_sealed.loc["150/d3/lr0.2/300", "d_vs_champion"]), -0.0074, 4)
+    _g2 = _cf[_cf.config == "150/d3/lr0.2/300"]
+    chk(P + "150/d3/lr0.2/300: lead over crisprHAL 2", float((_g2.spearman - _g2.crisprhal).mean()), 0.0078, 4)
+    chk(P + "400/d4/lr0.08/300 at the champion's price: sealed-gene gain",
+        float(_sealed.loc["400/d4/lr0.08/300", "d_vs_champion"]), 0.0035, 4)
+    chk(P + "  the interval, low", float(_sealed.loc["400/d4/lr0.08/300", "d_lo"]), 0.0018, 4)
+    chk(P + "  the interval, high", float(_sealed.loc["400/d4/lr0.08/300", "d_hi"]), 0.0052, 4)
+    chk(P + "  and it costs the same, ms per guide", float(_cost.loc["400/d4/lr0.08/300", "ms_per_guide"]), 0.00144, 5)
+    chk(P + "200/d5/lr0.08/300 costs the same as the free configuration but reads lower on sealed genes, by",
+        float(_sealed.loc["300/d3/lr0.12/300", "rho"]) - float(_sealed.loc["200/d5/lr0.08/300", "rho"]), 0.0017, 4)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
