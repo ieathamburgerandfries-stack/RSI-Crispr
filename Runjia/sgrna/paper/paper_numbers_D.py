@@ -365,6 +365,32 @@ def run(chk):
                      ("missing-value pattern equal", "1"), ("maximum absolute difference in a column", "0"), ("maximum absolute difference in the prediction", "0"),
                      ("guides listed at distance 0 by their own cut site", "600")):
         claim(f"[D20] design check: {_k}", _dc[_k], _txt)
+    # the restricted featuriser: each shipped model builds only its own columns, and must get the same numbers
+    for _w, _n in (("default", "300"), ("tuned", "450")):
+        claim(f"[D20] restricted featuriser, facer_{_w}: columns kept of 6,517", _dc[f"facer_{_w}: columns kept of 6,517"], _n)
+        for _k in ("largest difference, restricted build from a context table", "largest difference, restricted build from genome coordinates",
+                   "largest difference between the three routes to a score"):
+            claim(f"[D20]   facer_{_w}: {_k}", _dc[f"facer_{_w}: {_k}"], "0")
+    _ed = pd.read_csv(OUT / "e2e_facer_design.csv").set_index(["model", "width_nt"])
+    claim("[D20] restricted featuriser: routes agree at every width", float(_ed.identical.all()), "1")
+    # the restricted cost is the stable quantity; the full path's 1 Mb cost swings with memory pressure (it allocates 2.8 GB
+    # against 0.14 GB), so the ratio is audited as a floor rather than pinned to a value.
+    for _w, _t, _floors in (("facer_default", ("0.0137", "0.0048", "0.0062"), (1.8, 4.0, 5.0)),
+                            ("facer_tuned", ("0.0337", "0.0221", "0.0235"), (1.2, 1.7, 1.8))):
+        for _width, _txt, _fl in zip((1_000, 100_000, 1_000_000), _t, _floors):
+            claim(f"[D20] {_w}: design-path ms per guide at {_width:,} nt, own columns only", _ed.loc[(_w, _width), "restricted_ms_per_guide"], _txt)
+            claim(f"[D20]   speed-up over the full block at {_width:,} nt is above {_fl}", float(_ed.loc[(_w, _width), "speedup"] > _fl), "1")
+    claim("[D20] the tuned model's 100 kb speed-up stays under two", float(_ed.loc[("facer_tuned", 100_000), "speedup"] < 2.0), "1")
+    _hal10k = float(pd.read_csv(OUT / "e2e_crisprhal.csv").set_index("batch").loc[10_000, "ms_per_guide"])
+    for _w, _txt in (("facer_default", "255"), ("facer_tuned", "55")):
+        claim(f"[D20] {_w} over crisprHAL 2 at 100 kb, own columns only", _hal10k / float(_ed.loc[(_w, 100_000), "restricted_ms_per_guide"]), _txt)
+    _pt = pd.read_csv(OUT / "e2e_facer_design_parts.csv").set_index(["model", "part"]).share_of_total
+    for _w, _mod, _base in (("facer_default", "0.0614", "0.6741"), ("facer_tuned", "0.4426", "0.3757")):
+        claim(f"[D20] {_w}: share of the full design path spent predicting", _pt[(_w, "model prediction")], _mod)
+        claim(f"[D20] {_w}: share spent on the base featuriser", _pt[(_w, "base featuriser, 6,169 columns")], _base)
+    _n1m = float(_ed.loc[("facer_default", 1_000_000), "n_guides"])
+    claim("[D20] 1 Mb feature matrix, all 6,517 columns, GB", _n1m * 6517 * 4 / 1e9, "2.95")
+    claim("[D20] 1 Mb feature matrix, the default model's own 300 columns, GB", _n1m * 300 * 4 / 1e9, "0.14")
     _db = pd.read_csv(OUT / "design_benchmark.csv").set_index(["window_bp", "model"])
     for _w, _t in ((250, ("3,044", "5.07", "0.771", "0.760", "0.782", "0.487", "0.209", "0.764")), (500, ("4,150", "6.35", "0.778", "0.768", "0.788", "0.436", "0.176", "0.771")),
                    (1000, ("3,396", "9.33", "0.784", "0.773", "0.795", "0.355", "0.130", "0.780"))):

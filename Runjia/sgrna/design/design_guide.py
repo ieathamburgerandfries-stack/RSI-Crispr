@@ -81,11 +81,21 @@ def model_path(which: str, ext: str) -> Path:
     """`models/facer_<which><ext>`; built from pieces so the code map does not mistake the prefix for a result file."""
     return MODELS / ("facer" + "_" + which + ext)
 FLANK = 1000
+N_BASE = 6169        # base columns, which come first in the 6,517: a column id at or above this is a family-A column
+SPACER = 20
 COMP = str.maketrans("ACGTN", "TGCAN")
 
 
 def revcomp(s: str) -> str:
     return s.translate(COMP)[::-1]
+
+
+def _spacer_codes(protospacers) -> np.ndarray:
+    """(n, 20) uint8 base codes of 20-mer strings (255 for anything that is not ACGT), as the array featurisers take."""
+    from ..build.a_flank_fast import LUT
+
+    seqs = [str(x).upper() for x in protospacers]
+    return LUT[np.frombuffer("".join(seqs).encode("ascii"), np.uint8)].reshape(len(seqs), SPACER)
 
 
 # ---------------------------------------------------------------------------------------------------------------- genome
@@ -213,6 +223,31 @@ class Facer:
         self.v_mapping = json.loads((MODELS / "resources" / "v_column_mapping.json").read_text())
         self.index = np.asarray(meta["column_index"], dtype=int)
         self.median = np.asarray(meta["medians"], dtype=np.float32)
+        base = self.index < N_BASE
+        self.base_cols, self.base_slots = self.index[base], np.where(base)[0]
+        self.flank_cols, self.flank_slots = self.index[~base] - N_BASE, np.where(~base)[0]
+        self._plans: tuple | None = None
+
+    # ---------------------------------------------------------------- the columns this model uses
+    @property
+    def plans(self) -> tuple:
+        """(base plan, flank plan) for building only the columns this model was fitted on.
+
+        A fit keeps a few hundred of the 6,517 columns, but both featurisers were written to produce the whole block, so the design path
+        used to compute 6,517 columns per guide and then throw away 95% of them. Each featuriser's plan maps an output column to the work
+        that produces it, so restricting the plan to `self.index` leaves a builder that does only that work. The base plan writes straight
+        into this model's column order (`base_slots`); the flank plan is dense, and `features_at_sites` scatters its 78-110 columns.
+
+        Built once per model and cached. `sgrna.build.base_fast.check_columns` and `sgrna.build.flank_locus.check_columns` assert that the
+        restricted builders agree with the full ones column for column; `design.check_design` runs both for the two shipped models.
+        """
+        if self._plans is None:
+            from ..build import base_fast as BF
+            from ..build import flank_locus as FL
+
+            self._plans = (BF.column_plan(self.base_cols, self.v_mapping, self.tables, slots=self.base_slots),
+                           FL.column_plan(self.flank_cols, self.tables))
+        return self._plans
 
     def features(self, ctx: pd.DataFrame) -> np.ndarray:
         """(n, 6,517) float32: the 6,169 base columns from the 20-mer, then the 348 flank columns."""
@@ -224,14 +259,56 @@ class Facer:
         Ma, _ = AF.build_matrix(idx, self.tables)
         return np.hstack([Mb, Ma.astype(np.float32)])
 
-    def predict_features(self, X: np.ndarray) -> np.ndarray:
-        Xs = np.array(X[:, self.index], dtype=np.float32)
+    def features_used(self, ctx: pd.DataFrame) -> np.ndarray:
+        """(n, len(self.index)) float32 from a context table: this model's own columns, in its own order, imputed and ready to score.
+
+        The flank columns still come one guide at a time, from the strings in `ctx`, because a context table carries no genome coordinates.
+        `features_at_sites` is the cheaper route when the caller has the genome.
+        """
+        from ..build import a_flank_fast as AF
+        from ..build import base_fast as BF
+
+        bp, _ = self.plans
+        X = np.empty((len(ctx), len(self.index)), np.float32)
+        BF.fill_columns(bp, _spacer_codes(ctx["protospacer"]), out=X)
+        idx = ctx.assign(sgRNAID=ctx["protospacer"], located=True)
+        Ma, _ = AF.build_matrix(idx, self.tables)
+        X[:, self.flank_slots] = Ma[:, self.flank_cols]
+        return self._impute(X)
+
+    def features_at_sites(self, codes: np.ndarray, left0, sign) -> np.ndarray:
+        """(n, len(self.index)) float32 for guides given as plus-strand 0-based protospacer starts and +1/-1 strands in `codes`.
+
+        `codes` is a whole record's base codes, from `flank_locus.genome_codes(sequence)`. Both blocks are read out of it: the 20-mer
+        straight from the array, and the flanks through the per-locus cumulative tracks, so guides that share a stretch of chromosome share
+        the precompute. Treats the record as circular, as the frozen pipeline does.
+        """
+        from ..build import base_fast as BF
+        from ..build import flank_locus as FL
+
+        bp, ap = self.plans
+        left0 = np.asarray(left0, np.int64)
+        plus = np.asarray(sign).ravel() > 0
+        X = np.empty((len(left0), len(self.index)), np.float32)
+        BF.fill_columns(bp, FL.protospacer_codes(codes, left0, plus), out=X)
+        X[:, self.flank_slots] = FL.build_matrix_subset(left0, np.where(plus, "+", "-"), ap, codes, self.tables)
+        return self._impute(X)
+
+    def _impute(self, Xs: np.ndarray) -> np.ndarray:
         r, c = np.where(np.isnan(Xs))
         Xs[r, c] = self.median[c]
-        return self.model.predict(Xs)
+        return Xs
+
+    def predict_features(self, X: np.ndarray) -> np.ndarray:
+        """Scores from a full (n, 6,517) block: selects this model's columns, imputes, predicts."""
+        return self.model.predict(self._impute(np.array(X[:, self.index], dtype=np.float32)))
 
     def predict(self, ctx: pd.DataFrame) -> np.ndarray:
-        return self.predict_features(self.features(ctx))
+        return self.model.predict(self.features_used(ctx))
+
+    def predict_at_sites(self, codes: np.ndarray, left0, sign) -> np.ndarray:
+        """Scores for guides located in a record's base codes: the cheapest route when the caller has the genome."""
+        return self.model.predict(self.features_at_sites(codes, left0, sign))
 
 
 # ---------------------------------------------------------------------------------------------------------------- the tool

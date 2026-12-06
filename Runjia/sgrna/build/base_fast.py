@@ -1,4 +1,4 @@
-"""The 6,169 base columns without a Python loop over columns or guides: the same matrix as `featurise.matrix`, on arrays.
+"""The 6,169 base columns without a Python loop over columns or guides: the same matrix as `featurise.matrix`, on arrays -- or only the few hundred of them a fitted model kept, 20 to 27 times faster and identical.
 
 `featurise.matrix` loops over 5,853 indicator columns and 316 tensor columns per call (about 4 ms of fixed cost, so a single guide
 costs 4.3 ms) and does a dictionary lookup per guide and column. Here every (unit, position) k-mer is turned into an integer
@@ -20,6 +20,10 @@ Imported by: build.curated_matrix, compare.eukaryote_rules, compare.vs_crisprhal
 Provides:
     matrix_fast(protospacers, v_mapping=None, tables=None, codes=None)   (n, 6,169) float32 matrix of the 20-mers and the column names, equal to
         `featurise.matrix`; `codes` (an (n, 20) uint8 array of 0-3 base codes) skips the string step
+    column_plan(cols, v_mapping=None, tables=None, slots=None)   a plan that builds only the columns `cols` (ids into the 6,169), each written at its
+        slot (default `0, 1, 2, ...`): the same work `matrix_fast` does for those columns and none of the rest
+    fill_columns(cplan, codes, out=None)   execute a `column_plan` on (n, 20) base codes, into `out` or a new array of the plan's width
+    check_columns(cols, n=3000, v_mapping=None, tables=None)   whether `fill_columns` reproduces `matrix_fast` on those columns, on real guides
     check(n=None)                                                         the command above; returns (whether the first 3,000 rows are identical to
         `featurise.matrix`, the matrix of all the guides used)
 
@@ -109,6 +113,71 @@ def matrix_fast(protospacers, v_mapping=None, tables=None, codes=None):
         v = plan["dense"][(unit, prop)][np.where(i < 0, 0, i)]
         M[:, cols] = np.where(i < 0, np.nan, v).astype(np.float32)
     return M, plan["names"]
+
+
+# ------------------------------------------------------------------ one model's own columns
+def column_plan(cols, v_mapping=None, tables=None, slots=None) -> dict:
+    """What `cols` (ids into the 6,169) need built, and where each lands: a plan `fill_columns` can execute.
+
+    `matrix_fast` writes all 6,169 columns because `_plan` groups every column by the (unit, position) k-mer it reads. That grouping is
+    also what makes a subset cheap: a column's group entry carries its own output index, so dropping the entries whose index is not wanted
+    leaves a plan that writes only the rest, from the same `_window_index` passes. A fitted model needs a few hundred of the columns, so
+    the writes and the output array shrink by more than an order of magnitude and the values are unchanged.
+
+    `slots` says where each column of `cols` goes in the output (default `0, 1, 2, ...`), so a caller can write straight into the column
+    order its model wants instead of building a block and re-indexing it.
+    """
+    plan = _plan(v_mapping or featurise.load_v_mapping(), tables or qct.load_tables())
+    cols = np.asarray(cols, dtype=int)
+    slots = np.arange(len(cols)) if slots is None else np.asarray(slots, dtype=int)
+    if len(cols) != len(slots):
+        raise ValueError(f"{len(cols)} columns but {len(slots)} slots")
+    if cols.size and (cols.min() < 0 or cols.max() >= plan["n"]):
+        raise ValueError(f"column ids must lie in 0..{plan['n'] - 1}")
+    where = {int(c): int(s) for c, s in zip(cols, slots)}
+    v, q = [], []
+    for unit, (ocols, pos, code) in plan["v_groups"].items():
+        keep = np.array([int(c) in where for c in ocols], bool)
+        if keep.any():
+            v.append((UNITS[unit], np.array([where[int(c)] for c in ocols[keep]]), pos[keep], code[keep]))
+    for (unit, prop), (ocols, pos) in plan["q_groups"].items():
+        keep = np.array([int(c) in where for c in ocols], bool)
+        if keep.any():
+            q.append((qct.UNIT_SPAN[unit], np.array([where[int(c)] for c in ocols[keep]]), pos[keep], plan["dense"][(unit, prop)]))
+    spans = sorted({s for s, *_ in v} | {s for s, *_ in q})
+    return dict(n_cols=len(cols), width=int(slots.max()) + 1 if len(slots) else 0, v=v, q=q, spans=spans,
+                names=[plan["names"][int(c)] for c in cols])
+
+
+def fill_columns(cplan: dict, codes, out=None) -> np.ndarray:
+    """Write the columns of `column_plan` into `out` (float32, at least `cplan['width']` wide), or into a new array of exactly that width.
+
+    `codes` is the (n, 20) uint8 base-code array `flank_locus.protospacer_codes` returns (255 for anything that is not ACGT), as `matrix_fast` takes.
+    """
+    codes = np.ascontiguousarray(codes, np.uint8)
+    if codes.ndim != 2 or codes.shape[1] != SPACER_LENGTH:
+        raise ValueError(f"codes must be (n, {SPACER_LENGTH}), got {codes.shape}")
+    out = np.zeros((codes.shape[0], cplan["width"]), np.float32) if out is None else out
+    wi = {k: _window_index(codes, k) for k in cplan["spans"]}
+    for k, slots, pos, code in cplan["v"]:
+        out[:, slots] = (wi[k][:, pos] == code).astype(np.float32)
+    for k, slots, pos, dense in cplan["q"]:
+        i = wi[k][:, pos]
+        out[:, slots] = np.where(i < 0, np.nan, dense[np.where(i < 0, 0, i)]).astype(np.float32)
+    return out
+
+
+def check_columns(cols, n=3000, v_mapping=None, tables=None) -> bool:
+    """`fill_columns` against `matrix_fast` on real guides: the same values in the same places."""
+    from sgrna.harness.curated import load_base
+    _, _, _, protos = load_base()
+    P = list(protos[:n])
+    vm, tb = v_mapping or featurise.load_v_mapping(), tables or qct.load_tables()
+    full, _ = matrix_fast(P, vm, tb)
+    codes = LUT[np.frombuffer("".join(str(s).upper() for s in P).encode("ascii"), np.uint8)].reshape(len(P), SPACER_LENGTH)
+    got = fill_columns(column_plan(cols, vm, tb), codes)
+    ref = full[:, np.asarray(cols, dtype=int)]
+    return bool((np.isnan(ref) == np.isnan(got)).all()) and float(np.nanmax(np.abs(ref - got))) == 0.0
 
 
 def check(n=None):

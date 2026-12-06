@@ -8,6 +8,8 @@ timings do not depend on what was learned; every library runs on one thread (XGB
   featurise    the 6,517 columns per guide, including the 1,000-nt flank windows, warm and on one thread       -> cost_featurise.csv
   e2e          featurisation + column selection + imputation + model, on the cohort's guides                  -> e2e_facer.csv
   locus        every NGG site of a stretch of chromosome through the per-locus precompute: the design path    -> e2e_facer_locus.csv
+  design       the same stretch for the two shipped models, by both routes: the full block, and only their own columns -> e2e_facer_design.csv
+               and where the full path's time goes, component by component                                             -> e2e_facer_design_parts.csv
   inference    one fit of the champion, then latency and throughput of scoring 1, 100 and 10,000 guides      -> inference_cost.csv    (the oldest of the three; crisprHAL 2's numbers are recorded in HAL_INFERENCE)
   hal-model    crisprHAL 2's shipped WT-SpCas9 network alone, TensorFlow, one thread                          -> cost_crisprhal.csv
   hal-e2e      crisprHAL 2 with its one-hot encoding of random 378-nt contexts, then the network              -> e2e_crisprhal.csv
@@ -31,7 +33,7 @@ Run:
         # the TensorFlow parts, as a script under the TensorFlow interpreter, from `Runjia/`
 
 Flags:
-    --parts PART [PART ...]   which measurements to run (required; choices model, featurise, e2e, locus, inference, hal-model, hal-e2e); what each computes and
+    --parts PART [PART ...]   which measurements to run (required; choices model, featurise, e2e, locus, design, inference, hal-model, hal-e2e); what each computes and
                         which file it writes is in the table above; the parts run in the order given; the `hal-*` parts need the TensorFlow interpreter and
                         import nothing else of the package
     --members NAMES     comma-separated finalists of the mixed ensemble, configuration names from `results/tune_configs.json` or `results/mix_finalists.csv`
@@ -53,7 +55,7 @@ Reads:   results/tune_configs.json, tune_stage2.csv and mix_finalists.csv (the c
          data/interim/curated_guide_index.csv (featurise, e2e); data/interim/qct_lookup_tables.json and v_column_mapping.json (featurise, e2e, locus);
          data/reference/NC_000913.2.fasta (locus); data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (featurise, inference);
          external_data/crisprHAL/models/WT-SPCAS9.keras (hal-*)
-Writes:  results/cost_facer.csv, cost_featurise.csv, e2e_facer.csv, e2e_facer_locus.csv, inference_cost.csv (one per part, as in the table); the `hal-*`
+Writes:  results/cost_facer.csv, cost_featurise.csv, e2e_facer.csv, e2e_facer_locus.csv, e2e_facer_design.csv, e2e_facer_design_parts.csv, inference_cost.csv (one per part, as in the table); the `hal-*`
          parts write cost_crisprhal.csv and e2e_crisprhal.csv to `<ROOT>/RSI-Crispr-fork/Runjia/results/`
 """
 import os
@@ -61,7 +63,7 @@ import sys
 
 # The end-to-end and model timings run on one thread for every library. The variables must be set before numpy loads, which is why they are set here: for every part except the single-fit `inference`
 # (whose fit time is a different measurement, at the library's default threads), and whenever the module is imported by another one (`cost_repeats` imports `_make_models` and has always run this way).
-if not (__name__ == "__main__" and {a for a in sys.argv[1:] if not a.startswith("-") and a in {"model", "featurise", "e2e", "locus", "inference", "hal-model", "hal-e2e"}} == {"inference"}):
+if not (__name__ == "__main__" and {a for a in sys.argv[1:] if not a.startswith("-") and a in {"model", "featurise", "e2e", "locus", "design", "inference", "hal-model", "hal-e2e"}} == {"inference"}):
     for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "MKL_NUM_THREADS"):
         os.environ[_v] = "1"
 
@@ -273,6 +275,95 @@ def locus_side(sets, widths=(1_000, 100_000, 1_000_000), start=1_000_000):
     return rows
 
 
+
+def design_side(widths=(1_000, 100_000, 1_000_000), start=1_000_000):
+    """The two shipped models over a stretch of chromosome, by both routes: the full 6,517-column block, and only their own columns.
+
+    `locus_side` times models fitted on random data with a random column set, which is right for the model's own clock but understates
+    what restricting the featuriser is worth: a random 300 of 6,517 touches almost every k-mer unit and summary series, where a fitted
+    model's columns are concentrated. This part loads `models/facer_{default,tuned}` and runs their real column sets through
+    `Facer.predict_at_sites` (only their own columns) and through `Facer.predict_features` on the full block (the route the design path
+    took before), asserting that the two give identical scores before timing either.
+    """
+    from sgrna.build import featurise, qct
+
+    from ..build import base_fast as BF
+    from ..build import flank_locus as FL
+    from ..design.design_guide import Facer
+    widths = widths[:2] if QUICK else widths
+    tables, vm = qct.load_tables(), featurise.load_v_mapping()
+    codes = FL.genome_codes()
+    rows = []
+    for which in ("default", "tuned"):
+        f = Facer(which)
+        for width in widths:
+            l0, sg = FL.ngg_sites(codes, start, start + width)
+            plus = sg > 0
+            n = len(l0)
+
+            def full(l0=l0, sg=sg, plus=plus, f=f):
+                Mb, _ = BF.matrix_fast(None, vm, tables, codes=FL.protospacer_codes(codes, l0, plus))
+                Ma, _ = FL.build_matrix(l0, sg, codes, tables)
+                return f.predict_features(np.hstack([Mb, Ma.astype(np.float32)]))
+
+            def restricted(l0=l0, sg=sg, f=f):
+                return f.predict_at_sites(codes, l0, sg)
+
+            d = float(np.max(np.abs(full() - restricted())))
+            assert d == 0.0, f"facer_{which} at {width} nt: the two routes differ by {d}"
+            reps = _reps(10 if n < 5_000 else (3 if n < 50_000 else 1))
+            ms_full, ms_res = _time(full, reps), _time(restricted, reps)
+            rows.append(dict(model={"default": "facer_default", "tuned": "facer_tuned"}[which], width_nt=width, n_guides=n, n_columns=len(f.index),
+                             full_ms_per_guide=ms_full / n, restricted_ms_per_guide=ms_res / n,
+                             speedup=ms_full / ms_res, identical=True))
+            print(f"  facer_{which:8s} {width:>9,} nt, {n:6,} sites: full {ms_full / n:.4f} -> restricted {ms_res / n:.4f} ms/guide "
+                  f"({ms_full / ms_res:.2f}x, scores identical)", flush=True)
+    return rows
+
+
+def design_parts(width=100_000, start=1_000_000):
+    """Where the full design path's time goes, component by component, for each shipped model: the breakdown that says the model is not the cost."""
+    from sgrna.build import featurise, qct
+
+    from ..build import base_fast as BF
+    from ..build import flank_locus as FL
+    from ..design.design_guide import Facer
+    tables, vm = qct.load_tables(), featurise.load_v_mapping()
+    codes = FL.genome_codes()
+    l0, sg = FL.ngg_sites(codes, start, start + width)
+    plus = sg > 0
+    n = len(l0)
+    rows = []
+    for which in ("default", "tuned"):
+        f = Facer(which)
+        pc = FL.protospacer_codes(codes, l0, plus)
+        Mb, _ = BF.matrix_fast(None, vm, tables, codes=pc)
+        Ma, _ = FL.build_matrix(l0, sg, codes, tables)
+        X = np.hstack([Mb, Ma.astype(np.float32)])
+        Xs = np.array(X[:, f.index], dtype=np.float32)
+        r, c = np.where(np.isnan(Xs))
+        Xs[r, c] = f.median[c]
+
+        def subset(X=X, f=f):
+            Y = np.array(X[:, f.index], dtype=np.float32)
+            rr, cc = np.where(np.isnan(Y))
+            Y[rr, cc] = f.median[cc]
+            return Y
+        parts = (("protospacer codes", lambda: FL.protospacer_codes(codes, l0, plus)),
+                 ("base featuriser, 6,169 columns", lambda: BF.matrix_fast(None, vm, tables, codes=pc)),
+                 ("family A, 348 columns", lambda: FL.build_matrix(l0, sg, codes, tables)),
+                 ("join the two blocks", lambda: np.hstack([Mb, Ma.astype(np.float32)])),
+                 ("column subset and imputation", subset),
+                 ("model prediction", lambda: f.model.predict(Xs)))
+        ms = {lab: _time(fn, _reps(3)) for lab, fn in parts}
+        tot = sum(ms.values())
+        for lab, v in ms.items():
+            rows.append(dict(model={"default": "facer_default", "tuned": "facer_tuned"}[which], width_nt=width, n_guides=n,
+                             part=lab, ms=v, ms_per_guide=v / n, share_of_total=v / tot))
+            print(f"  facer_{which:8s} {lab:32s} {v:8.2f} ms  {100 * v / tot:5.1f}%", flush=True)
+    return rows
+
+
 # ---------------------------------------------------------------------------------------------------------------- the first benchmark: one fit, then latency, throughput, cold start
 def inference_side(n_score=(1, 100, 10_000), reps: int = 5, seed: int = 41, verbose: bool = True):
     """Fit the champion once; time scoring 1, 100 and 10,000 guides. A boosted ensemble's forward cost is one root-to-leaf walk per tree (n_trees x depth comparisons), not the same unit of work as a dense network's FLOPs."""
@@ -372,7 +463,7 @@ def hal_e2e_side(root):
     return rows
 
 
-PARTS = ("model", "featurise", "e2e", "locus", "inference", "hal-model", "hal-e2e")
+PARTS = ("model", "featurise", "e2e", "locus", "design", "inference", "hal-model", "hal-e2e")
 
 
 def main(argv=None) -> int:
@@ -405,6 +496,9 @@ def main(argv=None) -> int:
             pd.DataFrame(e2e_side(sets)).to_csv(OUT / "e2e_facer.csv", index=False)
         elif part == "locus":
             pd.DataFrame(locus_side(sets)).to_csv(OUT / "e2e_facer_locus.csv", index=False)
+        elif part == "design":
+            pd.DataFrame(design_side()).to_csv(OUT / "e2e_facer_design.csv", index=False)
+            pd.DataFrame(design_parts()).to_csv(OUT / "e2e_facer_design_parts.csv", index=False)
         elif part == "inference":
             inference_side(reps=a.reps).to_csv(OUT / "inference_cost.csv", index=False)
     return 0

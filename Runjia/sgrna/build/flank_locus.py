@@ -50,9 +50,14 @@ Imported by: cost.latency and design.family_a_table (they use `build_matrix`, `g
 Provides:
     Locus(codes, origin, tables=None, plan=None)   cumulative tracks over one stretch of chromosome; `.matrix(left0, right0, plus)` returns the 348 family-A
         columns for the guides inside it (`.position_block`: the 104 one-hot and 156 per-position columns; `.window_block`: the 88 composition and window
-        columns)
+        columns; `.subset`: only the columns of a `column_plan`)
     build_matrix(left0, strand, codes=None, tables=None, block=100_000, names=True)   family A for guides given as plus-strand 0-based protospacer starts and
         '+'/'-' strands: (n, 348) matrix, and the names unless names=False
+    column_plan(cols, tables=None, slots=None)   a plan that builds only the columns `cols` (ids into the 348), each written at its slot (default
+        `0, 1, 2, ...`); `Locus.subset(left0, right0, plus, cplan, out=None)` executes it, and a series no column asks for is never built
+    build_matrix_subset(left0, strand, cplan, codes=None, tables=None, block=100_000)   `build_matrix` restricted to a dense `column_plan`: (n, n_cols)
+    check_columns(cols, n=4000, tables=None)   whether the restricted build reproduces `build_matrix` on those columns, and the derived column layout
+        matches the released column names
     genome_codes(genome=None)       the chromosome as 0-3 base codes (255 for any other character)
     region(codes, lo, hi)           `codes[lo:hi]` on a circular chromosome (wraps past the origin)
     protospacer_codes(codes, left0, plus)   (n, 20) base codes of each protospacer in guide orientation, gathered from the chromosome array
@@ -295,6 +300,72 @@ class Locus:
             out.append(np.where(ok, v, np.nan))
         return np.hstack(out)
 
+
+    def subset(self, left0, right0, plus, cplan: dict, out=None) -> np.ndarray:
+        """The family-A columns of `column_plan`, for guides inside this stretch, written at their slots.
+
+        The full block is built in three pieces -- 104 one-hot columns, 156 per-position tensor columns and 88 window summaries -- and each
+        piece is a loop over labelled positions, series and windows whose output column is a fixed function of the loop indices. `column_plan`
+        inverts that function, so this runs the same loops with the indices the wanted columns need and skips the rest. The saving is not only
+        the arithmetic: a window mean or sd calls `_stats`, which builds cumulative tracks over the whole stretch for one series and strand
+        (`_tracks`), so a series no column asks for costs nothing at all.
+        """
+        left0 = np.asarray(left0, np.int64) - self.origin
+        right0 = np.asarray(right0, np.int64) - self.origin
+        plus = np.asarray(plus, bool)
+        n = len(left0)
+        out = np.full((n, cplan["width"]), np.nan) if out is None else out
+        if not n:
+            return out
+        P = AF._plan(self.tables)["P"]
+        base0 = np.where(plus, left0 - 14, right0 + 14)[:, None]
+        step = np.where(plus, 1, -1)[:, None]
+
+        oh = cplan["onehot"]
+        if len(oh["labels"]):
+            pos = base0 + step * P[None, oh["labels"]]
+            code = self.codes[pos].astype(np.int16)
+            code = np.where(plus[:, None] | (code > 3), code, 3 - code)
+            out[:, oh["slots"]] = (code == oh["codes"][None, :]).astype(float)
+
+        for key, (slots, labels) in cplan["pp"].items():
+            spec = self.plan[key]
+            span = spec["span"]
+            kstart = np.where(plus, left0 - 14, right0 + 15 - span)[:, None] + step * P[None, labels]
+            idx = self._kidx[span][kstart]
+            ok = self._kok[span][kstart]
+            v = np.where(plus[:, None], spec["pos"][idx], spec["neg"][idx])
+            out[:, slots] = np.where(ok, v, np.nan)
+
+        for (side, w), items in cplan["win"].items():
+            if side == "up":
+                lo = np.where(plus, left0 - w, right0 + 1)
+                hi = np.where(plus, left0 - 1, right0 + w)
+            else:
+                lo = np.where(plus, right0 + 4, left0 - 3 - w)
+                hi = np.where(plus, right0 + 3 + w, left0 - 4)
+            for slot, kind in items["simple"]:
+                if kind == "gc":
+                    out[:, slot] = (self._gc[hi + 1] - self._gc[lo]) / w
+                elif kind == "purine":
+                    out[:, slot] = np.where(plus, self._pur[hi + 1] - self._pur[lo], self._pyr[hi + 1] - self._pyr[lo]) / w
+                else:
+                    out[:, slot] = self._maxrun(lo, hi) / w
+            for key, (slot_mean, slot_sd) in items["series"].items():
+                span = self.plan[key]["span"]
+                L = W - span + 1
+                mw = min(w, L)
+                if side == "up":
+                    klo = np.where(plus, left0 - W + L - mw, right0 + 1)
+                else:
+                    klo = np.where(plus, right0 + 4, left0 - 2 - span - mw)
+                mean, sd = self._stats_by_strand(key, klo, klo + mw, plus)
+                if slot_mean is not None:
+                    out[:, slot_mean] = mean
+                if slot_sd is not None:
+                    out[:, slot_sd] = sd
+        return out
+
     def matrix(self, left0, right0, plus) -> np.ndarray:
         """The full 348-column family-A block for guides inside this stretch."""
         return np.hstack([self.position_block(left0, right0, plus),
@@ -369,6 +440,123 @@ def build_matrix(left0, strand, codes: np.ndarray | None = None, tables: dict | 
         loc = Locus(region(codes, lo, hi), lo, tables, plan)
         M[rows] = loc.matrix(left0[rows], right0[rows], plus[rows])
     return (M, AF._plan(tables)["names"]) if names else M
+
+
+# --------------------------------------------------------------------------
+# One model's own columns
+# --------------------------------------------------------------------------
+
+
+def _layout(tables: dict) -> dict:
+    """Which piece of the block each of the 348 columns comes from, derived from the order `Locus.matrix` writes them in.
+
+    `position_block` emits 26 labelled positions x 4 bases, then one column per labelled position for each `pp` series in
+    `_series_plan` order; `window_block` emits, for each side and each summary window, gc, purine and maxrun followed by a
+    mean and an sd for each entry of `a_flank.SUMMARY_SERIES`. `check_columns` asserts this map against the released names.
+    """
+    plan = _series_plan(tables)
+    labels = len(AF._plan(tables)["P"])
+    pp_keys = [k for k in plan if isinstance(k, tuple) and k[0] == "pp"]
+    out = {}
+    for j in range(4 * labels):
+        out[j] = ("onehot", j // 4, j % 4)
+    for i, key in enumerate(pp_keys):
+        for lab in range(labels):
+            out[4 * labels + i * labels + lab] = ("pp", key, lab)
+    base = 4 * labels + len(pp_keys) * labels
+    per_w = 3 + 2 * len(A.SUMMARY_SERIES)
+    for si, side in enumerate(("up", "dn")):
+        for wi, w in enumerate(A.SUMMARY_WINDOWS):
+            o = base + si * len(A.SUMMARY_WINDOWS) * per_w + wi * per_w
+            out[o] = ("win", side, w, "gc"); out[o + 1] = ("win", side, w, "purine"); out[o + 2] = ("win", side, w, "maxrun")
+            for k, key in enumerate(A.SUMMARY_SERIES):
+                out[o + 3 + 2 * k] = ("win", side, w, ("mean", key))
+                out[o + 4 + 2 * k] = ("win", side, w, ("sd", key))
+    return out
+
+
+def column_plan(cols, tables: dict | None = None, slots=None) -> dict:
+    """What `cols` (ids into the 348 family-A columns) need built, and where each lands: a plan `Locus.subset` can execute.
+
+    `slots` says where each column of `cols` goes in the output (default `0, 1, 2, ...`), so a caller can write straight into
+    the column order its model wants.
+    """
+    tables = tables or qct.load_tables()
+    lay = _layout(tables)
+    cols = np.asarray(cols, dtype=int)
+    slots = np.arange(len(cols)) if slots is None else np.asarray(slots, dtype=int)
+    if len(cols) != len(slots):
+        raise ValueError(f"{len(cols)} columns but {len(slots)} slots")
+    if cols.size and (cols.min() < 0 or cols.max() >= len(lay)):
+        raise ValueError(f"column ids must lie in 0..{len(lay) - 1}")
+    oh_slots, oh_labels, oh_codes = [], [], []
+    pp: dict = {}
+    win: dict = {}
+    for c, sl in zip(cols, slots):
+        piece = lay[int(c)]
+        if piece[0] == "onehot":
+            oh_slots.append(int(sl)); oh_labels.append(piece[1]); oh_codes.append(piece[2])
+        elif piece[0] == "pp":
+            _, key, lab = piece
+            pp.setdefault(key, ([], []))[0].append(int(sl)); pp[key][1].append(lab)
+        else:
+            _, side, w, item = piece
+            cell = win.setdefault((side, w), dict(simple=[], series={}))
+            if isinstance(item, tuple):
+                stat, key = item
+                pair = cell["series"].setdefault(key, [None, None])
+                pair[0 if stat == "mean" else 1] = int(sl)
+            else:
+                cell["simple"].append((int(sl), item))
+    return dict(n_cols=len(cols), width=int(slots.max()) + 1 if len(slots) else 0, slots=slots,
+                onehot=dict(slots=np.array(oh_slots, int), labels=np.array(oh_labels, int), codes=np.array(oh_codes, np.int16)),
+                pp={k: (np.array(v[0], int), np.array(v[1], int)) for k, v in pp.items()},
+                win={k: dict(simple=v["simple"], series={kk: tuple(vv) for kk, vv in v["series"].items()}) for k, v in win.items()},
+                names=[AF._plan(tables)["names"][int(c)] for c in cols])
+
+
+def build_matrix_subset(left0, strand, cplan: dict, codes: np.ndarray | None = None, tables: dict | None = None,
+                        block: int = BLOCK) -> np.ndarray:
+    """`build_matrix` restricted to the columns of `column_plan`, over the same per-locus blocks: (n, `cplan['n_cols']`) in the order of `cols`.
+
+    The plan must be a dense one (slots `0, 1, 2, ...`, which `column_plan` gives when `slots` is left out), because this assembles whole
+    row blocks. To scatter the columns into a wider array -- a model's own column order, say -- build the dense block and index into it, or
+    call `Locus.subset` with `out` and a scattered plan.
+    """
+    if not np.array_equal(cplan["slots"], np.arange(cplan["n_cols"])):
+        raise ValueError("build_matrix_subset needs a dense plan: build column_plan without `slots`")
+    codes = genome_codes() if codes is None else codes
+    tables = tables or qct.load_tables()
+    plan = _series_plan(tables)
+    left0 = np.asarray(left0, np.int64)
+    plus = np.asarray([s in ("+", 1, "1", True) for s in np.asarray(strand).ravel()], bool)
+    right0 = left0 + 19
+    out = np.full((len(left0), cplan["n_cols"]), np.nan)
+    for rows in _groups(left0, block):
+        lo = int(left0[rows].min()) - MARGIN
+        hi = int(right0[rows].max()) + MARGIN + 1
+        loc = Locus(region(codes, lo, hi), lo, tables, plan)
+        out[rows] = loc.subset(left0[rows], right0[rows], plus[rows], cplan)
+    return out
+
+
+def check_columns(cols, n: int = 4000, tables: dict | None = None) -> bool:
+    """`build_matrix_subset` against `build_matrix` on real guides, and the derived layout against the released column names."""
+    tables = tables or qct.load_tables()
+    names = AF._plan(tables)["names"]
+    lay = _layout(tables)
+    if len(lay) != len(names):
+        return False
+    cp = column_plan(cols, tables)
+    if cp["names"] != [names[int(c)] for c in np.asarray(cols, dtype=int)]:
+        return False
+    idx = _cohort(n)
+    gc = genome_codes()
+    left0 = idx["left"].to_numpy(np.int64) - 1
+    strand = idx["strand"].to_numpy()
+    ref = build_matrix(left0, strand, gc, tables, names=False)[:, np.asarray(cols, dtype=int)]
+    got = build_matrix_subset(left0, strand, cp, gc, tables)
+    return bool((np.isnan(ref) == np.isnan(got)).all()) and float(np.nanmax(np.abs(np.nan_to_num(ref - got)))) == 0.0
 
 
 # --------------------------------------------------------------------------

@@ -116,9 +116,13 @@ def _results(tree: ast.Module, existing: set[str]) -> list[str]:
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div) and isinstance(node.left, ast.BinOp) and isinstance(node.left.op, ast.Div):
             mid = node.left.right
             folder.update(id(x) for x in ast.walk(mid) if isinstance(x, (ast.Constant, ast.JoinedStr)))
+    # `ast.walk` descends into an f-string's own pieces, so f"facer_{which}: columns kept" also presents the bare Constant 'facer_',
+    # which ends in an underscore and would prefix-match every result file whose name begins `facer_`. The JoinedStr branch below
+    # already reads the whole template, so its pieces are skipped here.
+    inner = {id(v) for node in ast.walk(tree) if isinstance(node, ast.JoinedStr) for v in node.values if isinstance(v, ast.Constant)}
     for node in ast.walk(tree):
         lits = []
-        if id(node) in folder:
+        if id(node) in folder or id(node) in inner:
             continue
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             lits.append(node.value)
@@ -129,10 +133,13 @@ def _results(tree: ast.Module, existing: set[str]) -> list[str]:
             if len(base) < 5 or base in (".csv", ".json"):
                 continue
             pre = base.split("{")[0]
+            # prose is not a path: a label like f"facer_{which}: columns kept" would otherwise prefix-match every result file whose name
+            # begins `facer_`. No result file of this project has whitespace in its name, so only a whitespace-free literal can be a template.
+            template = len(base) >= 6 and (base.endswith("_") or "{" in s) and len(pre) >= 4 and not any(c.isspace() for c in base)
             for f in existing:
                 # a literal with a `{` in it is a template (`f"transfer_{name}.csv"`): its text before the brace must be long enough to name something, or a Docker
                 # `--format '{{.Id}}'` literal (empty prefix) would match every result file
-                if f == base or (len(base) >= 6 and (base.endswith("_") or "{" in s) and len(pre) >= 4 and f.startswith(pre)):
+                if f == base or (template and f.startswith(pre)):
                     out.add(f)
     return sorted(out)
 

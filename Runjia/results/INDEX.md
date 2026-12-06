@@ -18,13 +18,13 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**462 files** in 21 groups.
+**464 files** in 21 groups.
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `ablation_nfeat1200.csv` | 0.5 | cited | `notebook`, `run_ablation`, `report_checks_R1` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
+| `ablation_nfeat1200.csv` | 0.5 | cited | `notebook`, `report_checks_R1` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
 | `base_enrichment.csv` | 0.3 | cited | `representation`, `report_checks_R8` | arm, n_cols, spearman, spearman_sd |
 | `ceiling.json` | 0.3 | cited | `diagnose`, `report_checks_R7` |  |
 | `curated_ladder.csv` | 0.7 | cited | `curated_ablation`, `paper_numbers_A`, `report_checks_R1`, `report_checks_R7` | arm, n_cols, spearman, spearman_sd, vs_base_full |
@@ -66,7 +66,7 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `ablation_abund_split.csv` | 0.7 | cited | `notebook`, `run_ablation` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
+| `ablation_abund_split.csv` | 0.7 | cited | `notebook` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
 | `abund_local_vs_mappability.csv` | 1.2 | cited | — | track, uniq.w100, gc.w100, uniq.w500, gc.w500, uniq.w2000, gc.w2000 … |
 | `cut_within_gene_summary.csv` | 0.7 | audited | `paper_numbers_A`, `report_checks_R8` | screen, arm, n_seeds, overall, overall_sd, between_genes, between_genes_sd … |
 | `family_a_by_organism.csv` | 1.2 | cited | `family_a_by_organism`, `paper_numbers_D` | organism, screen, guides, protocol, model, unit, n … |
@@ -114,9 +114,8 @@ Within a group the order is alphabetical.
 |---|---:|---|---|---|
 | `additivity_reduced.csv` | 0.5 | cited | `report_checks_R3`, `report_checks_R7` | arm, n_columns, ridge, lightgbm, xgboost, boosting_minus_ridge |
 | `attribution.csv` | 3.9 | receipt | `importance` | picked_by, column, kind, closest_in_other_set, abs_corr |
-| `attribution_shap.csv` | 1.1 | receipt | `importance` | picked_by, column, kind, closest_in_other_set, abs_corr |
 | `attribution_summary.csv` | 0.3 | cited | `importance`, `report_checks_R3` | kind, xgboost_share, lightgbm_share, difference |
-| `attribution_summary_shap.csv` | 0.3 | cited | `importance`, `report_checks_R3` | kind, xgboost_share, lightgbm_share, difference |
+| `attribution_summary_shap.csv` | 0.3 | cited | `report_checks_R3` | kind, xgboost_share, lightgbm_share, difference |
 | `compact_model_accuracy.csv` | 0.5 | audited | `compact_model`, `paper_numbers_B`, `paper_numbers_D` | , rho_mean_over_seeds, rho_sd_over_seeds, share_of_full |
 | `compact_model_accuracy_folds.csv` | 1.6 | receipt | `compact_model` | seed, fold, full recipe (base + family A, top 300), guide only (80), guide + four kilobase numbers (84), compact (104) … |
 | `compact_model_flank_shap_by_decile.csv` | 0.4 | audited | `compact_model`, `paper_numbers_D` | decile, flank_gc, flank_shap, flank_shap_in_sd |
@@ -214,7 +213,7 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `ablation_curated.csv` | 0.9 | cited | `notebook`, `run_ablation`, `curated_ablation`, `family_a_controls`, `rederive`, `paper_numbers_A`, `paper_numbers_B`, `paper_numbers_C`, `paper_numbers_D`, `report_checks_R1`, `report_checks_R2`, `report_checks_R4`, `report_checks_R5`, `report_checks_R6`, `report_checks_R7`, `report_checks_R8` | family, n_cols, spearman, spearman_sd, d_spearman |
+| `ablation_curated.csv` | 0.9 | cited | `notebook`, `curated_ablation`, `family_a_controls`, `rederive`, `paper_numbers_A`, `paper_numbers_B`, `paper_numbers_C`, `paper_numbers_D`, `report_checks_R1`, `report_checks_R2`, `report_checks_R4`, `report_checks_R5`, `report_checks_R6`, `report_checks_R7`, `report_checks_R8` | family, n_cols, spearman, spearman_sd, d_spearman |
 | `curation_check.csv` | 1.1 | cited | `curation`, `paper_numbers_D` | stratum, n, kept, spearman_flank_gc, label_sd, lowest_decile_deficit_sd, share_in_lowest_decile … |
 | `label_orientation.csv` | 0.2 | cited | `curation`, `paper_numbers` | n_guides, n_multi_copy, n_single_copy, median_label_multi_copy, median_label_single_copy, auc_multi_higher, mannwhitney_p |
 | `portability.csv` | 0.3 | cited | `representation`, `paper_numbers_A`, `report_checks_R1` | arm, n_columns, spearman, spearman_sd, r2 |
@@ -233,8 +232,6 @@ Within a group the order is alphabetical.
 | `blend_with_hal.csv` | 0.5 | audited | `panel`, `paper_numbers`, `paper_numbers_C` | split, weight_on_crisprhal, rho, vs_best_single, lo, hi |
 | `metric_panel.csv` | 0.9 | cited | `panel` | model, n, spearman, kendall_tau, pearson, r2, calibration_slope … |
 | `metrics_panel.csv` | 12.6 | cited | `panel`, `paper_numbers_D` | split, model, metric, value, lo, hi, n_test … |
-| `panel_espcas9.csv` | 2.5 | audited | `panel`, `paper_numbers_B`, `paper_numbers_C` | split, arm, n, spearman, kendall_tau, pearson, r2 … |
-| `panel_wt.csv` | 2.4 | audited | `panel`, `paper_numbers_B`, `paper_numbers_C`, `report_checks_R6` | split, arm, n, spearman, kendall_tau, pearson, r2 … |
 | `sealed_crossscreen.csv` | 2.0 | cited | `sealed`, `paper_numbers_D` | seal_seed, n_sealed_genes, n_esp_guides, rho_base, rho_A, gain_esp, wt_base … |
 | `sealed_holdout.csv` | 6.2 | cited | `sealed`, `paper_numbers_A`, `paper_numbers_C`, `report_checks_R1`, `report_checks_R2`, `report_checks_R5`, `report_checks_R6`, `report_checks_R7` | arm, n_cols, n_dev, n_sealed, cv_in_pool, sealed, gap … |
 | `sealed_holdout_gene.csv` | 4.1 | cited | `sealed`, `paper_numbers`, `report_checks_R5` | arm, seal_seed, cv_gene, cv_random, sealed, gap_gene, gap_random … |
@@ -246,7 +243,7 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `ablation_main.csv` | 2.4 | cited | `notebook`, `run_ablation`, `paper_numbers_A`, `paper_numbers_C`, `report_checks_R1`, `report_checks_R2`, `report_checks_R6`, `report_checks_R7`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
+| `ablation_main.csv` | 2.4 | cited | `notebook`, `paper_numbers_A`, `paper_numbers_C`, `report_checks_R1`, `report_checks_R2`, `report_checks_R6`, `report_checks_R7`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
 | `boostmec_oracle.csv` | 0.2 | receipt | `boostmec`, `paper_numbers_D` | sequence, table, paper_prediction, reproduced_prediction, difference |
 | `boostmec_released.csv` | 1.1 | cited | `boostmec`, `figures_paper`, `paper_numbers_D` | seed, fold, rho, trees, leaves, seconds, features_ms_per_guide |
 | `boostmec_search_trace.csv` | 33.4 | cited | `boostmec`, `paper_numbers_D` | step, phase, cv_mse, mean_best_iteration, seconds, u_learning_rate, u_max_depth … |
@@ -271,14 +268,17 @@ Within a group the order is alphabetical.
 | `cui_screen.csv` | 0.5 | cited | `cui_screen`, `report_checks_R2`, `report_checks_R6`, `report_checks_R8` | cv, arm, n_rows, n_cols, spearman, spearman_sd |
 | `data_ablation.csv` | 0.7 | cited | `data_ablation`, `report_checks_R6` | arm, training_data, n_train, n_cols, label, spearman, vs_crisprhal |
 | `data_efficiency.csv` | 3.5 | audited | `sample_complexity`, `paper_numbers_C`, `report_checks_R6` | arm, fold, n_train, trees, rho |
-| `e2e_crisprhal.csv` | 0.4 | audited | `latency`, `paper_numbers_C`, `report_checks_R6` | model, batch, ms_per_call, ms_per_guide, encode_ms, model_ms |
+| `design_check.csv` | 1.1 | cited | `check_design`, `paper_numbers_D` | item, value |
+| `e2e_crisprhal.csv` | 0.4 | audited | `latency`, `paper_numbers_C`, `paper_numbers_D`, `report_checks_R6` | model, batch, ms_per_call, ms_per_guide, encode_ms, model_ms |
 | `e2e_facer.csv` | 0.7 | audited | `latency`, `paper_numbers_C` | model, batch, ms_per_call, ms_per_guide |
+| `e2e_facer_design.csv` | 0.6 | cited | `latency`, `paper_numbers_D` | model, width_nt, n_guides, n_columns, full_ms_per_guide, restricted_ms_per_guide, speedup … |
+| `e2e_facer_design_parts.csv` | 1.3 | cited | `latency`, `paper_numbers_D` | model, width_nt, n_guides, part, ms, ms_per_guide, share_of_total |
 | `e2e_facer_locus.csv` | 0.7 | audited | `latency`, `paper_numbers_C`, `report_checks_R6` | model, width_nt, n_guides, ms_per_call, ms_per_guide |
 | `featuriser_equivalence.csv` | 0.5 | audited | `equiv_check`, `paper_numbers_D` | item, value |
 | `final_eval_espcas9.csv` | 0.6 | cited | `vs_crisprhal`, `report_checks_R6`, `report_checks_R7` | arm, model, n_train, n_test, spearman, kendall_tau, pearson … |
 | `flank_locus_bench.csv` | 0.7 | audited | `flank_locus`, `paper_numbers_D` | width_nt, n_guides, nt_per_guide, a_flank_fast_ms_per_guide, flank_locus_ms_per_guide, precompute_ms, precompute_ms_per_guide … |
 | `fold_distance.csv` | 0.3 | audited | `fold_distance` | scheme, n_guides, guide_len, min, p1, median, frac_identical … |
-| `folds_ladder_base_full+a_flank.csv` | 1.6 | cited | `folds`, `run_ablation`, `paper_numbers_C`, `report_checks_R6`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
+| `folds_ladder_base_full+a_flank.csv` | 1.6 | cited | `paper_numbers_C`, `report_checks_R6` | experiment, seed, fold, r2, spearman, pearson, mse … |
 | `gene_grouped_facer.csv` | 0.4 | receipt | `vs_crisprhal` | model, fold, n_test, spearman |
 | `gene_grouped_vs_crisprhal.csv` | 0.7 | cited | `vs_crisprhal`, `paper_numbers_D` | model, against, mean, sd, crisprhal_mean, crisprhal_sd, lead_mean … |
 | `headtohead.csv` | 2.8 | cited | `crisprhal_runs`, `headtohead`, `figures_paper`, `paper_numbers`, `paper_numbers_C`, `report_checks_R2`, `report_checks_R6`, `report_checks_R8` | arm, model, seed, fold, n_rows, n_cols, spearman … |
@@ -292,11 +292,6 @@ Within a group the order is alphabetical.
 | `lit_merf_trajectory.csv` | 1.8 | receipt | `lit_followups` | seed, iter, lam, sd_b, pooled, between, within |
 | `memory_comparison.csv` | 0.5 | cited | `cost` | config, columns, peak_gb_median, peak_gb_min, peak_gb_max, select_s_median, rho … |
 | `memory_comparison_runs.csv` | 1.2 | receipt | `cost` | config, peak_gb, rep, columns, select_s, rho |
-| `mix_configs_cat.json` | 6.7 | receipt | `mix_ecoli` |  |
-| `mix_configs_et.json` | 0.3 | receipt | `mix_ecoli` |  |
-| `mix_configs_lgb.json` | 11.6 | receipt | `mix_ecoli` |  |
-| `mix_configs_mlp.json` | 1.4 | receipt | `mix_ecoli` |  |
-| `mix_configs_ridge.json` | 0.0 | receipt | `mix_ecoli` |  |
 | `mix_confirm.csv` | 3.2 | audited | `mix_ecoli` | arm, rho, rho_lo, rho_hi, d_vs_champion, dc_lo, dc_hi … |
 | `mix_finalists.csv` | 0.4 | audited | `mix_ecoli`, `vs_crisprhal`, `latency` | kind, name, k, stage1_rho |
 | `mix_nnls_weights.csv` | 0.2 | audited | `mix_ecoli` | family, weight |
@@ -305,6 +300,8 @@ Within a group the order is alphabetical.
 | `model_size.csv` | 0.6 | cited | `boostmec`, `model_size`, `paper_numbers_D` | model, trees, nodes, leaves, inner_nodes, columns_used, columns_selected … |
 | `net_cost.csv` | 0.1 | receipt | `cost` | config, columns, params, train_s, rho, peak_gb |
 | `noshay_original.csv` | 1.7 | cited | `noshay_replicate`, `report_checks_CIT`, `report_checks_R6` | model, node_size, fold, seed, n_train, n_test, n_features … |
+| `panel_espcas9.csv` | 2.5 | audited | `paper_numbers_C` | split, arm, n, spearman, kendall_tau, pearson, r2 … |
+| `panel_wt.csv` | 2.4 | audited | `paper_numbers_C`, `report_checks_R6` | split, arm, n, spearman, kendall_tau, pearson, r2 … |
 | `sample_complexity.csv` | 4.9 | audited | `common`, `sample_complexity`, `paper_numbers_C`, `report_checks_R6` | model, seed, fold, n_train, n_test, spearman, r2 … |
 | `their_split_facer.csv` | 0.4 | cited | `report_checks_R6`, `report_checks_R7` | model, split, n_train, n, spearman, kendall_tau, pearson … |
 | `topend_confirm.csv` | 2.3 | audited | `topend`, `paper_numbers_C`, `report_checks_R6` | arm, seed, spearman, top10pct_prec, top1pct_prec, pick10_pctile, pick50_pctile … |
@@ -312,26 +309,26 @@ Within a group the order is alphabetical.
 | `tuning.csv` | 2.0 | cited | `tune`, `rederive`, `paper_numbers_D`, `report_checks_R5`, `report_checks_R6`, `report_checks_R7` | arm, seed, fold, trials, trials_allowed, rho_default, r2_default … |
 | `tuning_trace.csv` | 38.5 | receipt | `tune` | arm, seed, fold, trial, inner_rho, best_so_far, trials_since_improved |
 | `tuning_trials12.csv` | 2.0 | cited | `report_checks_R6` | arm, seed, fold, trials, rho_default, r2_default, rho_tuned … |
-| `vs_crisprhal_espcas9.csv` | 0.8 | cited | `vs_crisprhal`, `paper_numbers_A`, `paper_numbers_B`, `paper_numbers_C` | condition, arm, n_test, n_train, rho, crisprhal, diff … |
-| `vs_crisprhal_folds.csv` | 1.7 | receipt | `vs_crisprhal`, `paper_numbers_B`, `paper_numbers_C` | condition, arm, n_test, n_train, rho, crisprhal, diff … |
+| `vs_crisprhal_espcas9.csv` | 0.8 | cited | `paper_numbers_A` | condition, arm, n_test, n_train, rho, crisprhal, diff … |
 
 ### Appendix A — Controls and nulls
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `ablation_curated_gene.csv` | 0.9 | cited | `notebook`, `run_ablation`, `curated_ablation`, `rederive`, `paper_numbers_A`, `report_checks_R1`, `report_checks_R4`, `report_checks_R5`, `report_checks_R6`, `report_checks_R7`, `report_checks_R8` | family, n_cols, spearman, spearman_sd, d_spearman |
-| `ablation_grouped.csv` | 1.5 | cited | `notebook`, `run_ablation`, `report_checks_R7`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
-| `ablation_jper.csv` | 0.7 | cited | `notebook`, `run_ablation`, `paper_numbers_A`, `report_checks_R7`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
-| `ablation_jper_joint.csv` | 0.5 | cited | `notebook`, `run_ablation`, `paper_numbers_A`, `report_checks_R7`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
-| `ablation_label_curated.csv` | 0.5 | cited | `notebook`, `run_ablation`, `paper_numbers_C`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
-| `ablation_label_published.csv` | 0.5 | cited | `notebook`, `run_ablation`, `paper_numbers_C`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
-| `ablation_nfeat600.csv` | 0.5 | receipt | `notebook`, `run_ablation` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
-| `ablation_paper_folds.csv` | 8.6 | cited | `notebook`, `run_ablation`, `curated_ablation` | arm, seed, fold, rho, n_cols |
-| `ablation_paper_folds_summary.csv` | 2.3 | cited | `notebook`, `run_ablation`, `curated_ablation`, `family_a_by_organism`, `paper_numbers_D` | family, n_folds, seeds, rho, gain_same_selection, gain_same_selection_sd, folds_positive_same_selection … |
+| `ablation_curated_gene.csv` | 0.9 | cited | `notebook`, `curated_ablation`, `rederive`, `paper_numbers_A`, `report_checks_R1`, `report_checks_R4`, `report_checks_R5`, `report_checks_R6`, `report_checks_R7`, `report_checks_R8` | family, n_cols, spearman, spearman_sd, d_spearman |
+| `ablation_grouped.csv` | 1.5 | cited | `notebook`, `report_checks_R7`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
+| `ablation_jper.csv` | 0.7 | cited | `notebook`, `paper_numbers_A`, `report_checks_R7`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
+| `ablation_jper_joint.csv` | 0.5 | cited | `notebook`, `paper_numbers_A`, `report_checks_R7`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
+| `ablation_label_curated.csv` | 0.5 | cited | `notebook`, `paper_numbers_C`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
+| `ablation_label_published.csv` | 0.5 | cited | `notebook`, `paper_numbers_C`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
+| `ablation_nfeat600.csv` | 0.5 | receipt | `notebook` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
+| `ablation_paper_folds.csv` | 8.6 | cited | `notebook`, `curated_ablation` | arm, seed, fold, rho, n_cols |
+| `ablation_paper_folds_summary.csv` | 2.3 | cited | `notebook`, `curated_ablation`, `family_a_by_organism`, `paper_numbers_D` | family, n_folds, seeds, rho, gain_same_selection, gain_same_selection_sd, folds_positive_same_selection … |
 | `dissection_supercoiling.csv` | 1.5 | cited | `paper_numbers_A`, `report_checks_R5`, `report_checks_R7`, `report_checks_R8` | experiment, columns, grouping, seeds, folds, baseline_r2, r2 … |
 | `final_eval_metric_bootstrap.csv` | 0.6 | cited | `report_checks_R7` | metric, diff, ci_lo, ci_hi, excludes_zero, favours |
+| `folds_shift_baseline.csv` | 1.8 | audited | `paper_numbers_A`, `report_checks_R2`, `report_checks_R7` | experiment, seed, fold, r2, spearman, pearson, mse … |
 | `permutation_floors.csv` | 1.0 | cited | `diagnose`, `report_checks_R7` | family, real_folds, real_d_r2, real_d_rho, real_p, floor_folds, floor_d_r2 … |
-| `vs_crisprhal_wt.csv` | 0.8 | cited | `vs_crisprhal`, `paper_numbers_A`, `paper_numbers_B`, `paper_numbers_C`, `paper_numbers_D`, `report_checks_R6`, `report_checks_R7` | condition, arm, n_test, n_train, rho, crisprhal, diff … |
+| `vs_crisprhal_wt.csv` | 0.8 | cited | `paper_numbers_A`, `paper_numbers_D`, `report_checks_R6`, `report_checks_R7` | condition, arm, n_test, n_train, rho, crisprhal, diff … |
 
 ### Appendix B — The methods and controls behind the findings
 
@@ -350,21 +347,7 @@ Within a group the order is alphabetical.
 | `curated_ceiling.json` | 0.8 | cited | `ceiling`, `paper_numbers_B`, `report_checks_R3`, `report_checks_R7` |  |
 | `curated_models.csv` | 0.5 | cited | `curated_ablation`, `report_checks_R1`, `report_checks_R6`, `report_checks_R7` | model, spearman, spearman_sd, seconds |
 | `design_benchmark.csv` | 1.2 | receipt | `design_benchmark`, `paper_numbers_D` | window_bp, model, windows, guides_per_window, pick_percentile, pick_percentile_lo, pick_percentile_hi … |
-| `design_check.csv` | 0.5 | cited | `check_design`, `paper_numbers_D` | item, value |
 | `family_a_table_check.csv` | 3.9 | cited | `check_family_a_table`, `paper_numbers_D` | item, value |
-| `folds_base_plus_K562_ATAC.csv` | 0.6 | receipt | `folds`, `run_ablation`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
-| `folds_base_plus_K562_DNase.csv` | 0.6 | receipt | `folds`, `run_ablation`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
-| `folds_base_plus_dnase_atac.csv` | 0.6 | receipt | `folds`, `run_ablation`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
-| `folds_human_a_flank_only.csv` | 0.6 | receipt | `folds`, `run_ablation`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
-| `folds_human_base_a_cv.csv` | 0.6 | audited | `folds`, `run_ablation`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
-| `folds_human_base_cv.csv` | 0.6 | audited | `folds`, `run_ablation`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
-| `folds_human_base_plus_a_flank.csv` | 0.6 | receipt | `folds`, `run_ablation`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
-| `folds_human_regenerated_base.csv` | 0.6 | receipt | `folds`, `run_ablation`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
-| `folds_human_shared.csv` | 0.5 | receipt | `folds`, `run_ablation`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
-| `folds_humangc_base.csv` | 0.5 | receipt | `folds`, `run_ablation`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
-| `folds_humangc_base_plus_gc_gc2.csv` | 0.6 | receipt | `folds`, `run_ablation`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
-| `folds_humangc_only.csv` | 0.5 | receipt | `folds`, `run_ablation`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
-| `folds_shift_baseline.csv` | 1.8 | audited | `folds`, `run_ablation`, `paper_numbers_A`, `report_checks_R2`, `report_checks_R7`, `report_checks_R8` | experiment, seed, fold, r2, spearman, pearson, mse … |
 | `gene_grouped_vs_crisprhal_3seeds.csv` | 0.4 | receipt | `gene_grouped3`, `paper_numbers_D` | model, against, mean, sd, n_folds, crisprhal_mean, crisprhal_sd … |
 | `genome_build_contexts.csv` | 0.5 | cited | `genome_build`, `paper_numbers_D` | set, n, same_in_2, same_in_3, differ_in_3, absent_in_3 |
 | `genome_build_cv_seeds.csv` | 0.3 | receipt | `genome_build`, `paper_numbers_D` | seed, n_changed, mean_abs_prediction_difference, mean_abs_prediction_difference_changed, rank_corr_changed |
@@ -404,7 +387,7 @@ Within a group the order is alphabetical.
 | `tune_esp_confirm.csv` | 1.0 | cited | `tune_espcas9`, `paper_numbers_D` | arm, rho, rho_lo, rho_hi, d_vs_champion, d_lo, d_hi … |
 | `tune_esp_stage1.csv` | 55.7 | receipt | `tune_espcas9` | draw, seed, fold, k, rho |
 | `tune_esp_stage2.csv` | 7.8 | receipt | `tune_espcas9` | draw, seed, fold, k, rho |
-| `vs_crisprhal_espcas9_retuned.csv` | 0.5 | cited | `tune_espcas9`, `vs_crisprhal`, `paper_numbers_B`, `paper_numbers_C`, `paper_numbers_D` | condition, arm, n_test, n_train, rho, crisprhal, diff … |
+| `vs_crisprhal_espcas9_retuned.csv` | 0.5 | cited | `tune_espcas9`, `paper_numbers_D` | condition, arm, n_test, n_train, rho, crisprhal, diff … |
 | `xgb_knobs.csv` | 2.0 | cited | `xgb_knobs`, `report_checks_R7` | knob, value, spearman, spearman_sd, d_spearman, is_default |
 | `xgb_knobs_verify.csv` | 3.2 | cited | `xgb_knobs`, `report_checks_R7` | seed, fold, arm, rho, d_rho |
 
@@ -424,8 +407,8 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `ablation_curated_shape.csv` | 0.5 | cited | `notebook`, `run_ablation`, `curated_ablation`, `report_checks_R8` | family, n_cols, continuous, continuous_frac, d_spearman |
-| `ablation_shape_joint.csv` | 0.5 | cited | `notebook`, `run_ablation`, `paper_numbers_A`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
+| `ablation_curated_shape.csv` | 0.5 | cited | `notebook`, `curated_ablation`, `report_checks_R8` | family, n_cols, continuous, continuous_frac, d_spearman |
+| `ablation_shape_joint.csv` | 0.5 | cited | `notebook`, `paper_numbers_A`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
 | `base_enrichment_published.csv` | 0.3 | cited | `representation`, `report_checks_R8` | arm, n_cols, spearman, spearman_sd |
 | `curated_joint.csv` | 1.0 | cited | `curated_ablation`, `paper_numbers_A`, `report_checks_R1`, `report_checks_R2`, `report_checks_R5`, `report_checks_R8` | arm, n_families, n_cols, spearman, spearman_sd, d_spearman, sum_of_singles … |
 | `txn_interactions.csv` | 0.5 | cited | `curated_ablation`, `paper_numbers_A`, `report_checks_R5`, `report_checks_R7` | arm, n_family_cols, spearman, spearman_sd, d_spearman |
@@ -475,7 +458,7 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `RESULTS.md` | 38.6 | document | — |  |
+| `RESULTS.md` | 39.1 | document | — |  |
 
 ### figures
 
@@ -519,12 +502,25 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
+| `attribution_shap.csv` | 1.1 | receipt | — | picked_by, column, kind, closest_in_other_set, abs_corr |
 | `boostmec_shipped_image.txt` | 0.4 | receipt | — |  |
 | `cost_repeats_machine.json` | 1.7 | cited | `cost_repeats` |  |
 | `crisprhal_wide_window_f2.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f3.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f4.csv` | 0.2 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f5.csv` | 0.2 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
+| `folds_base_plus_K562_ATAC.csv` | 0.6 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |
+| `folds_base_plus_K562_DNase.csv` | 0.6 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |
+| `folds_base_plus_dnase_atac.csv` | 0.6 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |
+| `folds_human_a_flank_only.csv` | 0.6 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |
+| `folds_human_base_a_cv.csv` | 0.6 | audited | — | experiment, seed, fold, r2, spearman, pearson, mse … |
+| `folds_human_base_cv.csv` | 0.6 | audited | — | experiment, seed, fold, r2, spearman, pearson, mse … |
+| `folds_human_base_plus_a_flank.csv` | 0.6 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |
+| `folds_human_regenerated_base.csv` | 0.6 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |
+| `folds_human_shared.csv` | 0.5 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |
+| `folds_humangc_base.csv` | 0.5 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |
+| `folds_humangc_base_plus_gc_gc2.csv` | 0.6 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |
+| `folds_humangc_only.csv` | 0.5 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |
 | `genome_build_cv.csv` | 1.4 | receipt | `genome_build` | arm, seed, fold, rho |
 | `human_shape_ablation_locus_n900.csv` | 0.9 | audited | — | arm, n, n_cols, n_ext, spearman, spearman_sd, r2 … |
 | `human_transfer.csv` | 0.7 | cited | — | arm, rho, sd, n_train, n_test, seed |
@@ -560,6 +556,11 @@ Within a group the order is alphabetical.
 | `interp_hal_cache/hal_shipped.npz` | 354.8 | receipt | — |  |
 | `kmer_order_noselect.csv` | 0.6 | cited | — | arm, n_columns, spearman, sd |
 | `mix_cat_stage1.csv` | 31.1 | receipt | — | draw, seed, fold, k, rho |
+| `mix_configs_cat.json` | 6.7 | receipt | — |  |
+| `mix_configs_et.json` | 0.3 | receipt | — |  |
+| `mix_configs_lgb.json` | 11.6 | receipt | — |  |
+| `mix_configs_mlp.json` | 1.4 | receipt | — |  |
+| `mix_configs_ridge.json` | 0.0 | receipt | — |  |
 | `mix_et_stage1.csv` | 0.5 | receipt | — | draw, seed, fold, k, rho |
 | `mix_lgb_stage1.csv` | 48.5 | receipt | — | draw, seed, fold, k, rho |
 | `mix_mlp_stage1.csv` | 1.3 | receipt | — | draw, seed, fold, k, rho |
@@ -569,6 +570,7 @@ Within a group the order is alphabetical.
 | `strand_within_gene_cui_joint_summary.csv` | 1.0 | cited | — | screen, arm, n_seeds, overall, overall_sd, between_genes, between_genes_sd … |
 | `topend_rank_capacity.csv` | 3.0 | audited | — | lr, depth, k, spearman, top10pct_prec, top1pct_prec, pick10_pctile … |
 | `tune_stage1_effects.txt` | 3.2 | cited | — |  |
+| `vs_crisprhal_folds.csv` | 1.7 | receipt | — | condition, arm, n_test, n_train, rho, crisprhal, diff … |
 
 ### re-derived result files (kept as evidence they can be rebuilt)
 
