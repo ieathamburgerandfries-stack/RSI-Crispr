@@ -2391,3 +2391,39 @@ The default gains more because its prediction was under a tenth of its cost wher
 **A small finding, from the two models disagreeing.** The dead set is a property of capacity, not of the column pre-filter: at 400 trees and depth 4 the frozen model leaves 20 of its 300 columns unused, while 4,000 trees at depth 5 split on all 450. So the selector's 450 is not oversized for the tuned model -- the shipped configuration uses every column it asked for -- which is the same picture as the selector plateau in sections 52 and 62, seen from the model's side.
 
 **What the re-run forced.** Re-running `cost.latency --parts design` moved the component shares two to three points (the default model's prediction share 0.0614 then 0.0658, the base featuriser 0.6741 then 0.6490) and the crisprHAL ratio from 255x to 252.7x. Numbers that move that much do not belong in a document to three significant figures, so the shares are now stated as bands ("under a tenth", "about two thirds", "over two fifths") and the ratio to two significant figures ("about 250x"), with `[D20]` pinning the stored values *and* asserting the bands the prose actually claims.
+
+## 65. With the features published, the model is the only cost left: a compiled backend is a null and the tree count is the one lever (6 Dec; the user: "we will end up publishing our entire feature set. anyone seeking to make their own model will use that, which is pre-computed for them. so speeding up featurisation seems to not be of much value. is it possible to optimise the speed of the model, then?")
+
+**The reframing is right and it changes which row of the cost table matters.** Sections 63 and 64 cut the design path's featurisation, but a user of the released feature matrix never runs a featuriser: their cost is the forward pass alone, which the cost table already reports as 0.002 ms per guide frozen and 0.018 ms tuned against crisprHAL 2's 1.32 ms. That row is now labelled as the published-matrix case.
+
+**A compiled tree backend is a null for throughput.** ONNX Runtime 1.32 (via `onnxmltools`, both shipped models converted, one thread, in a throwaway virtual environment -- nothing added to the project) against XGBoost's own `predict`:
+
+| batch | `facer_default` (400 trees) | `facer_tuned` (4,000 trees) |
+|---|---|---|
+| 1 | **9.9x** faster | **3.5x** faster |
+| 100 | 1.11x | 1.01x |
+| 10,000 | **0.69x** (slower) | **0.75x** (slower) |
+
+Agreement is 1e-6 to 3e-5, so it is the same model. The win is single-guide latency, where XGBoost's per-call overhead dominates (0.042 ms for one guide against 0.0014 ms per guide at a batch of 10,000); for any batch it is a loss. Scoring a published feature matrix is a batch job, so this avenue is closed. `booster.inplace_predict` was already measured at 1.01x (section 63).
+
+**The one real lever is the tree count, and it is linear.** The shipped tuned model's predict cost at a batch of 10,000, one thread: 4,000 trees 0.01875 ms per guide, 3,500 0.01643, 3,000 0.01410, 2,400 0.01129, 2,000 0.00938, 1,600 0.00754 -- exactly proportional (and 0.01875 reproduces `cost_facer.csv`'s 0.018). Against that, the shipped configuration's own truncation curve on the stage-2 whole-gene folds (`tune_stage2.csv`, draw `d099x`, the only draws evaluated at every tree count):
+
+| trees | rho | vs 4,000 | predict cost |
+|---|---|---|---|
+| 4,000 (shipped) | 0.7248 | — | 1.00 |
+| 3,000 | 0.7247 | **-0.0001** | **0.75** |
+| 2,400 | 0.7241 | -0.0007 | 0.60 |
+| 2,000 | 0.7229 | -0.0019 | 0.50 |
+| 1,600 | 0.7207 | -0.0041 | 0.40 |
+
+So a quarter of the tuned model's scoring cost is available for 0.0001 of rho, and 40% for 0.0007. Two caveats before anyone acts on it: these are the stage-2 tuning folds, not the 1,204 sealed genes, so the levels are selection-influenced even though the differences within one curve are not; and truncation is not retraining -- the same curve at 400 trees reads 0.6798 against 0.7121 for a model actually tuned for 400 trees, a gap of 0.032. Whether to re-release the tuned model with 3,000 trees is the user's call; nothing was changed.
+
+**A trap worth recording: the shipped models cannot be used for any held-out claim.** Scoring the 1,204 CONFIRM genes with `models/facer_tuned.ubj` gives rho **0.8856**, not the headline 0.7215, because the released artefact is trained on the whole cohort -- `check_design` already says as much for its own 0.8920. The truncation curve was first attempted that way and the result discarded. Any truncation number on sealed genes needs a refit on DEV only.
+
+**What is already available, and is the real speed axis.** `facer_default` is the same architecture at 400 trees and depth 4: 0.0014 ms per guide against 0.0188 at a batch of 10,000, **13x** cheaper, for -0.0127 rho on the sealed genes. That is the accuracy-for-speed trade the two shipped configurations already expose, and with featurisation off the critical path it is a bigger ratio than anything the featuriser work bought.
+
+**Conclusion.** For batch scoring of published features the model's cost is within a factor of about 1.3 of its floor (ONNX is slower, `inplace_predict` is a wash, threading and batching are already documented and are the user's to choose). The only remaining lever is capacity, and it is already a shipped choice rather than an optimisation.
+
+**The report, same session** (the user: "add the memory use statistic to the part of the progress report which compares us against crisprhal2", then "reduce excessive prose and delete numbers that aren't on the standard protocol"). Peak RAM to fit is now a row of the cost table: **3.76 GB frozen against 4.55 GB** (`cost_panel.csv`), a ratio of **1.2x**. Memory is the one axis where FACER is at parity, so the lead sentence no longer says "cheaper on every axis measured on a CPU" without qualification. Trimmed: the three readings of the cost table from 572 words to 265, the search-effort paragraph of Part 5 from 459 to 202, and six incidental or superseded figures deleted (an older fit's 6,348 leaf values; the Colab vCPU's 175x-344x; a second Colab session's unstored 0.6989; the withdrawn 150x CPU-seconds estimate, restated in three places; a superseded random-80% level of 0.712; and two alternative-harness flank gains that Appendix B3 already tabulates). The forward-pass row now also carries the tuned model's own ratio, **73x**, since that is the figure a user of the published matrix gets for the accurate model. Twelve checks were added to `report_checks_R6` for the new numbers (the three peak-RAM figures and their ratio, the 0.65 GB reduced-storage peak, the four quiet-session fit times and their ratio, and the two forward-pass ratios), because none of them was audited when written.
+
+**Two errors of mine, both caught by the audit or by re-reading the file.** The fit-time row was first rewritten from `cost_panel.csv` (13.8 s against 1,266 s, a ratio of 91.7x) while the lead quotes 81x, which comes from the quiet-session `cost_repeats_fit.csv` (12.8 s against 1,037 s); the row now cites that file. And the frozen model's forward-pass ratio at a batch of 100 was written as 660x, derived from the rounded 1.32 and 0.002 ms in the row itself; the stored files give 1.3213 and 0.0020881, so it is **633x**. The new check failed on the first run and is the reason the number is right.

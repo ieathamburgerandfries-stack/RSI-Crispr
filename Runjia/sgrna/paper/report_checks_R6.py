@@ -166,6 +166,26 @@ def run(chk):
         1.0 if re.search(r"10000\.0,\s*1266\.0", txt) else 0.0, 1, 0)
     cp = pd.read_csv(RES / "cost_panel.csv").set_index("model")
     chk(P + "crisprHAL 2 CPU-s per wall-second implied by the two literals", 10000.0 / 1266.0, 7.9, 1)
+    # the memory row of the cost table (6 Dec): the one axis on which the two models are at parity
+    _ram_f, _ram_h = float(cp.loc["FACER, as published", "peak_gb"]), float(cp.loc["crisprHAL 2, published", "peak_gb"])
+    chk(P + "peak RAM to fit a fold, FACER frozen, GB", _ram_f, 3.76, 2)
+    chk(P + "peak RAM to fit a fold, FACER at minimum cost, GB", float(cp.loc["FACER, minimum cost", "peak_gb"]), 2.83, 2)
+    chk(P + "peak RAM to fit a fold, crisprHAL 2, GB", _ram_h, 4.55, 2)
+    chk(P + "  the ratio: near parity, not an order of magnitude", _ram_h / _ram_f, 1.2, 1)
+    _mc = pd.read_csv(RES / "memory_comparison.csv").set_index("config")
+    chk(P + "peak RAM when only the columns a fit keeps are stored, GB",
+        float(_mc.loc["reduced columns, stored reduced + XGBoost", "peak_gb_median"]), 0.65, 2)
+    # wall-clock to fit: the quiet session of 24 Nov, which is where the lead's 81x comes from (cost_panel.csv's own run gives 91.7x)
+    _rf = pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").wall_seconds.median()
+    chk(P + "quiet-session wall-clock to fit a fold, FACER frozen, s", float(_rf["FACER default"]), 12.8, 1)
+    chk(P + "quiet-session wall-clock to fit a fold, FACER tuned, s", float(_rf["FACER tuned"]), 24.5, 1)
+    chk(P + "quiet-session wall-clock to fit a fold, crisprHAL 2, s", float(_rf["crisprHAL 2"]), 1037, 0)
+    chk(P + "  the ratio quoted in the lead and the table", float(_rf["crisprHAL 2"]) / float(_rf["FACER default"]), 81, 0)
+    # the forward pass alone is the case a user of the published feature matrix gets, so the tuned model's own ratio is quoted too
+    _cf = pd.read_csv(RES / "cost_facer.csv").set_index(["model", "batch"]).per_guide_ms
+    _ch = pd.read_csv(RES / "cost_crisprhal.csv").set_index("batch").per_guide_ms
+    chk(P + "forward pass, batch 100, crisprHAL 2 / FACER tuned", float(_ch[100]) / float(_cf[("tuned XGBoost (d099x)", 100)]), 73, 0)
+    chk(P + "forward pass, batch 100, crisprHAL 2 / FACER frozen", float(_ch[100]) / float(_cf[("original champion", 100)]), 633, 0)
     chk(P + "exact CPU-seconds ratio", float(cp.loc["FACER, as published", "ratio_cpu_seconds"]), 152, 0)
     cm = pd.read_csv(RES / "curated_models.csv").set_index("model")
     w_facer = float(cm.loc["xgboost", "seconds"])                       # five folds, champion
