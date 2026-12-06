@@ -18,7 +18,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**460 files** in 21 groups.
+**462 files** in 21 groups.
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
 
@@ -395,8 +395,10 @@ Within a group the order is alphabetical.
 | `replicate_weight_raw.csv` | 0.3 | cited | `replicate_weight`, `report_checks_R5`, `report_checks_R7` | arm, label, n_fits, spearman, spearman_sd |
 | `selector_audit.csv` | 0.2 | cited | `selector_audit`, `report_checks_R7` | metric, n_selected, binary_cols, binary_share, a_flank_cols, dense_cols, spearman … |
 | `selector_audit_ranks.csv` | 244.7 | cited | `selector_audit` | column, family, binary, gain, shap |
-| `selector_comparison.csv` | 2.0 | cited | `report_checks_R5`, `report_checks_R7` | selector, fold, select_s, fit_s, spearman, r2 |
-| `selector_grid.csv` | 13.9 | cited | `selector_grid`, `report_checks_R7` | stage, cell, depth, trees, reseed, seed, fold … |
+| `selector_comparison.csv` | 2.0 | cited | `paper_numbers_D`, `report_checks_R5`, `report_checks_R7` | selector, fold, select_s, fit_s, spearman, r2 |
+| `selector_grid.csv` | 13.9 | cited | `selector_grid`, `paper_numbers_D`, `report_checks_R7` | stage, cell, depth, trees, reseed, seed, fold … |
+| `selector_model.csv` | 17.3 | cited | `selector_grid`, `paper_numbers_D` | stage, cell, kind, trees, lr, sub, seed … |
+| `selector_model_confirm.csv` | 0.3 | cited | `selector_grid`, `paper_numbers_D` | arm, rho, rho_lo, rho_hi, d_vs_baseline, d_lo, d_hi … |
 | `selector_redundancy.csv` | 0.3 | cited | `selector_audit`, `report_checks_R7` | rule, k, lam, spearman, spearman_sd, binary_cols, a_flank_cols … |
 | `tune_esp_configs.json` | 14.8 | receipt | `tune_espcas9` |  |
 | `tune_esp_confirm.csv` | 1.0 | cited | `tune_espcas9`, `paper_numbers_D` | arm, rho, rho_lo, rho_hi, d_vs_champion, d_lo, d_hi … |

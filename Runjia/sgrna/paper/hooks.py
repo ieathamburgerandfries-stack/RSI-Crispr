@@ -56,6 +56,8 @@ HOOKS = {
     "_edit": ("interpret.interp_extra", '_edit'),
     "interp_extra": ("interpret.interp_extra", None),
     "vs_crisprhal_interpret": ("interpret.vs_crisprhal_interpret", None),
+    "selector_gain_ci": ("tuning.selector_grid", '_gain_ci'),
+    "selector_paired": ("tuning.selector_grid", 'paired'),
     "SPLIT_SEED": ("tuning.tune_ecoli", 'SPLIT_SEED'),
     "stage1_table": ("tuning.tune_ecoli", 'stage1_table'),
     "tune_ecoli": ("tuning.tune_ecoli", None),

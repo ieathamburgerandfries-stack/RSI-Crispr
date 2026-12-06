@@ -251,26 +251,46 @@ Three places where something is knowingly not clean, and one gap found while wri
 ## Part 4: what was held fixed, and what was varied to check it
 
 The selector is the one component held constant through every experiment, which makes it the one most worth attacking.
-It was varied along six axes, and the budget it feeds was varied twice more.
+It has been varied along eight axes and the budget it feeds along two more -- in two rounds, and the round matters,
+because the first was measured with the *champion* on random-row folds and the second through the *shipped tuned model*
+on whole-gene folds. Those are different questions: with the champion, ranking is nine tenths of the cost of a fold and
+the model takes the top 300 columns; with the tuned model, ranking is 6.8 s of a fold's 16.9 s and the model takes 450.
+
+**Round one, with the champion** (`sgrna/controls/selector_audit.py`, `results/selector_comparison.csv`,
+`results/selector_redundancy.csv`, `results/selector_control.csv`):
 
 | axis | varied to | result |
 |---|---|---|
-| the library | LightGBM gain against XGBoost gain | 0.7033 against 0.7025 -- a tie, at three times the speed (`results/selector_comparison.csv`) |
 | a model at all | an absolute-correlation filter, and a label-free variance filter | -0.0274 and -0.0057: the model-based ranking earns its place |
+| the library | LightGBM gain against XGBoost gain | 0.7033 against 0.7025 -- a tie, at three times the speed |
 | the selector's size | 100 trees against 300 | -0.0018 |
-| the attribution | mean absolute TreeSHAP against split gain | 0.7103 against 0.7096, a tie -- although the two selections differ in composition and share only 239 of 300 columns, so gain's known bias toward binary columns is an interpretability problem and not an accuracy one (`sgrna/controls/selector_audit.py`) |
-| the selection rule | a redundancy penalty (gain divided by one plus the largest correlation with the columns already chosen) against plain top-k | 0.7068 against 0.7083: the penalty *costs* accuracy, though it does cut the mean largest correlation to 0.547 (`results/selector_redundancy.csv`) |
-| depth and trees | 36 cells, by the same three-stage procedure as the main search | the best cell is +0.0021 on its own fold seed and -0.0002 on 15 fresh folds; the selector's own random seed alone moves rho by as much as 0.0015, so the grid never leaves the noise (`sgrna/tuning/selector_grid.py`) |
-| the budget: select at all? | 300 columns against every column | 0.5443 against 0.5439 on the base, 0.6432 against 0.6432 with mechanics: free (`results/selector_control.csv`) |
+| the attribution | mean absolute TreeSHAP against split gain | 0.7103 against 0.7096, a tie -- although the two selections differ in composition and share only 239 of 300 columns, so gain's known bias toward binary columns is an interpretability problem and not an accuracy one |
+| the selection rule | a redundancy penalty (gain divided by one plus the largest correlation with the columns already chosen) against plain top-k | 0.7068 against 0.7083: the penalty *costs* accuracy, though it does cut the mean largest correlation to 0.547 |
+| the budget: select at all? | 300 columns against every column | 0.5443 against 0.5439 on the base, 0.6432 against 0.6432 with mechanics: free |
 | the budget: how many? | 150 to 900 as a searched dimension, 450 to 2,500 in the budget check | `nf` 450 is not starving the tuned model |
 
-The interesting outcome is the one variation that *was* an improvement and was refused. LightGBM ranks just as well at
-three times the speed, and `config.SELECTOR` stays `"xgboost"` anyway, because switching it changes the reproduction of
-the frozen baseline figure from R2 0.2937 / rho 0.5278 to 0.2897 / 0.5251 -- and that figure is the project's harness
-check. The trade is written down at the constant itself in `sgrna/config.py`: exact reproduction of the anchor was worth
-more than a threefold speed-up of a step that is not the bottleneck.
+**Round two, through the tuned model** (`sgrna/tuning/selector_grid.py`, `results/selector_grid.csv`,
+`results/selector_model.csv`, `results/selector_model_confirm.csv`), each cell paired with the baseline selector on the
+same gene-grouped development folds, under two rules fixed before the run -- +0.002 and 12 of 15 folds for accuracy, and
+a non-inferiority rule for speed:
 
----
+| axis | varied to | result |
+|---|---|---|
+| depth and trees | 36 cells | the best is +0.0021 on its own fold seed and -0.0002 on 15 fresh folds; the selector's own random seed alone moves rho by as much as 0.0015, so the grid never leaves the noise |
+| the learning rate and the row subsample | 16 cells, 0.02 to 0.2 by 0.3 to 1.0 | a span of 0.0028 on one seed (+0.0011 to -0.0017), and the best of them falls to -0.0007 [-0.0015, +0.0000] on 15 fresh folds: a plateau, like depth and trees |
+| **the library, measured again** | LightGBM at 300 and at 100 trees | **-0.0023** [-0.0032, -0.0014], ahead in 2 of 15 folds, and -0.0040 [-0.0049, -0.0030], ahead in 0 of 15. The tie above does not carry to the model that is shipped |
+| ranking without a model, measured again | the column variance, the absolute Spearman with the label, a single decision tree, extremely randomised trees | -0.0049, -0.0229, -0.0078 and -0.0015, the last of them also slower (14.4 s against 6.8 s) |
+| **no ranking at all** | a random 450 of the 6,517 columns | **-0.0917**: this is what ranking is worth, and the whole spread of every sensible ranker above is a thirteenth of it |
+| a cheaper route to the same ranking | the 2,000 columns of largest variance, then the same XGBoost | **+0.0003** [-0.0006, +0.0013] over 15 folds, ahead in 9 of 15, and **-0.0001** [-0.0019, +0.0018] on the 1,204 sealed genes, at **2.8x** the ranking speed. The only cell of either grid to pass a rule, and the rule it passes is the speed one |
+
+Two outcomes are worth naming. First, the variation that looked like a free improvement was not one: LightGBM ranks as
+well as XGBoost *for the champion* at three times the speed, which is why `config.SELECTOR` carries a note offering it
+for exploratory sweeps -- but through the tuned model it costs 0.0023 consistently, so the reproducibility argument for
+keeping `"xgboost"` (switching moves the frozen baseline figure from R2 0.2937 / rho 0.5278 to 0.2897 / 0.5251, which is
+the project's harness check) is no longer the only argument. Second, the speed that was wanted is available without a
+change of library at all: the same ranker, shown only the 2,000 columns of largest variance, is 2.8 times cheaper and
+indistinguishable on 15 fresh folds and on the sealed genes -- which makes sense, because only 887 of the 6,517 columns
+receive any gain, so the other 4,517 were never going to be selected.
 
 ## Part 5: one training run, in order
 

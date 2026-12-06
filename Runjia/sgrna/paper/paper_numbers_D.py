@@ -886,6 +886,52 @@ def run(chk):
           float(max(abs(float(h3[(h3.seed == 41) & (h3.fold == f)].spearman.iloc[0]) -
                         float(h1[(h1.model == "crisprHAL 2") & (h1.fold == f)].spearman.iloc[0])) for f in range(5))), "0.0019")
 
+    # ---------------------------------------------------------------------------------------------------- the selector, through the shipped model
+    from .hooks import selector_gain_ci, selector_paired
+    sm = pd.read_csv(R / "selector_model.csv")
+    s1 = selector_paired(sm, 1, "model")
+    s2 = selector_paired(sm, 2, "model")
+    BASE_CELL, HYBRID = "xgb-lr0.05-sub0.8", "var2000-xgb"
+    xgbc = [c for c in s1.index if c.startswith("xgb-")]
+    claim("[D33] selector grid, model arm: cells scored", len(s1), "25")
+    claim("[D33]   of them learning rate x row subsample", len(xgbc), "16")
+    claim("[D33] stage 1 (5 folds, seed 41): the best learning rate / subsample cell", s1.loc[xgbc, "gain"].max(), "0.0011")
+    claim("[D33]   the worst of them", s1.loc[xgbc, "gain"].min(), "-0.0017")
+    claim("[D33]   the span of the 16 cells", s1.loc[xgbc, "gain"].max() - s1.loc[xgbc, "gain"].min(), "0.0028")
+    claim("[D33]   columns the baseline selector gives any gain, of 6,517", s1.loc[BASE_CELL, "nonzero"], "887")
+    claim("[D33]   a random 450 of those columns", s1.loc["random", "gain"], "-0.0917")
+    claim("[D33]   the column variance alone (label-free)", s1.loc["variance", "gain"], "-0.0049")
+    claim("[D33]   the absolute Spearman of each column with the label", s1.loc["spearman", "gain"], "-0.0229")
+    claim("[D33]   extremely randomised trees", s1.loc["extratrees-t100", "gain"], "-0.0015")
+    claim("[D33]     their ranking time, s", s1.loc["extratrees-t100", "select_s"], "14.4")
+    claim("[D33] stage 2 (15 folds, seeds 42-44): the best learning rate / subsample cell falls to", s2.loc["xgb-lr0.05-sub1", "gain"], "-0.0007")
+    claim("[D33]     lower end", selector_gain_ci(s2.loc["xgb-lr0.05-sub1", "diffs"])[0], "-0.0015")
+    claim("[D33]     upper end", selector_gain_ci(s2.loc["xgb-lr0.05-sub1", "diffs"])[1], "0.0000")
+    for cell, g, lo, hi, up in (("lightgbm-t300", "-0.0023", "-0.0032", "-0.0014", "2"),
+                                ("lightgbm-t100", "-0.0040", "-0.0049", "-0.0030", "0"),
+                                (HYBRID, "0.0003", "-0.0006", "0.0013", "9")):
+        claim(f"[D33]   {cell}", s2.loc[cell, "gain"], g)
+        claim(f"[D33]     lower end", selector_gain_ci(s2.loc[cell, "diffs"])[0], lo)
+        claim(f"[D33]     upper end", selector_gain_ci(s2.loc[cell, "diffs"])[1], hi)
+        claim(f"[D33]     folds ahead of 15", s2.loc[cell, "up"], up)
+    claim("[D33]   the baseline fold: ranking, s", s2.loc[BASE_CELL, "select_s"], "6.8")
+    claim("[D33]     fitting, s", s2.loc[BASE_CELL, "fit_s"], "10.1")
+    claim("[D33]     the whole fold, s", s2.loc[BASE_CELL, "select_s"] + s2.loc[BASE_CELL, "fit_s"], "16.9")
+    claim("[D33]   the variance pre-filter is cheaper by a factor of",
+          s2.loc[BASE_CELL, "select_s"] / s2.loc[HYBRID, "select_s"], "2.8")
+    claim("[D33]   the champion's fold spent ranking, share (the earlier measurement's setting)",
+          (lambda m: float(m.loc["xgboost gain, 300 trees (current)", "select_s"] /
+                           (m.loc["xgboost gain, 300 trees (current)", "select_s"] + m.loc["xgboost gain, 300 trees (current)", "fit_s"])))(
+              pd.read_csv(R / "selector_comparison.csv").groupby("selector")[["select_s", "fit_s"]].mean()), "0.90")
+    sc = pd.read_csv(R / "selector_model_confirm.csv").set_index("arm")
+    claim("[D33] CONFIRM genes: the variance pre-filter against the baseline selector", sc.loc[HYBRID, "d_vs_baseline"], "-0.0001")
+    claim("[D33]     lower end", sc.loc[HYBRID, "d_lo"], "-0.0019")
+    claim("[D33]     upper end", sc.loc[HYBRID, "d_hi"], "0.0018")
+    claim("[D33] positive control: the baseline cell against the stored depth-grid cell, stage 1 seed 41",
+          s1.loc[BASE_CELL, "rho"] - float(selector_paired(pd.read_csv(R / "selector_grid.csv"), 1, "depth").loc["d4t300", "rho"]), "0.0000")
+    claim("[D33] positive control: the baseline arm on CONFIRM against the stored headline",
+          float(sc.loc[BASE_CELL, "rho"]) - float(pd.read_csv(R / "tune_confirm.csv").set_index("arm").loc["d099x", "rho"]), "0.0000")
+
 
 # ---------------------------------------------------------------------------------------------------------------------------
 if __name__ == "__main__":
