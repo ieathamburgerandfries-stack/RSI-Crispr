@@ -20,7 +20,8 @@ Flags: none.
     environment variable AUDIT_RAW=PATH      also write every check as JSON (label, computed, claimed, decimals) at full precision to PATH; the printed lines keep five decimals
     environment variable RSI_AUDIT_HEAVY=1   (read by `report_checks_R2`) redo the refit that is otherwise taken from its stored file (about a minute)
 
-Reads:   every file under results/ that a check names; the documents `PROGRESS_REPORT.md`, `results/RESULTS.md`, `CODE_MAP.md`, `results/INDEX.md`; the source of every module (for the static scans).
+Reads:   every file under results/ that a check names; the documents `PROGRESS_REPORT.md`, `results/RESULTS.md`, `CODE_MAP.md`, `WORKFLOW.md`, `results/INDEX.md`; `models/facer_tuned.json` and
+         `models/facer_default.json` (the configuration tables of `WORKFLOW.md` are checked against them); the source of every module (for the static scans).
 Writes:  nothing under results/ (the import sweep is run with `write=False`, so the stored `import_check.json` receipt is not touched).
 """
 from __future__ import annotations
@@ -984,15 +985,42 @@ def main():
     _sha = [hashlib.sha1((_sg.parent / f).read_bytes()).hexdigest() for f in _tracked]
     chk("results/: files whose bytes duplicate another tracked file", float(len(_sha) - len(set(_sha))), 0, 0)
 
-    print("the code map's hand-written tour: every number in it appears in the project's own documents")
-    _ov = (_sg.parent / "CODE_MAP.md").read_text().split("<!-- generated:begin -->")[0]      # the tour, not the generated tables (their line counts are computed)
+    print("the derivative documents: every number in them appears in the project's own documents")
     _src = "\n".join((_sg.parent / f).read_text() for f in ("PROGRESS_REPORT.md", "results/RESULTS.md", "EXTENSION_LOG.md", "README.md"))
     _norm = lambda t: t.replace("\u2212", "-")
-    _toks = sorted({m.lstrip("+-") for m in re.findall(r"[+\-]?\d+\.\d{2,}|\d{1,3}(?:,\d{3})+", _norm(_ov))})
-    _missing = [t for t in _toks if not re.search(r"(?<![\d.,])" + re.escape(t) + r"(?![\d])", _norm(_src))]
-    chk("CODE_MAP.md (hand-written part): numbers quoted that appear in no project document", float(len(_missing)), 0, 0)
-    for t in _missing[:10]:
-        print(f"      not found anywhere: {t}")
+    _wf = (_sg.parent / "WORKFLOW.md").read_text()
+    _derived = (
+        # the tour, not the generated tables (their line counts are computed)
+        ("CODE_MAP.md (hand-written part)", (_sg.parent / "CODE_MAP.md").read_text().split("<!-- generated:begin -->")[0]),
+        # the configuration tables are checked against the shipped metadata instead, just below
+        ("WORKFLOW.md", re.sub(r"<!-- audited:config:begin -->.*?<!-- audited:config:end -->", "", _wf, flags=re.S)),
+    )
+    for _doc, _text in _derived:
+        _toks = sorted({m.lstrip("+-") for m in re.findall(r"[+\-]?\d+\.\d{2,}|\d{1,3}(?:,\d{3})+", _norm(_text))})
+        _missing = [t for t in _toks if not re.search(r"(?<![\d.,])" + re.escape(t) + r"(?![\d])", _norm(_src))]
+        chk(f"{_doc}: numbers quoted that appear in no project document", float(len(_missing)), 0, 0)
+        for t in _missing[:10]:
+            print(f"      not found anywhere: {t}")
+
+    print("WORKFLOW.md: the two configuration tables, against the shipped models' own metadata")
+    _wfcfg = _wf.split("<!-- audited:config:begin -->")[1].split("<!-- audited:config:end -->")[0]
+    _shipped = [json.loads((_sg.parent / "models" / f"facer_{w}.json").read_text())["settings"] for w in ("tuned", "default")]
+    _rows = [[c.strip().strip("`") for c in ln.strip().strip("|").split("|")] for ln in _wfcfg.strip().splitlines()]
+    _rows = [r for r in _rows if len(r) == 3 and not set(r[0]) <= set("-: ") and r[0] != "setting"]
+    chk("WORKFLOW.md: settings listed in the configuration table", float(len(_rows)), len(_shipped[0]), 0)
+    _bad = []
+    for _key, *_vals in _rows:
+        for _v, _cfg in zip(_vals, _shipped):
+            if _key not in _cfg:
+                _bad.append(f"{_key} (not a setting of the shipped model)")
+            elif isinstance(_cfg[_key], str):
+                if _v != _cfg[_key]:
+                    _bad.append(f"{_key}: {_v} against {_cfg[_key]}")
+            elif abs(float(_v) - float(_cfg[_key])) > 5e-5:
+                _bad.append(f"{_key}: {_v} against {_cfg[_key]}")
+    chk("WORKFLOW.md: settings that differ from models/facer_{tuned,default}.json", float(len(_bad)), 0, 0)
+    for _b in _bad[:10]:
+        print(f"      {_b}")
 
     print("the paper (point form): every number in it, recomputed from its stored file")
     from . import paper_numbers

@@ -7,7 +7,7 @@ This folder holds the pipeline (`sgrna/`), the shipped models (`models/`), every
 Part 1 and steps 2.1 and 2.2 were run from a clean export of the tracked files (an empty `data/interim/`, the three raw inputs of Part 1.1), and the files they write were compared with the stored ones; the times are those of one laptop
 (Apple M5, 10 cores). The `pip install` commands were not re-run for this guide; the versions in them are those of the environments the steps were run in. Part 4 is run before every commit of this folder. The long runs (2.3 to 2.5) and
 Part 3 are the commands recorded with the stored results and were run for the report (Part 3 again on 28 November, `EXTENSION_LOG.md` section 48), not for this guide. The results, and what they mean, are in
-[`PROGRESS_REPORT.md`](PROGRESS_REPORT.md); the code is explained in [`CODE_MAP.md`](CODE_MAP.md).
+[`PROGRESS_REPORT.md`](PROGRESS_REPORT.md); how the model was built, and why its evaluation is arranged the way it is, in [`WORKFLOW.md`](WORKFLOW.md); the code is explained in [`CODE_MAP.md`](CODE_MAP.md).
 
 | I want to | go to | you need | it takes |
 |---|---|---|---|
