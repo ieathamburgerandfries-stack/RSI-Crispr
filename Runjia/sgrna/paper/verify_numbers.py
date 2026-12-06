@@ -21,7 +21,7 @@ Flags: none.
     environment variable RSI_AUDIT_HEAVY=1   (read by `report_checks_R2`) redo the refit that is otherwise taken from its stored file (about a minute)
 
 Reads:   every file under results/ that a check names; the documents `PROGRESS_REPORT.md`, `results/RESULTS.md`, `CODE_MAP.md`, `WORKFLOW.md`, `results/INDEX.md`; `models/facer_tuned.json` and
-         `models/facer_default.json` (the configuration tables of `WORKFLOW.md` are checked against them); the source of every module (for the static scans).
+         `models/facer_light.json` (the configuration tables of `WORKFLOW.md` are checked against them); the source of every module (for the static scans).
 Writes:  nothing under results/ (the import sweep is run with `write=False`, so the stored `import_check.json` receipt is not touched).
 """
 from __future__ import annotations
@@ -1004,7 +1004,7 @@ def main():
 
     print("WORKFLOW.md: the two configuration tables, against the shipped models' own metadata")
     _wfcfg = _wf.split("<!-- audited:config:begin -->")[1].split("<!-- audited:config:end -->")[0]
-    _shipped = [json.loads((_sg.parent / "models" / f"facer_{w}.json").read_text())["settings"] for w in ("tuned", "default")]
+    _shipped = [json.loads((_sg.parent / "models" / f"facer_{w}.json").read_text())["settings"] for w in ("tuned", "light")]
     _rows = [[c.strip().strip("`") for c in ln.strip().strip("|").split("|")] for ln in _wfcfg.strip().splitlines()]
     _rows = [r for r in _rows if len(r) == 3 and not set(r[0]) <= set("-: ") and r[0] != "setting"]
     chk("WORKFLOW.md: settings listed in the configuration table", float(len(_rows)), len(_shipped[0]), 0)
@@ -1018,7 +1018,7 @@ def main():
                     _bad.append(f"{_key}: {_v} against {_cfg[_key]}")
             elif abs(float(_v) - float(_cfg[_key])) > 5e-5:
                 _bad.append(f"{_key}: {_v} against {_cfg[_key]}")
-    chk("WORKFLOW.md: settings that differ from models/facer_{tuned,default}.json", float(len(_bad)), 0, 0)
+    chk("WORKFLOW.md: settings that differ from models/facer_{tuned,light}.json", float(len(_bad)), 0, 0)
     for _b in _bad[:10]:
         print(f"      {_b}")
 

@@ -10,7 +10,7 @@ work actually went in [`EXTENSION_LOG.md`](EXTENSION_LOG.md).
 
 This document quotes no number of its own. `sgrna/paper/verify_numbers.py` fails if a number here appears in none of
 those documents, and it checks the two configuration tables in Part 5 against `models/facer_tuned.json` and
-`models/facer_default.json` directly, so the settings cannot drift from the files that are shipped.
+`models/facer_light.json` directly, so the settings cannot drift from the files that are shipped.
 
 ---
 
@@ -335,7 +335,9 @@ count is now part of the configuration.
 
 The deployment artefact, and the only place where fitting on everything is the correct thing to do.
 
-1. Read the configuration from `results/tune_configs.json` and its tree count from `results/tune_stage2.csv`.
+1. Read the configuration: `results/tune_configs.json` and its tree count in `results/tune_stage2.csv` for the tuned model; for
+   the light one, the same file's default-settings entry with the three cost-bearing settings taken from the row the
+   cost-constrained search chose in `results/tune_cheap_sealed.csv`.
 2. Load the base columns and family A for all 33,567 guides -- no gene mask here, so the guides outside genes are
    training data.
 3. Impute with medians over all rows; a column that is missing everywhere becomes zero.
@@ -349,14 +351,17 @@ Note the order of steps 3 and 4: imputation precedes selection, which is the sam
 scoring a new guide. That is why `check_design` can reproduce all 6,517 columns and every prediction from the genome
 alone.
 
-The two shipped configurations, checked by the audit against the shipped metadata files:
+The two shipped configurations, checked by the audit against the shipped metadata files. `facer_light` replaced the
+default-settings model in `models/` because the sealed genes cannot tell the two apart and it scores 1.51 times faster
+(Part 5 of the report, section 67 of the extension log); `facer_default` remains the name of the default-settings
+configuration in the result tables, which is what the frozen-model numbers are measured on, and is no longer a file.
 
 <!-- audited:config:begin -->
-| setting | `facer_tuned` (`d099x`) | `facer_default` (`champion`) |
+| setting | `facer_tuned` (`d099x`) | `facer_light` (`300/d3/lr0.12/300`) |
 |---|---|---|
-| `max_depth` | 5 | 4 |
-| `learning_rate` | 0.0127 | 0.05 |
-| `n_estimators` | 4000 | 400 |
+| `max_depth` | 5 | 3 |
+| `learning_rate` | 0.0127 | 0.12 |
+| `n_estimators` | 4000 | 300 |
 | `subsample` | 0.5116 | 0.8 |
 | `colsample_bytree` | 0.6491 | 0.8 |
 | `min_child_weight` | 4.3828 | 1 |

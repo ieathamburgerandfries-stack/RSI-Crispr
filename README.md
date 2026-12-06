@@ -49,7 +49,7 @@ best guide (FACER tuned):  5'-GGCAAAGGCATCGGCGTGAT-3'   PAM CGG   strand -
   for scale: in the E. coli screen the median measured score is +0.3 and the top tenth starts at +3.6
 ```
 
-If you see this, the install is complete. The tool lists every NGG guide on either strand whose cut lies within `--window` bp of the site (default 0, widened one bp at a time up to 200 until one is found), scores each from its 20-mer and flanks, and prints the best. Guides whose 20-mer has NGG sites elsewhere in the genome are set aside. Useful flags: `--window BP`, `--exact` (do not widen), `--top N` (rows of the candidate table), `--out FILE` (write the ranked candidates to a CSV), `--model default` (the 0.7 MB model instead of the 10 MB tuned one), `--contig NAME` (which record of a multi-record FASTA); `--help` lists the rest.
+If you see this, the install is complete. The tool lists every NGG guide on either strand whose cut lies within `--window` bp of the site (default 0, widened one bp at a time up to 200 until one is found), scores each from its 20-mer and flanks, and prints the best. Guides whose 20-mer has NGG sites elsewhere in the genome are set aside. Useful flags: `--window BP`, `--exact` (do not widen), `--top N` (rows of the candidate table), `--out FILE` (write the ranked candidates to a CSV), `--model light` (the 0.35 MB model instead of the 10 MB tuned one), `--contig NAME` (which record of a multi-record FASTA); `--help` lists the rest.
 
 **6. (Optional) write the flank features for any genome.** The 348 flank columns ("family A") for every NGG guide, one row per guide:
 
@@ -77,7 +77,7 @@ The score is FACER's prediction of the *E. coli* screen's cutting score (higher 
 ```
 Runjia/
 ├── sgrna/        the pipeline, by function: build, features, harness, tuning, cohorts, controls, interpret, compare, cost, design, paper
-├── models/       the two shipped models (facer_tuned, facer_default) and the lookup tables they need
+├── models/       the two shipped models (facer_tuned, facer_light) and the lookup tables they need
 ├── results/      every tracked result file, in one flat folder
 ├── colab/        the GPU runs that had to happen on Colab
 └── run_ext.sh, run_audit.sh      run any module with the environment it needs; the audit

@@ -32,6 +32,10 @@ Disclosure: the configuration is chosen on the DEV genes, which are inside the t
 step 2 is not selection-free and is not quotable as one. The claim is the paired difference against crisprHAL 2 on folds neither model's
 settings were chosen on, which is the same footing as the champion's own +0.01405.
 
+Outcome: 300 trees at depth 3 with learning rate 0.12 ships as `models/facer_light.*`, in place of the default-settings model it cannot
+be told apart from on the sealed genes (`EXTENSION_LOG.md` section 67). `design.train_model` reads its three cost-bearing settings back
+out of `tune_cheap_sealed.csv`, so this module's output is the shipped model's provenance.
+
     python -m sgrna.tuning.tune_cheap --search --confirm --cost
 
 Run:

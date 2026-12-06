@@ -225,7 +225,7 @@ A module or result file stays if **any one** of four things holds, and goes only
 
 <!-- generated:begin -->
 
-**124 modules, 42,777 lines** of Python in 12 folders (not counting the `__init__.py` markers).
+**124 modules, 42,812 lines** of Python in 12 folders (not counting the `__init__.py` markers).
 
 #### By the report section each module supports
 
@@ -239,7 +239,7 @@ A module or result file stays if **any one** of four things holds, and goes only
 | Finding 7 | What the signal is made of: GC over a few hundred bases, a seed region that inverts between kingdoms, and the two coupled | 4 | 1,992 | 42 | compare, interpret, paper |
 | Part 2 | Contributions | 1 | 300 | 3 | cohorts |
 | Part 4 | The freeze, and what remains | 2 | 887 | 9 | compare, controls |
-| Part 5 | Where this sits in the field | 28 | 9,470 | 128 | build, cohorts, compare, controls, cost, design, paper, tuning |
+| Part 5 | Where this sits in the field | 29 | 9,596 | 128 | build, cohorts, compare, controls, cost, design, paper, tuning |
 | Appendix A | Controls and nulls | 4 | 1,130 | 52 | harness, paper |
 | Appendix B | The methods and controls behind the findings | 15 | 6,607 | 156 | cohorts, compare, controls, harness, interpret, paper, tuning |
 | Appendix B3 | The family ablations on the curated cohort, and what they measure | 13 | 2,889 | 10 | cohorts, features, paper |
@@ -248,7 +248,7 @@ A module or result file stays if **any one** of four things holds, and goes only
 | Appendix C0 | Reproducibility: versions, seeds and protocol | 1 | 228 | 0 | (top) |
 | tooling | the audit, the figures, the guards and this map | 7 | 2,739 | 0 | paper |
 | library | shared code the experiments are built on | 8 | 1,388 | 1 | (top), build |
-| — | no section of the report points at it | 8 | 1,631 | 11 | compare, controls, design, paper |
+| — | no section of the report points at it | 7 | 1,540 | 11 | compare, controls, design, paper |
 
 Read the table above as the price list for the report: each claim carries its code and its result files with it. A module is placed in the section that cites it (or the result files it writes) most often. The `—` row, if there is one, is completed work that no section of the report points at. Each such file is listed in the table "What looks removable and is kept" above, with what it found; they were kept by decision, not by oversight.
 
@@ -422,7 +422,7 @@ What each model costs to train and to run, measured rather than estimated.
 | `latency` | 511 | Scoring latency of FACER against crisprHAL 2, on one thread, in the three forms it has been measured: the model alone (0.002 ms per guide for FACER's default model against 1.32 ms for crisprHAL 2 at a batch of 100) … | Part 5 | `cost_crisprhal.csv`, `cost_facer.csv` +9 |
 | `model_size` | 216 | FACER's default model stores 6,338 leaf values against 790,533 parameters for crisprHAL 2, but the tuned FACER model is larger on disk than crisprHAL 2's file. | Part 5 | `complexity.json`, `model_size.csv` |
 
-### `sgrna/design/`  —  6 modules, 1,282 lines
+### `sgrna/design/`  —  6 modules, 1,300 lines
 
 The tool the project is for: give it a genome and a cut site and it returns the SpCas9 guide FACER predicts will cut best there, with the shipped models, the check that it reads the same DNA and builds the same columns as the training matrices, and a benchmark of picking by score. It also holds the generator of the family A table for any genome (FASTA in, the 348 flank columns of every NGG guide out) and its check against the released table.
 
@@ -433,9 +433,9 @@ The tool the project is for: give it a genome and a cut site and it returns the 
 | `design_benchmark` | 123 | Picking the guide FACER ranks first beats a random pick: among curated guides within 250 bp its measured score sits at the 0.77 percentile, against 0.5 for chance. | — | `design_benchmark.csv`, `tune_configs.json` |
 | `design_guide` | 406 | Pick the SpCas9 guide FACER predicts will cut best at a site in a genome. | — | — |
 | `family_a_table` | 291 | Family A for any genome: a FASTA file in, the 348 flank columns of every NGG guide out. | — | — |
-| `train_model` | 91 | Fit the shipped FACER models (tuned and default) on all 33,567 curated guides and save them with everything needed to score a new guide. | — | `tune_configs.json` |
+| `train_model` | 109 | Fit the shipped FACER models (tuned and light) on all 33,567 curated guides and save them with everything needed to score a new guide. | Part 5 | `tune_cheap_sealed.csv`, `tune_configs.json` |
 
-### `sgrna/paper/`  —  24 modules, 8,597 lines
+### `sgrna/paper/`  —  24 modules, 8,614 lines
 
 The tooling the paper rests on: the audit, the figures, the import and reference guards, and the code map.
 
@@ -458,7 +458,7 @@ The tooling the paper rests on: the audit, the figures, the import and reference
 | `report_checks_R3` | 409 | Checks behind review R3 of PROGRESS_REPORT.md (Finding 5, interpretability; Finding 6, the label's ceiling). | Finding 5 | `additivity_reduced.csv`, `attribution_summary.csv` +24 |
 | `report_checks_R4` | 228 | Checks for PROGRESS_REPORT.md Finding 7 (what the signal is made of) that the main audit does not read, or reads under another label. | Finding 7 | `ablation_curated.csv`, `ablation_curated_gene.csv` +12 |
 | `report_checks_R5` | 327 | Checks R5: headline numbers of Parts 2 to 4 of PROGRESS_REPORT.md (Part 2 contributions, Part 3 limits, Part 4 freeze) that had no audit line. | Appendix B | `ablation_curated.csv`, `ablation_curated_gene.csv` +19 |
-| `report_checks_R6` | 393 | Checks for headline numbers of PROGRESS_REPORT.md Part 5 (the head-to-head with crisprHAL 2, cost, other comparisons, what other predictors read) that had no audit line, computed against the corrected wording of the report. | Part 5 | `ablation_curated.csv`, `ablation_curated_gene.csv` +48 |
+| `report_checks_R6` | 410 | Checks for headline numbers of PROGRESS_REPORT.md Part 5 (the head-to-head with crisprHAL 2, cost, other comparisons, what other predictors read) that had no audit line, computed against the corrected wording of the report. | Part 5 | `ablation_curated.csv`, `ablation_curated_gene.csv` +49 |
 | `report_checks_R7` | 559 | Report checks R7: numbers of Appendix A and the first part of Appendix B of PROGRESS_REPORT.md (Controls and nulls; the methods and controls behind Findings 1-7, up to 'Why rho, and why R2') that had no line in the audit … | Appendix B | `ablation_curated.csv`, `ablation_curated_gene.csv` +58 |
 | `report_checks_R8` | 460 | Audit of the rest of the appendices of PROGRESS_REPORT.md (Appendix B2 why the imported families failed, B2a curation, B3 the family ablations on the curated cohort, B4 shape and 3D structure … | Appendix B5 | `ablation_curated.csv`, `ablation_curated_gene.csv` +38 |
 | `report_numbers` | 44 | Audit of the numbers added to the report by the line-by-line review of 23 Nov 2026 (modules R1 to R8 and CIT). | — | — |

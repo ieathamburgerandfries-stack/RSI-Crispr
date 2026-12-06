@@ -98,11 +98,11 @@ Reads crisprHAL's curated guides, locates each on the genome with 1,000 nt of fl
 ### 1.6 Fit and save the shipped models
 
 ```bash
-./run_ext.sh sgrna.design.train_model                     # about a minute: the tuned model, then the default model
+./run_ext.sh sgrna.design.train_model                     # about a minute: the tuned model, then the light model
 ```
 
-Selects the top columns (450 for the tuned model, 300 for the default) by a throw-away boosted-tree ranking, fits XGBoost on all 33,567 guides (tuned: 4,000 trees, depth 5; default: 400 trees, depth 4; seed 41) and writes `models/facer_{tuned,default}.{ubj,json}`.
-The four files come out **byte for byte** the ones in the repository, so the shipped models are exactly what this step makes. `--model tuned|default` fits one.
+Selects the top columns (450 for the tuned model, 300 for the light one) by a throw-away boosted-tree ranking, fits XGBoost on all 33,567 guides (tuned: 4,000 trees, depth 5, learning rate 0.0127; light: 300 trees, depth 3, learning rate 0.12; seed 41) and writes `models/facer_{tuned,light}.{ubj,json}`.
+The four files come out **byte for byte** the ones in the repository, so the shipped models are exactly what this step makes. `--model tuned|light` fits one.
 
 ### 1.7 Check the design tool against the training data
 

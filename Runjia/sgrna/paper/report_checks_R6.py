@@ -28,7 +28,7 @@ Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv,
          tune_cheap_search.csv, tune_cheap_seeds.csv, tune_fullcv.csv, tuning.csv, vs_crisprhal_wt.csv
          the main project's results/ (`sgrna.common.MAIN_RESULTS`, files the fork does not track): folds_ladder_base_full+a_flank.csv, tuning_trials12.csv
          data/interim/transfer_WT-SpCas9/meta.json; external_data/crisprHAL/data/{WT-SpCas9_training,WT-SpCas9_testing,eSpCas9_testing}_data.csv; the source
-         text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s)
+         text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s); models/facer_light.json (the shipped light model's settings, against the search that chose them)
 Writes:  nothing
 
 Provides: `run(chk)` makes the checks of Part 5 of the report (the frozen model against crisprHAL 2 on its own splits and on our folds, the two searches, data
@@ -384,6 +384,23 @@ def run(chk):
     chk(P + "  and it costs the same, ms per guide", float(_cost.loc["400/d4/lr0.08/300", "ms_per_guide"]), 0.00144, 5)
     chk(P + "200/d5/lr0.08/300 costs the same as the free configuration but reads lower on sealed genes, by",
         float(_sealed.loc["300/d3/lr0.12/300", "rho"]) - float(_sealed.loc["200/d5/lr0.08/300", "rho"]), 0.0017, 4)
+
+    # the configuration the search chose is the configuration that ships, and the one it replaced is gone
+    _models = OUT.parent / "models"
+    _ship = json.loads((_models / ("facer" + "_light.json")).read_text())["settings"]
+    _champ_cfg = json.loads((OUT / "tune_configs.json").read_text())["champion"]
+    chk(P + "the shipped light model: trees", float(_ship["n_estimators"]), 300, 0)
+    chk(P + "  depth", float(_ship["max_depth"]), 3, 0)
+    chk(P + "  learning rate", float(_ship["learning_rate"]), 0.12, 4)
+    chk(P + "  columns", float(_ship["nf"]), 300, 0)
+    chk(P + "  those four are the row the search chose, in tune_cheap_sealed.csv",
+        int(all(float(_ship[_k]) == float(_sealed.loc["300/d3/lr0.12/300", _c])
+                for _k, _c in (("n_estimators", "n_estimators"), ("max_depth", "max_depth"),
+                               ("learning_rate", "learning_rate"), ("nf", "n_columns")))), 1, 0)
+    chk(P + "  every other setting is the default-settings configuration's",
+        int(all(_ship[_k] == _v for _k, _v in _champ_cfg.items() if _k not in ("n_estimators", "max_depth", "learning_rate"))), 1, 0)
+    chk(P + "  and the default-settings model is no longer a file in models/",
+        int(not (_models / ("facer" + "_default.ubj")).exists() and not (_models / ("facer" + "_default.json")).exists()), 1, 0)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------

@@ -366,7 +366,7 @@ def run(chk):
                      ("guides listed at distance 0 by their own cut site", "600")):
         claim(f"[D20] design check: {_k}", _dc[_k], _txt)
     # the restricted featuriser: each shipped model builds only its own columns, and must get the same numbers
-    for _w, _n, _dead in (("default", "300", "20"), ("tuned", "450", "0")):
+    for _w, _n, _dead in (("light", "300", "37"), ("tuned", "450", "0")):
         claim(f"[D20] restricted featuriser, facer_{_w}: columns kept of 6,517", _dc[f"facer_{_w}: columns kept of 6,517"], _n)
         claim(f"[D20]   facer_{_w}: of those, columns no tree splits on", _dc[f"facer_{_w}: of those, columns no tree splits on"], _dead)
         for _k in ("largest difference, restricted build from a context table", "largest difference, restricted build from genome coordinates",
@@ -377,8 +377,8 @@ def run(chk):
     claim("[D20] restricted featuriser: routes agree at every width", float(_ed.identical.all()), "1")
     # the restricted cost is the stable quantity; the full path's 1 Mb cost swings with memory pressure (it allocates 2.8 GB
     # against 0.14 GB), so the ratio is audited as a floor rather than pinned to a value.
-    for _w, _t, _floors in (("facer_default", ("0.0125", "0.0048", "0.0059"), (1.8, 4.0, 5.0)),
-                            ("facer_tuned", ("0.0336", "0.0222", "0.0244"), (1.2, 1.7, 1.8))):
+    for _w, _t, _floors in (("facer_light", ("0.0120", "0.0043", "0.0063"), (2.0, 5.0, 8.0)),
+                            ("facer_tuned", ("0.0345", "0.0222", "0.0246"), (1.2, 1.7, 1.8))):
         for _width, _txt, _fl in zip((1_000, 100_000, 1_000_000), _t, _floors):
             claim(f"[D20] {_w}: design-path ms per guide at {_width:,} nt, own columns only", _ed.loc[(_w, _width), "restricted_ms_per_guide"], _txt)
             claim(f"[D20]   speed-up over the full block at {_width:,} nt is above {_fl}", float(_ed.loc[(_w, _width), "speedup"] > _fl), "1")
@@ -386,21 +386,21 @@ def run(chk):
     _hal10k = float(pd.read_csv(OUT / "e2e_crisprhal.csv").set_index("batch").loc[10_000, "ms_per_guide"])
     # the documents round these to two significant figures (about 250x, 55x), because the restricted cost moves by a percent or two
     # between runs; the pins below tie the figure to the stored file and the bands are what the prose actually claims.
-    for _w, _txt, _lo, _hi in (("facer_default", "253", 200.0, 400.0), ("facer_tuned", "55", 50.0, 60.0)):
+    for _w, _txt, _lo, _hi in (("facer_light", "283", 200.0, 400.0), ("facer_tuned", "55", 50.0, 60.0)):
         _ratio = _hal10k / float(_ed.loc[(_w, 100_000), "restricted_ms_per_guide"])
         claim(f"[D20] {_w} over crisprHAL 2 at 100 kb, own columns only", _ratio, _txt)
         claim(f"[D20]   and that ratio is between {_lo:.0f} and {_hi:.0f}", float(_lo < _ratio < _hi), "1")
     _pt = pd.read_csv(OUT / "e2e_facer_design_parts.csv").set_index(["model", "part"]).share_of_total
-    for _w, _mod, _base in (("facer_default", "0.0658", "0.6490"), ("facer_tuned", "0.4455", "0.3744")):
+    for _w, _mod, _base in (("facer_light", "0.0443", "0.6689"), ("facer_tuned", "0.4435", "0.3718")):
         claim(f"[D20] {_w}: share of the full design path spent predicting", _pt[(_w, "model prediction")], _mod)
         claim(f"[D20] {_w}: share spent on the base featuriser", _pt[(_w, "base featuriser, 6,169 columns")], _base)
     # these shares move two to three points between runs, so the documents state them as bands and the bands are audited too
-    claim("[D20] facer_default: the prediction is under a tenth of the design path", float(_pt[("facer_default", "model prediction")] < 0.10), "1")
-    claim("[D20] facer_default: the base featuriser is over three fifths of it", float(_pt[("facer_default", "base featuriser, 6,169 columns")] > 0.60), "1")
+    claim("[D20] facer_light: the prediction is under a twentieth of the design path", float(_pt[("facer_light", "model prediction")] < 0.05), "1")
+    claim("[D20] facer_light: the base featuriser is about two thirds of it", float(0.62 < _pt[("facer_light", "base featuriser, 6,169 columns")] < 0.72), "1")
     claim("[D20] facer_tuned: the trees are over two fifths of it", float(_pt[("facer_tuned", "model prediction")] > 0.40), "1")
-    _n1m = float(_ed.loc[("facer_default", 1_000_000), "n_guides"])
+    _n1m = float(_ed.loc[("facer_light", 1_000_000), "n_guides"])
     claim("[D20] 1 Mb feature matrix, all 6,517 columns, GB", _n1m * 6517 * 4 / 1e9, "2.95")
-    claim("[D20] 1 Mb feature matrix, the default model's own 300 columns, GB", _n1m * 300 * 4 / 1e9, "0.14")
+    claim("[D20] 1 Mb feature matrix, the light model's own 300 columns, GB", _n1m * 300 * 4 / 1e9, "0.14")
     _db = pd.read_csv(OUT / "design_benchmark.csv").set_index(["window_bp", "model"])
     for _w, _t in ((250, ("3,044", "5.07", "0.771", "0.760", "0.782", "0.487", "0.209", "0.764")), (500, ("4,150", "6.35", "0.778", "0.768", "0.788", "0.436", "0.176", "0.771")),
                    (1000, ("3,396", "9.33", "0.784", "0.773", "0.795", "0.355", "0.130", "0.780"))):
