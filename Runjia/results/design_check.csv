@@ -12,10 +12,14 @@ maximum absolute difference in the prediction,0.0
 guides listed at distance 0 by their own cut site,600.0
 Spearman rho of the prediction against the measured score (these guides were in training),0.8920474779096607
 "facer_default: columns kept of 6,517",300.0
+"facer_default: of those, columns no tree splits on",20.0
 "facer_default: largest difference, restricted build from a context table",0.0
 "facer_default: largest difference, restricted build from genome coordinates",0.0
 facer_default: largest difference between the three routes to a score,0.0
+facer_default: largest change in a score from random values in the unsplit columns,0.0
 "facer_tuned: columns kept of 6,517",450.0
+"facer_tuned: of those, columns no tree splits on",0.0
 "facer_tuned: largest difference, restricted build from a context table",0.0
 "facer_tuned: largest difference, restricted build from genome coordinates",0.0
 facer_tuned: largest difference between the three routes to a score,0.0
+facer_tuned: largest change in a score from random values in the unsplit columns,0.0

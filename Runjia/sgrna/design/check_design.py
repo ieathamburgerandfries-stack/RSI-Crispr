@@ -10,6 +10,10 @@ same build, so this also checks, for each shipped model, that its base and flank
 every route to a score -- `predict_features` on the full block, `predict` from a context table, `predict_at_sites` from genome
 coordinates -- returns the same numbers.
 
+Of the columns a model keeps, those no tree splits on are not built either: `facer_default` has 20 of 300, `facer_tuned` none of 450. The
+positive control for that is here too -- random values (sd 1,000) written into those slots must leave every one of the 600 scores exactly
+where it was.
+
     python -m sgrna.design.check_design
 
 Run:
@@ -23,7 +27,7 @@ Reads:   data/reference/NC_000913.2.fasta; data/interim/expanded_X.npy, expanded
 Writes:  results/design_check.csv (item and value: how many of the 600 protospacers, PAMs and flanks match, how many columns compared, the largest difference in
          a column and in a prediction, how many guides are listed at distance 0 by their own cut site, the Spearman rho of the prediction against the measured
          score, and per shipped model the largest difference between the restricted and the full build of its base and flank columns and between the three
-         routes to a score)
+         routes to a score, how many of its columns no tree splits on, and the largest change in a score from random values in those slots)
 """
 from __future__ import annotations
 
@@ -39,7 +43,8 @@ from . import design_guide as D
 
 
 def _restricted_checks(ctx, genome, sub) -> list:
-    """Per shipped model: the restricted build against the full one, and the three routes to a score against each other."""
+    """Per shipped model: the restricted build against the full one, the three routes to a score against each other, and the positive
+    control for dropping the columns no tree splits on -- random values in those slots must leave every score where it was."""
     from ..build import flank_locus as FL
 
     codes = FL.genome_codes(genome)
@@ -53,15 +58,21 @@ def _restricted_checks(ctx, genome, sub) -> list:
         ref = np.array(full[:, f.index], dtype=np.float32)
         r, c = np.where(np.isnan(ref))
         ref[r, c] = f.median[c]
-        d_used = float(np.max(np.abs(ref - used)))
+        # the comparison is over the columns that are built: `f.dead` is not, because no tree reads it (the next check is what licenses that)
+        d_used = float(np.max(np.abs(ref[:, f.live] - used[:, f.live])))
         at = f.features_at_sites(codes, left0, sign)
-        d_sites = float(np.max(np.abs(ref - at)))
+        d_sites = float(np.max(np.abs(ref[:, f.live] - at[:, f.live])))
         p_full, p_ctx, p_sites = f.predict_features(full), f.predict(ctx), f.predict_at_sites(codes, left0, sign)
+        noise = used.copy()
+        noise[:, f.dead] = np.random.default_rng(0).normal(0, 1e3, (len(noise), len(f.dead))).astype(np.float32)
         rows += [(f"facer_{which}: columns kept of 6,517", len(f.index)),
+                 (f"facer_{which}: of those, columns no tree splits on", len(f.dead)),
                  (f"facer_{which}: largest difference, restricted build from a context table", d_used),
                  (f"facer_{which}: largest difference, restricted build from genome coordinates", d_sites),
                  (f"facer_{which}: largest difference between the three routes to a score",
-                  float(max(np.max(np.abs(p_full - p_ctx)), np.max(np.abs(p_full - p_sites)))))]
+                  float(max(np.max(np.abs(p_full - p_ctx)), np.max(np.abs(p_full - p_sites))))),
+                 (f"facer_{which}: largest change in a score from random values in the unsplit columns",
+                  float(np.max(np.abs(f.model.predict(noise) - p_ctx))))]
     return rows
 
 
