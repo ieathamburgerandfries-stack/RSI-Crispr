@@ -9,8 +9,9 @@ What is elsewhere: the findings and their defence in [`PROGRESS_REPORT.md`](PROG
 work actually went in [`EXTENSION_LOG.md`](EXTENSION_LOG.md).
 
 This document quotes no number of its own. `sgrna/paper/verify_numbers.py` fails if a number here appears in none of
-those documents, and it checks the two configuration tables in Part 5 against `models/facer_tuned.json` and
-`models/facer_light.json` directly, so the settings cannot drift from the files that are shipped.
+those documents, and it checks the configuration table in Part 5 against `models/facer_tuned.json`,
+`models/facer_light.json` and the `champion` entry of `results/tune_configs.json` directly, so neither the shipped
+settings nor the baseline's can drift from what is on disk.
 
 ---
 
@@ -335,9 +336,11 @@ count is now part of the configuration.
 
 The deployment artefact, and the only place where fitting on everything is the correct thing to do.
 
-1. Read the configuration: `results/tune_configs.json` and its tree count in `results/tune_stage2.csv` for the tuned model; for
-   the light one, the same file's default-settings entry with the three cost-bearing settings taken from the row the
-   cost-constrained search chose in `results/tune_cheap_sealed.csv`.
+1. Read the configuration, in both cases from the search that chose it. For the tuned model: the `d099x` entry of
+   `results/tune_configs.json`, with the learning rate and tree count taken from the row the learning-rate search chose
+   in `results/tune_cheap_tuned_sealed.csv`. For the light one: the same file's baseline entry, with the three
+   cost-bearing settings taken from the row the cost-constrained grid chose in `results/tune_cheap_sealed.csv`. Nothing
+   here is retyped, so a shipped file cannot drift from its own justification.
 2. Load the base columns and family A for all 33,567 guides -- no gene mask here, so the guides outside genes are
    training data.
 3. Impute with medians over all rows; a column that is missing everywhere becomes zero.
@@ -351,26 +354,37 @@ Note the order of steps 3 and 4: imputation precedes selection, which is the sam
 scoring a new guide. That is why `check_design` can reproduce all 6,517 columns and every prediction from the genome
 alone.
 
-The two shipped configurations, checked by the audit against the shipped metadata files. `facer_light` replaced the
-default-settings model in `models/` because the sealed genes cannot tell the two apart and it scores 1.51 times faster
-(Part 5 of the report, section 67 of the extension log); `facer_default` remains the name of the default-settings
-configuration in the result tables, which is what the frozen-model numbers are measured on, and is no longer a file.
+The three configurations, checked by the audit: the two shipped models against their own metadata files, and the frozen
+baseline against the `champion` entry of `results/tune_configs.json`, which is where it lives now that it is not a file.
+
+**The baseline is a record, not a release, and the two shipped models are chosen for cost.** `facer_light` replaced the
+baseline in `models/` because the sealed genes cannot tell the two apart and it scores 1.51 times faster (section 67 of
+the extension log); the shipped tuned model takes the tuned configuration `d099x` and moves only its learning rate, which
+costs nothing to score, so the same accuracy comes from fewer trees (section 68). Neither shipped model is the frozen
+baseline, and the baseline's own settings have not moved: every frozen-model number in the report is measured on them.
+
+**What the baseline is called.** `facer_frozen` in `results/transfer_vs_crisprhal_nuclease.csv`, `frozen` in
+`results/design_benchmark.csv`, and `champion` in `results/tune_configs.json` and every stored table keyed to the search
+that named it (`tune_stage1.csv`, `tune_stage2.csv`, `tune_confirm.csv`, `tune_cheap_sealed.csv`). Result files written
+before the rename still carry the display labels **FACER default** and **original champion** for the same configuration;
+they are left alone because several of them cannot be regenerated on this machine (the Colab GPU panel, the BoostMEC
+comparison under Docker) and three are quiet-machine timings whose numbers would move if re-run.
 
 <!-- audited:config:begin -->
-| setting | `facer_tuned` (`d099x`) | `facer_light` (`300/d3/lr0.12/300`) |
-|---|---|---|
-| `max_depth` | 5 | 3 |
-| `learning_rate` | 0.0127 | 0.12 |
-| `n_estimators` | 4000 | 300 |
-| `subsample` | 0.5116 | 0.8 |
-| `colsample_bytree` | 0.6491 | 0.8 |
-| `min_child_weight` | 4.3828 | 1 |
-| `reg_lambda` | 0.1263 | 1.0 |
-| `reg_alpha` | 1.0 | 0.0 |
-| `gamma` | 0.1 | 0.0 |
-| `max_bin` | 64 | 256 |
-| `nf` | 450 | 300 |
-| `target` | raw | raw |
+| setting | `facer_tuned` (shipped) | `facer_light` (shipped) | the frozen baseline (`champion`, no file) |
+|---|---|---|---|
+| `max_depth` | 5 | 3 | 4 |
+| `learning_rate` | 0.016 | 0.12 | 0.05 |
+| `n_estimators` | 2000 | 300 | 400 |
+| `subsample` | 0.5116 | 0.8 | 0.8 |
+| `colsample_bytree` | 0.6491 | 0.8 | 0.8 |
+| `min_child_weight` | 4.3828 | 1 | 1 |
+| `reg_lambda` | 0.1263 | 1.0 | 1.0 |
+| `reg_alpha` | 1.0 | 0.0 | 0.0 |
+| `gamma` | 0.1 | 0.0 | 0.0 |
+| `max_bin` | 64 | 256 | 256 |
+| `nf` | 450 | 300 | 300 |
+| `target` | raw | raw | raw |
 <!-- audited:config:end -->
 
 ---

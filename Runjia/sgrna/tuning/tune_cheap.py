@@ -1,11 +1,12 @@
-"""The cheapest FACER that still beats crisprHAL 2: minimise scoring cost subject to accuracy not falling below it.
+"""Cost-constrained retuning of the two models that ship: the cheapest FACER that still beats crisprHAL 2, and the cheapest learning rate that keeps the tuned model's accuracy.
 
 The published feature matrix means a user never runs a featuriser, so their only cost is the forward pass, and a boosted ensemble's
-forward cost is one root-to-leaf walk per tree: `n_estimators x max_depth` comparisons per guide. `facer_default` spends 400 x 4 = 1,600
+forward cost is one root-to-leaf walk per tree: `n_estimators x max_depth` comparisons per guide. The frozen baseline spends 400 x 4 = 1,600
 of them and leads crisprHAL 2 by +0.01405 rho on the standard protocol (`gene_grouped_vs_crisprhal_3seeds.csv`). That lead is headroom:
 this module spends it on cost.
 
-Four steps, and the search never sees the folds the answer is judged on:
+Steps 0 to 3 are the first question, with the frozen baseline as the anchor and crisprHAL 2 as the floor. Step 4 is the second, with the deployed tuned
+model as both. Neither search sees the folds its answer is judged on:
 
   step 0  `--calibrate` time a (trees, depth) grid and fit `ms per guide = k + a x trees + b x trees x depth`. The comparison count
                        `n_estimators x max_depth` is the obvious cost axis and it is the wrong one, because of `k`: the cost a guide carries
@@ -28,6 +29,21 @@ Four steps, and the search never sees the folds the answer is judged on:
                        of a standard-protocol score is a score on genes the choice had seen -- and this step has none of it.
   step 3  `--cost`     measured cost of the finalists: ms per guide at a batch of 10,000 on one thread, leaf count, and fit seconds.
 
+  step 4  `--lr-sweep`  the deployed tuned model's learning rate, which steps 0-3 cannot touch on the baseline. A learning rate costs
+                       nothing to score, and the tuned configuration's 0.0127 was found with the tree count free to reach its 4,000 cap,
+                       so the ensemble is paying for a step size that was never priced. A prefix of a boosted ensemble *is* the model
+                       trained with that many trees, so one fit per learning rate gives its whole tree-count curve through
+                       `iteration_range`. The anchor's own learning rate is swept on stage 2's seeds as a control: its curve has to come
+                       back as the one in `tune_stage2.csv`.
+  step 4b `--lr-sealed` the shortlist on the 1,204 sealed CONFIRM genes, by the protocol the headline rho is quoted on, paired against
+                       the tuned model and against the frozen baseline. The anchor is scored here too, and has to return its 0.7215.
+                       What ships is the cheapest arm whose paired difference from the tuned configuration has an interval containing
+                       zero -- the rule the light model was chosen by, declared before the numbers were seen.
+  step 4c `--lr-cost`  measured ms per guide of those arms at a batch of 1, 100 and 10,000, with leaves, fit seconds and model bytes.
+                       Step 0's cost model is calibrated on the baseline's 300 columns and 256 bins, so the tuned family is timed.
+  step 4d `--lr-confirm` the configuration step 4b chose, on the same 15 standard whole-gene folds as step 2, paired per fold against
+                       crisprHAL 2 and against the tuned configuration, so what ships carries a standard-protocol lead of its own.
+
 Disclosure: the configuration is chosen on the DEV genes, which are inside the training part of every standard fold, so a *level* from
 step 2 is not selection-free and is not quotable as one. The claim is the paired difference against crisprHAL 2 on folds neither model's
 settings were chosen on, which is the same footing as the champion's own +0.01405.
@@ -37,6 +53,7 @@ be told apart from on the sealed genes (`EXTENSION_LOG.md` section 67). `design.
 out of `tune_cheap_sealed.csv`, so this module's output is the shipped model's provenance.
 
     python -m sgrna.tuning.tune_cheap --search --confirm --cost
+    python -m sgrna.tuning.tune_cheap --lr-sweep --lr-sealed --lr-cost
 
 Run:
     ./run_ext.sh sgrna.tuning.tune_cheap --calibrate       # step 0: what a tree and a level really cost, before anything is ranked
@@ -45,6 +62,10 @@ Run:
     ./run_ext.sh sgrna.tuning.tune_cheap --confirm         # step 2: the frontier on the 15 standard folds, paired against crisprHAL 2
     ./run_ext.sh sgrna.tuning.tune_cheap --sealed          # step 2b: the frontier on the sealed CONFIRM genes, against the champion
     ./run_ext.sh sgrna.tuning.tune_cheap --cost            # step 3: measured ms per guide and leaf count for the finalists
+    ./run_ext.sh sgrna.tuning.tune_cheap --lr-sweep        # step 4: every learning rate's whole tree-count curve for the deployed tuned model
+    ./run_ext.sh sgrna.tuning.tune_cheap --lr-sealed       # step 4b: the shortlist on the sealed genes, paired against the tuned model and the baseline
+    ./run_ext.sh sgrna.tuning.tune_cheap --lr-cost         # step 4c: measured ms per guide at three batches, leaves and bytes
+    ./run_ext.sh sgrna.tuning.tune_cheap --lr-confirm      # step 4d: the chosen configuration on the 15 standard folds
 With no flag the command loads the cohort, prints the floor it will use and exits, which is the cheap way to check the setup.
 
 Flags:
@@ -56,23 +77,34 @@ Flags:
     --cost          step 3 (writes tune_cheap_cost.csv; needs tune_cheap_confirm.csv)
     --n-confirm N   how many frontier points step 2 scores, cheapest first (default 99, that is all of them)
     --n-keep N      how many frontier points step 1 re-scores on three seeds (default 12)
+    --lr-sweep      step 4 (writes tune_cheap_tuned_lr.csv)
+    --lr-sealed     step 4b (writes tune_cheap_tuned_sealed.csv; needs tune_cheap_tuned_lr.csv)
+    --lr-cost       step 4c (writes tune_cheap_tuned_cost.csv; needs tune_cheap_tuned_sealed.csv)
+    --lr-confirm    step 4d (writes tune_cheap_tuned_confirm.csv; needs tune_cheap_tuned_sealed.csv)
+    --n-lr N        how many shortlisted points step 4b scores, cheapest first (default 4)
     --quick         a 24-point grid instead of the full one, for a smoke test; the files it writes are not the reported ones
 
 Reads:   the curated cohort through `harness.curated.load_base` and `load_block("a_flank")`, the DEV / CONFIRM split of `tuning.tune_ecoli`,
-         results/gene_grouped_vs_crisprhal_3seeds.csv (the floor) and results/crisprhal_gene_grouped_3seeds.csv (crisprHAL 2 per fold)
+         results/gene_grouped_vs_crisprhal_3seeds.csv (the floor) and results/crisprhal_gene_grouped_3seeds.csv (crisprHAL 2 per fold);
+         for step 4 also results/tune_configs.json (the tuned configuration and the baseline), results/tune_stage2.csv and results/tune_confirm.csv (the two controls) and results/gene_grouped_facer_3seeds.csv (the tuned configuration per standard fold)
 Writes:  data/interim/post_freeze/tune_cheap/rank_standard_s<seed>_f<fold>.npy (the standard protocol's own column rankings, cached outside the
              repository so a re-run of step 2 does not refit the selector), results/tune_cheap_costmodel.csv (the fitted per-tree and per-level cost, and the error of each model),
          results/tune_cheap_costpoints.csv (the timed (trees, depth) grid behind it), results/tune_cheap_search.csv (grid, seed 41, DEV folds: n_estimators, max_depth, learning_rate, n_columns, comparisons, rho,
              fit_seconds, clears_floor), results/tune_cheap_seeds.csv (the cost frontier on seeds 41-43), results/tune_cheap_confirm.csv
              (per standard fold and the paired summary against crisprHAL 2), results/tune_cheap_sealed.csv (the frontier and the champion
-             on the sealed CONFIRM genes, with the gene-bootstrap paired difference), results/tune_cheap_cost.csv (measured cost)
+             on the sealed CONFIRM genes, with the gene-bootstrap paired difference), results/tune_cheap_cost.csv (measured cost),
+         results/tune_cheap_tuned_lr.csv (step 4: rho at every learning rate and tree count on the DEV folds), results/tune_cheap_tuned_sealed.csv
+             (step 4b: the shortlist and both references on the sealed genes), results/tune_cheap_tuned_cost.csv (step 4c: measured cost at three batches),
+         results/tune_cheap_tuned_confirm.csv (step 4d: the chosen configuration per standard fold, beside crisprHAL 2, the frozen baseline and the tuned configuration)
 
 Provides: `FLOOR_LEAD` (0.01405); `calibrate()`; `ms_hat(trees, depth)`; `grid(quick=False)`; `frontier(s, floor)`; `dev_floor()`; `seed_rescore(...)`; `rescore_saved(...)`;
-          `dev_search(...)`; `standard_folds(seeds)`; `confirm(...)`; `sealed(...)`; `cost(...)`.
+          `dev_search(...)`; `standard_folds(seeds)`; `confirm(...)`; `sealed(...)`; `cost(...)`; and for step 4 `TUNED` ("d099x"), `LR_CAPS`, `LR_KS`, `LR_SEEDS`,
+          `LR_SLACK`, `LR_BATCHES`, `lr_sweep(...)`, `lr_frontier(...)`, `lr_shortlist(n)`, `lr_sealed(...)`, `lr_cost(...)`, `lr_confirm()`.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import time
 
 import numpy as np
@@ -380,6 +412,19 @@ def confirm(n_confirm: int = 4):
 
 
 # ------------------------------------------------------------------------------------------------------- step 2b: the sealed CONFIRM genes
+def _devall_ranking(co, seed: int):
+    """The top-900 column ranking fitted on all of DEV for one seed -- the one the stored CONFIRM numbers used, cached beside them."""
+    rk = co.plan.cache / f"rank_devall_s{seed}.npy"
+    if rk.exists():
+        return np.load(rk)
+    A, _ = _impute(co.X[co.dev], co.X[co.conf][:1])
+    selr = make_selector(seed)
+    selr.fit(A, co.y[co.dev])
+    top = np.argsort(selr.feature_importances_)[::-1][:900]
+    np.save(rk, top)
+    return top
+
+
 def sealed(n_sealed: int = 99, B: int = 1000):
     """Every frontier point on the 1,204 sealed CONFIRM genes: the one reading with no selection of any kind in it.
 
@@ -406,16 +451,7 @@ def sealed(n_sealed: int = 99, B: int = 1000):
     for arm, cfg in arms.items():
         P = []
         for sd in SEEDS:
-            rk = co.plan.cache / f"rank_devall_s{sd}.npy"          # the ranking the stored CONFIRM numbers used
-            if rk.exists():
-                top = np.load(rk)
-            else:
-                A, _ = _impute(co.X[co.dev], co.X[co.conf][:1])
-                selr = make_selector(sd)
-                selr.fit(A, co.y[co.dev])
-                top = np.argsort(selr.feature_importances_)[::-1][:900]
-                np.save(rk, top)
-            cols = top[:cfg[3]]
+            cols = _devall_ranking(co, sd)[:cfg[3]]
             A, Bm = _impute(co.X[co.dev][:, cols], co.X[co.conf][:, cols])
             m = xgb.XGBRegressor(**_params(sd, cfg[0], cfg[1], cfg[2]))
             m.fit(A, co.y[co.dev])
@@ -486,6 +522,273 @@ def cost():
     return out
 
 
+# ------------------------------------------------------------- step 4: the learning rate of the deployed tuned model
+# Steps 0-3 retune the frozen baseline, whose learning rate (0.05) is part of what the report measures against and so cannot move.
+# The deployed tuned model is under no such constraint: its 0.0127 came from a search that was spending accuracy, with the tree count
+# free to reach its 4,000 cap, and a learning rate costs nothing to score. Raising it buys the same accuracy from fewer trees, which is
+# the only lever a published feature matrix leaves (section 65). The anchor here is the tuned configuration itself, not crisprHAL 2.
+TUNED = "d099x"                         # the tuned shipped model's configuration, as `tuning.tune_ecoli` named it
+LR_CAPS = {0.016: 4000, 0.02: 3000, 0.025: 2400, 0.03: 2400, 0.05: 1600, 0.08: 1000}
+LR_KS = (100, 200, 300, 400, 600, 800, 1000, 1200, 1600, 2000, 2400, 3000, 4000)
+LR_SEEDS = (42, 43, 44)                 # stage 2's own seeds, so the anchor's curve here is the one already on record
+LR_SLACK = 0.005                        # how far below the anchor's DEV peak a candidate may read and still be worth sealing
+
+
+def _tuned_base():
+    """The deployed tuned model's configuration, read from the search that chose it."""
+    base = json.loads((OUT / "tune_configs.json").read_text())[TUNED]
+    return base, float(base["learning_rate"]), int(base["n_estimators"])
+
+
+def lr_sweep(seeds=LR_SEEDS):
+    """Every learning rate's whole tree-count curve on the DEV folds, one fit each.
+
+    A prefix of a boosted ensemble *is* the model trained with that many trees, so `iteration_range` gives a learning rate's entire
+    curve from one fit -- the same trick stage 2 used to choose 4,000. Each learning rate is fitted to a cap chosen so its total step
+    `lr x trees` is at least the anchor's own, then scored at every tree count up to it. The anchor's learning rate is swept too, on
+    stage 2's seeds, which makes its curve the one already in `tune_stage2.csv`: if this code path does not reproduce that file the
+    comparison is not the comparison it claims to be, so it asserts.
+    """
+    from .tune_ecoli import Cohort, score_dev
+
+    base, anchor_lr, anchor_cap = _tuned_base()
+    plan = {anchor_lr: anchor_cap}
+    plan.update(LR_CAPS)
+    co = Cohort()
+    print(f"  anchor {TUNED}: lr {anchor_lr:.6f}, up to {anchor_cap:,} trees, depth {base['max_depth']}, {base['nf']} columns; "
+          f"{len(plan)} learning rates on {len(seeds) * 5} DEV folds", flush=True)
+    rows = []
+    for lr, cap in plan.items():
+        ks = tuple(k for k in LR_KS if k <= cap)
+        t0 = time.perf_counter()
+        r = []
+        for sd in seeds:
+            r += score_dev(co, dict(base, learning_rate=float(lr), n_estimators=int(cap)), sd, ks)
+        d = pd.DataFrame(r).groupby("k").rho.agg(["mean", "count"])
+        for k, g in d.iterrows():
+            rows.append(dict(learning_rate=float(lr), n_estimators=int(k), n_folds=int(g["count"]),
+                             rho=float(g["mean"]), is_anchor_lr=bool(lr == anchor_lr)))
+        print(f"  lr {lr:<8.4f} cap {cap:4d} ({time.perf_counter() - t0:4.0f} s)   peak rho {d['mean'].max():.4f} "
+              f"at {int(d['mean'].idxmax()):,} trees", flush=True)
+    out = pd.DataFrame(rows)
+
+    s2 = pd.read_csv(OUT / "tune_stage2.csv")
+    s2 = s2[(s2.draw == TUNED) & s2.seed.isin(seeds)].groupby("k").rho.mean()
+    mine = out[out.is_anchor_lr].set_index("n_estimators").rho
+    shared = sorted(set(s2.index) & set(mine.index))
+    gap = max(abs(float(s2[k]) - float(mine[k])) for k in shared)
+    assert gap < 1e-9, f"the anchor's own curve does not reproduce tune_stage2.csv: max |d| {gap:.3e}"
+    print(f"\n  control: the anchor's curve reproduces tune_stage2.csv at all {len(shared)} shared tree counts (max |d| {gap:.1e})",
+          flush=True)
+    out.to_csv(OUT / "tune_cheap_tuned_lr.csv", index=False)
+    lr_frontier(out, verbose=True)
+    return out
+
+
+def lr_frontier(s=None, verbose: bool = False):
+    """Per tree count, the best learning rate -- and the anchor's own reading at that count, which is what truncating it alone would give."""
+    s = pd.read_csv(OUT / "tune_cheap_tuned_lr.csv") if s is None else s
+    peak = float(s[s.is_anchor_lr].rho.max())
+    anchor_at = s[s.is_anchor_lr].set_index("n_estimators").rho
+    rows = []
+    for k, g in s.groupby("n_estimators"):
+        b = g.loc[g.rho.idxmax()]
+        rows.append(dict(n_estimators=int(k), learning_rate=float(b.learning_rate), rho=float(b.rho),
+                         d_vs_anchor=float(b.rho) - peak, rho_truncated=float(anchor_at.get(k, float("nan"))),
+                         gain_over_truncating=float(b.rho) - float(anchor_at.get(k, float("nan"))),
+                         shortlisted=bool(float(b.rho) >= peak - LR_SLACK)))
+    f = pd.DataFrame(rows).sort_values("n_estimators")
+    if verbose:
+        print(f"\n  the anchor's DEV peak is {peak:.4f}; a candidate is shortlisted if it reads within {LR_SLACK} of it\n", flush=True)
+        print("   trees   best lr    rho      vs the anchor   truncating the anchor instead   retuning gains", flush=True)
+        for _, r in f.iterrows():
+            print(f"  {int(r.n_estimators):6,}   {r.learning_rate:<7.4f}  {r.rho:.4f}   {r.d_vs_anchor:+.4f}        "
+                  f"{r.rho_truncated:.4f}                      {r.gain_over_truncating:+.4f}"
+                  f"{'   SHORTLIST' if r.shortlisted else ''}", flush=True)
+    return f
+
+
+def lr_shortlist(n: int = 4):
+    """The cheapest `n` shortlisted points: what step 4b scores on the sealed genes."""
+    f = lr_frontier()
+    return f[f.shortlisted].sort_values("n_estimators").head(n)
+
+
+def lr_sealed(n: int = 4, B: int = 1000):
+    """The shortlist on the 1,204 sealed CONFIRM genes, paired against the deployed tuned model and against the frozen baseline.
+
+    Same protocol as `tune_ecoli.confirm`, which is where the headline rho comes from: fitted on all of DEV with the ranking those
+    numbers used, scored on genes no search of any kind has seen, three seeds, differences bootstrapped over genes. The anchor is
+    scored here by this code rather than quoted, so the difference is paired; its level is the control -- it has to come back at the
+    0.7215 on record in `tune_confirm.csv`.
+
+    The rule for what ships is the light model's, declared before these numbers were seen: the cheapest arm whose paired difference
+    from the tuned configuration has a 95% interval containing zero, that is the cheapest one the sealed genes cannot separate from it.
+    """
+    from .tune_ecoli import _boot_rho, Cohort, selected, xgb_params
+
+    base, anchor_lr, anchor_cap = _tuned_base()
+    sel = lr_shortlist(n)
+    if not len(sel):
+        raise SystemExit("no learning rate came within the slack of the anchor's DEV peak")
+    co = Cohort()
+    print(f"  DEV {len(co.dev):,} guides / CONFIRM {len(co.conf):,} in {len(set(co.g[co.conf])):,} genes no search ever saw", flush=True)
+
+    nf = int(base["nf"])
+    arms = {f"lr{r.learning_rate:g}/{int(r.n_estimators)}": dict(base, learning_rate=float(r.learning_rate),
+                                                                 n_estimators=int(r.n_estimators)) for _, r in sel.iterrows()}
+    arms[TUNED] = dict(base, n_estimators=int(selected().loc[TUNED, "k"]))
+    frozen = dict(json.loads((OUT / "tune_configs.json").read_text())["champion"])
+    arms["frozen baseline"] = frozen
+
+    preds = {}
+    for arm, cfg in arms.items():
+        P = []
+        for sd in SEEDS:
+            cols = _devall_ranking(co, sd)[:int(cfg["nf"])]
+            A, Bm = _impute(co.X[co.dev][:, cols], co.X[co.conf][:, cols])
+            m = xgb.XGBRegressor(**xgb_params(cfg, sd)).fit(A, co.y[co.dev])
+            P.append(m.predict(Bm))
+        preds[arm] = np.array(P)
+        print(f"    {arm:22s} {int(cfg['n_estimators']):5,} trees, depth {int(cfg['max_depth'])}, {int(cfg['nf'])} columns   "
+              f"fitted on DEV, scored on CONFIRM, three seeds", flush=True)
+
+    y, g = co.y[co.conf], co.g[co.conf]
+    point, bs = _boot_rho(y, g, preds, B=B)
+    rows = []
+    for arm, cfg in arms.items():
+        da, df_ = bs[arm] - bs[TUNED], bs[arm] - bs["frozen baseline"]
+        rows.append(dict(config=arm, n_estimators=int(cfg["n_estimators"]), max_depth=int(cfg["max_depth"]),
+                         learning_rate=float(cfg["learning_rate"]), n_columns=int(cfg["nf"]), rho=point[arm],
+                         rho_lo=float(np.percentile(bs[arm], 2.5)), rho_hi=float(np.percentile(bs[arm], 97.5)),
+                         d_vs_tuned=point[arm] - point[TUNED], d_tuned_lo=float(np.percentile(da, 2.5)),
+                         d_tuned_hi=float(np.percentile(da, 97.5)),
+                         indistinguishable=bool(np.percentile(da, 2.5) < 0 < np.percentile(da, 97.5)) if arm != TUNED else None,
+                         d_vs_frozen=point[arm] - point["frozen baseline"], d_frozen_lo=float(np.percentile(df_, 2.5)),
+                         d_frozen_hi=float(np.percentile(df_, 97.5)),
+                         trees_vs_tuned=int(cfg["n_estimators"]) / int(arms[TUNED]["n_estimators"])))
+    out = pd.DataFrame(rows).sort_values("n_estimators")
+    stored = float(pd.read_csv(OUT / "tune_confirm.csv").set_index("arm").loc[TUNED, "rho"])
+    got = float(out.set_index("config").loc[TUNED, "rho"])
+    assert abs(got - stored) < 5e-4, f"the anchor reads {got:.6f} here and {stored:.6f} in tune_confirm.csv"
+    print(f"\n  control: the anchor reads {got:.4f} here against the {stored:.4f} on record in tune_confirm.csv\n", flush=True)
+    for _, r in out.iterrows():
+        verdict = ("the anchor" if r.config == TUNED else "the baseline" if r.config == "frozen baseline" else
+                   "SAME as the tuned model" if r.indistinguishable else "BETTER" if r.d_vs_tuned > 0 else "worse")
+        print(f"  {r.config:22s} {int(r.n_estimators):5,} trees ({r.trees_vs_tuned:4.2f}x)   rho {r.rho:.4f} "
+              f"[{r.rho_lo:.4f}, {r.rho_hi:.4f}]   vs tuned {r.d_vs_tuned:+.4f} [{r.d_tuned_lo:+.4f}, {r.d_tuned_hi:+.4f}]   "
+              f"vs the baseline {r.d_vs_frozen:+.4f}   {verdict}", flush=True)
+    out.to_csv(OUT / "tune_cheap_tuned_sealed.csv", index=False)
+    return out
+
+
+LR_BATCHES = (1, 100, 10_000)                   # the batches `cost_facer.csv` reports, so the two tables are comparable
+
+
+def lr_cost(batches=LR_BATCHES):
+    """Measured cost of the sealed arms: ms per guide on one thread at each batch of `cost_facer.csv`, with leaves, fit seconds and bytes.
+
+    The fitted cost model of step 0 is calibrated on the frozen baseline's 300 columns and 256 bins; the tuned family has 450 and 64,
+    so these are timed, not predicted. A batch of 1 is dominated by XGBoost's per-call overhead and a batch of 10,000 by the trees,
+    which is why both are here: the ratio a user sees depends on how many guides they score at once.
+    """
+    from .tune_ecoli import Cohort, xgb_params
+
+    sf = OUT / "tune_cheap_tuned_sealed.csv"
+    if not sf.exists():
+        raise SystemExit("run --lr-sealed first (tune_cheap_tuned_sealed.csv is missing)")
+    base, _, _ = _tuned_base()
+    co = Cohort()
+    cols_full = _devall_ranking(co, 41)
+    rows = []
+    for _, r in pd.read_csv(sf).iterrows():
+        cfg = dict(base, learning_rate=float(r.learning_rate), n_estimators=int(r.n_estimators),
+                   max_depth=int(r.max_depth), nf=int(r.n_columns))
+        if r.config == "frozen baseline":
+            cfg = dict(json.loads((OUT / "tune_configs.json").read_text())["champion"])
+        cols = cols_full[:int(cfg["nf"])]
+        A, _ = _impute(co.X[co.dev][:, cols], co.X[co.conf][:1, cols])
+        m = xgb.XGBRegressor(**xgb_params(cfg, 41))
+        t0 = time.perf_counter()
+        m.fit(A, co.y[co.dev])
+        fit_s = time.perf_counter() - t0
+        f = INTERIM / "tune_cheap" / "size_probe.ubj"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        m.get_booster().save_model(str(f))
+        leaves, nbytes = sum(d.count("leaf=") for d in m.get_booster().get_dump()), f.stat().st_size
+        f.unlink()
+        timed = []
+        for nb in batches:
+            b = np.ascontiguousarray(np.resize(A, (int(nb), A.shape[1])))
+            ms = _time_predict(m, b)
+            timed.append(ms)
+            rows.append(dict(config=r.config, n_estimators=int(cfg["n_estimators"]), max_depth=int(cfg["max_depth"]),
+                             learning_rate=float(cfg["learning_rate"]), n_columns=int(cfg["nf"]), rho_sealed=float(r.rho),
+                             batch=int(nb), ms_per_guide=ms, leaves=leaves, fit_seconds=fit_s, model_bytes=nbytes))
+        print(f"  {r.config:22s} {int(cfg['n_estimators']):5,} trees   "
+              + "   ".join(f"batch {nb:,}: {ms:.5f} ms/guide" for nb, ms in zip(batches, timed))
+              + f"   {leaves:,} leaves   {nbytes / 1e6:.2f} MB   fit {fit_s:.0f} s", flush=True)
+    out = pd.DataFrame(rows)
+    ref = out[out.config == TUNED].set_index("batch").ms_per_guide
+    out["faster_than_tuned"] = [ref[b] / m for b, m in zip(out.batch, out.ms_per_guide)]
+    out.to_csv(OUT / "tune_cheap_tuned_cost.csv", index=False)
+    print("", flush=True)
+    for nb in batches:
+        d = out[out.batch == nb]
+        print(f"  batch {nb:,}: " + ",  ".join(f"{r.config} {r.faster_than_tuned:.2f}x" for _, r in d.iterrows()), flush=True)
+    return out
+
+
+def lr_confirm():
+    """The shipped tuned configuration on the 15 standard whole-gene folds, paired per fold against crisprHAL 2 and against the tuned configuration.
+
+    The sealed genes of step 4b are the headline protocol, but the light model's claim also carries a standard-protocol lead over
+    crisprHAL 2, and the deployed tuned model should carry the same one. These are exactly the folds `compare.gene_grouped3` scored both
+    models on, with the rankings step 2 cached, so the pairing is against the same guides for all three arms: crisprHAL 2's stored
+    per-fold rho and the tuned configuration's stored per-fold rho both come from file, and only the shipped configuration is refitted.
+    """
+    from .tune_ecoli import xgb_params
+
+    base, _, _ = _tuned_base()
+    sel = pd.read_csv(OUT / "tune_cheap_tuned_sealed.csv").set_index("config")
+    pick = sel.drop(index=[TUNED, "frozen baseline"]).query("indistinguishable == True").sort_values("n_estimators")
+    if not len(pick):
+        raise SystemExit("no shortlisted configuration was indistinguishable from the tuned model on the sealed genes")
+    tag = str(pick.index[0])
+    cfg = dict(base, learning_rate=float(pick.loc[tag, "learning_rate"]), n_estimators=int(pick.loc[tag, "n_estimators"]))
+    print(f"  the configuration step 4b chose: {tag} -- {int(cfg['n_estimators']):,} trees at learning rate {cfg['learning_rate']:g}", flush=True)
+
+    hal = pd.read_csv(HAL_IN).set_index(["seed", "fold"])
+    mine_ref = pd.read_csv(OUT / "gene_grouped_facer_3seeds.csv")
+    ref = mine_ref[mine_ref.model == "FACER tuned"].set_index(["seed", "fold"]).spearman
+    ref0 = mine_ref[mine_ref.model == "FACER default"].set_index(["seed", "fold"]).spearman
+    X, y, fold_ids = standard_folds()
+    rows = []
+    for sd in SEEDS:
+        for k in range(5):
+            va = fold_ids[sd] == k
+            assert int(va.sum()) == int(hal.loc[(sd, k), "n_test"]), f"fold (seed {sd}, fold {k}) is not the stored fold"
+            cached = (INTERIM / "tune_cheap" / f"rank_standard_s{sd}_f{k}.npy").exists()    # step 2 left these behind; imputing the full matrix to rebuild one is not free
+            A0 = None if cached else _impute(X[~va], X[:1])[0]
+            cols = _standard_ranking(sd, k, A0, y[~va])[:int(cfg["nf"])]
+            A, B = _impute(X[~va][:, cols], X[va][:, cols])
+            m = xgb.XGBRegressor(**xgb_params(cfg, sd)).fit(A, y[~va])
+            rows.append(dict(config=tag, seed=sd, fold=k, n_test=int(va.sum()),
+                             spearman=float(spearmanr(m.predict(B), y[va]).statistic),
+                             crisprhal=float(hal.loc[(sd, k), "spearman"]), tuned_configuration=float(ref.loc[(sd, k)]),
+                             frozen_baseline=float(ref0.loc[(sd, k)])))
+    out = pd.DataFrame(rows)
+    out.to_csv(OUT / "tune_cheap_tuned_confirm.csv", index=False)
+    print(f"  {len(out)} folds, {out.n_test.sum():,} held-out guides in all; rho {out.spearman.mean():.6f} (sd {out.spearman.std(ddof=1):.4f})", flush=True)
+    for name, other in (("crisprHAL 2", out.crisprhal), ("the frozen baseline", out.frozen_baseline),
+                        ("the tuned configuration", out.tuned_configuration)):
+        d = (out.spearman - other).to_numpy()
+        h = student_t.ppf(0.975, len(d) - 1) * d.std(ddof=1) / np.sqrt(len(d))
+        print(f"    against {name:24s} {other.mean():.6f}   difference {d.mean():+.6f} [{d.mean() - h:+.6f}, {d.mean() + h:+.6f}]   "
+              f"ahead in {int((d > 0).sum())} of {len(d)}", flush=True)
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--calibrate", action="store_true", help="step 0: time a (trees, depth) grid and fit the cost model step 1 ranks by")
@@ -494,11 +797,18 @@ def main() -> int:
     ap.add_argument("--confirm", action="store_true", help="step 2: the frontier on the 15 standard folds")
     ap.add_argument("--sealed", action="store_true", help="step 2b: the frontier on the 1,204 sealed CONFIRM genes, against the champion")
     ap.add_argument("--cost", action="store_true", help="step 3: measured ms per guide for the finalists")
+    ap.add_argument("--lr-sweep", action="store_true",
+                    help="step 4: every learning rate's tree-count curve for the deployed tuned model, on the DEV folds")
+    ap.add_argument("--lr-sealed", action="store_true", help="step 4b: the shortlist on the sealed CONFIRM genes")
+    ap.add_argument("--lr-cost", action="store_true", help="step 4c: measured ms per guide, leaves and bytes of the sealed arms")
+    ap.add_argument("--lr-confirm", action="store_true",
+                    help="step 4d: the configuration step 4b chose, on the 15 standard folds, paired against crisprHAL 2 and the tuned configuration")
+    ap.add_argument("--n-lr", type=int, default=4, help="how many shortlisted points step 4b scores, cheapest first")
     ap.add_argument("--n-confirm", type=int, default=99, help="how many frontier points step 2 scores, cheapest first")
     ap.add_argument("--n-keep", type=int, default=12, help="how many frontier points step 1 re-scores on three seeds")
     ap.add_argument("--quick", action="store_true", help="a 24-point grid, for a smoke test")
     a = ap.parse_args()
-    if not (a.calibrate or a.search or a.seeds or a.confirm or a.sealed or a.cost):
+    if not (a.calibrate or a.search or a.seeds or a.confirm or a.sealed or a.cost or a.lr_sweep or a.lr_sealed or a.lr_cost or a.lr_confirm):
         from .tune_ecoli import Cohort
         co = Cohort()
         lead = pd.read_csv(LEAD_IN).set_index(["model", "against"])
@@ -525,6 +835,18 @@ def main() -> int:
     if a.cost:
         print("\nstep 3: measured cost")
         cost()
+    if a.lr_sweep:
+        print("step 4: the learning rate of the deployed tuned model, on the DEV folds")
+        lr_sweep()
+    if a.lr_sealed:
+        print("\nstep 4b: the shortlist on the sealed CONFIRM genes, paired against the tuned model")
+        lr_sealed(a.n_lr)
+    if a.lr_cost:
+        print("\nstep 4c: measured cost of the sealed arms")
+        lr_cost()
+    if a.lr_confirm:
+        print("\nstep 4d: the chosen configuration on the 15 standard folds")
+        lr_confirm()
     return 0
 
 

@@ -244,7 +244,7 @@ class Facer:
         into this model's column order (`base_slots`); the flank plan is dense, and `features_at_sites` scatters its 74-110 columns.
 
         The plans cover `self.live` and not all of `self.index`: a column no tree splits on cannot reach a prediction, whatever its value,
-        so building it is wasted work. `facer_light` has 37 such columns of 300 (29 base, 8 family A) and `facer_tuned` none of 450 --
+        so building it is wasted work. `facer_light` has 37 such columns of 300 (29 base, 8 family A) and `facer_tuned` one of 450 --
         4,000 trees at depth 5 split on everything the selector kept -- and skipping them is worth 1.011x at 100 kb and 1.024x at 1 Mb,
         because the dead columns are scattered and remove no window pass, series or cumulative track, only their own 20 stores.
 

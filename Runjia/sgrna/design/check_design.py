@@ -10,7 +10,7 @@ same build, so this also checks, for each shipped model, that its base and flank
 every route to a score -- `predict_features` on the full block, `predict` from a context table, `predict_at_sites` from genome
 coordinates -- returns the same numbers.
 
-Of the columns a model keeps, those no tree splits on are not built either: `facer_light` has 37 of 300, `facer_tuned` none of 450. The
+Of the columns a model keeps, those no tree splits on are not built either: `facer_light` has 37 of 300, `facer_tuned` one of 450. The
 positive control for that is here too -- random values (sd 1,000) written into those slots must leave every one of the 600 scores exactly
 where it was.
 

@@ -7,18 +7,22 @@ resample 100 kb blocks of the genome. Written to `results/design_benchmark.csv`.
 
 The curated library holds about one guide per 138 bp, a subset of the NGG sites, so windows narrower than 250 bp rarely hold several guides to choose between.
 
+The two arms are the search's own *configurations* -- `d099x` (`tuned`) and the frozen baseline (`frozen`) -- refitted out of fold, not the files in `models/`, which are
+trained on every curated guide and so cannot carry a held-out claim. The shipped tuned model's learning rate was chosen for cost and is not `d099x`'s (`EXTENSION_LOG.md`
+section 68), so this table is a statement about the model class and the representation, not about the bytes a user downloads.
+
     python -m sgrna.design.design_benchmark
 
 Run:
     ./run_ext.sh sgrna.design.design_benchmark          # out-of-fold predictions (fitted once, then cached), then the windows; prints the table it writes
 
 Flags: none. The command takes no arguments (`--help` prints the first line of this docstring; any other argument is an error). Windows of 250, 500 and
-    1,000 bp, the tuned and the default model, seed 41, 2,000 bootstrap resamples of 100 kb blocks.
+    1,000 bp, the tuned configuration and the frozen baseline, seed 41, 2,000 bootstrap resamples of 100 kb blocks.
 
 Reads:   data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv and curated_guide_index.csv; results/tune_configs.json and
          tune_stage2.csv (the two configurations); data/interim/post_freeze/design_oof.npz (the cached out-of-fold predictions, if present)
 Writes:  results/design_benchmark.csv (one row per window width and model: windows, guides per window, the percentile of the pick with its 95% interval, and how
-         often the pick is the best guide against chance); data/interim/post_freeze/design_oof.npz (the out-of-fold predictions of the tuned and default models,
+         often the pick is the best guide against chance); data/interim/post_freeze/design_oof.npz (the out-of-fold predictions of the tuned configuration and the frozen baseline,
          written when the file did not exist: five folds, each with one column ranking and two model fits)
 """
 from __future__ import annotations
@@ -38,7 +42,7 @@ SEED = 41
 
 
 def out_of_fold(threads: int = 8) -> dict[str, np.ndarray]:
-    """Out-of-fold predictions of the tuned and default models on all 33,567 guides."""
+    """Out-of-fold predictions of the tuned configuration and of the frozen baseline on all 33,567 guides."""
     if CACHE.exists():
         z = np.load(CACHE)
         return {k: z[k] for k in z.files}
@@ -56,14 +60,14 @@ def out_of_fold(threads: int = 8) -> dict[str, np.ndarray]:
     fold = _fold_ids(paper_groups(protos), 5, SEED)
     cfgs = json.loads((OUT / "tune_configs.json").read_text())
     sel_table = T.selected()
-    preds = {"tuned": np.zeros(len(y)), "default": np.zeros(len(y))}
+    preds = {"tuned": np.zeros(len(y)), "frozen": np.zeros(len(y))}
     for k in range(5):
         tr, te = np.where(fold != k)[0], np.where(fold == k)[0]
         Xtr, Xte = _impute(XA[tr], XA[te])
         sel = make_selector(SEED)
         sel.fit(Xtr, y[tr])
         rank = np.argsort(sel.feature_importances_)[::-1]
-        for which, nm in (("tuned", "d099x"), ("default", "champion")):
+        for which, nm in (("tuned", "d099x"), ("frozen", "champion")):
             cfg = dict(cfgs[nm], n_estimators=int(sel_table.loc[nm, "k"]))
             cols = rank[:int(cfg["nf"])]
             t0 = time.time()
@@ -87,7 +91,7 @@ def main() -> int:
     rows = []
     for width in (250, 500, 1000):
         win = cut // width
-        for which in ("tuned", "default"):
+        for which in ("tuned", "frozen"):
             df = pd.DataFrame(dict(win=win, y=y, p=preds[which], block=cut // 100_000))
             res = []
             for w, g in df.groupby("win"):

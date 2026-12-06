@@ -49,7 +49,7 @@ best guide (FACER tuned):  5'-GGCAAAGGCATCGGCGTGAT-3'   PAM CGG   strand -
   for scale: in the E. coli screen the median measured score is +0.3 and the top tenth starts at +3.6
 ```
 
-If you see this, the install is complete. The tool lists every NGG guide on either strand whose cut lies within `--window` bp of the site (default 0, widened one bp at a time up to 200 until one is found), scores each from its 20-mer and flanks, and prints the best. Guides whose 20-mer has NGG sites elsewhere in the genome are set aside. Useful flags: `--window BP`, `--exact` (do not widen), `--top N` (rows of the candidate table), `--out FILE` (write the ranked candidates to a CSV), `--model light` (the 0.35 MB model instead of the 10 MB tuned one), `--contig NAME` (which record of a multi-record FASTA); `--help` lists the rest.
+If you see this, the install is complete. The tool lists every NGG guide on either strand whose cut lies within `--window` bp of the site (default 0, widened one bp at a time up to 200 until one is found), scores each from its 20-mer and flanks, and prints the best. Guides whose 20-mer has NGG sites elsewhere in the genome are set aside. Useful flags: `--window BP`, `--exact` (do not widen), `--top N` (rows of the candidate table), `--out FILE` (write the ranked candidates to a CSV), `--model light` (the 0.35 MB model instead of the 5 MB tuned one), `--contig NAME` (which record of a multi-record FASTA); `--help` lists the rest.
 
 **6. (Optional) write the flank features for any genome.** The 348 flank columns ("family A") for every NGG guide, one row per guide:
 

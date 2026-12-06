@@ -766,7 +766,7 @@ def transfer_prepare() -> None:
     nb = int(json.loads((config.INTERIM / "transfer_WT-SpCas9" / "meta.json").read_text())["n_base"])
     pb, _ = train_predict(member_specs(["champion"]), np.asarray(Xw, np.float32)[tr][:, :nb], np.asarray(yw, float)[tr], Xe[:, :nb])      # the 20-mer representation alone
     out = pd.DataFrame({"protospacer": pe, "y": np.asarray(ye, float), "in_spcas9_screen": pe.isin(pw),
-                        "facer_default": preds["champion"], "facer_tuned": preds["d099x"], "facer_base_only": pb["champion"]})
+                        "facer_frozen": preds["champion"], "facer_tuned": preds["d099x"], "facer_base_only": pb["champion"]})
     out.to_csv(TRANSFER_WORK / "esp_facer.csv", index=False)
     pd.DataFrame({"protospacer": pe, "context378": ctx.reindex(range(len(d))).to_numpy()[pd.Index(d.protospacer).get_indexer(pe)]}).to_csv(TRANSFER_WORK / "esp_contexts.csv", index=False)
     print(f"  eSpCas9: {len(out):,} guides, FACER trained on {len(tr):,} SpCas9 training-file guides ({secs})", flush=True)
@@ -851,7 +851,7 @@ def transfer_report() -> None:
                     ("guides also in the SpCas9 screen", e.in_spcas9_screen.to_numpy())):
         s = e[m]
         y = s.y.to_numpy()
-        for arm in ("facer_default", "facer_tuned", "facer_base_only"):
+        for arm in ("facer_frozen", "facer_tuned", "facer_base_only"):
             lo, hi = _transfer_boot(y, s[arm].to_numpy(), s.crisprhal_wt.to_numpy())
             rows.append(dict(part="nuclease", subset=name, n=int(m.sum()), model=arm, rho=float(spearmanr(y, s[arm]).statistic),
                              crisprhal=float(spearmanr(y, s.crisprhal_wt).statistic), diff=float(spearmanr(y, s[arm]).statistic - spearmanr(y, s.crisprhal_wt).statistic),
