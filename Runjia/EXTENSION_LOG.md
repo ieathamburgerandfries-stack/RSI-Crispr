@@ -2973,3 +2973,35 @@ defects that remain, the one thing to decide, what is still worth adding, and Cl
 two or three sentences of what is wrong with the number that settles it, and one suggested wording -- the long alternative
 readings, the "not an error" asides and the history of each mark are gone, since the log holds the history and
 `PROGRESS_REPORT.md` holds the measurements. The entry numbers are still the original ones.
+
+## 78. The four marks whose defect was a missing number, fixed in the Doc (7 Dec; the user: "fix the number ones in the doc")
+
+The fifth exception to mark-only. Each of these was a sentence or a table that the project's own stored files could complete, so
+each was completed rather than marked, and the three that carried a ♄ lost it: **six marks remain, three in the report tab and
+three in the appendix**.
+
+| entry | what went into the Doc | recomputed from |
+|---|---|---|
+| Part 2, entry 4 (Table 3 note, already unmarked) | a sentence saying the four families not shown are larger than every family shown except Family A and DNA thermodynamics, two of them larger than DNA thermodynamics as well: supercoiling **+0.1363**, DNA shape **+0.1174**, nucleoid **+0.0651**, transcription **+0.0455**, with a pointer to Appendix E.2 | `ablation_paper_folds_summary.csv`, `gain_same_selection`, which is the column Table 3's own Δ reports |
+| Part 2, entry 7 (Table 8 note) | a fourth row, *guide-derived baseline + Family A (settings fitted on human)*, Human → *E. coli* **-0.009** and no value in the other direction, and a sentence saying the sign change is not robust and that every value in the table is a point estimate without an interval | Jacky's `family_a_kingdom_transfer.csv`, arm `base+a_flank_human_fitted` (-0.009148; the three rows the table already had match it to the digit: -0.048872, -0.010132, 0.041768, 0.108320, 0.021971, 0.016511) |
+| Part 2, entry 10 (Discussion) | the hypothesis kept, and what was tested added: sequence-derived flexibility and shape add **+0.0018** on top of Family A, so composition and structure cannot be separated here, while measured supercoiling adds **+0.0253** | `curated_joint.csv` against `ablation_paper_folds_summary.csv`: 0.709243 and 0.732709 against a_flank's 0.707398 |
+| Part 2, entry 13 (Appendix Table 3.5) | a Δρ column -- **+0.1277**, +0.0752, +0.0595, **+0.0460**, +0.0580 down the strata -- and, in the Results paragraph on protospacer GC, one sentence saying the gain is concentrated in AT-rich protospacers | `gc_strata_ablation.csv`, baseline against a_flank in each stratum |
+
+**The file for entry 7 had to be fetched back.** `family_a_kingdom_transfer.csv` is Jacky's, and it lived only in the shared
+repository that section 75 removed, so the number behind the new row could not be recomputed from this machine -- the audit's own
+NOTE (section 77) says as much. Rather than write an unverifiable figure into the paper, the file was fetched from the shared
+repository through the GitHub API into the session scratchpad, read there, and the Doc edit made only after the three rows the
+table already held were confirmed to the digit. Nothing was copied into either repository, and the audit still skips those checks.
+
+**Mechanics.** Two guarded batches per tab, index-based requests before any `replaceAllText` so the text edits could not shift a
+table start, and the inserted cells restyled to match their neighbours (`insertTableRow` and `insertTableColumn` leave cells on
+the document default: Times New Roman 12 and centred in the report's Table 8, Times New Roman with a bold header in the
+appendix's Table 3.5). A block diff of both live tabs shows the one new row, the one new column, the four changed paragraphs and
+nothing else. `PAPER_EDITS.md` is down to 142 lines: five entries for the six remaining marks, two unmarked defects, the one thing
+to decide, two things still worth adding, and fifteen Closed rows.
+
+**Both new paper numbers are pinned in the same edit that wrote them.** `paper_marks.py` entry 13 now recomputes all five strata
+of the new column, not only the two extremes (74 checks, 0 mismatches), and `report_checks_R5` gained a pin for Table 8's fourth
+row inside the guarded Jacky block, so it is recomputed whenever the shared repository is beside the fork and reported as skipped
+by section 77's NOTE when it is not. The pins of the entries this section closes (4, 10 and 13) stay where they are, labelled
+`(closed)` like 1, 5, 6 and 9 before them.

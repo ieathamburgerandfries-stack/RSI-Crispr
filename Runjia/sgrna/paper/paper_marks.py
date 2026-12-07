@@ -21,8 +21,8 @@ quoted digit); `got` is computed from a file, `claimed` is the value exactly as 
 and name the entry of Part 2 they belong to.
 
 An entry whose defect the paper has since fixed is taken out of `PAPER_EDITS.md` and becomes a row of its "Closed" table, which keeps the
-figures the entry rested on. Its checks stay here, marked `(closed)`, so those figures remain audited; entries 1, 5, 6 and 9 are in that
-state since 7 December.
+figures the entry rested on. Its checks stay here, marked `(closed)`, so those figures remain audited; entries 1, 4, 5, 6, 9, 10 and 13 are in
+that state since 7 December, the last three because the Doc now carries the numbers they were asking for.
 
 The cohort and protocol behind each number, because the same value recurs for different quantities:
 
@@ -79,7 +79,7 @@ def run(chk) -> None:
         float(len(str(tw.loc["h_base", "fold_rho"]).split(";"))), 15, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 4: the families Table 3 leaves out, same file and protocol as the families it keeps.
+    # Part 2, entry 4 (closed: the note names the four omitted families): the families Table 3 leaves out, same file and protocol as the families it keeps.
     ab = pd.read_csv(OUT / "ablation_paper_folds_summary.csv").set_index("family")
     g = ab["gain_same_selection"]
     for fam, claimed in (("d_supercoiling", 0.1363), ("i_shape", 0.1174), ("e_nucleoid", 0.0651), ("g_transcription", 0.0455)):
@@ -90,7 +90,7 @@ def run(chk) -> None:
         float((g[["d_supercoiling", "i_shape", "e_nucleoid", "g_transcription"]] > g[list(kept)].max()).sum()), 4, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 10: the structural mechanism, measured. Shape beyond family A against measured supercoiling beyond family A.
+    # Part 2, entry 10 (closed: the sentence now says what was tested): the structural mechanism, measured. Shape beyond family A against measured supercoiling beyond family A.
     cj = pd.read_csv(OUT / "curated_joint.csv").set_index("arm")
     a_rho = float(ab.loc["a_flank", "rho"])
     chk(P + "[10] curated: family A alone", a_rho, 0.7074, 4)
@@ -189,12 +189,15 @@ def run(chk) -> None:
     chk(P + "[7]   upper end, above zero", float(kb.loc[h2e, "ci_hi"]), 0.0009, 4)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 13: the GC-strata table carries no increment column, and the increment is what varies across the strata.
+    # Part 2, entry 13 (closed: the table has an increment column now): the GC-strata table carries no increment column, and the increment is what varies across the strata.
     gs = pd.read_csv(OUT / "gc_strata_ablation.csv").pivot_table(index="stratum", columns="arm", values="spearman")
     d = gs["a_flank"] - gs["baseline"]
     chk(P + "[13] published, protospacer-GC strata: family A's increment in the lowest stratum (0.20-0.40)", float(d.loc[0]), 0.1277, 4)
     chk(P + "[13]   in the 0.55-0.60 stratum, where it is smallest", float(d.loc[3]), 0.0460, 4)
     chk(P + "[13]   the stratum it is smallest in", float(int(d.idxmin())), 3, 0)
+    # the other three strata, which went into the paper's Table 3.5 as a new column on 7 December
+    for _st, _rng, _claim in ((1, "0.40-0.50", 0.0752), (2, "0.50-0.55", 0.0595), (4, "0.60-0.85", 0.0580)):
+        chk(P + f"[13]   in the {_rng} stratum", float(d.loc[_st]), _claim, 4)
 
     # ------------------------------------------------------------------------------------------------------------------------------
     # Part 2, entry 12: Appendix E.4's table cannot be a rebuild at 1 bp -- it re-pairs stored rows, so it starts at 1 kb.

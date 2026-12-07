@@ -355,6 +355,8 @@ def run(chk):
         chk(P + "Jacky: base + family A, human -> E. coli", float(k.loc["base+a_flank", "human_to_ecoli"]), 0.017, 3)
         chk(P + "Jacky: flanks alone, E. coli -> human", float(k.loc["a_flank", "ecoli_to_human"]), 0.042, 3)
         chk(P + "Jacky: flanks alone, human -> E. coli", float(k.loc["a_flank", "human_to_ecoli"]), 0.108, 3)
+        # the arm the table left out until 7 December, now its fourth row: refitting the settings on human undoes the sign change
+        chk(P + "Jacky: base + family A at human-fitted settings, human -> E. coli", float(k.loc["base+a_flank_human_fitted", "human_to_ecoli"]), -0.009, 3)
         chk(P + "Jacky: human rows", float(k.loc["base", "n_human"]), 16490, 0)
     gm = jr / "human-boundary" / "results" / "gc_matched_transfer.csv"
     if gm.exists():

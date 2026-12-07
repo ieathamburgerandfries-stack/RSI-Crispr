@@ -4,20 +4,21 @@ The live paper is two tabs of the shared Doc, **Actual Report (Uncut)** and **Ap
 questionable carries a **♄** and nothing else -- the paper's own text is never rewritten from this side -- and this file says what
 is wrong, with the number that settles it and a suggested wording.
 
-Read in the Doc at 22:05 on 7 December: **nine marks, five in the report tab and four in the appendix**, and each has an entry
+Read in the Doc at 22:25 on 7 December: **six marks, three in the report tab and three in the appendix**, and each has an entry
 below. Entries whose defect is gone are deleted rather than kept; the Closed table at the end says what became of each, and
 `EXTENSION_LOG.md` sections 70 and 72 to 76 hold the record of what was changed when. The entry numbers are the original ones,
 because that log, `PROGRESS_REPORT.md` and `sgrna/paper/paper_marks.py` all cite them, so the gaps in the numbering are closed
 entries. The teammate edits the Doc between sessions, so the count holds for the time it was taken.
 
-Three things were edited in the Doc rather than marked, each on the user's instruction: the Discussion's architecture claim, all of
-Tables 5 and 6 with the paragraph under Table 6, and the Methods protocol sentence.
+Several things were edited in the Doc rather than marked, each on the user's instruction: the Discussion's architecture claim, all
+of Tables 5 and 6 with the paragraph under Table 6, the Methods protocol sentence, and the four entries whose defect was a number
+the project already had (the Closed rows for Part 2 entries 4, 7, 10 and 13).
 
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## The nine marks
+## The six marks
 
 ### Part 1, entry 1 — Table 11's first row, and the sentence under the table (two marks)
 
@@ -49,52 +50,7 @@ nothing at any of 14 windows -- which is what the paper's own Table 5 now says, 
 **Suggested:** name the screen ("in the CRISPRi screens Family A behaves largely as a proxy for the targeted strand, so we checked
 whether the human arm behaves the same way"), or drop the *E. coli* clause.
 
-### Part 2, entry 4 — Table 3 note: true of the table, false of the measurement
-
-<!-- quoted:begin -->
-> Most of the feature families in Table 3 produced improvements of less than 0.02 in Spearman's ρ, whereas DNA thermodynamics and
-> Family A produced substantially larger improvements.
-<!-- quoted:end -->
-
-The same file and protocol hold four families the table omits: supercoiling **+0.1363** [+0.1311, +0.1416], DNA shape **+0.1174**
-[+0.1115, +0.1232], nucleoid **+0.0651** [+0.0605, +0.0698] and transcription **+0.0455** [+0.0420, +0.0490]. Each beats every
-family Table 3 keeps except A and D (the largest kept is binding energetics, **+0.0181** [+0.0153, +0.0209]), and two beat DNA
-thermodynamics itself (**+0.0972** [+0.0920, +0.1023]). A reader of the main text is left believing genomic context and DNA
-thermodynamics are the only large families. The mark was removed by the teammate; the defect was not.
-
-**Suggested:** put K, I, E and G in Table 3, or say in the note that the four largest omitted families run +0.045 to +0.136 and
-are in Appendix E.2.
-
-### Part 2, entry 7 — Table 8 note: a sign change with no interval anywhere near it
-
-<!-- quoted:begin -->
-> However, including Family A changed the direction of the observed correlation, though ρ values remained very low, showing that
-> genomic-context relationships might show greater transferability.
-<!-- quoted:end -->
-
-No row of Table 8 has an interval. The only bootstrapped cross-kingdom intervals are on the shared-column arm: *E. coli* to human
-**-0.0465** [-0.0612, -0.0311] and back **-0.0157** [-0.0323, +0.0009], the second already containing zero before family A is
-added to anything. The table's own file carries a fourth arm it leaves out -- base + A at human-fitted settings, human to
-*E. coli* **-0.0091** -- so the sign change does not survive refitting on human.
-
-**Suggested:** report the fourth arm, or soften to "the correlation is no longer negative, within a resolution the data cannot
-separate from zero". The paragraph's next sentence already says the evidence is insufficient.
-
-### Part 2, entry 10 — Discussion: the mechanism named is the one that was measured and found redundant
-
-<!-- quoted:begin -->
-> Local genomic composition may affect DNA flexibility, stability and structural properties, potentially influencing the
-> accessibility of target sites to Cas9.
-<!-- quoted:end -->
-
-Sequence-derived DNA shape is exactly flexibility and structure, and it is worth **+0.0018** on top of family A (0.7074 to
-0.7092). The structural family that does add is the one built from measured data: supercoiling, **+0.0253** on top of family A.
-
-**Suggested:** keep the hypothesis but say what was tested -- "sequence-derived descriptors of flexibility and shape add nothing
-once composition is in the model (+0.002), so composition and structure cannot be separated here; measured supercoiling does add
-(+0.025)".
-
-### Part 2, entry 11 — Discussion: same evidence as entry 7
+### Part 2, entry 11 — Discussion: a cross-kingdom comparison the data cannot resolve
 
 <!-- quoted:begin -->
 > Family A's relatively better transfer performance suggests that certain contextual relationships may be more conserved than
@@ -102,8 +58,8 @@ once composition is in the model (+0.002), so composition and structure cannot b
 > cross-kingdom prediction.
 <!-- quoted:end -->
 
-The second half is the honest one. "Relatively better" rests on the point estimates of entry 7, where the baseline's own interval
-contains zero in one direction and the family A arms have no intervals at all.
+The second half is the honest one. "Relatively better" rests on Table 8's point estimates, and the note under that table now says
+itself that the direction is not robust and that the table carries no intervals, which leaves this sentence the odd one out.
 
 **Suggested:** make the comparison explicitly unresolved, or drop the first clause and keep the conclusion.
 
@@ -119,18 +75,6 @@ also missing from the sentence, which reads "shifted by  bp".
 
 **Suggested:** "Each guide was given the Family A row of a position shifted 1 kb or more along the chromosome, so that the column
 distributions and the autocorrelation are preserved and only the correspondence to the guide is broken."
-
-### Part 2, entry 13 — Appendix E.6: the table hides the thing it measures
-
-<!-- quoted:begin -->
-> Table 3.5. GC strata of protospacer
-<!-- quoted:end -->
-
-The table carries baseline and baseline + A but no increment column, and the increment is what varies across the strata: family A
-is worth **+0.1277** in the lowest protospacer-GC stratum and **+0.0460** in the 0.55-0.60 stratum, a factor of nearly three.
-That bears directly on the main text's "flank GC was not merely acting as a proxy for protospacer GC", and is stated nowhere.
-
-**Suggested:** add a Δρ column, and one sentence in the main text saying the gain is concentrated in low-GC protospacers.
 
 ### Part 2, entry 14 — Appendix E.7: correct, and unreferenced
 
@@ -159,7 +103,6 @@ sentence someone has just cleared is not this file's job).
 |---|---|
 | Methodology, reconstruction paragraph: <!-- quoted:begin -->"records the electron count of the nucleotide at each position, which can be used to reconstruct corresponds uniquely to each possible nucleotide"<!-- quoted:end --> | two sentences spliced together, still word for word. Intended: the electron count corresponds uniquely to each nucleotide, so the sequence can be reconstructed from it |
 | Results: <!-- quoted:begin -->"Reducing the published feature representation from 6,232 to 412 candidate features ... resulted in a negligible difference in predictive performance of Δρ = 0.00003"<!-- quoted:end --> | the duplicated wording is fixed and the figure is right, but it is quoted without its interval, 0.00003 [−0.0029, +0.0030], and it is a result about the published matrix under a 300-column budget that does not transfer to the curated cohort, which the sentence does not say |
-| Results, Table 3 note | the whole of Part 2 entry 4 above, now unmarked |
 
 ## One thing to decide
 
@@ -192,4 +135,8 @@ code paths, and the paper's figure is the one tied to the decile table it descri
 | Part 2, entry 8 — "deterministic transformations ... when training data is limited" | run: the 412 portable columns beat all 6,232 by **+0.0076** [+0.0052, +0.0099] at 4,000 training rows, +0.0007 at 8,000 and -0.0022 on the whole pool, so the instinct holds and only "could be" was unsupported; mark off. Giving the sentence that number would still help |
 | Part 2, entry 9 — "GC ... most informative descriptor ... 150-500 nt" | the 14-window sweep on three seeds: GC beats the purine and amino partitions (28 arms, every interval containing zero) and the four base fractions (eight of their nine shared windows), and the plateau is exactly 150 to 500 nt; mark off. Not resolved: which cell inside the plateau is best -- 200 nt leads 250 nt by **+0.0005** [-0.0004, +0.0013] in 10 of 15 folds, so the Results sentence's "at a window length of 200 nt" is the highest cell rather than an optimum |
 | the cell-level replacement list (old Part 5) | Tables 5 and 6 rewritten in the Doc cell for cell, each number with its interval, and the paragraph under Table 6 brought into line with its rows; Tables 2 and 9 need no re-measurement and their protocol is now stated. What is left of it is "Still worth adding" above |
-| the records of which marks came off and which cells changed (old Parts 6 and 7) | `EXTENSION_LOG.md` sections 73, 74 and 75 |
+| Part 2, entry 4 — the Table 3 note | **fixed in the Doc:** the note now says that the four families not shown are larger than every family shown except Family A and DNA thermodynamics, two of them larger than DNA thermodynamics as well, with supercoiling +0.1363, DNA shape +0.1174, nucleoid +0.0651 and transcription +0.0455 and a pointer to Appendix E.2. The mark was already off (the teammate removed it); putting the four families into the table itself is still the stronger option |
+| Part 2, entry 7 — the Table 8 note | **fixed in the Doc:** Table 8 gained the arm its own file carries and the table left out -- guide-derived baseline + Family A with the settings fitted on human, where Human → *E. coli* is **-0.009** -- and the sentence now says the sign change is not robust and that every value in the table is a point estimate without an interval. Mark off |
+| Part 2, entry 10 — the Discussion's mechanism sentence | **fixed in the Doc:** the hypothesis is kept and now says what was tested -- sequence-derived flexibility and shape add **+0.0018** on top of Family A, so composition and structure cannot be separated here, while measured supercoiling adds **+0.0253**. Mark off |
+| Part 2, entry 13 — Appendix Table 3.5 | **fixed in the Doc:** the table gained a Δρ column (**+0.1277**, +0.0752, +0.0595, **+0.0460**, +0.0580 down the strata) and the Results paragraph now says the gain is concentrated in AT-rich protospacers. Mark off |
+| the records of which marks came off and which cells changed (old Parts 6 and 7) | `EXTENSION_LOG.md` sections 73, 74, 75 and 78 |
