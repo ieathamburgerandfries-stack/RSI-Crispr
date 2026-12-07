@@ -20,6 +20,10 @@ Same idiom as `report_checks_R8`: `run(chk)` takes `chk(label, got, claimed, dec
 quoted digit); `got` is computed from a file, `claimed` is the value exactly as `PAPER_EDITS.md` writes it. Labels start 'paper marks: '
 and name the entry of Part 2 they belong to.
 
+An entry whose defect the paper has since fixed is taken out of `PAPER_EDITS.md` and becomes a row of its "Closed" table, which keeps the
+figures the entry rested on. Its checks stay here, marked `(closed)`, so those figures remain audited; entries 1, 5, 6 and 9 are in that
+state since 7 December.
+
 The cohort and protocol behind each number, because the same value recurs for different quantities:
 
     curated     crisprHAL 2's 33,567-guide release, base 6,169 columns, whole-gene folds, 3 seeds x 5 folds
@@ -57,7 +61,7 @@ P = "paper marks: "
 
 def run(chk) -> None:
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 1: which protocol each main table is on. The Methods state whole-gene folds and three seeds; these are the files.
+    # Part 2, entry 1 (closed: the exception is stated in the Doc): which protocol each main table is on. The Methods state whole-gene folds and three seeds; these are the files.
     am = pd.read_csv(OUT / "ablation_main.csv").set_index("experiment")
     chk(P + "[1] Tables 2 and 9 (published matrix): folds behind the baseline arm, five seeds x five random rows",
         float(am.loc["baseline", "folds_done"]), 25, 0)
@@ -95,7 +99,7 @@ def run(chk) -> None:
         float(cj.loc["a_flank+d_supercoiling", "spearman"]) - a_rho, 0.0253, 4)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 9: "GC is the most informative descriptor". Since 7 December every window arm has three seeds, so both halves of the
+    # Part 2, entry 9 (closed: the ranking holds, the in-plateau maximum does not): "GC is the most informative descriptor". Since 7 December every window arm has three seeds, so both halves of the
     # ranking are paired over 15 folds: GC against the four base fractions at the nine windows they share, and the 200 nt cell against
     # its neighbours. The seed-41 cells of the asymmetric search are kept beside them, because the search is what chose 200 nt.
     import numpy as _np
@@ -123,7 +127,7 @@ def run(chk) -> None:
     chk(P + "[9]     the one that does not is 1,000 nt (1 = yes)", float([W for W, v in _lead.items() if v[1] <= 0] == [1000]), 1, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 5: the eSpCas9 retention percentage, with and without the guides the model trained on.
+    # Part 2, entry 5 (closed: the paired row is in Table 6 now): the eSpCas9 retention percentage, with and without the guides the model trained on.
     u = pd.read_csv(OUT / "transfer_esp_unseen_guides.csv").set_index(["arm", "scope"])["spearman"]
     esp = tm[(tm.source == "WT-SpCas9") & (tm.target == "eSpCas9") & (tm.arm == "base+a_flank")]
     loc = pd.read_csv(OUT / "transfer.csv")
@@ -162,7 +166,7 @@ def run(chk) -> None:
     chk(P + "[5]   the retention it adds there (points)", 100 * float(_l5.mean()), 2.84, 2)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 6: the human arm's three estimates. The two the main text reports are on different fold counts.
+    # Part 2, entry 6 (closed: the sentence is defensible on one protocol): the human arm's three estimates. The two the main text reports are on different fold counts.
     ha = pd.read_csv(OUT / "folds_human_base_plus_a_flank.csv")
     chk(P + "[6] human, five random-row folds on seed 41: base", float(hb.spearman.mean()), 0.3819, 4)
     chk(P + "[6]   base+A", float(ha.spearman.mean()), 0.4343, 4)

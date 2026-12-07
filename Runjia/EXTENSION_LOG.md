@@ -2918,3 +2918,35 @@ mirror has never touched. Two things in it were untracked by `.gitignore` and ex
 `archive/from-shared-clone/` in the project rather than deleted: `ecoli models comparison/` (45 files, 40 MB -- the fitted
 selectors, champions and per-seed results of the four August model families, regenerable from
 `archive/baseline_ecoli_sgRNA_model.py`) and an 11 MB `ecoli_genome.gb`.
+
+## 76. `PAPER_EDITS.md` holds only what the paper still needs, and the old copier is deleted (7 Dec; the user: "delete it. also, take out sections of paper_edits that have already been completed")
+
+**`sync_to_shared.sh`** is gone from the project root. `mirror_to_shared.py` replaced it on 27 November (section 42) and the copy
+at the root was the last thing pointing at the old way of working -- the shared repository nested inside the working folder, a
+copier that wrote stale mirrors and never deleted. Two documents described it and now describe the mirror instead: `CODE_MAP.md`
+where it names the supported tool, and the project's own root README (not in this repository), whose folder map still listed the
+script and the nested `RSI-Crispr/` clone that section 75 removed.
+
+**`PAPER_EDITS.md` went from 600 lines to 252.** Eleven sections whose defect no longer exists were taken out and replaced by one
+**Closed** table at the top of the file: for each, what it was about, what happened to it, and what -- if anything -- is still
+worth adding on its account. The entries removed are Part 1 entries 2 and 3, Part 2 entries 1, 2, 3, 5, 6, 8 and 9, the
+cell-level replacement list of Part 5 that has now been applied, and Parts 6 and 7, whose record of which marks came off and
+which cells changed lives in sections 73, 74 and 75 of this log. What stays is an entry for each of the nine live marks (Part 1
+entries 1, 4 and 5 and Part 2 entries 4, 7, 10, 11, 12, 13 and 14), the three defects that lost their mark but not their defect
+(Part 4), the consistency question nobody has marked (Part 3), and the two items of the replacement list that are still open:
+Table 7's third human design and the figure for the appendix's empty Figures heading.
+
+The entry numbers were **not** renumbered, because this log, `PROGRESS_REPORT.md` and `sgrna/paper/paper_marks.py` all cite them;
+the gaps in the numbering are the closed entries, and the file says so. The pins in `paper_marks.py` for the four closed entries
+it covers (1, 5, 6 and 9) were kept and labelled `(closed)` so the figures behind the new table stay audited, which its docstring
+now explains.
+
+**A consequence of section 75, found while re-running the audit here.** Five audit modules read a teammate's files from
+`config.ROOT / "RSI-Crispr"` -- Jacky's orientation and cross-kingdom tables (R4, R5, R7, R8) and the teammate's human
+gene/random-partition folds `folds_hdisc_grp_*` (R5) -- and each of those checks is guarded by `if ... exists()`, documented as
+"skipped when absent". With the shared repository no longer checked out beside the fork, they are absent, so the audit now runs
+**4,287 checks instead of 4,351**: 64 teammate checks are skipped and nothing in the output says so. The audit is still green on
+everything it runs, and the numbers themselves are unchanged -- they are quoted in the report from the teammates' files and
+recomputed only when those files are there -- but a silent reduction in an audit is the kind of thing this project does not
+leave standing. Cloning the shared repository beside the fork restores them; whether to do that, keep a local-only copy of the
+ten or so CSVs at that path, or make the skip print a line of its own, is the user's call and is not decided here.
