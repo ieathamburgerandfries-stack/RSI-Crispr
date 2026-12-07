@@ -59,13 +59,19 @@ constraint (300 trees at depth 3), which scores 1.51 times faster than the pre-t
 > gradient-boosted trees can achieve performance comparable or surpassing the deep-learning configurations evaluated.
 <!-- quoted:end -->
 
-As written this reads as a claim about architectures. The project's own position is that the lead is a **product-level** claim --
-both models as released -- and that whether it survives an equal hyperparameter search for crisprHAL 2 is **open**: the harness
-exists and its shipped-weights control reproduces exactly, but the search (about 57 GPU-hours for 627 draws) has not been run.
+As written this reads as a claim about architectures, and the project's own position is that the lead is a **product-level**
+claim: both models at settings their own authors chose. It is not that crisprHAL 2 is untuned -- Browne et al. chose its learning
+rate, batch size, epochs, input length and read-count cutoff by five-fold cross-validation (its convolutional and recurrent sizes
+and dropout come from the original crisprHAL) -- nor that no counter-search was tried: three nested searches of crisprHAL 2 on
+these folds, which also varied its architecture and regularisation, lifted it by **at most +0.0014** (the largest, 56 draws in
+5.1 GPU-hours, reached 0.6985 against the published 0.6971 and left tuned FACER ahead by +0.0227 in five folds of five). What is
+missing is only scale and one split: FACER's own search was 200 draws plus a five-family mix at 97-157 draws per fold, and a
+search on crisprHAL 2's *own* train/test partitions -- the split the +0.0226 and +0.0286 head-to-head uses -- has not been run.
 "comparable or surpassing" also needs repair grammatically.
 
-**Suggested:** "... can match or exceed crisprHAL 2 as released. Whether that lead survives an equal hyperparameter search for
-crisprHAL 2 was not tested here."
+**Suggested:** "... can match or exceed crisprHAL 2 at the settings its authors chose. Searches of crisprHAL 2 on these folds,
+which also varied its architecture and regularisation, lifted it by at most +0.0014, though none reached the scale of the search
+behind FACER's own settings."
 
 ### 4. A CRISPRi result stated as an E. coli result, against the paper's own Table 5 — Appendix F.5.1
 

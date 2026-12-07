@@ -2613,3 +2613,13 @@ the two comparisons of its configuration table against the shipped metadata -- a
 documents quote beside the restricted one), and `facer_light`'s size in bytes. The six checks on what ships now read
 `models/facer.json`, pin 4,000 trees and the learning rate, tie the tree count to stage 2's choice, and assert that the
 learning-rate cut is not a file in `models/`. `--reproduce --only design-check` is green.
+
+**Correction, same day (the user: "isn't crisprHAL 2 already searched by browne et al?").** Yes, and `PAPER_EDITS.md` entry 3
+originally said the opposite -- it suggested the paper admit that equal tuning of crisprHAL 2 "was not tested here". Two things
+were already on record and were not read before writing it: Browne et al. chose crisprHAL 2's learning rate, batch size, epochs,
+input length and read-count cutoff by five-fold cross-validation, so "as released" means *at settings its authors chose*, exactly
+as it does for FACER; and three nested searches of crisprHAL 2 on our own folds, which varied its architecture and regularisation
+as well, lifted it by at most +0.0014 (claim 6's product-level row in `PROGRESS_REPORT.md`). What is actually missing is scale and
+one split -- FACER's search was 200 draws plus a five-family mix at 97-157 draws per fold, and nothing has been searched on
+crisprHAL 2's own train/test partitions, the split the head-to-head uses. The ♄ stays: the sentence still reads as an architecture
+claim and still has the "comparable or surpassing" grammar. The entry now carries the above instead.
