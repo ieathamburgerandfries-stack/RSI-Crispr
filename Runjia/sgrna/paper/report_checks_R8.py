@@ -488,14 +488,31 @@ def run(chk):
         float(_ag.loc[("Rousset vs Wang", "all"), "spearman"]), 0.429, 3)
     chk(P + "C0 why three:   two arms of one experiment (Rousset vs Cui, all guides)",
         float(_ag.loc[("Rousset vs Cui", "all"), "spearman"]), 0.689, 3)
+    # The three layer increments of family A, paired per (seed, fold) over the three seeds the arms have carried since 7 December.
     h2h = pd.read_csv(R / "headtohead.csv")
-    near = h2h[(h2h.arm == "curated_local") & (h2h.seed == 41)].set_index("fold").spearman
-    base_ = h2h[(h2h.arm == "curated_all") & (h2h.seed == 41)].set_index("fold").spearman
-    chk(P + "C near-cut layer: folds measured", float(len(near)), 3, 0)
-    chk(P + "C near-cut layer over the base, LightGBM seed 41 (mean of 3 folds against the 5-fold base)", float(near.mean() - base_.mean()), 0.074, 3)
-    chk(P + "C near-cut layer over the base on the same 3 folds", float((near - base_.loc[near.index]).mean()), 0.073, 3)
-    mt = h2h[(h2h.arm == "curated_matched") & (h2h.seed == 41)].spearman.mean()
-    chk(P + "C layer beyond the near-cut columns up to crisprHAL's span", float(mt - near.mean()), 0.055, 3)
+    _a = lambda nm: h2h[h2h.arm == nm].set_index(["seed", "fold"]).spearman
+    near, base_, mt, fla = _a("curated_local"), _a("curated_all"), _a("curated_matched"), _a("curated_flank")
+    for _nm, _v, _claim, _lo, _hi in (
+            ("C near-cut layer over the base", (near - base_).dropna(), 0.0744, 0.0706, 0.0783),
+            ("C layer beyond the near-cut columns up to crisprHAL's span", (mt - near).dropna(), 0.0538, 0.0506, 0.0570),
+            ("C layer beyond crisprHAL's span: the 50-1,000 nt windows", (fla - mt).dropna(), 0.0345, 0.0318, 0.0371),
+            ("C the three layers together, family A over the base", (fla - base_).dropna(), 0.1627, 0.1577, 0.1678)):
+        _h = float(stats.t.ppf(0.975, len(_v) - 1) * _v.std(ddof=1) / np.sqrt(len(_v)))
+        chk(P + _nm, float(_v.mean()), _claim, 4)
+        chk(P + "  its interval, lower end", float(_v.mean()) - _h, _lo, 4)
+        chk(P + "  upper end", float(_v.mean()) + _h, _hi, 4)
+        chk(P + "  folds it is ahead in (of 15)", float((_v > 0).sum()), 15, 0)
+    chk(P + "C layer increments: folds behind each (three seeds x five random rows)", float(len(near)), 15, 0)
+    chk(P + "C layer increments: arms of headtohead.csv on fewer than three seeds (published_rows, quoted nowhere)",
+        float((h2h.groupby("arm").seed.nunique() < 3).sum()), 1, 0)
+    _pp = h2h[h2h.arm.isin(("curated_all", "curated_flank"))].pivot_table(index=["seed", "fold"], columns="arm", values="pick_percentile")
+    chk(P + "C decision scale: expected pick of ten candidates, base (percentile)", float(_pp["curated_all"].mean()), 69.6, 1)
+    chk(P + "C   with family A", float(_pp["curated_flank"].mean()), 75.9, 1)
+    _d = (_pp["curated_flank"] - _pp["curated_all"]).dropna()
+    _h = float(stats.t.ppf(0.975, len(_d) - 1) * _d.std(ddof=1) / np.sqrt(len(_d)))
+    chk(P + "C   paired, points", float(_d.mean()), 6.28, 2)
+    chk(P + "C     lower end", float(_d.mean()) - _h, 6.01, 2)
+    chk(P + "C     upper end", float(_d.mean()) + _h, 6.55, 2)
     chk(P + "C near-cut columns: 10 before the protospacer + the PAM's N + 15 after the PAM, one-hot", float((10 + 1 + 15) * 4), 104, 0)
     chk(P + "C near-cut columns including the quantum tensors (26 positions x (4 + 6))", float(26 * 4 + 26 * 6), 260, 0)
     be_ = pd.read_csv(INT / "features" / "b_energy_curated.csv")

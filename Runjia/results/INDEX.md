@@ -163,12 +163,14 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
+| `cost_gpu.csv` | 275.1 | cited | `figures_paper`, `paper_numbers_D` | model, device, placement, what, batch, rep, value … |
 | `eukaryote_contrast_g_minus_t.csv` | 5.9 | audited | `eukaryote_rules`, `figures_paper`, `paper_numbers_B`, `paper_numbers_D`, `report_checks_R4` | group, n, species, underpowered, g_minus_t_pos20, pos20_lo, pos20_hi … |
 | `eukaryote_flank_step.csv` | 2.3 | audited | `eukaryote_rules`, `report_checks_R4` | dataset, species, n, flank_gc_at_decile_edge, gap_sd, lo, hi … |
 | `eukaryote_map_pairs.csv` | 10.9 | audited | `eukaryote_rules`, `paper_numbers_B`, `report_checks_R4`, `report_checks_R5` | a, b, species_a, species_b, same_library, rho, lo … |
 | `eukaryote_maps.csv` | 61.9 | receipt | `eukaryote_rules` | dataset, position, base, effect_sd |
 | `eukaryote_orientation.csv` | 4.1 | audited | `eukaryote_rules`, `paper_numbers_A`, `paper_numbers_B`, `paper_numbers_D`, `report_checks_R4` | dataset, species, library, n, sign, median_tool_rho, tools_agreeing … |
 | `eukaryote_transfer.csv` | 29.9 | audited | `eukaryote_rules`, `vs_crisprhal`, `figures_paper`, `paper_numbers_C`, `paper_numbers_D`, `report_checks_R4` | model, trained_on, scored_on, rho, within, species_trained, species_scored … |
+| `figure_manifest_paper.csv` | 0.2 | receipt | `figures_paper` | figure, width_in, height_in |
 | `flank_scale.csv` | 48.9 | cited | `curated_ablation`, `flank_scale`, `family_a_by_organism`, `figures_paper`, `paper_marks`, `paper_numbers_D`, `report_checks_R8` | part, arm, seed, fold, rho |
 | `flank_scale_summary.csv` | 10.5 | cited | `flank_scale`, `paper_marks`, `paper_numbers_D` | part, arm, base_rho, n_folds, rho, gain, gain_sd_over_folds … |
 | `hypotheses_audit_gate.csv` | 0.4 | audited | `mechanism` | base_at_20, n, label_sd, share_in_lowest_quartile, rho_all, rho_above_global_q25, n_above |
@@ -284,7 +286,7 @@ Within a group the order is alphabetical.
 | `gene_grouped_facer_3seeds.csv` | 1.3 | receipt | `tune_cheap`, `gene_grouped3`, `figures_paper`, `report_checks_R6` | model, seed, fold, n_test, spearman |
 | `gene_grouped_vs_crisprhal.csv` | 0.7 | cited | `vs_crisprhal`, `paper_numbers_D` | model, against, mean, sd, crisprhal_mean, crisprhal_sd, lead_mean … |
 | `gene_grouped_vs_crisprhal_3seeds.csv` | 0.4 | receipt | `tune_cheap`, `gene_grouped3`, `paper_numbers_D` | model, against, mean, sd, n_folds, crisprhal_mean, crisprhal_sd … |
-| `headtohead.csv` | 2.8 | cited | `crisprhal_runs`, `headtohead`, `figures_paper`, `paper_numbers`, `paper_numbers_C`, `report_checks_R2`, `report_checks_R6`, `report_checks_R8` | arm, model, seed, fold, n_rows, n_cols, spearman … |
+| `headtohead.csv` | 7.5 | cited | `crisprhal_runs`, `headtohead`, `figures_paper`, `paper_numbers`, `paper_numbers_C`, `report_checks_R2`, `report_checks_R6`, `report_checks_R8` | arm, model, seed, fold, n_rows, n_cols, spearman … |
 | `heldout_compare.csv` | 0.4 | cited | `vs_crisprhal`, `paper_numbers_C`, `report_checks_R6` | pairing, n, facer, crisprhal, difference, ci_lo, ci_hi … |
 | `inference_colab.csv` | 2.9 | cited | `report_checks_R6` | model, device, n_guides, latency_ms, guides_per_s, cold_start_s, source |
 | `inference_cost.csv` | 0.5 | cited | `latency`, `report_checks_R6` | model, n_guides, n_columns, n_trees, latency_s, guides_per_s, fit_seconds … |
@@ -470,8 +472,6 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `cost_gpu.csv` | 275.1 | cited | `figures_paper`, `paper_numbers_D` | model, device, placement, what, batch, rep, value … |
-| `figure_manifest_paper.csv` | 0.1 | receipt | `figures_paper` | figure, width_in, height_in |
 | `flank_reach_retention.csv` | 2.1 | cited | `flank_scale`, `figures_paper`, `paper_numbers_D` | offset_bp, method, n_folds, seeds, gain, gain_sd_over_folds, aligned_gain_same_folds … |
 | `flank_seed_count.csv` | 3.7 | cited | `flank_scale`, `report_checks_R8` | part, arm, seed, fold, rho |
 | `flank_seed_count_summary.csv` | 1.9 | cited | `flank_scale`, `report_checks_R8` | seeds, n_folds, gain, fold_sd, seed_sd, fold_lo, fold_hi … |
@@ -482,7 +482,7 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `RESULTS.md` | 44.4 | document | — |  |
+| `RESULTS.md` | 45.0 | document | — |  |
 
 ### figures
 
@@ -518,7 +518,7 @@ Within a group the order is alphabetical.
 | `figures/p_fig7_cost.pdf` | 27.9 | figure | — |  |
 | `figures/p_fig7_cost.png` | 301.3 | figure | — |  |
 | `figures/p_figA1_signal.pdf` | 26.0 | figure | — |  |
-| `figures/p_figA1_signal.png` | 286.7 | figure | — |  |
+| `figures/p_figA1_signal.png` | 287.7 | figure | — |  |
 | `figures/p_fig_retention.pdf` | 19.0 | figure | — |  |
 | `figures/p_fig_retention.png` | 153.7 | figure | — |  |
 

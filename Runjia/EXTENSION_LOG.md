@@ -2841,3 +2841,24 @@ ladder, Appendix C0's "How many repeats, and why three", "A search is not a tabl
 seed), `results/RESULTS.md` (four rows added or rewritten), `PAPER_EDITS.md` (entries 1, 5, 6, 8 and 9 rewritten; Part 5 added
 with the cell-level replacements, read against the Doc at 17:16). New result files: `flank_seed_count.csv`,
 `flank_seed_count_summary.csv`, `transfer_retention.csv`, `representation_scarce.csv`, `human_protocol_compare.csv`.
+
+## 73. The layer increments on three seeds, and five marks cleared in the Doc (7 Dec; the user: "do the headtohead layer increments on 3 seeds too. remove markers from the docs where appropriate, if they've been addressed by this set of runs")
+
+**The last one-seed table.** `compare/headtohead.py --run --arms curated_all curated_flank curated_local curated_longrange
+curated_matched` on seeds 41, 42 and 43 (51 new folds, about 15 minutes; two of the arms had only three of their five folds at
+seed 41). The three layer increments, paired per (seed, fold) over 15 folds and ahead in all of them: near-cut sequence
+**+0.0744** [+0.0706, +0.0783], out to crisprHAL's ±189/166 nt span **+0.0538** [+0.0506, +0.0570] more, the 50-1,000 nt windows
+**+0.0345** [+0.0318, +0.0371] more, together +0.1627 [+0.1577, +0.1678]. The seed-41 figures they replace were +0.074, +0.055
+and +0.035, so the decomposition is unchanged and now has intervals; the near-cut arm's missing two folds are filled, so the
+caveat that went with it is gone. The decision-scale figures hold exactly: the expected pick of ten candidates moves from the
+**69.6th to the 75.9th** percentile, a paired +6.28 points [+6.01, +6.55]. The module writes to the main project's `results/`
+(`config.RESULTS`, which `run_ext.sh` does not redirect), so the file was copied into the fork afterwards; `published_rows`, the
+row-equalisation arm no document quotes, is left at one seed and the audit pins that it is the only such arm. Two older checks moved with the new folds: the near-cut arm of the matched-span table (Part 5 of the report) is now five folds at seed 41 rather than three, 0.6194 ± 0.0097 against crisprHAL 2's 0.6971 on the same folds (-0.078, where the three-fold figure was 0.6178 and -0.076), and a stale guard on an 8-row mean of `curated_flank` (0.7072) became the 15-fold 0.7077.
+
+**Five marks cleared in the Doc** (report tab, `replaceAllText` on the mark prefix alone; re-read afterwards and the two tabs are
+identical once every remaining mark prefix is dropped). They are the sentences this round of runs answered: the Table 6 retention
+sentence, the Table 7 +0.0226 sentence, the Discussion's "deterministic transformations" sentence, the Discussion's "most
+informative descriptor" sentence, and the trade-off sentence that had been void since `facer_light` was dropped. The report tab
+now holds **six** marks and the appendix four. `PAPER_EDITS.md` Part 6 records each one with what answered it, and says why the
+Methodology protocol sentence keeps its mark: three of its four exceptions are gone, but the published-matrix tables still use a
+partition the main text does not name.

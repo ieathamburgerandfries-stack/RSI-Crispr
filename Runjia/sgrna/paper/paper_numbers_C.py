@@ -84,10 +84,11 @@ def run(chk):
     chk(P + "[29] 0.025: crisprHAL 2 (published config, our five folds) minus family A cut to its 378-nt span", hal5 - matched, 0.025, 3)
     full = float(h2h[(h2h.arm == "curated_flank") & (h2h.seed == 41)].spearman.mean())
     chk(P + "[29] +0.035: full family A minus the 378-nt-span family A (same model, seed 41, five folds)", full - matched, 0.035, 3)
-    # the report's table prints 0.7072 for full family A: that is the mean of all eight stored curated_flank rows (5 folds of seed 41
-    # and 3 folds of seed 42), not the seed-41 five-fold figure
-    chk(P + "[29] (report's 0.7072 for full family A is the mean over 8 stored rows: seed 41 x5 and seed 42 x3)",
-        float(h2h[h2h.arm == "curated_flank"].spearman.mean()), 0.7072, 4)
+    # the table above is seed 41, because crisprHAL 2 is only there; the same arm over all three seeds (since 7 December) is 0.7077,
+    # which is the figure the layer decomposition of Appendix C uses
+    chk(P + "[29] (full family A over all three seeds of headtohead.csv, 15 folds)",
+        float(h2h[h2h.arm == "curated_flank"].spearman.mean()), 0.7077, 4)
+    chk(P + "[29]   folds behind it", float((h2h.arm == "curated_flank").sum()), 15, 0)
     w = ww[(ww.model == "crisprHAL 2") & (ww.batch == 256)].set_index("input_nt").spearman
     chk(P + "[29] 'a wider input declines': crisprHAL 2 at 378 nt > 1,023 nt > 2,023 nt (batch 256, fold 1, one seed)",
         1.0 if w.loc[378] > w.loc[1023] > w.loc[2023] else 0.0, 1, 0)

@@ -230,7 +230,7 @@ its published configuration on the same folds, ρ 0.6971):
 
 | arm | flank columns | ρ | vs crisprHAL 2 |
 |---|---:|---:|---:|
-| near-cut only (10 nt 5' of the protospacer to 15 nt 3' of the PAM; folds 1–3 only) | 260 | 0.6178 | −0.076 (same three folds) |
+| near-cut only (10 nt 5' of the protospacer to 15 nt 3' of the PAM) | 260 | 0.6194 ± 0.0097 | −0.078 |
 | **matched to their span (±189 / ±166): near-cut + 50 nt windows** | **282** | **0.6724 ± 0.0094** | **−0.025** |
 | full family A | 348 | **0.7078** | **+0.011** |
 
@@ -1166,7 +1166,7 @@ Three readings of this table. (1) CPU time is a statement about the hardware, no
 **No surveyed predictor reads flanking DNA beyond 406 nt; FACER reads ±1,000 nt, and that reach is the one large effect.** The flank
 features add **+0.164 ρ** on the curated cohort under random-row five-by-five CV (base 0.545 → 0.708; +0.157 with whole genes held out, +0.156 on sealed genes) and, on crisprHAL 2's WT-SpCas9 test partition with training on its 26,830 training rows, **+0.155** (base-only 0.543 → 0.698):
 the distance between a model that does not match the state of the art and one that does. On the decision scale this moves the
-measured expected pick of ten candidates from the 69.6th to the 75.9th percentile (`headtohead.csv`, curated cohort, seed 41, five random-row folds).
+measured expected pick of ten candidates from the **69.6th to the 75.9th** percentile, a paired **+6.28** points [+6.01, +6.55] in 15 of 15 folds (`headtohead.csv`, curated cohort, three seeds × five random-row folds).
 
 | predictor | organism / assay | input beyond the 20-mer | model | split | reported performance |
 |---|---|---|---|---|---|
@@ -1825,7 +1825,6 @@ carry an exception of its own:
 |---|---|
 | the head-to-heads against crisprHAL 2 (Tables 10–11 and the matched-span row) | each of their fits costs about 21 minutes, and the comparison is paired fold by fold within the seed |
 | the 627-draw hyperparameter search, the eight-knob XGBoost sweep, the asymmetric window search | searches, not tables: each explores on seed 41 and its winner is re-run on seeds 42 and 43 (and the symmetric cells of the window search are now a three-seed table in their own right) |
-| the three layer increments of family A (+0.074 near-cut, +0.055 to crisprHAL's span, +0.035 windows; `headtohead.csv`) | LightGBM arms on the full curated matrix; the near-cut arm has three of its five folds, which the text says where the number is used. A three-seed version is about an hour of fitting and has not been run |
 | single controls with their own statement of uncertainty — the selector control on `d_mechanics`, the percentile-transfer check (0.7142 → 0.7105, no interval), the counterfactual and attribution diagnostics | each is a control or a diagnostic on a fixed model, not a cell in a ranking |
 
 **Timings.** Every millisecond figure in this report (featuriser costs, end-to-end tables, ratios against crisprHAL 2) is wall-clock on **one thread** of the machine above, median of repeated calls after a warm-up, with `OMP_NUM_THREADS` and the three sibling variables pinned to 1 so no arm uses more cores than another. The **ratios travel and the absolutes do not**: another machine will move 0.036 and 1.214 ms together, and the 34× with much less. The audit compares each quoted timing with the measurement stored in `results/`, so re-measuring on other hardware makes those lines fail, correctly; re-quote them rather than widening the tolerance. A module that measures at import can silently re-measure them under load (`EXTENSION_LOG.md` §22.4).
@@ -1838,7 +1837,7 @@ carry an exception of its own:
 
 | kind | set | columns | what it carries; what a null rules out | Δρ |
 |---|---|---:|---|---:|
-| flank | `a_flank` | 348 | DNA outside the protospacer in three layers: **near-cut sequence** (10 bases before the protospacer to 15 after the PAM, 260 columns) +0.074 alone (layer increments from LightGBM, seed 41, `headtohead.csv`; the near-cut arm has three of the five folds, +0.073 against the base on those folds); **crisprHAL's own ±189/166 nt span** +0.055 more; **50/250/500/1,000 nt windowed composition** +0.035 more. Only the windows are information crisprHAL 2's input cannot reach (Finding 2) | **+0.164** |
+| flank | `a_flank` | 348 | DNA outside the protospacer in three layers: **near-cut sequence** (10 bases before the protospacer to 15 after the PAM, 260 columns) **+0.0744** [+0.0706, +0.0783] alone; **crisprHAL's own ±189/166 nt span** **+0.0538** [+0.0506, +0.0570] more; **50/250/500/1,000 nt windowed composition** **+0.0345** [+0.0318, +0.0371] more — the three add to +0.1627 [+0.1577, +0.1678], and every one is ahead in 15 of 15 folds (layer increments from LightGBM on the curated rows, three seeds × five random-row folds since 7 December, paired fold by fold; `headtohead.csv`). Only the windows are information crisprHAL 2's input cannot reach (Finding 2) | **+0.164** |
 | guide-derived | `b_energy` | 10 | R-loop free-energy budget (hybridisation, DNA opening, guide self-folding, net binding, distance from the −64.5 to −47.1 kcal/mol window where efficient guides cluster) | +0.019 |
 | guide-derived | `c_folding` | 9 | secondary structure of the transcript made: spacer MFE and spacer-against-scaffold pairing | +0.014 |
 | guide-derived | `f_methylation` | 17 | Dam `GATC` and Dcm `CCWGG` motifs by position relative to the PAM. **Null:** a ~10× lower SaCas9 activity at sites whose PAM carries a Dam `GATC` (Ham et al., 2026, who report it for a Dam site in the PAM, 5′-NNGGAT[C]-3′, in *E. coli* and *C. rodentium*) does not reproduce for SpCas9 on this screen | +0.008 |

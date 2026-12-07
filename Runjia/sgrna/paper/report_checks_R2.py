@@ -217,10 +217,10 @@ def run(chk):
     hal = hr[(hr.arm == "our_folds") & (hr.seed == 41)].set_index("fold").spearman
     arm = lambda a, s=41: h2h[(h2h.arm == a) & (h2h.seed == s)].set_index("fold").spearman
     local, matched, full = arm("curated_local"), arm("curated_matched"), arm("curated_flank")
-    chk(P + "near-cut-only arm (260 columns) was run on three folds only", float(len(local)), 3, 0)
-    chk(P + "near-cut-only arm, mean over folds 1-3", float(local.mean()), 0.6178, 4)
-    chk(P + "near-cut-only minus crisprHAL 2 on the same three folds", float(local.mean() - hal.loc[local.index].mean()), -0.076, 3)
-    chk(P + "near-cut-only minus crisprHAL 2's five-fold mean (the figure this replaces)", float(local.mean() - hal.mean()), -0.079, 3)
+    chk(P + "near-cut-only arm (260 columns): folds at seed 41, all five since 7 December", float(len(local)), 5, 0)
+    chk(P + "near-cut-only arm, mean over the five folds", float(local.mean()), 0.6194, 4)
+    chk(P + "near-cut-only arm, sd over them", float(local.std(ddof=1)), 0.0097, 4)
+    chk(P + "near-cut-only minus crisprHAL 2 on the same five folds", float(local.mean() - hal.mean()), -0.078, 3)
     chk(P + "crisprHAL 2 at its published configuration, our five folds, seed 41", float(hal.mean()), 0.6971, 4)
     chk(P + "matched-span arm (282 columns), five folds", float(matched.mean()), 0.6724, 4)
     chk(P + "matched-span arm, sd over the five folds", float(matched.std()), 0.0094, 4)

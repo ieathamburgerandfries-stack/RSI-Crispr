@@ -2,10 +2,10 @@
 
 The live paper is two tabs of the shared Doc: **Actual Report (Uncut)** and **Appendix**. A sentence in them that is wrong or
 questionable carries a **♄** and nothing else, so that the paper's own text is never rewritten from this side; this file is where
-the reason, the evidence and a suggested wording live. Every ♄ in the paper has an entry or a row here. Counted in the Doc at
-13:48 on 7 December, and again at 17:16 when the Doc was re-read to write Part 5, there are **11 in the report tab and four in the appendix** -- down from 16 and four earlier the same day:
-two were cleared from this side on the user's instruction (Part 2, entries 2 and 3) and three more came off while their sentences
-stayed as they were (Part 4).
+the reason, the evidence and a suggested wording live. Every ♄ in the paper has an entry or a row here. Counted in the Doc at 19:53 on 7 December there are **six in the report tab and
+four in the appendix** -- down from 16 and four earlier the same day. Five came off at 13:48 (two cleared from this side on the
+user's instruction, Part 2 entries 2 and 3; three the teammate removed, Part 4), and five more at 19:53, after the
+re-measurements of Part 5 answered what they were pointing at (Part 6).
 
 Two exceptions to mark-only, both on the user's instruction: the Discussion's architecture sentence was edited in the Doc itself
 (Part 1, entry 3), and the two marks of Part 2 entries 2 and 3 were removed. The teammate is editing the Doc between and during
@@ -63,8 +63,8 @@ tuned configuration. The user then dropped `facer_light` and reinstated the base
 trade-off is real in both directions -- the default is behind by 0.0143 [0.0111, 0.0174] rho on the 1,204 sealed genes and cheaper
 to score (0.002 against 0.018 ms per guide at a batch of 100; 0.0048 against 0.0221 ms per guide on the design path at 100 kb).
 
-**The mark is void and should be removed.** The Doc edit that removes it was refused by this session's permission classifier, so it
-is the one change still outstanding from this side. Nothing in the sentence needs rewording.
+**The mark is void, and was removed from the Doc at 19:53 on 7 December** (the earlier attempt was refused by this session's
+permission classifier). Nothing in the sentence needed rewording.
 
 **Worth one clause if the paragraph is revisited:** the default configuration is not library defaults (entry 1), so naming it
 "the pre-tuning baseline" here would carry the trade-off without the misreading.
@@ -198,6 +198,11 @@ DNA thermodynamics are the only large families.
 
 ### 5. Report, Results (Table 6 note) — the retention percentage counts the training guides
 
+**Mark removed at 19:53 on 7 December**: the paired measurement below answers the sentence, which claims only that a high
+percentage is retained across bacterial systems -- true on the strictest reading (85.0% on the guides the arriving model never
+saw, 91.5% and 89.2% in the two sequence-disjoint directions). The suggestion at the end still stands as an improvement to the
+*table*, not as a defect in the sentence.
+
 <!-- quoted:begin -->
 > A high percentage of predictive performance was retained across bacterial systems, suggesting that the predictive relationships
 > learned by the models may not be restricted to a particular nuclease or bacterial species.
@@ -228,6 +233,9 @@ decimals (91.5% [90.9, 92.2]).
 shares its guides with the training set while the C. rodentium rows do not.
 
 ### 6. Report, Results (Table 7 note) — the smallest of three human estimates, and not the stated protocol
+
+**Mark removed at 19:53 on 7 December**: re-measured on one protocol, +0.0226 is the larger of the two strict estimates this
+fork can make, not the smallest of three, so the sentence is defensible as written.
 
 <!-- quoted:begin -->
 > The grouped cross-validation, which prevented identical protospacer sequences from appearing in both training and test folds, gave
@@ -292,6 +300,9 @@ the odd one out.
 
 ### 8. Report, Discussion — a hypothesis in a paragraph of results
 
+**Mark removed at 19:53 on 7 December**: the experiment was run and the sentence holds -- a reduced deterministic
+representation is worth +0.0076 rho at 4,000 training rows and nothing at full size.
+
 <!-- quoted:begin -->
 > However, deterministic transformations can still assist models in breaking down complex relationships, which could be particularly
 > useful when training data is limited.
@@ -321,6 +332,10 @@ measurement was at full size, where the difference is +0.00003.
 new results, cite the experiment and drop "could be".
 
 ### 9. Report, Discussion — "most informative" is a ranking the data does not support
+
+**Mark removed at 19:53 on 7 December**: on three seeds GC does beat the other partitions and the four base fractions, and the
+150-500 nt range is exactly right; what the data does not resolve is which cell inside that plateau is best, which the sentence
+does not claim.
 
 <!-- quoted:begin -->
 > GC composition was observed to be the most informative descriptor of genomic composition across windows of approximately 150-500
@@ -490,3 +505,23 @@ random-row partition is the design of the matrix's own paper and of the program 
 **Figures.** Appendix section G ("G. Figures") is an empty heading in the Doc. The figure this project would put there as
 Figure 1 — the offset ladder beside the window ladder — is regenerated from the three-seed files
 (`results/figures/p_fig1_reach.pdf`), with every point now a 15-fold mean and no seed-41 cells left in panel b.
+
+## Part 6 — five marks cleared at 19:53 on 7 December, because the runs answered them
+
+The user: "remove markers from the docs where appropriate, if they've been addressed by this set of runs." Each sentence below was
+re-read against the measurement that now exists, and the ♄ (and nothing else) was deleted from the Doc; the entries above keep the
+reasoning and whatever improvement is still worth making. Six marks remain in the report tab and four in the appendix.
+
+| sentence (report tab) | the entry | what answered it |
+|---|---|---|
+| "A high percentage of predictive performance was retained across bacterial systems…" | Part 2, entry 5 | the paired retention in all three directions, including 85.0% [84.7, 85.2] on the eSpCas9 guides the arriving model never saw |
+| "The grouped cross-validation… gave a Δρ of +0.0226…" | Part 2, entry 6 | the three human designs on one protocol: +0.0226 is the larger of the two strict estimates, not the smallest of three |
+| "However, deterministic transformations can still assist models… when training data is limited." | Part 2, entry 8 | the scarce-data test: +0.0076 [+0.0052, +0.0099] at 4,000 training rows, nothing at full size |
+| "GC composition was observed to be the most informative descriptor… across windows of approximately 150–500 nt…" | Part 2, entry 9 | the 14-window sweep on three seeds: GC beats purine, amino and the four base fractions, and the plateau is exactly 150–500 nt |
+| "The default and tuned configurations show a trade-off between predictive performance and computational costs…" | Part 1, entry 2 | `facer_light` was dropped on 7 December, so the released pair is again the default and tuned configurations (this one was already void; the Doc edit had been refused earlier in the session) |
+
+**Not cleared, and why.** The Methodology protocol sentence (Part 2, entry 1) keeps its mark: three of its four exceptions are
+gone, but the published-matrix tables still use a partition the main text does not name. The Table 8 sign change (entry 7), the
+cross-kingdom sentence (entry 11), the structural mechanism (entry 10), the two Table 11 marks (Part 1, entry 1) and the four
+appendix marks are untouched by these runs. The appendix's "proxy for coding-strand / purine context" sentence is if anything
+better supported as a defect now: purine partitions carry nothing at any of 14 windows.
