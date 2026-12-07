@@ -158,6 +158,11 @@ Flags:
                         A's gain over each base.
     --published    `--base-enrichment` only: ask it on the published cohort with the real 63 hand-named columns instead (arms sparse base, sparse base + a_flank,
                    published base, published base + a_flank). Writes results/base_enrichment_published.csv.
+    --scarce       does the compact representation help when training rows are scarce? The 412 portable columns against all 6,232 at 4,000 and 8,000 training rows
+                   and on the whole training pool, nested subsets, the same folds, selector and champion as `--portability`, seeds 41 to 45. Writes
+                   results/representation_scarce.csv (arm, n_columns, n_train, seed, fold, rho) and prints the paired difference at each size with a 95%
+                   interval over the 25 folds. Needs results/portability_audit.csv, which `--portability` writes
+    --sizes N [N ...]   `--scarce` only: the training sizes (default 4000 8000; the whole pool, 11,104 rows at five folds, is always added as the reference)
     --portability  can the 427-column set be computed from an arbitrary 20-mer and the genome? Without `--run` it only runs the audit; with `--run` it scores three
                    arms (reduced_427, portable = 427 minus the columns that are neither computable nor reconstructible from the 20-mer, and published_full) and
                    writes results/portability.csv (arm, n_columns, spearman, spearman_sd, r2); the blockers are found by the audit, which is rerun.
@@ -174,7 +179,7 @@ Reads:   data/interim/base_X.npy and base_meta.json (the published matrix; built
          results/portability_audit.csv (`--handnamed`)
 Writes:  results/representation.csv, representation_depth.csv, representation_residual.csv and representation_headroom.csv (these four go to `config.RESULTS`, the
          `results/` folder of the project root, not to `EXT_OUT`), results/base_enrichment.csv, base_enrichment_published.csv, portability.csv,
-         portability_audit.csv, handnamed_split.csv, and the fold checkpoints `folds_<tag>.csv` (`repr_<arm>`, `reprdepth_<arm>_d<depth>`, `reprres_<arm>`,
+         portability_audit.csv, handnamed_split.csv, representation_scarce.csv, and the fold checkpoints `folds_<tag>.csv` (`repr_<arm>`, `reprdepth_<arm>_d<depth>`, `reprres_<arm>`,
          `curabl_baseline`, `curabl_a_flank`, `enrich_*`, `enrpub_*`, `port_<arm>`, `hns_<arm>`) in `config.RESULTS`
 """
 
@@ -659,6 +664,8 @@ def enrichment_published(seeds=None, n_splits=None, n_features=300, verbose: boo
 PORT_OUT = OUT_DIR / "portability.csv"
 PORT_AUDIT_OUT = OUT_DIR / "portability_audit.csv"
 HNS_OUT = OUT_DIR / "handnamed_split.csv"
+SCARCE_OUT = OUT_DIR / "representation_scarce.csv"
+SCARCE_SIZES = (4_000, 8_000)                      # the two training sizes the Discussion's "training data is limited" needs; the full pool is always added
 
 RECONSTRUCTIBLE = 0.95
 
@@ -765,6 +772,82 @@ def portability(seeds=None, n_splits=None, verbose: bool = True):
     return out
 
 
+def scarce(sizes=SCARCE_SIZES, seeds=None, n_splits=None, verbose: bool = True):
+    """Does the compact representation earn anything when training rows are scarce? The 412 portable columns against all 6,232 at 4,000 and 8,000 training rows.
+
+    The published matrix's own folds and selector: `KFold(5, shuffle, seed)` over rows for seeds 41 to 45, 300 columns
+    chosen by XGBoost gain inside each training subset, the frozen champion. Only the training rows change, and they
+    change nestedly -- the 4,000 are the first 4,000 of the 8,000 -- so a dip is a sample-size effect and not a lucky
+    subset. The test fold is the whole fold either way, so every arm is scored on identical rows.
+
+    The report's +0.00003 for 412 columns is measured at full size and says nothing about scarcity, which is what the
+    paper's Discussion claims ("deterministic transformations ... particularly useful when training data is limited").
+    """
+    import xgboost as xgb
+    from scipy.stats import spearmanr
+    from sklearn.model_selection import KFold
+    from ..build.build_matrix import load_dataset
+    from ..harness.run_ablation import _impute, champion_params, make_selector
+
+    seeds = list(seeds or config.SEEDS)
+    n_splits = n_splits or config.N_SPLITS
+    X, y, names, ids, fam = load_dataset([], verbose=verbose)
+    sets = column_sets(names)
+    reduced = np.sort(np.concatenate([sets["mono_di_364"], sets["hand_named_only"]]))
+    bad = set(blockers())
+    arms = {"portable": np.array([i for i in reduced if names[i] not in bad]),
+            "published_full": np.arange(X.shape[1])}
+    if verbose:
+        print(f"  arms: portable {len(arms['portable'])} columns, published_full {len(arms['published_full'])}; "
+              f"training sizes {', '.join(f'{s:,}' for s in sizes)} and the whole pool")
+    done = pd.read_csv(SCARCE_OUT) if SCARCE_OUT.exists() and SCARCE_OUT.stat().st_size else pd.DataFrame(columns=["arm", "n_train", "seed", "fold", "rho"])
+    rows = done.to_dict("records")
+    have = {(r["arm"], int(r["n_train"]), int(r["seed"]), int(r["fold"])) for r in rows}
+    for seed in seeds:
+        rng = np.random.default_rng(seed)
+        for fold, (tr, va) in enumerate(KFold(n_splits=n_splits, shuffle=True, random_state=seed).split(X), start=1):
+            order = rng.permutation(tr)
+            for n in list(sizes) + [len(tr)]:
+                if n > len(tr):
+                    continue
+                idx = order[:n]
+                for arm, cols in arms.items():
+                    if (arm, int(n), seed, fold) in have:
+                        continue
+                    X_tr, X_va = _impute(X[np.ix_(idx, cols)], X[np.ix_(va, cols)])
+                    sel = make_selector(seed)
+                    sel.fit(X_tr, y[idx])
+                    top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+                    model = xgb.XGBRegressor(**champion_params(seed))
+                    model.fit(X_tr[:, top], y[idx])
+                    rho = float(spearmanr(y[va], model.predict(X_va[:, top])).statistic)
+                    rows.append(dict(arm=arm, n_columns=len(cols), n_train=int(n), seed=seed, fold=fold, rho=rho))
+                    pd.DataFrame(rows).to_csv(SCARCE_OUT, index=False)
+                    if verbose:
+                        print(f"  {arm:>14}  n_train {n:>6,}  seed {seed} fold {fold}  rho {rho:.4f}", flush=True)
+    return summary_scarce(verbose=verbose)
+
+
+def summary_scarce(verbose: bool = True) -> pd.DataFrame:
+    """The paired difference at each training size, with a 95% interval over the folds it is paired on."""
+    from scipy.stats import t as student_t
+
+    d = pd.read_csv(SCARCE_OUT)
+    p = d.pivot_table(index=["n_train", "seed", "fold"], columns="arm", values="rho")
+    rows = []
+    for n, g in p.groupby(level=0):
+        g = g.dropna()
+        v = (g["portable"] - g["published_full"]).to_numpy()
+        h = float(student_t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / np.sqrt(len(v))) if len(v) > 1 else float("nan")
+        rows.append(dict(n_train=int(n), n_folds=len(v), portable=float(g["portable"].mean()),
+                         published_full=float(g["published_full"].mean()), difference=float(v.mean()),
+                         lo=float(v.mean()) - h, hi=float(v.mean()) + h, folds_positive=int((v > 0).sum())))
+    out = pd.DataFrame(rows)
+    if verbose and len(out):
+        print(out.to_string(index=False, float_format=lambda x: f"{x:.5f}"))
+    return out
+
+
 def _handnamed_groups(names: list[str]):
     """The audit's verdict, mapped onto column indices of the loaded matrix."""
     a = pd.read_csv(PORT_AUDIT_OUT)
@@ -843,10 +926,16 @@ def main(argv=None) -> int:
     ap.add_argument("--portability", action="store_true", help="the 412 portable columns against the full published matrix")
     ap.add_argument("--audit", action="store_true", help="--portability: classify the 63 hand-named columns (default if --run is not given)")
     ap.add_argument("--handnamed", action="store_true", help="the 63 hand-named columns split into computable and not")
+    ap.add_argument("--scarce", action="store_true", help="the 412 portable columns against all 6,232 at 4,000 and 8,000 training rows")
+    ap.add_argument("--sizes", type=int, nargs="*", default=None, help="--scarce: the training sizes (default 4000 8000)")
     ap.add_argument("--published", action="store_true", help="--base-enrichment: with the real 63 hand-named columns on the published cohort")
     ap.add_argument("--depth", action="store_true",
                     help="run the depth / k-mer-ladder follow-up instead")
     args = ap.parse_args(argv)
+    if args.scarce:
+        scarce(sizes=tuple(args.sizes) if args.sizes else SCARCE_SIZES,
+               seeds=tuple(args.seeds) if args.seeds else None, n_splits=args.folds)
+        return 0
     if args.portability:
         if args.audit or not args.run:
             portability_audit()

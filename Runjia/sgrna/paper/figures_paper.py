@@ -61,18 +61,6 @@ def _sd_bars(ax, x, y, e, color, marker, label, **kw):
 
 
 # ------------------------------------------------------------------------------------------------ Figure 1: reach
-def _seed41_gains(prefix_part):
-    """Gain over the 20-mer per arm of one part of `flank_scale.csv`, seed 41 only (the one seed every arm of Figure 1 has): mean and sd over the five folds."""
-    fr = pd.read_csv(R / "flank_scale.csv")
-    fr = fr[fr.seed == 41]
-    base = fr[fr.arm == "base"].set_index("fold").rho
-    rows = []
-    for arm, g in fr[fr.part == prefix_part].groupby("arm", sort=False):
-        d = g.set_index("fold").rho - base.reindex(g.set_index("fold").index)
-        rows.append(dict(arm=arm, gain=float(d.mean()), gain_sd_over_folds=float(d.std(ddof=1))))
-    return pd.DataFrame(rows)
-
-
 def _all_seed_gains(part):
     """Gain over the 20-mer per arm of one part of `flank_scale.csv`, paired by (seed, fold) over every seed the arm has: mean and sd over its folds (15 for the arms of `reach` and the aligned family)."""
     fr = pd.read_csv(R / "flank_scale.csv")
@@ -103,9 +91,7 @@ def _tune_symmetric_gains():
 def fig_reach():
     _style()
     fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.92, 2.25))
-    d = _seed41_gains("displacement")                                    # panel b: seed 41, five folds like every arm of the window sweep; its dashed line is the aligned family on those folds
-    full = float(d[d.arm == "family A shifted 0"].gain.iloc[0])
-    d15 = _all_seed_gains("displacement")                                # panel a: seeds 41 to 43, 15 folds; the aligned family is the arm `family A shifted 0`
+    d15 = _all_seed_gains("displacement")                                # both panels: seeds 41 to 43, 15 folds; the aligned family is the arm `family A shifted 0`
     al15 = d15[d15.arm == "family A shifted 0"].iloc[0]
     full15 = float(al15.gain)
     r = _all_seed_gains("reach")                                         # the flank cut from the genome at the exact offset, one step per decade from 1 bp to 1 Mb
@@ -125,15 +111,16 @@ def fig_reach():
     sec.set_ylabel("share of the aligned gain kept (%)", fontsize=6.6)
     sec.tick_params(labelsize=6.0)
     _clean(ax[0])
-    w = _seed41_gains("window")
+    w = _all_seed_gains("window")                                        # panel b: the 14 GC windows on seeds 41 to 43, 15 folds each (three seeds since 7 December)
     w["W"] = w.arm.str.extract(r"W=(\d+)").astype(float)
-    wt = _tune_symmetric_gains()                                         # the finer windows of flank_scale.py, part asymmetric (75 to 400 nt), same folds and model
-    wt = wt[~wt.W.isin(w[w.arm.str.startswith("gc ")].W)]
-    w = pd.concat([w, wt], ignore_index=True)
+    wt = _tune_symmetric_gains()                                         # any finer window of the asymmetric *search* grid that part `window` does not hold on
+    wt = wt[~wt.W.isin(w[w.arm.str.startswith("gc ")].W)].sort_values("W")   # three seeds: drawn open, since those cells are seed 41 alone. Empty since 7 December
     q = w[w.arm.str.startswith("gc ")].sort_values("W")
-    _sd_bars(ax[1], q.W, q.gain, q.gain_sd_over_folds, BLUE, "o", "GC fraction of each side (2 columns)")
-    ax[1].axhline(full, color=INK2, lw=0.6, ls=(0, (4, 2)))
-    ax[1].text(11, full + 0.004, f"full family A, 348 columns: +{full:.3f}", fontsize=6.3, color=INK2)
+    _sd_bars(ax[1], q.W, q.gain, q.gain_sd_over_folds, BLUE, "o", "GC of each side, 2 columns (15 folds)")
+    if len(wt):
+        _sd_bars(ax[1], wt.W, wt.gain, wt.gain_sd_over_folds, BLUE, "o", "the search grid's finer windows (seed 41)", mfc="white", ls="none")
+    ax[1].axhline(full15, color=INK2, lw=0.6, ls=(0, (4, 2)))
+    ax[1].text(11, full15 + 0.004, f"full family A, 348 columns: +{full15:.3f}", fontsize=6.3, color=INK2)
     ax[1].set_xscale("log")
     ax[1].set_xticks([10, 25, 50, 100, 250, 500, 1000, 2000, 5000])
     ax[1].set_xticklabels(["10", "25", "50", "100", "250", "500", "1k", "2k", "5k"])
@@ -182,18 +169,17 @@ def fig_signal():
 def fig_signal_appendix():
     """Appendix Figure A1: which composition works (a), how finely the flank must be described (b)."""
     _style()
-    fr = pd.read_csv(R / "flank_scale.csv")
-    fr = fr[fr.seed == 41]
-    base = fr[fr.arm == "base"].set_index("fold").rho
+    fr = pd.read_csv(R / "flank_scale.csv")                              # every arm on three seeds since 7 December: 15 folds a point
+    base = fr[fr.arm == "base"].set_index(["seed", "fold"]).rho
 
     def curve(prefix, parts):
         rows = []
         for arm, g in fr[fr.part.isin(parts) & fr.arm.str.startswith(prefix + " W=")].groupby("arm", sort=False):
-            dd = g.set_index("fold").rho - base.reindex(g.set_index("fold").index)
+            dd = (g.set_index(["seed", "fold"]).rho - base).dropna()
             rows.append((float(arm.split("W=")[1]), float(dd.mean()), float(dd.std(ddof=1))))
         return pd.DataFrame(sorted(rows), columns=["W", "gain", "sd"])
 
-    gc = pd.concat([curve("gc", ("window",)), _tune_symmetric_gains().rename(columns={"gain_sd_over_folds": "sd"})[["W", "gain", "sd"]]]).drop_duplicates("W").sort_values("W")
+    gc = curve("gc", ("window",))                                        # the 14 windows now live in part `window` itself
     fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.72, 2.3), gridspec_kw=dict(width_ratios=[1.25, 1]))
     for name, dfc, col, mk in (("GC (C+G against A+T): 2 columns", gc, BLUE, "o"), ("purine (A+G against C+T): 2 columns", curve("purine", ("partition",)), ORANGE, "s"),
                                ("amino (A+C against G+T): 2 columns", curve("amino", ("partition",)), GREEN, "^"), ("A, C, G, T separately: 8 columns", curve("base4", ("window",)), INK2, "D")):

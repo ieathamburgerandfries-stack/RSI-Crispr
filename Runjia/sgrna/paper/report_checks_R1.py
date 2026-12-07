@@ -22,7 +22,7 @@ Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv,
          curated_models.csv, d_mechanics_reconstructibility.csv, gc_strata_corr_curated.csv, handnamed_split.csv, interp_compare_faithfulness.csv,
          interp_compare_readable.csv, interp_compare_stability.csv, interp_compare_validity_diff.csv, kmer_order_paired.csv, model_comparison.csv,
          no_information.csv, portability.csv, portability_364.csv, portability_audit.csv, redescription_nonlinear.csv, redescription_random.csv,
-         redescription_taxonomy.csv, representation_headroom.csv, sealed_holdout.csv, selector_control.csv
+         redescription_taxonomy.csv, representation_headroom.csv, representation_scarce.csv, sealed_holdout.csv, selector_control.csv
          the main project's results/ (`config.RESULTS`, files the fork does not track): folds_port_mono_di_364.csv, folds_port_portable.csv,
          folds_port_published_full.csv, folds_port_reduced_427.csv, ablation_nfeat1200.csv
          data/interim/guide_index.csv, v_column_mapping.json, transfer_{WT-SpCas9,eSpCas9,TevSpCas9}/meta.json; base_X.npy and base_meta.json when present (then
@@ -194,6 +194,22 @@ def run(chk):
     chk(P + "Finding 1: ... interval, lower end", m364[1], 0.0057, 4)
     chk(P + "Finding 1: ... interval, upper end", m364[2], 0.0109, 4)
     chk(P + "Finding 1: ... seeds (of 5) in which the 364 lose", m364[6], 5, 0)
+    # the scarce-data test the paper's Discussion conjectures and nothing measured until 7 December (section 72, `representation.py --scarce`):
+    # the same two representations on nested subsets of each fold's own training pool, paired fold by fold over the 25 folds.
+    sc = pd.read_csv(RES / "representation_scarce.csv").pivot_table(index=["n_train", "seed", "fold"], columns="arm", values="rho")
+    for _n, _p, _f, _d, _lo, _hi, _pos in ((4000, 0.4906, 0.4831, 0.0076, 0.0052, 0.0099, 21),
+                                           (8000, 0.5164, 0.5156, 0.0007, -0.0021, 0.0035, 15),
+                                           (11104, 0.5255, 0.5277, -0.0022, -0.0044, 0.0001, 8)):
+        g = sc.xs(_n, level="n_train").dropna()
+        v = (g["portable"] - g["published_full"]).to_numpy()
+        h = float(stats.t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / np.sqrt(len(v)))
+        chk(P + f"Finding 1: scarce test at {_n:,} training rows, folds", float(len(v)), 25, 0)
+        chk(P + f"Finding 1:   at {_n:,}: 412 portable columns, rho", float(g["portable"].mean()), _p, 4)
+        chk(P + f"Finding 1:   at {_n:,}: all 6,232, rho", float(g["published_full"].mean()), _f, 4)
+        chk(P + f"Finding 1:   at {_n:,}: paired difference", float(v.mean()), _d, 4)
+        chk(P + f"Finding 1:     at {_n:,}: interval, lower end", float(v.mean()) - h, _lo, 4)
+        chk(P + f"Finding 1:     at {_n:,}: upper end", float(v.mean()) + h, _hi, 4)
+        chk(P + f"Finding 1:     at {_n:,}: folds (of 25) in which the 412 are ahead", float((v > 0).sum()), _pos, 0)
 
     # ------------------------------------------------------------------------------------------------------ re-description
     print("report R1: Finding 1, re-description (curated base)")

@@ -385,6 +385,17 @@ def run_paper_folds(seeds=(41, 42, 43), threads: int = 9, verbose: bool = True) 
 
 
 def summary_paper_folds() -> pd.DataFrame:
+    """One row per family: its gain against the two baselines, each with a 95% paired interval over the folds.
+
+    The interval is the paired t over the 15 folds (3 seeds x 5) the arm and its baseline share. It measures how
+    well these folds resolve the gain on *this* screen; it says nothing about another screen (Appendix C0).
+    """
+    from scipy.stats import t as student_t
+
+    def _ci(v):
+        h = float(student_t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / np.sqrt(len(v))) if len(v) > 1 else float("nan")
+        return float(v.mean()) - h, float(v.mean()) + h
+
     d = pd.read_csv(PF_RESULT)
     fs = pd.read_csv(OUT_PF / "flank_scale.csv")
     nosel = fs[fs.arm == "base"].set_index(["seed", "fold"]).rho
@@ -400,7 +411,9 @@ def summary_paper_folds() -> pd.DataFrame:
         b = (r.loc[ix] - nosel.loc[ix])               # against the paper's baseline, the 20-mer with no selection
         rows.append(dict(family=arm, n_folds=len(ix), seeds=int(ix.get_level_values(0).nunique()), rho=float(r.loc[ix].mean()),
                          gain_same_selection=float(a.mean()), gain_same_selection_sd=float(a.std(ddof=1)), folds_positive_same_selection=int((a > 0).sum()),
+                         gain_same_selection_lo=_ci(a)[0], gain_same_selection_hi=_ci(a)[1],
                          gain_vs_no_selection=float(b.mean()), gain_vs_no_selection_sd=float(b.std(ddof=1)), folds_positive_vs_no_selection=int((b > 0).sum()),
+                         gain_vs_no_selection_lo=_ci(b)[0], gain_vs_no_selection_hi=_ci(b)[1],
                          base_selected_rho=float(sel.loc[ix].mean()), base_no_selection_rho=float(nosel.loc[ix].mean())))
     s = pd.DataFrame(rows)
     s.to_csv(PF_SUMMARY, index=False)

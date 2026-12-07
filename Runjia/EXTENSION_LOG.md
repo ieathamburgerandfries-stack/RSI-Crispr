@@ -2765,3 +2765,79 @@ between 12:30 and 13:48 without the sentence changing, which is recorded in `PAP
 default model's trees, depth, learning rate and columns, its 683,106 bytes, its sha256 and that `facer_light.{ubj,json}` are gone;
 two new checks for the sealed-gene figures the cost section now quotes (rho 0.7062 and 0.7073); and [D20]'s `facer_light` rows
 re-pinned to `facer_default`, including the ratio band (200 to 300, where the light model's was 200 to 400).
+
+## 72. The exception tables re-measured on three seeds, the repeat count measured to ten, and intervals on the transfer table (7 Dec; the user: "for the tables that aren't using the 3-seeds standard, re-measure and update their numbers to be on 3 seeds instead of repeatedly claiming exceptions. why 3 actually, and not 5 or 10 or something? ... for the transfer to c. rodentium and that human table, update the numbers with ones that compare under the same protocol. add in the CI's too. run that test you mention")
+
+Four tables were measured on a protocol the paper's Methods sentence does not describe (`PAPER_EDITS.md`, Part 2 entry 1). Three
+are now on the standard one, the fourth is a deliberate departure with a reason, and the repeat count itself was measured instead
+of argued.
+
+**Why three seeds (new part `seed-count` of `interpret/flank_scale.py`).** Noshay et al. specify five-fold CV and no repeat of it,
+so their "five" counts folds, which this project also uses; three seeds is three times their replication, not three fifths of it.
+The headline contrast (family A over the 20-mer under the same 300-column selection, whole genes held out) was then run on ten
+partitions, seeds 41-50: eight fresh partitions, 80 fits, 44 min on three threads, with seeds 42-43 read from `flank_scale.csv`
+and seed 41 refitted as a control that reproduces its stored rows to 1e-12. `results/flank_seed_count.csv` and
+`flank_seed_count_summary.csv` (one row per S = 1..10: the gain, its spread over folds and over seed means, and a 95% interval
+computed each way). The gain stays within 0.1606-0.1612 at every S, a spread of 0.0006; the fold interval is +-0.0155 at one
+seed, +-0.0054 at three, +-0.0049 at five and +-0.0030 at ten; the between-seed sd over all ten seeds is 0.00080 against a fold
+sd of 0.01057, 13.2x larger. So one seed is the only inadequate choice, and past three the return is small and slow (10% measured
+narrowing from three to five, 45% from three to ten, at 1.7x and 3.3x the fitting cost).
+
+**Table 5, the composition sweep: three seeds, and five windows that were only ever a search.** Parts `window` and `partition`
+were re-run on seeds 42 and 43 (18 + 28 arms), and part `window` was extended from the nine coarse GC windows to the 14 of
+`PARTITION_WINDOWS`, because the five finer ones (75-400 nt) existed only as seed-41 cells of the asymmetric search -- a search
+may explore on one partition, but the paper's Table 5 reads its cells as a ranking. Every cell of that table survives the
+re-measurement: GC's best window is 200 nt at +0.1062 [+0.1008, +0.1115], the four nucleotide fractions peak at 250 nt at
++0.1027, purine and amino span -0.0006 to +0.0006 with every one of their 28 intervals containing zero, the plateau is exactly
+150-500 nt, and 5,000 nt is +0.0423. What the re-measurement adds: the maximum is **not** separable from 250 nt (+0.0005
+[-0.0004, +0.0013], 10 of 15 folds), the two GC columns recover 66% of the whole family's gain, and GC beats the four fractions
+at eight of the nine windows they share with intervals clear of zero (+0.0024 to +0.0041; +0.0008 [-0.0008, +0.0025] at 1,000
+nt), which is the half of `PAPER_EDITS.md` entry 9 that had never been measured.
+
+**Table 6, the transfer table: paired on the same held-out rows, in all three directions.** `compare/transfer.py --retention`
+now carries the table: the target's guides are split into grouped folds, the local model is fitted on the other four, the
+arriving model is one fit on the whole source screen, and both are scored on the same held-out rows, three model seeds x five
+folds, the XGBoost champion on both sides (`results/transfer_retention.csv`). E. coli SpCas9 -> eSpCas9 87.9% [87.8, 88.0];
+-> C. rodentium 91.5% [90.9, 92.2]; back 89.2% [88.8, 89.6]; and -- the row the paper does not have -- eSpCas9 restricted to the
+5,184 guides per fold absent from the SpCas9 library, 85.0% [84.7, 85.2]. The unpaired figures these replace (87.9, 91.1, 88.7)
+are within half a point in every row, so the re-measurement confirms the table and supplies what it lacked: an interval, a
+like-for-like denominator, and the separation of the shared guides, which is worth 2.96 points [2.67, 3.24] of retention (entry
+5). Family A's share of the arriving rho is +0.0950, +0.0725 and +0.1423 in the three directions and +0.1031 [+0.1009, +0.1053]
+on the unseen eSpCas9 guides, which confirms the paragraph's own +0.103 exactly; without it the same transfers keep 87.4%, 88.7%
+and 88.2%, so the flank features raise retention rather than merely surviving it.
+
+**Table 7, the human ladder,** was put on one protocol earlier the same day (section 71's companion work): three designs, three
+seeds x five folds each, `results/human_protocol_compare.csv`; entry 6 of `PAPER_EDITS.md` carries it and withdraws its own
+suggestion.
+
+**Tables 2 and 9 keep their partition, and this is now stated once rather than left as an exception.** They run five seeds, which
+is more replication than the Methods sentence promises; the random-row five-fold partition is the design of the matrix's own
+paper and of the program Table 9 compares against, so re-partitioning by gene would make the comparison incomparable rather than
+stricter.
+
+**The scarce-data test the Discussion needed** (`interpret/representation.py --scarce`, `results/representation_scarce.csv`):
+the 412 portable columns against all 6,232 on nested subsets of each fold's own training pool, same 25 folds. At 4,000 training
+rows the 412 lead by +0.0076 [+0.0052, +0.0099] (0.4906 against 0.4831, 21 of 25 folds), at 8,000 they are level (+0.0007
+[-0.0021, +0.0035]) and on the whole 11,104-row pool they lose (-0.0022 [-0.0044, +0.0001]). The mechanism is the selector:
+both arms take 300 columns, so the portable arm ranks 412 candidates and the full arm 6,232.
+
+**What is still on one seed** is now written out once, in Appendix C0 of `PROGRESS_REPORT.md`, with the reason for each: the
+crisprHAL head-to-heads (21 min a fit), the searches (whose winners are replicated), the three `headtohead` layer increments
+(an hour of fitting, not run), and single controls that state their own uncertainty.
+
+**The displacement ladder** (part `displacement`, the arms `family A shifted S`) was the last one-seed table in
+`flank_scale.csv`; on seeds 42 and 43 it keeps 68% [66, 69], 57% [55, 59], **31%** [29, 34] and 6% [3, 8] of the aligned gain at
+100 bp, 300 bp, 1 kb and 3 kb (the 1 kb figure was 32% on seed 41), and from 10 kb out every interval contains zero. All 70 arms
+of `flank_scale.csv` now have three seeds, which the audit pins.
+
+**Everything that moved.** Code: `interpret/flank_scale.py` (the new part `seed-count` with `run_seed_count`,
+`seed_count_folds` and `summary_seed_count`; part `window` extended to the 14 GC windows; `summary()` gained `gain_lo`/`gain_hi`),
+`compare/transfer.py` (`--retention`, `--source`, `--source-genome`, `--seeds`), `compare/human_shape.py` (`--protocols`),
+`compare/family_a_by_organism.py` and `cohorts/curated_ablation.py` (intervals on every row), `interpret/representation.py`
+(`--scarce`), `paper/figures_paper.py` (panel b of Figure 1 on 15 folds), `paper/hooks.py`, `paper/reproduce.py` (three new
+cases), and the audit modules `paper_numbers_B`, `paper_numbers_D`, `paper_marks`, `report_checks_R1`, `R5`, `R8`. Documents:
+`PROGRESS_REPORT.md` (the transfer table and its three readings, the 14-window ladder, the scarce-data paragraph, the human
+ladder, Appendix C0's "How many repeats, and why three", "A search is not a table" and the inventory of what is still on one
+seed), `results/RESULTS.md` (four rows added or rewritten), `PAPER_EDITS.md` (entries 1, 5, 6, 8 and 9 rewritten; Part 5 added
+with the cell-level replacements, read against the Doc at 17:16). New result files: `flank_seed_count.csv`,
+`flank_seed_count_summary.csv`, `transfer_retention.csv`, `representation_scarce.csv`, `human_protocol_compare.csv`.

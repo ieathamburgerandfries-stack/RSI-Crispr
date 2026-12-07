@@ -28,7 +28,8 @@ Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv,
          ablation_jper_joint.csv, ablation_label_curated.csv, ablation_label_published.csv, ablation_main.csv, ablation_shape_joint.csv, base_enrichment.csv,
          base_enrichment_published.csv, cohort_groups.csv, crispri_screen_family_a.csv, cui_essential_marginals.csv, cui_essential_strand.csv,
          cui_essentiality_split.csv, cui_screen.csv, cui_strand_summary.csv, curated_joint.csv, curation_variance.csv, cut_within_gene_summary.csv,
-         dissection_supercoiling.csv, esp_replicate.csv, family_a_at_tuned_summary.csv, grouped_retention.csv, headtohead.csv, human_shape_ablation.csv,
+         ablation_paper_folds.csv, crispri_screen_agreement.csv, dissection_supercoiling.csv, esp_replicate.csv, family_a_at_tuned_summary.csv,
+         flank_scale.csv, flank_seed_count.csv, flank_seed_count_summary.csv, flank_window_tune.csv, grouped_retention.csv, headtohead.csv, human_shape_ablation.csv,
          human_shape_ablation_twin.csv, redescription_family_split.csv, redescription_provenance.csv, redundancy.csv, ridge_check.csv, selector_control.csv,
          shape_ablation.csv, strand_families.csv, strand_families_within.csv, strand_within_gene_cui_summary.csv, strand_within_gene_rousset_summary.csv,
          why_inflation.csv
@@ -419,6 +420,74 @@ def run(chk):
     chk(P + "C0 config.N_SPLITS", float(config.N_SPLITS), 5, 0)
     chk(P + "C0 config.SELECTOR is xgboost", 1.0 if config.SELECTOR == "xgboost" else 0.0, 1, 0)
     chk(P + "C0 folds per arm in the tuned-model comparison (three seeds x five folds)", float(fa3.loc["family A increment, champion", "n_folds"]), 15, 0)
+    # C0 "How many repeats, and why three": the seed/fold variance decomposition of the headline arm, paired fold by fold
+    # (`ablation_paper_folds.csv` for the 20-mer under the same 300-column selection, `flank_scale.csv` for family A).
+    _pf = pd.read_csv(R / "ablation_paper_folds.csv")
+    _sel = _pf[_pf.arm == "20-mer, 300 selected"].set_index(["seed", "fold"]).rho
+    _fs = pd.read_csv(R / "flank_scale.csv")
+    _fam = _fs[_fs.arm == "family A shifted 0"].set_index(["seed", "fold"]).rho
+    _ix = _fam.index.intersection(_sel.index)
+    _g = (_fam.loc[_ix] - _sel.loc[_ix]).rename("gain").reset_index()
+    _per = _g.groupby("seed").gain.mean()
+    for _s, _v in (("41", 0.16076), ("42", 0.16211), ("43", 0.16089)):
+        chk(P + f"C0 why three: the gain at seed {_s}", float(_per.loc[int(_s)]), _v, 5)
+    _vw = float((_g.gain - _g.groupby("seed").gain.transform("mean")).std(ddof=1))
+    chk(P + "C0 why three: between-seed sd of the three means", float(_per.std(ddof=1)), 0.00075, 5)
+    chk(P + "C0 why three: within-seed fold sd", _vw, 0.01027, 5)
+    chk(P + "C0 why three:   the ratio", _vw / float(_per.std(ddof=1)), 13.8, 1)
+    chk(P + "C0 why three: the partition's own variance component, in units of 1e-6 (zero: var(means) < var(folds)/5)",
+        1e6 * max(float(_per.var(ddof=1)) - _vw ** 2 / 5, 0.0), 0, 1)
+    # C0 "The ladder, measured to ten seeds": seeds 41-50 on the same contrast through flank_scale (--parts seed-count).
+    _sc = pd.read_csv(R / "flank_seed_count_summary.csv").set_index("seeds")
+    _scf = pd.read_csv(R / "flank_seed_count.csv")
+    chk(P + "C0 ladder: fresh partitions fitted (seeds 41, 44-50; 42 and 43 re-read from flank_scale.csv)", float(_scf.seed.nunique()), 8, 0)
+    chk(P + "C0 ladder:   fits behind them (8 seeds x 2 arms x 5 folds)", float(len(_scf)), 80, 0)
+    chk(P + "C0 ladder:   arms (base and family A shifted 0)", float(_scf.arm.nunique()), 2, 0)
+    for _S, _g, _lo, _hi, _h, _slo, _shi in (
+        (1, 0.1606, 0.1451, 0.1761, 0.0155, None, None),
+        (2, 0.1612, 0.1528, 0.1695, 0.0084, 0.1541, 0.1682),
+        (3, 0.1608, 0.1554, 0.1662, 0.0054, 0.1586, 0.1629),
+        (5, 0.1610, 0.1561, 0.1659, 0.0049, 0.1601, 0.1618),
+        (10, 0.1612, 0.1582, 0.1642, 0.0030, 0.1606, 0.1618),
+    ):
+        _r = _sc.loc[_S]
+        chk(P + f"C0 ladder: folds at {_S} seed(s)", float(_r.n_folds), 5 * _S, 0)
+        chk(P + f"C0 ladder:   gain at {_S} seed(s)", float(_r.gain), _g, 4)
+        chk(P + f"C0 ladder:   95% over folds at {_S} seed(s), low end", float(_r.fold_lo), _lo, 4)
+        chk(P + f"C0 ladder:   95% over folds at {_S} seed(s), high end", float(_r.fold_hi), _hi, 4)
+        chk(P + f"C0 ladder:   its half-width at {_S} seed(s)", float(_r.fold_half_width), _h, 4)
+        if _slo is not None:
+            chk(P + f"C0 ladder:   95% over seed means at {_S} seed(s), low end", float(_r.seed_lo), _slo, 4)
+            chk(P + f"C0 ladder:   95% over seed means at {_S} seed(s), high end", float(_r.seed_hi), _shi, 4)
+    chk(P + "C0 ladder: the gain's whole range over S = 1..10, low end", float(_sc.gain.min()), 0.1606, 4)
+    chk(P + "C0 ladder:   high end", float(_sc.gain.max()), 0.1612, 4)
+    chk(P + "C0 ladder:   its spread", float(_sc.gain.max() - _sc.gain.min()), 0.0006, 4)
+    chk(P + "C0 ladder:   that spread as a % of the gain", 100 * float(_sc.gain.max() - _sc.gain.min()) / float(_sc.loc[3, "gain"]), 0.4, 1)
+    chk(P + "C0 ladder: t multiplier behind the one-seed interval (4 degrees of freedom)", float(stats.t.ppf(0.975, 4)), 2.78, 2)
+    chk(P + "C0 ladder: narrowing of the fold interval from three seeds to five, %",
+        100 * (1 - float(_sc.loc[5, "fold_half_width"]) / float(_sc.loc[3, "fold_half_width"])), 10, 0)
+    chk(P + "C0 ladder:   the 1/sqrt(n) ideal for that step, %", 100 * (1 - np.sqrt(15 / 25)), 23, 0)
+    chk(P + "C0 ladder:   narrowing from three seeds to ten, %",
+        100 * (1 - float(_sc.loc[10, "fold_half_width"]) / float(_sc.loc[3, "fold_half_width"])), 45, 0)
+    chk(P + "C0 ladder: between-seed sd over all ten seeds", float(_sc.loc[10, "seed_sd"]), 0.00080, 5)
+    chk(P + "C0 ladder:   fold sd over all fifty folds", float(_sc.loc[10, "fold_sd"]), 0.01057, 5)
+    chk(P + "C0 ladder:   the ratio", float(_sc.loc[10, "fold_sd"]) / float(_sc.loc[10, "seed_sd"]), 13.2, 1)
+    # C0 "A search is not a table": the asymmetric window search explores on seed 41 and replicates three arms on 42 and 43
+    _wt = pd.read_csv(R / "flank_window_tune.csv")
+    _cnt = _wt.groupby("arm").size()
+    _fsa = pd.read_csv(R / "flank_scale.csv").groupby(["part", "arm"]).seed.nunique()
+    chk(P + "C0 a search is not a table: arms of flank_scale.csv on fewer than three seeds", float((_fsa < 3).sum()), 0, 0)
+    chk(P + "C0   arms it holds in all", float(len(_fsa)), 70, 0)
+    chk(P + "C0 a search is not a table: window pairs scored by the asymmetric search", float((_cnt.index != "base").sum()), 33, 0)
+    chk(P + "C0 a search is not a table:   arms re-run on seeds 42 and 43 (15 folds)", float((_cnt == 15).sum()), 3, 0)
+    chk(P + "C0 a search is not a table:   of those, the base arm and two cells (1 = the two are 250/250 and the selected 200/250)",
+        float(set(_cnt[_cnt == 15].index) == {"base", "gc up=250 down=250", "gc up=200 down=250"}), 1, 0)
+    chk(P + "C0 a search is not a table:   arms left at seed 41 (5 folds)", float((_cnt == 5).sum()), 31, 0)
+    _ag = pd.read_csv(R / "crispri_screen_agreement.csv").set_index(["pair", "subset"])
+    chk(P + "C0 why three: the screen-to-screen quantity no seed count touches, two libraries (Rousset vs Wang, all guides)",
+        float(_ag.loc[("Rousset vs Wang", "all"), "spearman"]), 0.429, 3)
+    chk(P + "C0 why three:   two arms of one experiment (Rousset vs Cui, all guides)",
+        float(_ag.loc[("Rousset vs Cui", "all"), "spearman"]), 0.689, 3)
     h2h = pd.read_csv(R / "headtohead.csv")
     near = h2h[(h2h.arm == "curated_local") & (h2h.seed == 41)].set_index("fold").spearman
     base_ = h2h[(h2h.arm == "curated_all") & (h2h.seed == 41)].set_index("fold").spearman

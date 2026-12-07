@@ -62,7 +62,8 @@ def run(chk) -> None:
     chk(P + "[1] Tables 2 and 9 (published matrix): folds behind the baseline arm, five seeds x five random rows",
         float(am.loc["baseline", "folds_done"]), 25, 0)
     fs = pd.read_csv(OUT / "flank_scale_summary.csv").set_index("arm")
-    chk(P + "[1] Table 5 (flank composition): seeds behind the GC window sweep", float(fs.loc["gc W=250", "seeds"]), 1, 0)
+    chk(P + "[1] Table 5 (flank composition): seeds behind the GC window sweep, three since 7 December", float(fs.loc["gc W=250", "seeds"]), 3, 0)
+    chk(P + "[1]   and behind every arm of its parts window and partition", float(fs[fs.part.isin(("window", "partition"))].seeds.min()), 3, 0)
     chk(P + "[1] Table 4 (genomic offsets): seeds behind the reach ladder", float(fs.loc["family A window shifted 1", "seeds"]), 3, 0)
     tm = pd.read_csv(OUT / "transfer_model.csv")
     chk(P + "[1] Table 6 (transfer): fits by a library other than XGBoost", float((tm.model != "lightgbm").sum()), 0, 0)
@@ -94,18 +95,32 @@ def run(chk) -> None:
         float(cj.loc["a_flank+d_supercoiling", "spearman"]) - a_rho, 0.0253, 4)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 9: "GC is the most informative descriptor". The 200 nt cell was chosen by a 33-cell search on seed 41; the four
-    # base fractions were only ever scored on the coarse grid, where the two are 0.0019 apart.
+    # Part 2, entry 9: "GC is the most informative descriptor". Since 7 December every window arm has three seeds, so both halves of the
+    # ranking are paired over 15 folds: GC against the four base fractions at the nine windows they share, and the 200 nt cell against
+    # its neighbours. The seed-41 cells of the asymmetric search are kept beside them, because the search is what chose 200 nt.
+    import numpy as _np
+    from scipy.stats import t as _t
+    _fsd = pd.read_csv(OUT / "flank_scale.csv")
+    _b = _fsd[_fsd.arm == "base"].set_index(["seed", "fold"]).rho
+    _g = lambda arm: (_fsd[_fsd.arm == arm].set_index(["seed", "fold"]).rho - _b).dropna()
+    _ci = lambda v: (float(v.mean()), float(v.mean() - _t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / _np.sqrt(len(v))),
+                     float(v.mean() + _t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / _np.sqrt(len(v))))
     w = pd.read_csv(OUT / "flank_window_tune_summary.csv").set_index("arm")
     chk(P + "[9] curated, seed 41: GC gain at the 200 nt cell the search chose", float(w.loc["gc up=200 down=200", "gain_41"]), 0.1063, 4)
-    chk(P + "[9]   its spread over the five folds", float(w.loc["gc up=200 down=200", "gain_sd_41"]), 0.0113, 4)
-    chk(P + "[9]   its margin over the 250 nt cell", float(w.loc["gc up=200 down=200", "minus_250_250_41"]), 0.0015, 4)
-    chk(P + "[9]   the 250 nt cell on seeds 42 and 43, the only replication run", float(w.loc["gc up=250 down=250", "gain_rep"]), 0.1062, 4)
-    chk(P + "[9] curated, seed 41: GC at 250 nt on the coarse grid", float(fs.loc["gc W=250", "gain"]), 0.1048, 4)
-    chk(P + "[9]   the four base fractions at the same cell", float(fs.loc["base4 W=250", "gain"]), 0.1029, 4)
-    chk(P + "[9]   GC minus the four fractions, matched cell", float(fs.loc["gc W=250", "gain"] - fs.loc["base4 W=250", "gain"]), 0.0019, 4)
-    chk(P + "[9]   their per-fold spreads, GC and four fractions", float(fs.loc["gc W=250", "gain_sd_over_folds"]), 0.0108, 4)
-    chk(P + "[9]   (the four-fraction spread)", float(fs.loc["base4 W=250", "gain_sd_over_folds"]), 0.0115, 4)
+    chk(P + "[9]   its margin over the 250 nt cell on those five folds", float(w.loc["gc up=200 down=200", "minus_250_250_41"]), 0.0015, 4)
+    chk(P + "[9] curated, three seeds: GC at 200 nt, the highest of the 14 windows", _ci(_g("gc W=200"))[0], 0.1062, 4)
+    chk(P + "[9]   its margin over 250 nt, paired over the 15 folds", _ci(_g("gc W=200") - _g("gc W=250"))[0], 0.0005, 4)
+    chk(P + "[9]     the interval's lower end (it contains zero)", _ci(_g("gc W=200") - _g("gc W=250"))[1], -0.0004, 4)
+    chk(P + "[9]     upper end", _ci(_g("gc W=200") - _g("gc W=250"))[2], 0.0013, 4)
+    chk(P + "[9] curated, three seeds: GC at 250 nt", _ci(_g("gc W=250"))[0], 0.1057, 4)
+    chk(P + "[9]   the four base fractions at the same window", _ci(_g("base4 W=250"))[0], 0.1027, 4)
+    chk(P + "[9]   GC minus the four fractions there, paired", _ci(_g("gc W=250") - _g("base4 W=250"))[0], 0.0030, 4)
+    chk(P + "[9]     lower end of that interval (clear of zero)", _ci(_g("gc W=250") - _g("base4 W=250"))[1], 0.0020, 4)
+    chk(P + "[9]     upper end", _ci(_g("gc W=250") - _g("base4 W=250"))[2], 0.0040, 4)
+    _b4w = sorted(int(a.split("W=")[1]) for a in _fsd.arm.unique() if a.startswith("base4 W="))
+    _lead = {W: _ci(_g(f"gc W={W}") - _g(f"base4 W={W}")) for W in _b4w}
+    chk(P + "[9]   windows of the nine where GC wins with an interval clear of zero", float(sum(1 for v in _lead.values() if v[1] > 0)), 8, 0)
+    chk(P + "[9]     the one that does not is 1,000 nt (1 = yes)", float([W for W, v in _lead.items() if v[1] <= 0] == [1000]), 1, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
     # Part 2, entry 5: the eSpCas9 retention percentage, with and without the guides the model trained on.
@@ -120,6 +135,31 @@ def run(chk) -> None:
     chk(P + "[5] transfer: the locally trained eSpCas9 rho the retention is divided by", float(loc), 0.7837, 4)
     chk(P + "[5]   retention on all guides (%)", 100 * float(esp.spearman.mean()) / float(loc), 87.9, 1)
     chk(P + "[5]   retention on the absent guides alone (%)", 100 * float(u[("base+a_flank", "unseen")]) / float(loc), 84.4, 1)
+    # the paired re-measurement that settles the entry (section 72): local and arriving on the same held-out rows of the target's
+    # grouped folds, three seeds, the XGBoost champion on both sides.
+    _rt = pd.read_csv(OUT / "transfer_retention.csv")
+    def _esp(arm, rows):
+        g = _rt[(_rt.source == "WT-SpCas9") & (_rt.target == "eSpCas9") & (_rt.arm == arm) & (_rt.rows == rows)].set_index(["seed", "fold"])
+        return g.arriving / g.local, g.arriving, g.local
+    for _rows, _lab2, _loc2, _arr2, _ret2, _lo2, _hi2, _n2 in (
+            ("all held-out", "all held-out rows", 0.7888, 0.6936, 87.9, 87.8, 88.0, 11898),
+            ("absent from the source library", "the guides absent from the SpCas9 screen", 0.7843, 0.6664, 85.0, 84.7, 85.2, 5184)):
+        _r2, _a2, _l2 = _esp("base+a_flank", _rows)
+        chk(P + f"[5] paired, eSpCas9, {_lab2}: held-out rows per fold", float(_rt[(_rt.target == "eSpCas9") & (_rt.rows == _rows)].n_rows.mean()), _n2, 0)
+        chk(P + f"[5]   the target's own model", float(_l2.mean()), _loc2, 4)
+        chk(P + f"[5]   the arriving model on the same rows", float(_a2.mean()), _arr2, 4)
+        chk(P + f"[5]   retention (%)", 100 * float(_r2.mean()), _ret2, 1)
+        _w2 = float(_t.ppf(0.975, len(_r2) - 1) * _r2.std(ddof=1) / _np.sqrt(len(_r2)))
+        chk(P + f"[5]     interval, lower end (%)", 100 * (float(_r2.mean()) - _w2), _lo2, 1)
+        chk(P + f"[5]     upper end (%)", 100 * (float(_r2.mean()) + _w2), _hi2, 1)
+    _d5 = _esp("base+a_flank", "all held-out")[0] - _esp("base+a_flank", "absent from the source library")[0]
+    chk(P + "[5] paired: points of retention the shared library is worth", 100 * float(_d5.mean()), 2.96, 2)
+    chk(P + "[5]   its interval, lower end", 100 * (float(_d5.mean()) - float(_t.ppf(0.975, 14) * _d5.std(ddof=1) / _np.sqrt(15))), 2.67, 2)
+    chk(P + "[5]   upper end", 100 * (float(_d5.mean()) + float(_t.ppf(0.975, 14) * _d5.std(ddof=1) / _np.sqrt(15))), 3.24, 2)
+    _g5 = _esp("base+a_flank", "absent from the source library")[1] - _esp("base", "absent from the source library")[1]
+    chk(P + "[5]   family A's share of the arriving rho on those unseen guides", float(_g5.mean()), 0.1031, 4)
+    _l5 = _esp("base+a_flank", "absent from the source library")[0] - _esp("base", "absent from the source library")[0]
+    chk(P + "[5]   the retention it adds there (points)", 100 * float(_l5.mean()), 2.84, 2)
 
     # ------------------------------------------------------------------------------------------------------------------------------
     # Part 2, entry 6: the human arm's three estimates. The two the main text reports are on different fold counts.

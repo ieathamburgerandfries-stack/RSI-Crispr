@@ -37,6 +37,7 @@ HOOKS = {
     "load_base": ("harness.curated", 'load_base'),
     "load_block": ("harness.curated", 'load_block'),
     "load_groups": ("harness.curated", 'load_groups'),
+    "locus_groups": ("compare.human_shape", 'locus_groups'),
     "MIN_BIG": ("compare.eukaryote_rules", 'MIN_BIG'),
     "eukaryote_rules": ("compare.eukaryote_rules", None),
     "build": ("compare.transfer", 'build'),

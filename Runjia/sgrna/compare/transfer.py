@@ -35,6 +35,8 @@ Run:
     ./run_ext.sh sgrna.compare.transfer --dataset eSpCas9 --build                                                          # features and family A of one dataset, cached
     ./run_ext.sh sgrna.compare.transfer --dataset eSpCas9 --run [--seed N]                                                 # the four arms, five random folds
     ./run_ext.sh sgrna.compare.transfer --dataset TevSpCas9 --build --genome external_data/C_rodentium/NC_013716.1.fasta   # a dataset with too little context
+    ./run_ext.sh sgrna.compare.transfer --dataset eSpCas9 --run --model xgboost --group arc5                                # the same arms under the frozen champion
+    ./run_ext.sh sgrna.compare.transfer --dataset eSpCas9 --retention --source WT-SpCas9 --group arc5                      # arriving against local on the same rows
     ./run_ext.sh sgrna.compare.transfer [--summary]                                                                        # the bare command is `--summary`
 
 Flags:
@@ -52,6 +54,19 @@ Flags:
     --summary           print the mean Spearman, its standard deviation, R2, pick percentile and fold count per dataset and arm from the result file; this is
                         also what the bare command does
     --seed N            seed of the fold split and of the column selector for `--run` (default 41)
+    --model NAME        the predictor for `--run` and `--retention`: `lightgbm` (default, and what the stored within-screen rows use) or `xgboost` (the frozen
+                        champion the paper's Methods describe). The column selector is XGBoost gain either way
+    --group NAME        grouped folds for `--run` and `--retention`: `arc5` (five contiguous arcs of the chromosome) or `bin<N>k` (blocks of N kb). `--run`
+                        defaults to random rows, which is only safe where the screen does not tile the chromosome; `--retention` requires a scheme. Note that
+                        `GroupKFold` is deterministic, so under a grouped scheme the five held-out sets are the same for every seed and only the model's own
+                        seed changes
+    --retention         what fraction of the target screen's own accuracy arrives with a model trained on `--source`, measured on the same held-out rows of the
+                        target's grouped folds: `local` (the target's own model, fitted on its other four folds) against `arriving` (one fit on the whole source
+                        screen, not refitted), for the arms `base` and `base+a_flank`, on every held-out row and on the held-out rows whose protospacer is absent
+                        from the source library. Needs `--source` and `--group`; writes results/transfer_retention.csv and prints the summary with intervals
+    --source NAME       `--retention`: the screen the arriving model is trained on, e.g. WT-SpCas9
+    --source-genome FASTA   `--retention`: a genome for the source screen, if its shipped context is too short
+    --seeds N [N ...]   `--retention`: the model seeds (default 41 42 43); the folds themselves do not depend on them under a grouped scheme
     --genome FASTA      a genome FASTA for datasets whose shipped context is shorter than 100 nt on a side (TevSpCas9 and TevSaCas9: C. rodentium,
                         external_data/C_rodentium/NC_013716.1.fasta); each guide is searched on both strands and its 1,000 nt flanks are cut from the genome,
                         and guides with no site or more than one are dropped (default none, which raises an error for such a dataset)
@@ -60,14 +75,16 @@ Library: the module also provides, for import, `load_dataset(name, genome_fasta,
     `build(name, genome_fasta, verbose)` (returns X, y and column names; imported by `compare.vs_crisprhal`, `controls.sealed` and `interpret.mechanism`, among
     others), `transfer_model(source, target, ...)` (fit on all of one screen, score all of another, appends to results/transfer_model.csv in the main project's
     results/) and `hybrid(source, target, ...)` (a family A prior from the source, then grouped cross-validation on the target, appends to results/hybrid.csv in
-    the same folder); the last two have no command line.
+    the same folder), `group_ids(name, group_by, ...)` (one group per guide for a grouped scheme, used by `--run` and `--retention`) and
+    `summary_retention()` (the retention table from the stored per-fold file); `transfer_model` and `hybrid` have no command line.
 
 Reads:   external_data/crisprHAL/data/<NAME>_training_data.csv and <NAME>_testing_data.csv; `--genome` FASTA when given; the E. coli genome (positions of E.
          coli guides, through `sgrna.build.genome`); data/interim/transfer_<NAME>/ and data/interim/features/a_flank_<NAME>.csv (the cache); the result file
          (`--run` resumes, `--summary` reads)
 Writes:  transfer.csv in the main project's results/ (`config.RESULTS`, which `run_ext.sh` does not redirect): dataset, arm, model, seed, fold, cv, n_rows,
          n_cols, spearman, r2, pick_percentile, seconds; data/interim/transfer_<NAME>/X.npy and meta.json and data/interim/features/a_flank_<NAME>.csv
-         (`--build`, `--run`)
+         (`--build`, `--run`); results/transfer_retention.csv in the fork's results/ (`--retention`): source, target, model, arm, seed, fold, rows, n_rows,
+         group_by, local, arriving, seconds
 """
 
 from __future__ import annotations
@@ -81,6 +98,7 @@ from scipy.stats import spearmanr
 from sklearn.metrics import r2_score
 
 from .. import config
+from ..common import OUT as OUT_FORK
 from ..io_utils import save_block
 
 HAL_DATA = config.EXTERNAL / "crisprHAL" / "data"
@@ -292,6 +310,42 @@ def build(name: str, genome_fasta=None, verbose: bool = True) -> tuple[np.ndarra
     return X, idx["score"].to_numpy(float), names
 
 
+def group_ids(name: str, group_by: str, n_splits: int = 5, verbose: bool = True) -> np.ndarray:
+    """One group per guide for a grouped cross-validation of one screen, from the positions cached by `build`.
+
+    `arc5` cuts the chromosome into five contiguous arcs, `bin<N>k` into blocks of N kb. Random-row folds are not a
+    safe default on these screens: they tile the chromosome densely, so neighbours share flanking sequence and a model
+    given windowed composition can score by recognising a locus instead of generalising.
+    """
+    import json
+
+    meta_all = json.loads((config.INTERIM / f"transfer_{name}" / "meta.json").read_text())
+    left = meta_all.get("left")
+    if left is None:
+        raise ValueError(
+            f"{name}: no genomic positions cached, so arc grouping is not "
+            f"possible. Rebuild with genome_fasta= to record them.")
+    left = np.asarray(left, float)
+    if group_by == "arc5":
+        size = meta_all["genome_length"] / 5
+        groups = np.clip(np.nan_to_num(left, nan=0.0) // size, 0, 4).astype(int)
+    elif group_by.startswith("bin"):
+        kb = int(group_by[3:].rstrip("k"))
+        groups = (np.nan_to_num(left, nan=0.0) // (kb * 1000)).astype(int)
+    else:
+        raise ValueError(f"unknown grouping {group_by!r}")
+    n_groups = len(set(groups.tolist()))
+    if verbose:
+        print(f"  {group_by}: {n_groups} occupied groups over "
+              f"{len(groups):,} guides")
+    if n_groups < n_splits:
+        raise ValueError(
+            f"{name}: {group_by} yields only {n_groups} groups for "
+            f"{n_splits} folds. This screen does not span enough of the "
+            f"chromosome for that scheme -- use finer blocks.")
+    return groups
+
+
 def run(name: str = "eSpCas9", seed: int = 41, n_splits: int = 5,
         n_features: int | None = None, model: str = "lightgbm",
         genome_fasta=None, group_by: str | None = None, verbose: bool = True) -> pd.DataFrame:
@@ -341,30 +395,7 @@ def run(name: str = "eSpCas9", seed: int = 41, n_splits: int = 5,
     # which forces extrapolation to unseen sequence.
     groups = None
     if group_by:
-        meta_all = json.loads((config.INTERIM / f"transfer_{name}" / "meta.json").read_text())
-        left = meta_all.get("left")
-        if left is None:
-            raise ValueError(
-                f"{name}: no genomic positions cached, so arc grouping is not "
-                f"possible. Rebuild with genome_fasta= to record them.")
-        left = np.asarray(left, float)
-        if group_by == "arc5":
-            size = meta_all["genome_length"] / 5
-            groups = np.clip(np.nan_to_num(left, nan=0.0) // size, 0, 4).astype(int)
-        elif group_by.startswith("bin"):
-            kb = int(group_by[3:].rstrip("k"))
-            groups = (np.nan_to_num(left, nan=0.0) // (kb * 1000)).astype(int)
-        else:
-            raise ValueError(f"unknown grouping {group_by!r}")
-        n_groups = len(set(groups.tolist()))
-        if verbose:
-            print(f"  {group_by}: {n_groups} occupied groups over "
-                  f"{len(groups):,} guides")
-        if n_groups < n_splits:
-            raise ValueError(
-                f"{name}: {group_by} yields only {n_groups} groups for "
-                f"{n_splits} folds. This screen does not span enough of the "
-                f"chromosome for that scheme -- use finer blocks.")
+        groups = group_ids(name, group_by, n_splits=n_splits, verbose=verbose)
     if verbose:
         print(f"  arms: local {int(is_local.sum())} cols, "
               f"longrange {int(is_long.sum())} cols, "
@@ -429,18 +460,29 @@ def main(argv=None) -> int:
     ap.add_argument("--genome", default=None,
                     help="FASTA for datasets that ship too little context, "
                          "e.g. external_data/C_rodentium/NC_013716.1.fasta")
+    ap.add_argument("--model", default="lightgbm", choices=("lightgbm", "xgboost"),
+                    help="the predictor for --run and --retention (default lightgbm)")
+    ap.add_argument("--group", default=None,
+                    help="grouped folds for --run and --retention: arc5 or bin<N>k (default: random rows for --run)")
+    ap.add_argument("--retention", action="store_true",
+                    help="arriving against local on the same held-out rows; needs --source and --group")
+    ap.add_argument("--source", default=None, help="--retention: the screen the arriving model is trained on")
+    ap.add_argument("--source-genome", default=None, help="--retention: a FASTA for the source screen if it needs one")
+    ap.add_argument("--seeds", type=int, nargs="*", default=None, help="--retention: model seeds (default 41 42 43)")
     a = ap.parse_args(argv)
     if a.build:
         build(a.dataset, genome_fasta=a.genome)
     if a.run:
-        run(a.dataset, seed=a.seed, genome_fasta=a.genome)
-    if a.summary or not (a.build or a.run):
+        run(a.dataset, seed=a.seed, genome_fasta=a.genome, model=a.model, group_by=a.group)
+    if a.retention:
+        if not (a.source and a.group):
+            ap.error("--retention needs --source and --group")
+        retention(a.source, a.dataset, a.group, source_genome=a.source_genome, target_genome=a.genome,
+                  model=a.model, seeds=tuple(a.seeds) if a.seeds else (41, 42, 43))
+    if a.summary or not (a.build or a.run or a.retention):
         print(summary().to_string())
     return 0
 
-
-if __name__ == "__main__":
-    raise SystemExit(main())
 
 
 # ---------------------------------------------------------------------------
@@ -451,6 +493,7 @@ if __name__ == "__main__":
 # This is the second question, and it is the one a reader assumes.
 
 TRANSFER_PATH = config.RESULTS / "transfer_model.csv"
+RETENTION_PATH = OUT_FORK / "transfer_retention.csv"          # `--retention`: arriving against local on the same held-out rows
 
 
 def transfer_model(source: str, target: str, source_genome=None,
@@ -534,6 +577,122 @@ def transfer_model(source: str, target: str, source_genome=None,
     prev = pd.read_csv(TRANSFER_PATH) if TRANSFER_PATH.exists() else pd.DataFrame()
     pd.concat([prev, out]).to_csv(TRANSFER_PATH, index=False)
     return out
+
+
+def retention(source: str, target: str, group_by: str, source_genome=None, target_genome=None,
+              model: str = "xgboost", seeds=(41, 42, 43), n_features: int | None = None,
+              verbose: bool = True) -> pd.DataFrame:
+    """How much of a screen's own accuracy arrives with a model trained on another screen, measured on the same rows.
+
+    `transfer_model` fits on a whole screen and scores a whole other screen, and the report divides that by the
+    target's own cross-validated rho. Two things make that ratio not like-for-like: the numerator is scored on every
+    target row while the denominator is held-out rows only, and when the two screens share a guide library most of the
+    numerator's rows are rows the arriving model trained on. This function removes both. Per fold of the target's own
+    grouped cross-validation it reports, on the **same held-out rows**:
+
+      local      the target's own model, fitted on its other four folds
+      arriving   a model fitted on the whole source screen, not refitted, scored on those rows
+
+    each on two row sets -- every held-out row, and the held-out rows whose protospacer is absent from the source
+    library, which is what "transfers to another system" has to mean when the libraries overlap.
+
+    The model class is the same on both sides of the ratio, which is the other half of like-for-like: `xgboost` is the
+    frozen champion the Methods describe, `lightgbm` the model the stored within-screen rows use.
+    """
+    import json
+    from sklearn.model_selection import GroupKFold
+
+    from ..harness import evaluate as ev
+    from ..harness.run_ablation import _impute, make_selector
+
+    n_features = n_features or config.N_FEATURES
+    Xs, ys, names = build(source, genome_fasta=source_genome, verbose=verbose)
+    Xt, yt, names_t = build(target, genome_fasta=target_genome, verbose=verbose)
+    if names != names_t:
+        raise ValueError("feature names differ between screens")
+    meta_s = json.loads((config.INTERIM / f"transfer_{source}" / "meta.json").read_text())
+    meta_t = json.loads((config.INTERIM / f"transfer_{target}" / "meta.json").read_text())
+    src_p, tgt_p = meta_s.get("protospacers") or [], meta_t.get("protospacers") or []
+    if not src_p or not tgt_p:
+        raise ValueError("both screens need their protospacers cached to find the shared guides")
+    shared = set(src_p)
+    absent = np.array([p not in shared for p in tgt_p])
+    groups = group_ids(target, group_by, verbose=verbose)
+    arms = {"base": np.arange(meta_s["n_base"]), "base+a_flank": np.arange(Xs.shape[1])}
+    if verbose:
+        print(f"  {target}: {len(tgt_p):,} guides, {int(absent.sum()):,} absent from {source}'s library "
+              f"({100 * absent.mean():.1f}%)")
+    prev = pd.read_csv(RETENTION_PATH) if RETENTION_PATH.exists() and RETENTION_PATH.stat().st_size else pd.DataFrame()
+    done = set(zip(prev.get("source", []), prev.get("target", []), prev.get("model", []), prev.get("arm", []),
+                   prev.get("seed", []), prev.get("fold", []), prev.get("rows", []))) if len(prev) else set()
+    rows = []
+    for seed in seeds:
+        for arm, cols in arms.items():
+            if all((source, target, model, arm, seed, fold, lab) in done
+                   for fold in range(1, 6) for lab in ("all held-out", "absent from the source library")):
+                continue
+            A = np.asarray(Xs[:, cols], dtype=np.float32)
+            B = np.asarray(Xt[:, cols], dtype=np.float32)
+            A, B = _impute(A, B)
+            sel = make_selector(seed)
+            sel.fit(A, ys)
+            top = np.argsort(sel.feature_importances_)[::-1][:n_features]
+            m, needs_scale = ev._make(model, seed)
+            A2, B2 = A[:, top], B[:, top]
+            if needs_scale:
+                A2, B2 = ev._standardise(A2, B2)
+            m.fit(A2, ys)
+            arrive = np.asarray(m.predict(B2)).ravel()                        # every target row, one fit on the source
+            C = np.asarray(Xt[:, cols], dtype=np.float32)
+            for fold, (tr, va) in enumerate(GroupKFold(n_splits=5).split(Xt, groups=groups), start=1):
+                t0 = time.time()
+                X_tr, X_va = _impute(C[tr], C[va])
+                sel2 = make_selector(seed)
+                sel2.fit(X_tr, yt[tr])
+                top2 = np.argsort(sel2.feature_importances_)[::-1][:n_features]
+                m2, ns2 = ev._make(model, seed)
+                P, Q = X_tr[:, top2], X_va[:, top2]
+                if ns2:
+                    P, Q = ev._standardise(P, Q)
+                m2.fit(P, yt[tr])
+                local = np.asarray(m2.predict(Q)).ravel()
+                for lab, keep in (("all held-out", np.ones(len(va), bool)), ("absent from the source library", absent[va])):
+                    if keep.sum() < 50:
+                        continue
+                    rows.append(dict(source=source, target=target, model=model, arm=arm, seed=seed, fold=fold,
+                                     rows=lab, n_rows=int(keep.sum()), group_by=group_by,
+                                     local=float(spearmanr(yt[va][keep], local[keep]).statistic),
+                                     arriving=float(spearmanr(yt[va][keep], arrive[va][keep]).statistic),
+                                     seconds=round(time.time() - t0, 1)))
+                pd.concat([prev, pd.DataFrame(rows)]).to_csv(RETENTION_PATH, index=False)
+                if verbose:
+                    r = rows[-1]
+                    print(f"    {arm:14s} seed {seed} fold {fold}  local {r['local']:.4f}  arriving {r['arriving']:.4f}", flush=True)
+    return summary_retention(verbose=verbose)
+
+
+def summary_retention(verbose: bool = True) -> pd.DataFrame:
+    """Retention and the gap behind it, with 95% intervals over the folds they are paired on."""
+    from scipy.stats import t as student_t
+
+    d = pd.read_csv(RETENTION_PATH)
+    out = []
+    for (src, tgt, mdl, arm, lab), g in d.groupby(["source", "target", "model", "arm", "rows"], sort=False):
+        gap = (g.arriving - g.local).to_numpy()
+        ratio = (g.arriving / g.local).to_numpy()
+        row = dict(source=src, target=tgt, model=mdl, arm=arm, rows=lab, n_folds=len(g),
+                   n_rows=int(g.n_rows.mean()), local=float(g.local.mean()), arriving=float(g.arriving.mean()),
+                   retention=float(g.arriving.mean() / g.local.mean()))
+        for name, v in (("gap", gap), ("ratio", ratio)):
+            h = float(student_t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / np.sqrt(len(v))) if len(v) > 1 else float("nan")
+            row[f"{name}_mean"], row[f"{name}_lo"], row[f"{name}_hi"] = float(v.mean()), float(v.mean()) - h, float(v.mean()) + h
+        out.append(row)
+    s = pd.DataFrame(out)
+    if verbose and len(s):
+        cols = ["source", "target", "model", "arm", "rows", "n_folds", "n_rows", "local", "arriving", "retention", "ratio_lo", "ratio_hi"]
+        print(s[cols].to_string(index=False, float_format=lambda x: f"{x:.4f}"))
+        print(f"written -> {RETENTION_PATH}")
+    return s
 
 
 # ---------------------------------------------------------------------------
@@ -623,3 +782,7 @@ def hybrid(source: str, target: str, source_genome=None, target_genome=None,
     prev = pd.read_csv(path) if path.exists() else pd.DataFrame()
     pd.concat([prev, out]).to_csv(path, index=False)
     return out
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

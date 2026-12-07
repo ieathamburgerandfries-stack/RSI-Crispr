@@ -21,7 +21,7 @@ Reads:   results/ (the fork's): ablation_curated.csv, ceiling_parametric.csv, co
          compact_model_stability.csv, curated_ceiling.json, eukaryote_contrast_g_minus_t.csv, eukaryote_map_pairs.csv, eukaryote_orientation.csv,
          family_a_at_tuned_summary.csv, gc_strata_corr.csv, gc_strata_corr_curated.csv, human_baseline.csv, interp_compare_cross_model.csv,
          interp_compare_faithfulness.csv, kingdom_transfer_boot.csv, mechanism_position_base.csv, mechanism_position_base_compare.csv, representation.csv,
-         representation_headroom.csv, transfer.csv, transfer_model.csv, and `vs_crisprhal_{espcas9,wt}.csv` and `panel_{espcas9,wt}.csv`
+         representation_headroom.csv, transfer.csv, transfer_model.csv, transfer_retention.csv, and `vs_crisprhal_{espcas9,wt}.csv` and `panel_{espcas9,wt}.csv`
          data/interim/post_freeze/human/decoded.csv (the decoded human matrix, for the human target-GC correlation; that check returns NaN, and so fails, when
          the file is absent)
 Writes:  nothing
@@ -36,6 +36,7 @@ import math
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 from scipy.stats import spearmanr
 
 from ..common import INTERIM, OUT
@@ -80,6 +81,89 @@ def run(chk):
         transferred("TevSpCas9", "WT-SpCas9", "base+a_flank") - transferred("TevSpCas9", "WT-SpCas9", "base"), 0.149, 3)
     chk(P + "[20] C. rodentium -> E. coli, rho that arrives (base+A, transferred)",
         transferred("TevSpCas9", "WT-SpCas9", "base+a_flank"), 0.628, 3)
+    # [20] the same retention measured like for like (section 72, `compare/transfer.py --retention`): the target's own grouped CV,
+    # the XGBoost champion on both sides, and the arriving model -- one fit on the whole source screen, no refit -- scored on the
+    # *same held-out rows* as the local model, fold by fold, with the rows absent from the source library separated out.
+    rt = pd.read_csv(R / "transfer_retention.csv")
+    for (_src, _tgt, _arm, _rows), (_n, _loc, _arr, _ret, _lo, _hi) in {
+            ("WT-SpCas9", "TevSpCas9", "base", "all held-out"): (5042, 0.7055, 0.6259, 0.8872, 0.8810, 0.8934),
+            ("WT-SpCas9", "TevSpCas9", "base", "absent from the source library"): (5042, 0.7055, 0.6259, 0.8872, 0.8811, 0.8935),
+            ("WT-SpCas9", "TevSpCas9", "base+a_flank", "all held-out"): (5042, 0.7630, 0.6984, 0.9154, 0.9088, 0.9220),
+            ("WT-SpCas9", "TevSpCas9", "base+a_flank", "absent from the source library"): (5042, 0.7630, 0.6984, 0.9154, 0.9088, 0.9220),
+            ("WT-SpCas9", "eSpCas9", "base", "all held-out"): (11898, 0.6851, 0.5986, 0.8737, 0.8709, 0.8766),
+            ("WT-SpCas9", "eSpCas9", "base", "absent from the source library"): (5184, 0.6858, 0.5632, 0.8212, 0.8175, 0.8251),
+            ("WT-SpCas9", "eSpCas9", "base+a_flank", "all held-out"): (11898, 0.7888, 0.6936, 0.8793, 0.8784, 0.8801),
+            ("WT-SpCas9", "eSpCas9", "base+a_flank", "absent from the source library"): (5184, 0.7843, 0.6664, 0.8497, 0.8472, 0.8522),
+            ("TevSpCas9", "WT-SpCas9", "base", "all held-out"): (6713, 0.5515, 0.4866, 0.8823, 0.8762, 0.8877),
+            ("TevSpCas9", "WT-SpCas9", "base", "absent from the source library"): (6713, 0.5515, 0.4865, 0.8822, 0.8762, 0.8877),
+            ("TevSpCas9", "WT-SpCas9", "base+a_flank", "all held-out"): (6713, 0.7051, 0.6289, 0.8919, 0.8881, 0.8960),
+            ("TevSpCas9", "WT-SpCas9", "base+a_flank", "absent from the source library"): (6713, 0.7051, 0.6289, 0.8919, 0.8881, 0.8959),
+    }.items():
+        g = rt[(rt.source == _src) & (rt.target == _tgt) & (rt.arm == _arm) & (rt.rows == _rows)]
+        _lab = P + f"[20] retention, {_src} -> {_tgt}, {_arm}, {_rows}"
+        chk(_lab + ": folds", float(len(g)), 15, 0)
+        chk(_lab + ":   seeds", float(g.seed.nunique()), 3, 0)
+        chk(_lab + ":   held-out rows per fold, mean", float(g.n_rows.mean()), _n, 0)
+        chk(_lab + ":   the target's own model", float(g.local.mean()), _loc, 4)
+        chk(_lab + ":   the arriving model on the same rows", float(g.arriving.mean()), _arr, 4)
+        chk(_lab + ":   retention", float(g.arriving.mean() / g.local.mean()), _ret, 4)
+        _r = (g.arriving / g.local).to_numpy()
+        _w = float(stats.t.ppf(0.975, len(_r) - 1) * _r.std(ddof=1) / np.sqrt(len(_r)))
+        chk(_lab + ":     interval over the folds, lower end", float(_r.mean()) - _w, _lo, 4)
+        chk(_lab + ":     upper end", float(_r.mean()) + _w, _hi, 4)
+    # [20] what the paired design adds beyond the four ratios: family A's share of the arriving rho, the lift it gives the retention,
+    # and -- for eSpCas9, whose library contains every guide the source trained on -- the cost of removing those guides.
+    def _pair(src, tgt, arm, rows, col="arriving"):
+        g = pd.read_csv(R / "transfer_retention.csv")
+        g = g[(g.source == src) & (g.target == tgt) & (g.arm == arm) & (g.rows == rows)].set_index(["seed", "fold"])
+        return g.arriving / g.local if col == "ret" else g[col]
+    def _ci(v):
+        w = float(stats.t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / np.sqrt(len(v)))
+        return float(v.mean()), float(v.mean()) - w, float(v.mean()) + w
+    for _tgt, _rows, _lab2, (_sh, _sl, _sh2), (_lf, _ll, _lh) in (
+            ("TevSpCas9", "all held-out", "C. rodentium, all held-out", (0.0725, 0.0646, 0.0804), (0.0282, 0.0208, 0.0356)),
+            ("eSpCas9", "all held-out", "eSpCas9, all held-out", (0.0950, 0.0918, 0.0983), (0.0055, 0.0031, 0.0079)),
+            ("eSpCas9", "absent from the source library", "eSpCas9, guides the source never saw", (0.1031, 0.1009, 0.1053), (0.0284, 0.0253, 0.0315)),
+    ):
+        _share = _pair("WT-SpCas9", _tgt, "base+a_flank", _rows) - _pair("WT-SpCas9", _tgt, "base", _rows)
+        _lift = _pair("WT-SpCas9", _tgt, "base+a_flank", _rows, "ret") - _pair("WT-SpCas9", _tgt, "base", _rows, "ret")
+        _m, _lo2, _hi2 = _ci(_share)
+        chk(P + f"[20] paired, {_lab2}: family A's share of the arriving rho", _m, _sh, 4)
+        chk(P + f"[20]   its interval, lower end", _lo2, _sl, 4)
+        chk(P + f"[20]   upper end", _hi2, _sh2, 4)
+        chk(P + f"[20]   folds in which it is positive", float((_share > 0).sum()), 15, 0)
+        _m, _lo2, _hi2 = _ci(_lift)
+        chk(P + f"[20] paired, {_lab2}: the retention family A adds", _m, _lf, 4)
+        chk(P + f"[20]   its interval, lower end", _lo2, _ll, 4)
+        chk(P + f"[20]   upper end", _hi2, _lh, 4)
+    _rshare = _pair("TevSpCas9", "WT-SpCas9", "base+a_flank", "all held-out") - _pair("TevSpCas9", "WT-SpCas9", "base", "all held-out")
+    _m, _lo2, _hi2 = _ci(_rshare)
+    chk(P + "[20] paired, C. rodentium -> E. coli: family A's share of the arriving rho", _m, 0.1423, 4)
+    chk(P + "[20]   its interval, lower end", _lo2, 0.1327, 4)
+    chk(P + "[20]   upper end", _hi2, 0.1520, 4)
+    chk(P + "[20]   folds in which it is positive", float((_rshare > 0).sum()), 15, 0)
+    _rlift = _pair("TevSpCas9", "WT-SpCas9", "base+a_flank", "all held-out", "ret") - _pair("TevSpCas9", "WT-SpCas9", "base", "all held-out", "ret")
+    _m, _lo2, _hi2 = _ci(_rlift)
+    chk(P + "[20] paired, C. rodentium -> E. coli: points of retention family A adds", 100 * _m, 1.0, 1)
+    chk(P + "[20]   its interval, lower end", 100 * _lo2, 0.3, 1)
+    chk(P + "[20]   upper end", 100 * _hi2, 1.7, 1)
+    for _src2, _tgt2, _lab3, _b2, _bl, _bh in (("WT-SpCas9", "eSpCas9", "eSpCas9, all held-out", 87.4, 87.1, 87.7),
+                                               ("WT-SpCas9", "TevSpCas9", "C. rodentium", 88.7, 88.1, 89.3),
+                                               ("TevSpCas9", "WT-SpCas9", "reversed", 88.2, 87.6, 88.8)):
+        _rb = _pair(_src2, _tgt2, "base", "all held-out", "ret")
+        _m, _lo2, _hi2 = _ci(_rb)
+        chk(P + f"[20] paired, {_lab3}: retention without family A (%)", 100 * _m, _b2, 1)
+        chk(P + f"[20]   its interval, lower end (%)", 100 * _lo2, _bl, 1)
+        chk(P + f"[20]   upper end (%)", 100 * _hi2, _bh, 1)
+    chk(P + "[20] paired: retention on the eSpCas9 guides the source never saw, without family A (%)",
+        100 * float(_pair("WT-SpCas9", "eSpCas9", "base", "absent from the source library", "ret").mean()), 82.1, 1)
+    _all = _pair("WT-SpCas9", "eSpCas9", "base+a_flank", "all held-out", "ret")
+    _abs = _pair("WT-SpCas9", "eSpCas9", "base+a_flank", "absent from the source library", "ret")
+    _m, _lo2, _hi2 = _ci(_all - _abs)
+    chk(P + "[20] eSpCas9: retention over all held-out rows minus retention over the guides absent from the source library", 100 * _m, 2.96, 2)
+    chk(P + "[20]   its interval, lower end", 100 * _lo2, 2.67, 2)
+    chk(P + "[20]   upper end", 100 * _hi2, 3.24, 2)
+    chk(P + "[20]   folds in which the shared library helps", float(((_all - _abs) > 0).sum()), 15, 0)
     kb = pd.read_csv(R / "kingdom_transfer_boot.csv").set_index(["direction", "settings"])
     hb = pd.read_csv(R / "human_baseline.csv").set_index("arm")
     k_rho = float(kb.loc[("ecoli -> human", "human_fitted"), "spearman"])

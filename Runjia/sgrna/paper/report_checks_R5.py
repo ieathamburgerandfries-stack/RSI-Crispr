@@ -10,7 +10,8 @@ Protocols the numbers sit on (a value can occur for a different quantity, so thi
     family A       +0.1638 curated random-row 5 x 5 (`ablation_curated.csv`), +0.1567 gene-grouped 5 x 5 on 30,203 genic guides
                    (`ablation_curated_gene.csv`); the target GC of the report is the GC of the 20-nt protospacer on either cohort.
     human          `human_shape_ablation_twin.csv`: 3 seeds x 5 twin-grouped folds, 16,490 located guides.
-    Jacky's files  RSI-Crispr/Jacky/... (shared repository, next to the fork); skipped when absent.
+    Jacky's files  RSI-Crispr/Jacky/... (shared repository, next to the fork); skipped when absent. The same for the
+                   teammate's human gene/random-partition folds in RSI-Crispr/Runjia/results/ (`folds_hdisc_grp_*`), which the fork does not hold.
 
     ./run_ext.sh sgrna.paper.report_checks_R5
 
@@ -23,11 +24,13 @@ Reads:   results/ (the fork's copy of each file when it has one, else the main p
          ablation_curated_gene.csv, gc_strata_corr.csv, gc_strata_corr_curated.csv, recoverability_trend_columns.csv, curated_joint.csv,
          redescription_folds.csv, redescription_nonlinear.csv, dissection_supercoiling.csv, txn_interactions.csv, curation_variance.csv, replicate_weight.csv,
          replicate_weight_raw.csv, selector_comparison.csv, tuning.csv
-         results/ (the fork's only): sealed_holdout_gene.csv, sealed_organism.csv, human_shape_ablation_twin.csv, eukaryote_map_pairs.csv,
+         results/ (the fork's only): sealed_holdout_gene.csv, sealed_organism.csv, human_shape_ablation.csv, human_shape_ablation_locus.csv, human_shape_ablation_twin.csv, eukaryote_map_pairs.csv,
          family_a_at_tuned_summary.csv
          data/interim/expanded_meta.json, expanded_X.npy, transfer_TevSpCas9/meta.json, labels/crisprhal_curated.csv, labels/published_on_curated_rows.csv,
          guide_index.csv, features/h_offtarget_curated.csv; external_data/crisprHAL/data/WT-SpCas9_{training,testing}_data.csv; the audit's hooks `_seal` and
          `load_curated_index`;
+         RSI-Crispr/Runjia/results/folds_hdisc_grp_{base,baseA}_{gene,random}.csv (a teammate's, read-only),
+         data/interim/post_freeze/human/located.csv (the human locus clusters), human_protocol_compare.csv,
          RSI-Crispr/Jacky/human-boundary/results/family_a_kingdom_transfer.csv, gc_matched_transfer.csv and
          RSI-Crispr/Jacky/orientation-controls/results/intergenic_orientation_controls_delta_ci.csv (a teammate's files in the shared repository next to the
          fork; each check is skipped when its file is absent)
@@ -227,6 +230,59 @@ def run(chk):
     b = np.array([float(x) for x in ht.loc["h_base+A", "fold_rho"].split(";")])
     chk(P + "human twin-grouped: folds where family A is ahead", float((b > a).sum()), 15, 0)
     chk(P + "human twin-grouped: fold-level sd of the paired increment", float((b - a).std(ddof=1)), 0.0072, 4)
+    # the three human fold designs on one protocol (section 72, `human_shape.protocols`): same columns, same selector, same champion,
+    # 3 seeds x 5 folds each, so only the partition differs. Recomputed here from the three per-fold files, not from the summary.
+    for _lab, _file, _b, _a, _d, _lo, _hi, _pos in (
+            ("random rows", "human_shape_ablation.csv", 0.3807, 0.4287, 0.0480, 0.0417, 0.0544, 15),
+            ("identical 20-mers grouped", "human_shape_ablation_twin.csv", 0.3063, 0.3289, 0.0226, 0.0187, 0.0266, 15),
+            ("locus-grouped (10 kb)", "human_shape_ablation_locus.csv", 0.2987, 0.3169, 0.0182, 0.0108, 0.0255, 14)):
+        _h = pd.read_csv(OUT / _file).set_index("arm")
+        _x = np.array([float(v) for v in _h.loc["h_base", "fold_rho"].split(";")])
+        _y = np.array([float(v) for v in _h.loc["h_base+A", "fold_rho"].split(";")])
+        _v = _y - _x
+        _w = float(stats.t.ppf(0.975, len(_v) - 1) * _v.std(ddof=1) / np.sqrt(len(_v)))
+        chk(P + f"human, {_lab}: base", float(_x.mean()), _b, 4)
+        chk(P + f"human, {_lab}:   base + family A", float(_y.mean()), _a, 4)
+        chk(P + f"human, {_lab}:   paired increment", float(_v.mean()), _d, 4)
+        chk(P + f"human, {_lab}:     interval, lower end", float(_v.mean()) - _w, _lo, 4)
+        chk(P + f"human, {_lab}:     upper end", float(_v.mean()) + _w, _hi, 4)
+        chk(P + f"human, {_lab}:     folds (of 15) in which family A is ahead", float((_v > 0).sum()), _pos, 0)
+    _hp = pd.read_csv(OUT / "human_protocol_compare.csv").set_index("design")
+    chk(P + "human: the random-row increment over the twin-grouped one, times",
+        float(_hp.loc["random rows", "gain"] / _hp.loc["identical 20-mers grouped", "gain"]), 2.1, 1)
+    chk(P + "human:   over the locus-grouped one, times",
+        float(_hp.loc["random rows", "gain"] / _hp.loc["locus-grouped (10 kb)", "gain"]), 2.6, 1)
+    # the locus clusters are gene-scale and hold the twins: recomputed from the located guides with the module's own grouping
+    from .hooks import locus_groups
+    _lc = pd.read_csv(config.INTERIM / "post_freeze" / "human" / "located.csv")
+    _gp = locus_groups(_lc)
+    _sz = pd.Series(_gp).value_counts()
+    chk(P + "human locus-grouped folds: clusters over the 16,490 located guides", float(len(_sz)), 1324, 0)
+    chk(P + "human locus-grouped folds:   median guides in a cluster", float(_sz.median()), 10, 0)
+    _tw = pd.DataFrame(dict(p=_lc.protospacer.to_numpy(), g=_gp)).groupby("p").g.agg(["nunique", "size"])
+    chk(P + "human locus-grouped folds:   20-mers that occur more than once", float((_tw["size"] > 1).sum()), 4201, 0)
+    chk(P + "human locus-grouped folds:   of those, split across two clusters", float(((_tw["size"] > 1) & (_tw["nunique"] > 1)).sum()), 0, 0)
+    # the teammate's human gene-grouped arm, for the comparison the report draws against the locus-grouped row
+    # (read-only, their files in the shared repository next to the fork; skipped when it is absent, as Jacky's are below)
+    _sr = config.ROOT / "RSI-Crispr" / "Runjia" / "results"
+    for _tag, _b, _a, _d, _lo, _hi in (("gene", 0.2972, 0.3413, 0.0441, 0.0247, 0.0636), ("random", 0.3819, 0.4343, 0.0525, 0.0475, 0.0574)):
+        _bf, _af = _sr / f"folds_hdisc_grp_base_{_tag}.csv", _sr / f"folds_hdisc_grp_baseA_{_tag}.csv"
+        if not (_bf.exists() and _af.exists()):
+            continue
+        _x = pd.read_csv(_bf).sort_values(["seed", "fold"])
+        _y = pd.read_csv(_af).sort_values(["seed", "fold"])
+        _v = _y.spearman.to_numpy() - _x.spearman.to_numpy()
+        _w = float(stats.t.ppf(0.975, len(_v) - 1) * _v.std(ddof=1) / np.sqrt(len(_v)))
+        chk(P + f"teammate's human {_tag}-partition arm: folds", float(len(_v)), 5, 0)
+        chk(P + f"teammate's human {_tag}-partition arm:   seeds", float(_x.seed.nunique()), 1, 0)
+        chk(P + f"teammate's human {_tag}-partition arm:   base", float(_x.spearman.mean()), _b, 4)
+        chk(P + f"teammate's human {_tag}-partition arm:   base + family A", float(_y.spearman.mean()), _a, 4)
+        chk(P + f"teammate's human {_tag}-partition arm:   increment", float(_v.mean()), _d, 4)
+        chk(P + f"teammate's human {_tag}-partition arm:     interval, lower end", float(_v.mean()) - _w, _lo, 4)
+        chk(P + f"teammate's human {_tag}-partition arm:     upper end", float(_v.mean()) + _w, _hi, 4)
+        if _tag == "gene":
+            chk(P + "teammate's human gene-partition arm:   fewest of its selected columns that are family A's", float(_y.n_engineered_selected.min()), 46, 0)
+            chk(P + "teammate's human gene-partition arm:   most", float(_y.n_engineered_selected.max()), 58, 0)
     # eukaryote map pairs
     ep = pd.read_csv(OUT / "eukaryote_map_pairs.csv")
     ep = ep[~ep.same_library.astype(bool)].copy()

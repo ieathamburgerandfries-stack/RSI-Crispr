@@ -13,6 +13,8 @@ a fold and guides outside genes grouped by 100 kb block, the default model with 
                  same 14 windows as GC. GC (strong against weak, C+G) is the third of the three ways to split four bases into two pairs, so this asks whether GC is
                  special or any two-class composition would do.
   asymmetric     The upstream and downstream windows chosen separately (33 combinations, then a replication on two new fold assignments); see the section below.
+  seed-count     How much a repeat of the fold assignment buys: the two headline arms (`base` and the aligned family A) on ten seeds, with the gain's interval
+                 computed over folds and over seed means as the number of repeats grows from one to ten. This is the measurement behind the choice of three.
   resolution     At the four family A window widths (50, 250, 500, 1,000 nt, each side): the GC fraction alone (8 columns), GC and purine fractions (16),
                  the four base fractions A, C, G, T (32). If the gain were more than GC, the four-base arm would beat the GC arm.
 
@@ -32,15 +34,18 @@ Run:
     ./run_ext.sh sgrna.interpret.flank_scale --parts partition                      # the purine and amino arms
     ./run_ext.sh sgrna.interpret.flank_scale --parts asymmetric                     # the two windows chosen separately
     ./run_ext.sh sgrna.interpret.flank_scale --parts reach --seeds 41 42 43         # the retention ladder, one step per decade from 1 bp to 1 Mb (about 15 minutes per seed)
+    ./run_ext.sh sgrna.interpret.flank_scale --parts seed-count --threads 8         # the two headline arms on seeds 41 and 44-50 (about half an hour), then the seed table
     ./run_ext.sh sgrna.interpret.flank_scale --summary-only                         # recompute and print both summary tables from the stored per-fold files; fits nothing
 
 Flags:
     --parts [NAME ...]   which parts to run (default window resolution displacement); `base`, the 20-mer and its base columns alone, is always added to the main
                          parts because every gain is against it
-      window         the `gc W=` arms (base plus the GC fraction of the W nt upstream and of the W nt downstream, W = 10 25 50 100 250 500 1000 2000 5000) and the
-                     `base4 W=` arms (base plus the A, C, G, T fractions of both windows, 8 columns); part `window` of flank_scale.csv
+      window         the `gc W=` arms (base plus the GC fraction of the W nt upstream and of the W nt downstream) at the 14 windows of `PARTITION_WINDOWS`
+                     (10 25 50 75 100 150 200 250 300 400 500 1000 2000 5000) and the `base4 W=` arms (base plus the A, C, G, T fractions of both windows, 8
+                     columns) at the nine coarse windows of `WINDOWS`; part `window` of flank_scale.csv. The five finer GC windows were added on 7 December so
+                     that the ranking among them rests on three seeds and not on the seed-41 cells of the asymmetric search
       partition      the `purine W=` and `amino W=` arms: the same two columns with A+G (against C+T) or A+C (against G+T) in place of C+G, at the 14 windows of
-                     `PARTITION_WINDOWS` (the nine above and 75, 150, 200, 300, 400); part `partition`
+                     `PARTITION_WINDOWS` (the same 14 windows as the GC arms above); part `partition`
       resolution     the three arms `gc at 50/250/500/1000` (8 columns), `gcpur at 50/250/500/1000` (GC and purine fractions, 16) and `base4 at 50/250/500/1000` (the
                      four fractions, 32), each at the four widths of family A and both sides; part `resolution`
       displacement   the arms `family A shifted S`: family A read from the guide whose protospacer is S bp away (circular), S = 0 100 300 1,000 3,000 10,000 100,000
@@ -56,7 +61,12 @@ Flags:
                      already in flank_scale.csv (seed 41) are copied, not refitted. Writes results/flank_window_tune.csv (part, arm, up, down, seed, fold, rho), then
                      results/flank_window_tune_summary.csv (gain over the base and difference from 250/250 per arm, columns `_41` for seed 41 and `_rep` for seeds 42
                      and 43).
-    --seeds N [N ...]    seeds of the fold assignment and of the models for the main parts (default 41); `asymmetric` ignores it and uses 41, 42 and 43 as described
+      seed-count     the arms `base` and `family A shifted 0` on seeds 41 and 44 to 50, written to results/flank_seed_count.csv (part `seed_count`), with seeds 42
+                     and 43 read from flank_scale.csv and seed 41 refitted as a control that must reproduce the stored per-fold values exactly. Then
+                     `summary_seed_count` writes results/flank_seed_count_summary.csv: one row per number of repeats (1 to 10), the gain, its spread over folds
+                     and over seed means, and a 95% interval computed each way. A separate file because `summary()` quotes one base mean for the whole table
+    --seeds N [N ...]    seeds of the fold assignment and of the models for the main parts (default 41); `asymmetric` and `seed-count` ignore it and use their own
+                         (41, 42 and 43 as described; 41 and 44 to 50)
     --threads N          threads of the XGBoost fits (default 6; sets `harness.folds.N_JOBS`)
     --summary-only       fit nothing: print both summary tables from the stored result files (flank_scale_summary.csv from flank_scale.csv, and
                          flank_window_tune_summary.csv from flank_window_tune.csv)
@@ -68,7 +78,8 @@ Flags:
 Reads:   data/interim/expanded_X.npy and expanded_meta.json (the base columns), data/interim/curated_guide_index.csv (positions, strands and genes of the 33,567
          guides), data/reference/NC_000913.2.fasta (the genome the windows are cut from), data/interim/features/a_flank_curated.csv (`displacement`, `full`),
          results/flank_scale.csv (resuming, `asymmetric` and the summaries)
-Writes:  results/flank_scale.csv, results/flank_scale_summary.csv, results/flank_reach_retention.csv, results/flank_window_tune.csv, results/flank_window_tune_summary.csv
+Writes:  results/flank_scale.csv, results/flank_scale_summary.csv, results/flank_reach_retention.csv, results/flank_window_tune.csv, results/flank_window_tune_summary.csv,
+         results/flank_seed_count.csv, results/flank_seed_count_summary.csv
 """
 from __future__ import annotations
 
@@ -90,6 +101,9 @@ PARTITION_WINDOWS = tuple(sorted(set(WINDOWS) | {75, 150, 200, 300, 400}))      
 SHIFTS = (0, 100, 300, 1_000, 3_000, 10_000, 100_000, 1_000_000)
 REACH_SHIFTS = (1, 10, 100, 1_000, 10_000, 100_000, 1_000_000)          # part `reach`: one step per decade, from 1 bp to 1 Mb
 RETENTION = OUT / "flank_reach_retention.csv"
+SEED_COUNT = OUT / "flank_seed_count.csv"                                # part `seed-count`: the two headline arms on ten fold assignments
+SEED_COUNT_SUMMARY = OUT / "flank_seed_count_summary.csv"
+SEED_COUNT_SEEDS = (41,) + tuple(range(44, 51))                          # 42 and 43 are read from flank_scale.csv; 41 is refitted as a reproduction control
 COMP = {"A": "T", "C": "G", "G": "C", "T": "A"}
 
 
@@ -192,9 +206,9 @@ def run(parts=("window", "resolution", "displacement"), seeds=(41,), threads: in
     for seed in seeds:
         do("base", "base", X, None, seed)
         if "window" in parts:
-            for W in WINDOWS:
+            for W in PARTITION_WINDOWS:                                      # the 14 windows of Figure 1b, GC columns on three seeds
                 do("window", f"gc W={W}", np.hstack([X, _cols(comp, W, "gc")]), None, seed)
-            for W in WINDOWS:
+            for W in WINDOWS:                                                # the four-base arms stay on the nine coarse windows
                 do("window", f"base4 W={W}", np.hstack([X, _cols(comp, W, "base4")]), None, seed)
         if "partition" in parts:
             for kind in ("purine", "amino"):
@@ -257,18 +271,107 @@ def shifted_family_a(idx: pd.DataFrame, shift: int, check: np.ndarray | None = N
 
 
 def summary() -> pd.DataFrame:
+    """One row per arm: its gain over the 20-mer base, paired fold by fold, with a 95% t interval over those folds."""
+    from scipy.stats import t as student_t
+
     d = pd.read_csv(RESULT)
     base = d[d.arm == "base"].set_index(["seed", "fold"]).rho
     rows = []
     for (part, arm), g in d[d.arm != "base"].groupby(["part", "arm"], sort=False):
         g = g.set_index(["seed", "fold"])
         gain = g.rho - base.reindex(g.index)
-        per_seed = gain.groupby(level=0).mean()
+        h = float(student_t.ppf(0.975, len(gain) - 1) * gain.std(ddof=1) / np.sqrt(len(gain))) if len(gain) > 1 else float("nan")
         rows.append(dict(part=part, arm=arm, n_folds=len(gain), rho=float(g.rho.mean()), gain=float(gain.mean()), gain_sd_over_folds=float(gain.std(ddof=1)),
+                         gain_lo=float(gain.mean()) - h, gain_hi=float(gain.mean()) + h,
                          folds_positive=int((gain > 0).sum()), seeds=int(g.index.get_level_values(0).nunique())))
     s = pd.DataFrame(rows)
     s.insert(2, "base_rho", float(d[d.arm == "base"].rho.mean()))
     s.to_csv(SUMMARY, index=False)
+    return s
+
+
+def run_seed_count(seeds=SEED_COUNT_SEEDS, threads: int = 8, verbose: bool = True) -> pd.DataFrame:
+    """How much does a repeat of the fold assignment buy? The two headline arms on ten seeds, written to a file of their own.
+
+    `base` and `family A shifted 0` are exactly the arms of `run()`, fitted by the same code on the same groups, so the
+    seeds this adds can sit beside the stored ones. They go to `flank_seed_count.csv` rather than to `flank_scale.csv`
+    because `summary()` pairs every arm against the base over the seeds they share and quotes one base mean for the
+    whole table: extra seeds on two arms would move numbers the rest of the table does not have.
+    """
+    from ..build.build_features import load_curated_index
+    from ..harness.curated import load_base, load_block
+    from ..harness import folds as sg
+    from ..controls.mappability_stratum import _groups
+
+    sg.N_JOBS = threads
+    X, y, names, protos = load_base()
+    idx = load_curated_index(verbose=False).set_index(config.ID_COL).reindex(protos).reset_index()
+    groups = _groups(protos)
+    A, _ = load_block("a_flank", protos)
+    done = pd.read_csv(SEED_COUNT) if SEED_COUNT.exists() and SEED_COUNT.stat().st_size else pd.DataFrame(columns=["part", "arm", "seed", "fold", "rho"])
+    rows = done.to_dict("records")
+    for seed in seeds:
+        fold = sg.fold_ids(groups, 5, seed)
+        for arm, M, nf in (("base", X, None), ("family A shifted 0", np.hstack([X, A]), config.N_FEATURES)):
+            if len(done) and ((done.arm == arm) & (done.seed == seed)).any():
+                continue
+            t0 = time.time()
+            pred = _cv(M, y, groups, fold, nf, seed)
+            _record(rows, "seed_count", arm, seed, fold, y, pred)
+            pd.DataFrame(rows).to_csv(SEED_COUNT, index=False)
+            if verbose:
+                print(f"  seed_count   {arm:28s} seed {seed}  rho {spearmanr(y, pred).statistic:.4f}  {time.time() - t0:.0f}s", flush=True)
+    return summary_seed_count(verbose=verbose)
+
+
+def seed_count_folds() -> pd.DataFrame:
+    """The per-fold rho of the two arms over every seed available, the fresh file and the stored one together.
+
+    Seed 41 exists in both: it is refitted here as a control, and the two copies must agree exactly (the same code, the
+    same groups, the same seed), which is checked rather than assumed.
+    """
+    fresh = pd.read_csv(SEED_COUNT)
+    stored = pd.read_csv(RESULT)
+    stored = stored[((stored.part == "base") | (stored.arm == "family A shifted 0")) & stored.seed.isin((41, 42, 43))]
+    key = ["arm", "seed", "fold"]
+    both = fresh.merge(stored, on=key, suffixes=("_fresh", "_stored"))
+    if len(both):
+        gap = float(np.abs(both.rho_fresh - both.rho_stored).max())
+        assert gap < 1e-12, f"the refit of a stored seed does not reproduce it (largest difference {gap:.2e})"
+    return pd.concat([fresh[key + ["rho"]], stored[stored.seed.isin((42, 43))][key + ["rho"]]], ignore_index=True)
+
+
+def summary_seed_count(verbose: bool = True) -> pd.DataFrame:
+    """The gain and its interval as seeds are added, one row per number of repeats.
+
+    Two intervals per row, because they answer different questions: `fold` treats each of the 5S folds as a unit (what
+    the report quotes elsewhere), `seed` treats each seed's mean as the unit, which is the only one of the two whose
+    unit is independent -- the five folds of one seed partition the same guides.
+    """
+    from scipy.stats import t as student_t
+
+    d = seed_count_folds()
+    p = d.pivot_table(index=["seed", "fold"], columns="arm", values="rho")
+    gain = (p["family A shifted 0"] - p["base"]).dropna()
+    seeds = sorted(gain.index.get_level_values(0).unique())
+    rows = []
+    for s in range(1, len(seeds) + 1):
+        g = gain[gain.index.get_level_values(0).isin(seeds[:s])]
+        per_seed = g.groupby(level=0).mean()
+        row = dict(seeds=s, n_folds=len(g), gain=float(g.mean()), fold_sd=float(g.std(ddof=1)),
+                   seed_sd=float(per_seed.std(ddof=1)) if s > 1 else float("nan"))
+        for label, v in (("fold", g.to_numpy()), ("seed", per_seed.to_numpy())):
+            if len(v) > 1:
+                h = float(student_t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / np.sqrt(len(v)))
+                row[f"{label}_lo"], row[f"{label}_hi"], row[f"{label}_half_width"] = float(v.mean()) - h, float(v.mean()) + h, h
+            else:
+                row[f"{label}_lo"] = row[f"{label}_hi"] = row[f"{label}_half_width"] = float("nan")
+        rows.append(row)
+    s = pd.DataFrame(rows)
+    s.to_csv(SEED_COUNT_SUMMARY, index=False)
+    if verbose:
+        print(s.to_string(index=False, float_format=lambda v: f"{v:.5f}"))
+        print(f"written -> {SEED_COUNT_SUMMARY}")
     return s
 
 
@@ -420,17 +523,21 @@ def summary_asymmetric() -> pd.DataFrame:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--parts", nargs="*", default=["window", "resolution", "displacement"], help="window, partition, resolution, displacement, reach, asymmetric")
+    ap.add_argument("--parts", nargs="*", default=["window", "resolution", "displacement"], help="window, partition, resolution, displacement, reach, asymmetric, seed-count")
     ap.add_argument("--seeds", type=int, nargs="*", default=[41])
     ap.add_argument("--threads", type=int, default=6)
     ap.add_argument("--summary-only", action="store_true")
     a = ap.parse_args(argv)
-    main_parts = tuple(p for p in a.parts if p != "asymmetric")
+    main_parts = tuple(p for p in a.parts if p not in ("asymmetric", "seed-count"))
     if not a.summary_only:
         if main_parts:
             run(main_parts, tuple(a.seeds), a.threads)
         if "asymmetric" in a.parts:
             run_asymmetric(a.threads)
+        if "seed-count" in a.parts:
+            run_seed_count(threads=a.threads)
+    elif "seed-count" in a.parts:
+        summary_seed_count()
     if main_parts or a.summary_only:
         print(summary().round(4).to_string(index=False))
         if a.summary_only or "reach" in a.parts or "displacement" in a.parts:

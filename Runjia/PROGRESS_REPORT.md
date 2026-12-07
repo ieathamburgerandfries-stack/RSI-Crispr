@@ -6,9 +6,9 @@
 
 Eight claims, each defended in the finding or part named beside it. **One protocol unless a number is labelled otherwise:** five-fold cross-validation that holds whole genes out (all 33,567 curated guides; guides outside genes grouped in 100 kb blocks), three seeds, FACER's default model (400 trees, 300 columns chosen inside each training fold, nothing searched) and the 20-mer alone as the baseline. The team's shared harness assigns rows to folds at random (five seeds of five-fold `KFold`); the model and its selection are the same, so only the fold assignment differs, and Appendix B3 gives both side by side.
 
-1. **A published feature matrix is a re-encoding of the guide, and the guide-derived families add under 0.02.** 99.0% of its 6,232 columns regenerate from the 20-mer and spell about twenty variables; 412 columns computable for any guide lose 0.00003 ρ against all 6,232 (published matrix, random-row folds of the team's harness; paired interval [−0.0029, +0.0030]). On the whole-gene folds of the one protocol the energy, folding, methylation, periodicity and off-target families add +0.0181, +0.0143, +0.0077, +0.0081 and −0.0003 ρ (the same 300-column selection on both arms), and thermodynamics adds +0.0972, 99% of it from the eight columns that read flanking DNA (Finding 1; Appendix B3).
-2. **The DNA around the cut site predicts cutting, and it is the one large effect.** Flank features raise ρ from 0.547 to 0.707: **+0.161** (sd 0.010 over 15 folds, positive in all). Sealing 20% of the guides by whole gene and re-deriving selection on the rest gives +0.156; scored with eSpCas9 labels the sealed genes give +0.103 [+0.100, +0.107]; inside genes alone +0.085 [+0.078, +0.090] survives (ten seeds), so it is not only gene ranking. Reading the flank features from the guide nearest to an offset of 100 bp, 300 bp, 1 kb or 3 kb keeps 68%, 57%, 32% and 6% of the gain and from 10 kb or more none of it. Repeats, mappability and read depth do not account for it: +0.157 among the 26,146 guides whose every 25-mer within 1 kb is unique, +0.261 among 852 guides with over 10% repeated 25-mers, +0.160 given the control read depth as a column. Across organism it keeps 91% (to *C. rodentium*) and 89% (back) of the locally trained ρ (Findings 2 and 3).
-3. **The signal is GC over a few hundred bases, a step at the AT-rich end.** Two GC columns (the GC fraction of the W nt before the protospacer and after the PAM) give +0.106 at W = 200 nt, the highest of 14 windows (10 to 5,000 nt) and within 0.01 of it from 150 to 500 nt; +0.042 at 5 kb. The purine fraction and the amino fraction in the same windows give no gain (−0.0014 to 0.0000), and the four bases separately at most +0.103. The lowest decile of flank GC (mean −3.154) sits 3.16 label units below the rest and deciles 3 to 10 lie within 0.15 of zero; inside genes the dependence is graded. The dependence on flank GC differs with the base at guide position 20 (Spearman 0.219 [0.186, 0.246] with A, 0.119 [0.089, 0.146] with G), but a flank × guide-score interaction term fits only negligibly better than an additive model (R² +0.0035, ρ +0.0007). The guide's own position × base rules are unrelated between *E. coli* and eukaryotes (median map correlation −0.14 over eight pairs; G at position 20 is −0.33 SD here and positive in all eleven eukaryotic datasets) (Findings 3 and 7).
+1. **A published feature matrix is a re-encoding of the guide, and the guide-derived families add under 0.02.** 99.0% of its 6,232 columns regenerate from the 20-mer and spell about twenty variables; 412 columns computable for any guide lose 0.00003 ρ against all 6,232 (published matrix, random-row folds of the team's harness; paired interval [−0.0029, +0.0030]) — at full size: on 4,000 training rows of the same folds the 412 are **ahead** by +0.0076 [+0.0052, +0.0099]. On the whole-gene folds of the one protocol the energy, folding, methylation, periodicity and off-target families add +0.0181, +0.0143, +0.0077, +0.0081 and −0.0003 ρ (the same 300-column selection on both arms), and thermodynamics adds +0.0972, 99% of it from the eight columns that read flanking DNA (Finding 1; Appendix B3).
+2. **The DNA around the cut site predicts cutting, and it is the one large effect.** Flank features raise ρ from 0.547 to 0.707: **+0.161** (sd 0.010 over 15 folds, positive in all). Sealing 20% of the guides by whole gene and re-deriving selection on the rest gives +0.156; scored with eSpCas9 labels the sealed genes give +0.103 [+0.100, +0.107]; inside genes alone +0.085 [+0.078, +0.090] survives (ten seeds), so it is not only gene ranking. Reading the flank features from the guide nearest to an offset of 100 bp, 300 bp, 1 kb or 3 kb keeps **68%, 57%, 31% and 6%** of the gain (+0.1090 [+0.1034, +0.1146], +0.0915 [+0.0855, +0.0975], +0.0502 [+0.0448, +0.0555], +0.0090 [+0.0049, +0.0132]; three seeds since 7 December) and from 10 kb or more none of it, every interval there containing zero. Repeats, mappability and read depth do not account for it: +0.157 among the 26,146 guides whose every 25-mer within 1 kb is unique, +0.261 among 852 guides with over 10% repeated 25-mers, +0.160 given the control read depth as a column. Across organism it keeps **91.5%** [90.9, 92.2] (to *C. rodentium*) and **89.2%** [88.8, 89.6] (back) of the locally trained ρ, both measured on the same held-out rows as the local model (Findings 2 and 3).
+3. **The signal is GC over a few hundred bases, a step at the AT-rich end.** Two GC columns (the GC fraction of the W nt before the protospacer and after the PAM) give **+0.1062** [+0.1008, +0.1115] at W = 200 nt, the highest of 14 windows (10 to 5,000 nt, three seeds each since 7 December) and within 0.01 of it from 150 to 500 nt; +0.0423 at 5 kb. Where inside that plateau the maximum sits is not resolved: 200 nt beats 250 nt by +0.0005 [−0.0004, +0.0013] in 10 of 15 folds. The purine fraction and the amino fraction in the same windows give no gain at any of the 14 windows (−0.0006 to +0.0006 over 28 arms, every interval containing zero), and the four bases separately at most +0.103. The lowest decile of flank GC (mean −3.154) sits 3.16 label units below the rest and deciles 3 to 10 lie within 0.15 of zero; inside genes the dependence is graded. The dependence on flank GC differs with the base at guide position 20 (Spearman 0.219 [0.186, 0.246] with A, 0.119 [0.089, 0.146] with G), but a flank × guide-score interaction term fits only negligibly better than an additive model (R² +0.0035, ρ +0.0007). The guide's own position × base rules are unrelated between *E. coli* and eukaryotes (median map correlation −0.14 over eight pairs; G at position 20 is −0.33 SD here and positive in all eleven eukaryotic datasets) (Findings 3 and 7).
 4. **The model is out of material, and it is interpretable without being shown to be more interpretable than crisprHAL 2.** No published-matrix column correlates with the champion's out-of-fold residuals above 0.028. Per-column importance on the full matrix is unstable (claim 1); a 104-column non-redundant representation (80 base indicators, 24 flank columns; 88% of the full model's ρ) is readable column by column: SHAP agrees at 0.87 across five tree families, puts 83% of the attribution on the guide indicators (61% of it on positions 15 to 20; G at position 20 −0.33 SD) and 17% on the flank columns (79% of it GC), and the lowest decile of flank GC contributes −0.78 SD, 2.4 times the largest single-base effect (Finding 5).
 5. **The label's ceiling is about 0.946 [0.944, 0.947]** (from crisprHAL 2's replicate counts; 0.942 with a second estimator of the released score), and **FACER reaches ρ 0.7215 on the 1,204 genes no setting ever touched** — the headline figure, the only one free of both locus and selection leakage; the same tuned model reads 0.7314 in gene-grouped CV, where its settings were chosen, and the frozen champion, which searches nothing, reads 0.7074 under the one protocol — so about **0.22 of ρ** is unexplained (0.2245 against 0.946, 0.2205 against 0.942). The field's ceiling of about 0.7 (Haeussler et al. 2016, repeated by Konstantakos et al. 2022) treats a reliability as a ceiling: for a score averaged over two replicates the same agreement of 0.71 to 0.77 gives 0.91 to 0.93 (Finding 6).
 6. **FACER, as shipped, leads crisprHAL 2, as released, on crisprHAL 2's own splits** by **+0.0286** [+0.0239, +0.0331] on eSpCas9 and **+0.0226** [+0.0139, +0.0314] on SpCas9 (paired 95% bootstrap over test guides; the settings search used the labels of the SpCas9 test guides in its development genes, though no weights were fitted on a test row; on the 1,204 genes the search never touched the lead is +0.0324 [+0.0248, +0.0403]). Before tuning no difference is detected (+0.0021 [−0.0031, +0.0072] on eSpCas9, +0.0039 [−0.0047, +0.0124] on SpCas9). On the whole-gene folds of the one protocol, crisprHAL 2 retrained at its published settings on all three seeds (15 folds) reaches **0.6933** ± 0.0114 against **0.7074** ± 0.0088 for the default model (**+0.0140**, ahead in **15 of 15** folds) and **0.7236** ± 0.0079 for the tuned model (**+0.0303**, 15 of 15). Reach explains the default model's small lead and not the tuned model's larger one. The two were tuned with comparable compute rather than equal draws, and three nested searches of crisprHAL 2's own lifted it by at most **+0.0014**, inside its run-to-run noise (Part 5, with BoostMEC at −0.066 as released and a FACER retune inside their eSpCas9 rows).
@@ -109,7 +109,18 @@ on the published matrix moves family A's gain from +0.080 to +0.083 (main-projec
 | 364 indicators only | published | 0.0083 [+0.0057, +0.0109] | loses (all 5 seeds), so the 48 portable columns earn their place |
 | 364 and 1,510 columns (ladder above) | curated | 0.0118 and 0.0096; with family A 0.0143 and 0.0068 | falls short of the 0.005 margin that 427 met only on a one-sided test |
 
-So "412 ≈ all 6,232" holds for the published matrix under a 300-column budget and does not transfer
+**The equivalence is a full-size result: with 4,000 training rows the 412 columns are ahead.** Every row of the table above was
+measured at full size. Fitting both representations on nested subsets of each fold's own training pool — the same 25 random-row
+folds, 300 columns selected inside each subset, champion XGBoost (`interpret/representation.py --scarce`,
+`results/representation_scarce.csv`) — the 412 lead by **+0.0076** [+0.0052, +0.0099] at 4,000 rows (0.4906 against 0.4831, ahead
+in 21 of the 25 folds), are level at 8,000 (0.5164 against 0.5156: **+0.0007** [−0.0021, +0.0035], ahead in 15) and lose on the whole 11,104-row pool
+(0.5255 against 0.5277: **−0.0022** [−0.0044, +0.0001], ahead in 8). The redundant columns cost accuracy while rows are scarce and repay it once they are
+not, with the crossover near 8,000 rows — about seven tenths of this matrix's training pool. The mechanism is the selector: both
+arms take 300 columns, so the portable arm ranks 412 candidates and the full arm 6,232, and ranking by gain on 4,000 rows is the
+noisier job of the two. That is what a hand-built compact representation buys where rows are few — not information, which it has
+less of.
+
+So "412 ≈ all 6,232" holds for the published matrix under a 300-column budget **at full size** and does not transfer
 to the curated cohort, whose arms (6,517 columns = 6,169 regenerated + 348 flank) contain none of
 the 63 hand-named columns in any case. The same redundancy accompanies sixteen model classes
 spanning only 0.116 ρ (published matrix, 3 seeds × 5 folds; eight span 0.1076 on the curated cohort with family A, one seed) and no correlate of the champion's residuals above 0.031 (published matrix with family A given; 0.028 without).
@@ -261,20 +272,42 @@ GRU width were chosen at 378 nt; a re-tune at each width is not yet run
 
 ### 3. The effect belongs to the DNA, and transfers
 
-**Changing the enzyme or the organism costs about a tenth of the performance; changing the kingdom costs all of it.** In the bacterial transfer with the lowest transferred ρ, a model imported from a 236 kb *C. rodentium* screen (Ham et al., 2023) into the *E. coli* genome, the flank features carry **+0.149 of the 0.628** that arrives. That is the sense in which the effect belongs to the DNA: it is the part of the model that survives a change of protein and of host.
+**Changing the enzyme or the organism costs about a tenth of the performance; changing the kingdom costs all of it.** In the bacterial transfer with the lowest transferred ρ, a model imported from a 236 kb *C. rodentium* screen (Ham et al., 2023) into the *E. coli* genome, the flank features carry **+0.1423 of the 0.6289** that arrives [+0.1327, +0.1520], ahead in all 15 folds. That is the sense in which the effect belongs to the DNA: it is the part of the model that survives a change of protein and of host.
 
-Each row trains FACER on one screen and predicts another with no retraining or recalibration. *Transferred* is the imported model's ρ on the target; *local* is the same architecture trained on the target (random-row 5-fold CV, seed 41), the ceiling for a transfer; *retained* is their ratio; the last column is the part of the transferred ρ owed to flank features (base + family A minus base alone, both transferred; `results/transfer_model.csv`, `results/transfer.csv`, 3 seeds).
+Each row trains FACER on one screen and predicts another with no retraining or recalibration. Since 7 December every bacterial
+row is **paired**: the target's guides are split into grouped folds, the *local* model is fitted on the other four folds, the
+*arriving* model is a single fit on the whole source screen, and both are scored on **the same held-out rows**, three model seeds
+× five folds, the XGBoost champion on both sides (`transfer.py --retention`, `results/transfer_retention.csv`). *Retained* is
+then a paired ratio with an interval rather than two numbers from different fits; the last column is the part of the arriving ρ
+owed to flank features (base + family A minus base alone, both arriving, paired over the same folds). `GroupKFold` is
+deterministic, so the five held-out sets are the same for every seed and the 15 values are 5 partitions × 3 model seeds. The
+kingdom row is not of this kind and keeps its own measurement (Limits).
 
-| variable changed | from → to | transferred ρ | local ρ | retained | of which family A |
-|---|---|---:|---:|---:|---:|
-| **nuclease** | SpCas9 → eSpCas9, same genome and library (see Limits) | 0.689 | 0.784 | **88%** | +0.098 |
-| **nuclease + organism** | *E. coli* SpCas9 → *C. rodentium* TevSpCas9 | 0.698 | 0.766 | **91%** | +0.072 |
-| **the same, reversed** | *C. rodentium* TevSpCas9 → *E. coli* SpCas9 | 0.628 | 0.708 | **89%** | **+0.149** |
-| **kingdom**, shared columns only | *E. coli* → human (published matrices; 6,216 shared columns, no family A on the human side; human-fitted settings) | −0.039 | 0.508 | **0%** | — |
+| variable changed | from → to | rows/fold | arriving ρ | local ρ | retained | of which family A |
+|---|---|---:|---:|---:|---|---|
+| **nuclease** | SpCas9 → eSpCas9, same genome and library (see Limits) | 11,898 | 0.6936 | 0.7888 | **87.9%** [87.8, 88.0] | +0.0950 [+0.0918, +0.0983] |
+| **the same, on the guides the source never saw** | the 5,184 per fold absent from the SpCas9 library | 5,184 | 0.6664 | 0.7843 | **85.0%** [84.7, 85.2] | +0.1031 [+0.1009, +0.1053] |
+| **nuclease + organism** | *E. coli* SpCas9 → *C. rodentium* TevSpCas9 | 5,042 | 0.6984 | 0.7630 | **91.5%** [90.9, 92.2] | +0.0725 [+0.0646, +0.0804] |
+| **the same, reversed** | *C. rodentium* TevSpCas9 → *E. coli* SpCas9 | 6,713 | 0.6289 | 0.7051 | **89.2%** [88.8, 89.6] | **+0.1423** [+0.1327, +0.1520] |
+| **kingdom**, shared columns only | *E. coli* → human (published matrices; 6,216 shared columns, no family A on the human side; human-fitted settings) | — | −0.039 | 0.508 | **0%** | — |
+
+The unpaired figures these replace are within half a point of them in every row — 0.689/0.784, 0.698/0.766 and 0.628/0.708 from
+`transfer_model.csv` and `transfer.csv`, i.e. 87.9%, 91.1% and 88.7%, against 87.9%, 91.5% and 89.2% here — so the re-measurement confirms the table rather than changing it; what it adds is the
+interval, the like-for-like denominator and the separation of the shared guides.
+
+Three things the paired design settles. (i) **The flank features raise retention, they do not merely survive it.** Without family
+A the same three transfers keep 87.4% [87.1, 87.7] (eSpCas9, all rows), 88.7% [88.1, 89.3] (*C. rodentium*) and 88.2% [87.6, 88.8]
+(reversed); adding it lifts them by **+0.6** [+0.3, +0.8], **+2.8** [+2.1, +3.6] and **+1.0** [+0.3, +1.7] points, and on the
+eSpCas9 guides the source never saw by **+2.8** [+2.5, +3.2] points, from 82.1% to 85.0%. (ii) **The eSpCas9 row's headline
+percentage is inflated by the shared library**, which is what the paper is marked for: the same model keeps 87.9% over all
+held-out rows and **85.0%** over the rows whose protospacer is absent from the SpCas9 screen — a gap of **2.96 points** [2.67,
+3.24], ahead in 15 of 15 folds. (iii) **For the two *C. rodentium* rows the restriction is vacuous** (the same figures to four
+decimals), because 25,209 of 25,210 and 33,566 of 33,567 guides are absent from the other screen's library: those two screens are
+sequence-disjoint but for one guide.
 
 A surviving effect under a new organism and nuclease (rows 2–3) is not about SpCas9's idiosyncrasies nor about *E. coli*'s composition; the eSpCas9 row supports the nuclease half only through the guides absent from the training screen (Limits). The human row failing is the control on these: a model that transferred everywhere would indicate a methodological artefact rather than biology.
 
-*Limits.* The first row shares its library with the training screen: all 33,567 SpCas9 guides are among the 59,489 eSpCas9 guides, so 56% of the eSpCas9 test rows are training guides and the row shows label transfer across nuclease on one library, not sequence generalisation; on the 25,922 eSpCas9 guides absent from the SpCas9 screen the transferred ρ is 0.662 and the family A share +0.103 (seed 41; 0.689 and +0.098 on all rows), so the share does not rest on the shared guides; the two *C. rodentium* rows are sequence-disjoint from the *E. coli* screens (one shared 20-mer). The first three rows are LightGBM on base + family A; the kingdom row is the XGBoost champion on the shared columns only, which carry no family A on the human side; built on both sides, family A transfers with a positive sign (Part 3). The kingdom row's −0.039 [−0.054, −0.024] (bootstrap over test rows) is the human-fitted-settings figure; at the champion's settings it is −0.046 [−0.061, −0.031]. The transferred ρ is the prediction of the whole human matrix by a model trained on *E. coli* and does not depend on how human rows are folded, but the local ρ of 0.508 is on row-wise human folds in which 49% of rows have a twin in training (twin-grouped: 0.2515, `human_twin_check.csv`); the retained share is negative under either denominator, and the row has not been re-run on the deduplicated matrix (Part 3). A fifth change, from a cleavage assay to a dCas9 silencing screen, alters what is measured and not only what is varied (zero-shot ρ 0.061 on Cui et al.'s screen against 0.458 for a model trained on it, gene-grouped folds); it is a boundary experiment and is not in the table (Appendix B5).
+*Limits.* The first row shares its library with the training screen: all 33,567 SpCas9 guides are among the 59,489 eSpCas9 guides, so 56% of the eSpCas9 test rows are training guides and the row shows label transfer across nuclease on one library, not sequence generalisation; on the 25,922 eSpCas9 guides absent from the SpCas9 screen the transferred ρ is 0.662 and the family A share +0.103 (seed 41; 0.689 and +0.098 on all rows), so the share does not rest on the shared guides — the paired re-measurement above puts that share at +0.1031 [+0.1009, +0.1053] on the absent rows against +0.0950 [+0.0918, +0.0983] on all of them, and the retention at 85.0% against 87.9%; the two *C. rodentium* rows are sequence-disjoint from the *E. coli* screens (one shared 20-mer). The four bacterial rows are the XGBoost champion on base + family A (the unpaired figures they replaced were LightGBM); the kingdom row is the same champion on the shared columns only, which carry no family A on the human side; built on both sides, family A transfers with a positive sign (Part 3). The kingdom row's −0.039 [−0.054, −0.024] (bootstrap over test rows) is the human-fitted-settings figure; at the champion's settings it is −0.046 [−0.061, −0.031]. The transferred ρ is the prediction of the whole human matrix by a model trained on *E. coli* and does not depend on how human rows are folded, but the local ρ of 0.508 is on row-wise human folds in which 49% of rows have a twin in training (twin-grouped: 0.2515, `human_twin_check.csv`); the retained share is negative under either denominator, and the row has not been re-run on the deduplicated matrix (Part 3). A fifth change, from a cleavage assay to a dCas9 silencing screen, alters what is measured and not only what is varied (zero-shot ρ 0.061 on Cui et al.'s screen against 0.458 for a model trained on it, gene-grouped folds); it is a boundary experiment and is not in the table (Appendix B5).
 
 #### Two confound controls
 
@@ -447,7 +480,7 @@ The curated label's ceiling is higher than the published one's, **0.946 against 
 
 ### 7. What the signal is made of: GC over a few hundred bases, a seed region that inverts between kingdoms, and the two coupled
 
-**Claim.** The flanking effect of Findings 2–3 is carried by **GC specifically**, is **side-symmetric**, is highest at **200 nt** of 14 windows, with a plateau from 150 to 500 nt and no structure finer
+**Claim.** The flanking effect of Findings 2–3 is carried by **GC specifically**, is **side-symmetric**, is highest at **200 nt** of 14 windows (three seeds, 15 folds; the plateau from 150 to 500 nt is what replicates, not the best cell inside it) and has no structure finer
 than ~250 nt, and **interacts with the PAM-proximal seed** rather than adding to it. Pooled across the genome its response to composition is mostly a **step at the
 AT-rich end**, with a gentler graded component inside genes. Separately, the guide's own position-specific base preferences are confined to the seed and are **unrelated
 between *E. coli* and eukaryotes**; the strongest one inverts. No importance is read off the model (Finding 5) (`mechanism.py`, `novel_followups.py`, `hypotheses.py`,
@@ -465,14 +498,26 @@ between *E. coli* and eukaryotes**; the strongest one inverts. No importance is 
 Purine fraction is within ±0.018 of zero everywhere while GC runs +0.15 to +0.20, which excludes a mechanism keyed to purine/pyrimidine asymmetry. The effect tracks
 **absolute** composition, not enrichment against the genome's own background (expressing every window as a percentile of its own genome's distribution does not improve
 *E. coli* → *C. rodentium* transfer: 0.7142 → 0.7105, seed 41, no interval), and DNA-shape descriptors are a reparameterisation of composition, not a second channel
-(Appendix B4). *Limit:* of the three two-way splits of the four bases, strong/weak (GC) carries the effect and purine/pyrimidine does not; amino/keto was run later (`flank_scale.csv`, partition arms): purine and amino give no gain at any of 14 windows (−0.0014 to 0.0000), and the four bases separately at most +0.103. This
+(Appendix B4). *Limit:* of the three two-way splits of the four bases, strong/weak (GC) carries the effect and purine/pyrimidine does not; amino/keto was run later (`flank_scale.csv`, partition arms, three seeds since 7 December): purine and amino give no gain at any of the 14 windows — the 28 arms span **−0.0006 to +0.0006** and every one of their intervals contains zero. Splitting the same windows into the four bases separately (8 columns instead of 2) does not beat the GC pair either: at most **+0.1027**, at 250 nt, and behind GC at eight of the nine windows they share, by +0.0024 to +0.0041 with intervals clear of zero (+0.0008 [−0.0008, +0.0025] at 1,000 nt). This
 identifies the variable, not the physics (see I1).
 
 **(b) It is side-symmetric, so it is not the orientation effect.** Upstream and downstream agree to within 0.026 at every window. A directional process (fork direction,
 transcription direction, one-sided resection) cannot produce that, so the orientation effect (Part 2, biology item 3; Δ 0.051 [0.020, 0.082] against a curated TSS, 0.025 [−0.003, +0.053] once matched for distance and GC) and the composition effect are two
 different things.
 
-**(c) The signal is highest at 200 nt, within 0.01 from 150 to 500 nt, and has no structure below ~250 nt.** The association in (a) rises from 50 to 250 nt and falls by 1,000 nt on both sides. Binning
+**(c) The signal is highest at 200 nt, within 0.01 from 150 to 500 nt, and has no structure below ~250 nt.** The association in (a) rises from 50 to 250 nt and falls by 1,000 nt on both sides. The window ladder itself (two GC columns over the W nt on each side, added to the 20-mer; curated cohort, whole genes held out, three seeds × five folds since 7 December, paired fold by fold; `flank_scale.csv` part `window`, summary in `flank_scale_summary.csv`):
+
+| W (nt) | gain in ρ | 95% over the 15 folds | | W (nt) | gain in ρ | 95% over the 15 folds |
+|---:|---:|---|---|---:|---:|---|
+| 10 | +0.0228 | [+0.0204, +0.0251] | | 250 | +0.1057 | [+0.1005, +0.1109] |
+| 25 | +0.0522 | [+0.0479, +0.0566] | | 300 | +0.1047 | [+0.0994, +0.1100] |
+| 50 | +0.0770 | [+0.0728, +0.0813] | | 400 | +0.1006 | [+0.0948, +0.1063] |
+| 75 | +0.0882 | [+0.0832, +0.0933] | | 500 | +0.0975 | [+0.0913, +0.1038] |
+| 100 | +0.0958 | [+0.0908, +0.1009] | | 1,000 | +0.0812 | [+0.0753, +0.0870] |
+| 150 | +0.1031 | [+0.0985, +0.1077] | | 2,000 | +0.0610 | [+0.0567, +0.0652] |
+| **200** | **+0.1062** | **[+0.1008, +0.1115]** | | 5,000 | +0.0423 | [+0.0365, +0.0481] |
+
+At its best window the two-column arm recovers **66%** of the whole 348-column family's +0.1608 on the same folds. Six windows — 150 to 500 nt — lie within 0.01 of the top, and the top is not separable from its neighbours: 200 nt over 250 nt is **+0.0005** [−0.0004, +0.0013], ahead in 10 of 15 folds. What replicates is the plateau and its edges (200 nt over 100 nt **+0.0103** [+0.0083, +0.0123] and over 500 nt **+0.0086** [+0.0069, +0.0103], both 15 of 15 folds), not the identity of the best cell inside it. Before 7 December the five finer windows existed only as seed-41 cells of the asymmetric search, so this ranking rested on one partition (Appendix C0, "A search is not a table"). Binning
 the flank at increasing resolution saturates (curated genic guides, gene-grouped five-fold CV, seeds 41–43, tuned settings with the top-450 selector; reference: family A's
 four nested windows, 24 columns, ρ 0.6732):
 
@@ -636,9 +681,10 @@ gene-grouped), **+0.156 on sealed genes** (a 20%-of-guides whole-gene holdout wh
 choices, not family A's design; +0.080 on the published matrix) and **+0.170 once the model is tuned** (gene-grouped, 3 seeds,
 30,203 genic guides; the champion's figure on the same folds is +0.156; Finding 4). It is a local compositional
 gradient, not a motif (texture-preserving null, which also measures its autocorrelation length), not gene ranking
-(+0.085 survives inside genes; Finding 3), and it survives holding out whole genes; read depth and mappability are excluded (strict stratum +0.157, repeated +0.261, given depth +0.160; Finding 3). It transfers across nuclease and organism (88–91% of the locally trained ρ retained with
-no retraining; the nuclease row scores guides that were in the training library, so the *C. rodentium* rows carry the
-sequence-disjoint claim) and, built on both sides, across kingdoms, where the shared published columns alone do not: it is
+(+0.085 survives inside genes; Finding 3), and it survives holding out whole genes; read depth and mappability are excluded (strict stratum +0.157, repeated +0.261, given depth +0.160; Finding 3). It transfers across nuclease and organism (85–92% of the locally trained ρ retained with
+no retraining, measured on the same held-out rows as the local model; the nuclease row scores guides that were in the training
+library, and on the guides it never saw it keeps 85.0% [84.7, 85.2], so the *C. rodentium* rows carry the sequence-disjoint
+claim) and, built on both sides, across kingdoms, where the shared published columns alone do not: it is
 worth **+0.023 ρ** on the human matrix on its own ground (0.3063 → 0.3289, twin-grouped folds, ahead in 15 of 15 folds;
 `EXTENSION_LOG.md` §21.6) and the transfer point estimates change from −0.049 and −0.010 (base columns, same rows) to
 +0.022 and +0.017 (Part 3; Jacky's result, no intervals). Whether it needs a break is **not settled**: on dCas9
@@ -763,6 +809,28 @@ guide of order 2, matched on out-of-fold recoverability (R² 0.34–0.48 against
   local figures do: on twin-grouped folds the local ρ behind Finding 3's 'retained' share falls from 0.508 to 0.2515, the
   family-A increment halves (+0.048 to +0.023) and the human champion reaches **0.3377** against 0.7314 here (a different
   cohort and representation); the matrix needs deduplication first, and the local figures of Finding 3 have not been re-run.
+
+  **The human increment under three partitions of one protocol.** The same 16,490 located guides, the same columns, selector
+  and frozen champion, three seeds × five folds in every row, so only the partition differs
+  (`compare/human_shape.py --protocols`, `results/human_protocol_compare.csv`; the interval is the paired t over that row's
+  own 15 folds):
+
+  | the partition | base | base + family A | family A's increment | folds ahead |
+  |---|---:|---:|---:|---:|
+  | random rows | 0.3807 | 0.4287 | **+0.0480** [+0.0417, +0.0544] | 15 of 15 |
+  | identical 20-mers kept together | 0.3063 | 0.3289 | **+0.0226** [+0.0187, +0.0266] | 15 of 15 |
+  | locus-grouped, 10 kb — the analogue of the whole-gene design | 0.2987 | 0.3169 | **+0.0182** [+0.0108, +0.0255] | 14 of 15 |
+
+  The two strict partitions agree inside their intervals, and the random-row one is 2.1 and 2.6 times them: that gap is the
+  twin leak, not a protocol subtlety. The locus clusters are gene-scale and hold the twins as well — 1,324 clusters over the 16,490
+  guides, median 10 guides each, and **none of the 4,201 repeated 20-mers is split across two clusters** — so this row, not
+  the twin row, is the human counterpart of the *E. coli* whole-gene number (+0.1612 [+0.1556, +0.1669]). A teammate's
+  gene-grouped arm reads +0.0441 [+0.0247, +0.0636] (`folds_hdisc_grp_base{,A}_gene.csv` in the shared repository, 0.2972 →
+  0.3413, **one seed** and five folds, its own cohort, its own family A build and its own selection, in which 46 to 58 of
+  the selected columns are family A's), above the locus-grouped interval; its random-row companion, +0.0525 [+0.0475, +0.0574],
+  overlaps the random-row row above, so the two pipelines agree where the partition agrees and differ where it does not. Which of
+  gene labels, row set, column count or the single seed accounts for it is **not settled here**, and cannot be: this fork
+  has no human gene annotation, and the arm is a teammate's to re-run.
 - **The label is survival, not cutting.** Measured efficiency is **P(cut) × P(the break is unsurvivable)**, every model
   here is fitted to the product, and no experiment separates the terms; the dCas9 screens did not (Appendix B5).
   RecBCD attenuation at Chi sites, the one repair route testable from sequence, is excluded: Chi sits at the 41st
@@ -1558,6 +1626,34 @@ Design: base representation against base + one family, 5 seeds × 5 folds, selec
 | `f_methylation` | short flank (±20 nt at the PAM; Dam, Dcm) | 17 (2) | +0.003 | +0.008 | +0.007 | 93% |
 | `h_offtarget` | genome (off-target burden) | 13 (1) | +0.000 | +0.001 | +0.000 | 23% |
 
+**The same eleven families with whole genes held out — the protocol of the one design, and the table with intervals.** Three
+seeds × five folds (15 folds), the 300-column selection inside each training split on both arms, the frozen champion; the
+baseline is the 20-mer under the same selection (ρ **0.5461**; **0.5466** with no selection at all)
+(`curated_ablation.py --paper-folds`, `results/ablation_paper_folds_summary.csv`). The interval is the paired t over that
+family's own 15 folds.
+
+| family | Δρ, whole genes held out | folds ahead |
+|---|---:|---:|
+| `a_flank` | **+0.1612** [+0.1556, +0.1669] | 15 of 15 |
+| `d_supercoiling` | **+0.1363** [+0.1311, +0.1416] | 15 of 15 |
+| `i_shape` | **+0.1174** [+0.1115, +0.1232] | 15 of 15 |
+| `d_mechanics` | **+0.0972** [+0.0920, +0.1023] | 15 of 15 |
+| `e_nucleoid` | +0.0651 [+0.0605, +0.0698] | 15 of 15 |
+| `g_transcription` | +0.0455 [+0.0420, +0.0490] | 15 of 15 |
+| `b_energy` | +0.0181 [+0.0153, +0.0209] | 15 of 15 |
+| `c_folding` | +0.0143 [+0.0127, +0.0158] | 15 of 15 |
+| `j_periodicity` | +0.0081 [+0.0060, +0.0102] | 15 of 15 |
+| `f_methylation` | +0.0077 [+0.0062, +0.0092] | 15 of 15 |
+| `h_offtarget` | −0.0003 [−0.0011, +0.0005] | 7 of 15 |
+| `d_mechanics`, its 22 guide columns | +0.0103 [+0.0081, +0.0125] | 15 of 15 |
+| `d_mechanics`, its 8 flank columns | +0.0963 [+0.0908, +0.1018] | 15 of 15 |
+
+`h_offtarget` is the only family whose interval contains zero. Four families — supercoiling, shape, nucleoid and
+transcription — are larger than every guide-derived family, and two of them are larger than thermodynamics; a presentation
+that shows only `a_flank` and `d_mechanics` beside the five small ones leaves that out (`PAPER_EDITS.md`, Part 2 entry 4).
+The intervals resolve differences of a few thousandths *within this screen* and say nothing about another one
+(Appendix C0, "How many repeats").
+
 **What became of each family.** `a_flank` is the finding (Finding 2). `d_supercoiling` is read density (the untagged GapR control predicts almost as well as the ChIP, +0.0087 against +0.0111 on the published matrix with 100 kb blocks), mostly gene dosage recoverable from distance to *oriC*: a trap, not biology (Part 2, biology item 6). `i_shape` is family A re-expressed as bendability, **+0.120** standalone (+0.036 on the published matrix) and **+0.0009** on top of A (`a_flank` + `i_shape` +0.1647 against `a_flank` +0.1638; +0.0010 on the published matrix; Appendix B4): a near-duplicate, not a null. In `d_mechanics` the 8 flanking columns carry +0.097 of the +0.099 (Finding 1); the guide-only effect is +0.011 (the 20 `d_mechanics` columns the guide determines linearly) to +0.019 (`b_energy`) on two independent measurements, because `b_energy`'s and `c_folding`'s shares of it are the same spacer-fold column entered twice (Appendix B). `e_nucleoid` and `g_transcription` read external position-indexed tracks and carry a real locus component (below). `c_folding` is small but real (Part 2, further inferences, item 3). `j_periodicity`, `f_methylation` and `h_offtarget` are null or nearly so (+0.011, +0.008 and +0.001 on the curated cohort; six of `h_offtarget`'s thirteen columns are constant zero by construction of the cohort).
 
 **The ranking transfers; the scale does not.** The published and curated columns rank-correlate at **ρ = 0.97**, every family gains, and the median inflation is **3.2×** (the ten families with a positive published increment; 1.9× for `c_folding` to 4.9× for `d_mechanics`); ratios of Δρ are not ratios of information, and every family statement elsewhere is a difference. For family A the 2.1× rise is accounted for by the **2.96× steeper** flank-composition slope in the guides crisprHAL adds (Appendix B2a); that the other families that read genomic context inherit the same multiplier is an inference, not tested family by family. The two Δρ columns are not comparable as levels: the published base contains the 63 hand-named summaries and the curated base (6,169 sparse indicator columns, 300 selected) has none.
@@ -1664,9 +1760,73 @@ A model fitted on one screen cannot score above that screen's agreement with ano
 | software | Python 3.12.15; numpy 2.5.3, pandas 3.0.6, scipy 1.18.1, scikit-learn 1.9.1; LightGBM 4.7.0, XGBoost 3.4.1, CatBoost 1.2.10; SHAP 0.52.0; PyTorch 2.14.1 (the CNN controls) |
 | machine, for every timing in this report | Apple M5, 10 cores, 16 GB, macOS 26.6.2 |
 | seeds | `config.SEEDS = (41, 42, 43, 44, 45)`; `config.N_SPLITS = 5`; every seed is passed explicitly to the model, the selector and the fold splitter, so no arm depends on global RNG state |
-| replication | ablations five seeds × five folds (25 fits per arm); the tuned-model numbers (the 70/30 search, `tuned_ablation.py --design family_a`), the Appendix B4 shape arms, the CRISPRi screens, the shift-distance null and the GC-strata test three seeds (41–43) × five folds; the within-gene decompositions ten seeds; head-to-head against crisprHAL 2 seed 41 only, because each of their fits costs ~21 min |
+| replication | ablations five seeds × five folds (25 fits per arm); the tuned-model numbers (the 70/30 search, `tuned_ablation.py --design family_a`), the Appendix B4 shape arms, the CRISPRi screens, the shift-distance null and the GC-strata test three seeds (41–43) × five folds; the within-gene decompositions and the repeat-count ladder below ten seeds (41-50); head-to-head against crisprHAL 2 seed 41 only, because each of their fits costs ~21 min |
 | selector | `config.SELECTOR = "xgboost"`, a throwaway model that only ranks columns; fitted **inside the training split of each fold**, never on the full data |
 | resumability | each fold is written to `results/folds_<tag>.csv` as it finishes and a recorded fold is skipped, so a crash loses one fold rather than an experiment |
+
+**How many repeats, and why three.** Noshay et al. specify **five-fold cross-validation** and state no repeat of it (NAR
+51:10147, 'Iterative random forest model': five folds, each an 80/20 split; our run of their own program uses five folds on one
+seed, `compare/noshay_replicate.py`). Their five is a count of
+**folds**, and this project uses five folds as well; what the protocol above calls three seeds is the number of times the whole
+five-fold partition is rebuilt — a dimension their protocol does not have at all. Three repeats is therefore three times their
+replication, not three fifths of it.
+
+Three is also where the spread stops being about the partition. On the headline arm — family A's gain over the 20-mer under the
+same 300-column selection, whole genes held out, 33,567 guides — the three per-seed means are **0.16076**, **0.16211** and
+**0.16089**: a between-seed sd of **0.00075** against a within-seed fold sd of **0.01027**, **13.8×** larger. Read as a two-level
+model the partition's own variance component is **zero** — the three per-seed means are closer together than fold noise over five
+folds predicts — so a repeat does not average away a systematic partition effect, because there is no measurable one; it buys five
+more folds. `GroupKFold` is deterministic, so under `arc5` and `bin10k` the five held-out sets are identical for every seed and
+only the model and selector seed moves.
+
+**The ladder, measured to ten seeds.** The same contrast was run on ten partitions, seeds 41–50 (`flank_scale.py --parts
+seed-count`: eight fresh partitions, 80 fits, 44 min on three threads; seeds 42 and 43 are re-read from `flank_scale.csv`, and
+the seed-41 refit reproduces its stored rows to 1e-12; `results/flank_seed_count.csv`, summary `flank_seed_count_summary.csv`).
+Each row uses the first *S* seeds; the fold interval is a 95% t interval over the 5*S* folds, the seed interval one over the *S*
+per-seed means.
+
+| seeds | folds | gain | 95% over folds | half-width | 95% over seed means |
+|---:|---:|---:|---|---:|---|
+| 1 | 5 | 0.1606 | [0.1451, 0.1761] | 0.0155 | — |
+| 2 | 10 | 0.1612 | [0.1528, 0.1695] | 0.0084 | [0.1541, 0.1682] |
+| **3** | **15** | **0.1608** | **[0.1554, 0.1662]** | **0.0054** | **[0.1586, 0.1629]** |
+| 5 | 25 | 0.1610 | [0.1561, 0.1659] | 0.0049 | [0.1601, 0.1618] |
+| 10 | 50 | 0.1612 | [0.1582, 0.1642] | 0.0030 | [0.1606, 0.1618] |
+
+Three readings. (i) **The estimate does not move.** At every *S* from one to ten the gain stays within **0.1606–0.1612**, a
+spread of **0.0006**, 0.4% of the gain itself; nothing in this report turns on which of them is quoted. (ii) **One seed is the
+only inadequate choice.** Its interval is ±**0.0155**, nearly three times the three-seed one, because five folds leave the *t*
+multiplier at **2.78**. (iii) **Past three the return is small and slow.** Three seeds to five narrows the fold interval by
+**10%** (0.0054 to 0.0049 — the 1/√n ideal is 23%, and the shortfall is the fold sd's own wobble between partitions), three to
+ten by **45%** (to 0.0030), at 1.7× and 3.3× the fitting cost. The between-seed sd over all ten seeds is **0.00080** against a
+fold sd of **0.01057**, **13.2×** larger: the three-seed decomposition above, unchanged by seven more partitions.
+
+What no number of repeats narrows is the part that binds: every repeat re-uses the same 33,567 guides of one screen, so these
+intervals are a resolution statement **inside** this screen, not a confidence interval for the next one. The screen-to-screen
+quantity is measured separately and is an order of magnitude larger — ρ **+0.429** between two libraries against **+0.689**
+between two arms of one experiment (Finding 6, the CRISPRi agreement table) — and no seed count touches it.
+
+**A search is not a table.** One place a single seed is still the right design: a *search* over many settings may explore on
+one partition and confirm its pick on fresh ones, because what has to survive replication is the winner, not every cell.
+`flank_scale.py --parts asymmetric` works that way by construction — 33 window pairs scored on seed 41, then the base arm,
+the centre cell 250/250 and the selected cell re-run on seeds 42 and 43 (`results/flank_window_tune.csv`: 15 folds for those
+three arms, 5 for the rest) — and so does the 627-draw hyperparameter search. What a one-seed *table of results* cannot do is
+support a ranking among its cells. Every part of `flank_scale.py` that the documents read as a measurement — window, partition,
+displacement, resolution, reach — is on three seeds since 7 December, and the five finer GC windows that lived only in the search
+were refitted inside part `window` so that the window ranking is a table and not a search result. On three seeds that ranking
+mostly holds (GC over the other partitions and over the four base fractions, and the 150–500 nt plateau); the one part of it the
+data still does not resolve is which cell inside the plateau is best, 200 nt leading 250 nt by +0.0005 [−0.0004, +0.0013]
+(`PAPER_EDITS.md`, Part 2 entry 9).
+
+**What is still quoted on one seed, and why.** After 7 December the list is short enough to write out, so that no table has to
+carry an exception of its own:
+
+| what | why one seed |
+|---|---|
+| the head-to-heads against crisprHAL 2 (Tables 10–11 and the matched-span row) | each of their fits costs about 21 minutes, and the comparison is paired fold by fold within the seed |
+| the 627-draw hyperparameter search, the eight-knob XGBoost sweep, the asymmetric window search | searches, not tables: each explores on seed 41 and its winner is re-run on seeds 42 and 43 (and the symmetric cells of the window search are now a three-seed table in their own right) |
+| the three layer increments of family A (+0.074 near-cut, +0.055 to crisprHAL's span, +0.035 windows; `headtohead.csv`) | LightGBM arms on the full curated matrix; the near-cut arm has three of its five folds, which the text says where the number is used. A three-seed version is about an hour of fitting and has not been run |
+| single controls with their own statement of uncertainty — the selector control on `d_mechanics`, the percentile-transfer check (0.7142 → 0.7105, no interval), the counterfactual and attribution diagnostics | each is a control or a diagnostic on a fixed model, not a cell in a ranking |
 
 **Timings.** Every millisecond figure in this report (featuriser costs, end-to-end tables, ratios against crisprHAL 2) is wall-clock on **one thread** of the machine above, median of repeated calls after a warm-up, with `OMP_NUM_THREADS` and the three sibling variables pinned to 1 so no arm uses more cores than another. The **ratios travel and the absolutes do not**: another machine will move 0.036 and 1.214 ms together, and the 34× with much less. The audit compares each quoted timing with the measurement stored in `results/`, so re-measuring on other hardware makes those lines fail, correctly; re-quote them rather than widening the tolerance. A module that measures at import can silently re-measure them under load (`EXTENSION_LOG.md` §22.4).
 

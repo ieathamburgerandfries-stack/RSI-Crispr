@@ -3,7 +3,7 @@
 The live paper is two tabs of the shared Doc: **Actual Report (Uncut)** and **Appendix**. A sentence in them that is wrong or
 questionable carries a **♄** and nothing else, so that the paper's own text is never rewritten from this side; this file is where
 the reason, the evidence and a suggested wording live. Every ♄ in the paper has an entry or a row here. Counted in the Doc at
-13:48 on 7 December there are **11 in the report tab and four in the appendix** -- down from 16 and four earlier the same day:
+13:48 on 7 December, and again at 17:16 when the Doc was re-read to write Part 5, there are **11 in the report tab and four in the appendix** -- down from 16 and four earlier the same day:
 two were cleared from this side on the user's instruction (Part 2, entries 2 and 3) and three more came off while their sentences
 stayed as they were (Part 4).
 
@@ -141,17 +141,19 @@ was marked for saying "five matched gene-grouped validation folds using the same
 > grouped into 100 kb genomic blocks. This was repeated across three random seeds unless otherwise stated.
 <!-- quoted:end -->
 
-True of Tables 3, 4 and 10. Nothing in the main text states the exceptions, and there are four:
+True of Tables 3, 4 and 10. Nothing in the main text stated the exceptions, and there were four. **Three of them were re-measured
+on 7 December so that the sentence covers them too**; what is left is one deliberate departure, and it is about the partition
+rather than the repeat count:
 
-| table | what its file holds |
-|---|---|
-| 2 and 9 | the published matrix on **five random-row folds over five seeds** (25 folds in `ablation_main.csv`; `interpret/representation.py`: "shuffled five-fold over rows, seeds 41 to 45") |
-| 5 | **one seed** -- the `seeds` column of `flank_scale_summary.csv` is 1 for every window arm, against 3 for Table 4's reach ladder |
-| 6 | **LightGBM**, not the XGBoost configuration described two sentences earlier, one fit per seed on the whole source screen (`transfer_model.csv`) |
-| 7 | row 1 is five folds on one seed, row 2 is fifteen folds on three |
+| table | what its file held | what it holds since 7 December |
+|---|---|---|
+| 2 and 9 | the published matrix on **five random-row folds over five seeds** (25 folds in `ablation_main.csv`; `interpret/representation.py`: "shuffled five-fold over rows, seeds 41 to 45") | unchanged, and this one is deliberate: five seeds is more replication than the sentence promises, and the random-row partition is the design of the matrix's own paper and of the program Table 9 compares against, so re-partitioning by gene would make the comparison incomparable rather than stricter |
+| 5 | **one seed** -- the `seeds` column of `flank_scale_summary.csv` was 1 for every window arm, against 3 for Table 4's reach ladder | **three seeds, 15 folds, every arm of parts `window` and `partition`**, each gain paired fold by fold against the 20-mer with a 95% interval; the five finer GC windows (75 to 400 nt), which existed only as seed-41 cells of the asymmetric search, were added so the ranking among windows rests on three partitions |
+| 6 | **LightGBM**, not the XGBoost configuration described two sentences earlier, and a ratio of two numbers from different fits (`transfer_model.csv`) | **the XGBoost champion, three seeds, local and arriving scored on the same held-out rows** (`transfer.py --retention`, `transfer_retention.csv`), so each retention percentage is a paired quantity with an interval |
+| 7 | row 1 is five folds on one seed, row 2 is fifteen folds on three | **all three human designs on three seeds x five folds** (`human_protocol_compare.csv`), so the three Delta-rho values differ by partition alone -- see entry 6 |
 
-**Suggested:** keep the sentence for the protocol it describes, and add one clause naming the tables measured otherwise (the
-published-matrix tables on random rows, the composition sweep on one seed, the transfer table under LightGBM).
+**Suggested:** keep the sentence, and replace "unless otherwise stated" with the one real exception: that the published-matrix
+tables (2 and 9) use the random-row five-fold partition of the matrix's own paper, over five seeds.
 
 ### 2. Report, Methodology — the displacement sentence is right; one qualification
 
@@ -185,9 +187,10 @@ selection was made -- see the next entry, whose own mark the teammate has since 
 <!-- quoted:end -->
 
 Table 3 shows A, B, C, D, F, H and J. The same file and protocol (`ablation_paper_folds_summary.csv`, whole-gene folds, 3 seeds x 5)
-also hold four families the table omits: supercoiling **+0.1363**, DNA shape **+0.1174**, nucleoid **+0.0651** and transcription
-**+0.0455**. Every one of them beats every family Table 3 keeps except A and D (the largest kept is binding energetics, **+0.0181**),
-and two of them beat DNA thermodynamics itself (**+0.0972**). A reader of the main text is left believing that genomic context and
+also hold four families the table omits: supercoiling **+0.1363** [+0.1311, +0.1416], DNA shape **+0.1174** [+0.1115, +0.1232],
+nucleoid **+0.0651** [+0.0605, +0.0698] and transcription **+0.0455** [+0.0420, +0.0490]. Every one of them beats every family
+Table 3 keeps except A and D (the largest kept is binding energetics, **+0.0181** [+0.0153, +0.0209]), and two of them beat DNA
+thermodynamics itself (**+0.0972** [+0.0920, +0.1023]); the intervals are the paired t over each family's own 15 folds. A reader of the main text is left believing that genomic context and
 DNA thermodynamics are the only large families.
 
 **Suggested:** either put K, I, E and G in Table 3, or say in the note that the four largest omitted families are between +0.045 and
@@ -200,14 +203,29 @@ DNA thermodynamics are the only large families.
 > learned by the models may not be restricted to a particular nuclease or bacterial species.
 <!-- quoted:end -->
 
-The eSpCas9 row's 87.9% divides the arriving rho on *all* target guides (**0.6891**) by the locally trained **0.7837** -- and the
-eSpCas9 screen contains all 33,567 guides the model trained on. On the **25,922** guides absent from the SpCas9 screen the arriving
-rho is **0.6615**, which is **84.4%** of the same denominator. The paragraph already quotes family A's increment on those guides
-(+0.1030); it is the retention figure that is not computed there. Separately, the denominator is five random-row folds *inside* the
-target screen while the numerator is one fit scored on the whole screen, so the ratio is not like-for-like.
+**Re-measured on 7 December; the defect is real and now has an interval.** As written, the eSpCas9 row's 87.9% divided the
+arriving rho on *all* target guides (**0.6891**) by the locally trained **0.7837** -- and the eSpCas9 screen contains all 33,567
+guides the model trained on. Two things were wrong with that ratio: the numerator counted guides the arriving model had seen, and
+the denominator came from five random-row folds *inside* the target screen while the numerator was one fit scored on the whole
+screen, so the two sides never saw the same rows.
 
-**Suggested:** give the eSpCas9 row's retention on the absent guides (84.4%) beside the 87.9%, or add one clause saying the first
-row shares its guides with the training set and the C. rodentium rows do not.
+Both are fixed by measuring local and arriving on the same held-out rows of the target's own grouped folds, three seeds x five
+folds, the XGBoost champion on both sides (`transfer.py --retention`, `results/transfer_retention.csv`):
+
+| eSpCas9 rows scored | local rho | arriving rho | retained |
+|---|---:|---:|---|
+| all held out (11,898 per fold) | 0.7888 | 0.6936 | **87.9%** [87.8, 88.0] |
+| only the guides absent from the SpCas9 screen (5,184 per fold) | 0.7843 | 0.6664 | **85.0%** [84.7, 85.2] |
+
+The paper's figure survives as the all-rows number (87.9% both ways), and the shared library is worth **2.96 points** [2.67,
+3.24] of it, ahead in 15 of 15 folds. Family A's increment on the guides the source never saw is **+0.1031** [+0.1009, +0.1053],
+against +0.0950 [+0.0918, +0.0983] on all of them, so the share does not rest on the shared guides -- and on those unseen guides
+the flank features raise retention from 82.1% to 85.0%, a paired **+2.8 points** [+2.5, +3.2]. The *C. rodentium* rows need no
+such split: 25,209 of 25,210 of their guides are absent from the source library, so the two measurements coincide to four
+decimals (91.5% [90.9, 92.2]).
+
+**Suggested:** give the eSpCas9 row's retention on the absent guides (85.0%) beside the 87.9%, and one clause saying the first row
+shares its guides with the training set while the C. rodentium rows do not.
 
 ### 6. Report, Results (Table 7 note) — the smallest of three human estimates, and not the stated protocol
 
@@ -229,8 +247,31 @@ the random-row row of Table 7 leaks. But three estimates exist and the sentence 
 Whole genes hold out the twins too (a twin sits at the same locus), so the third row is at least as strict as the second and nearly
 twice the gain. Under human-fitted capacity the paper's Appendix F.6.1 has 0.4742 against 0.5011 again.
 
-**Suggested:** quote the gene-grouped +0.0441 as the headline human figure, since it is the protocol the Methods describe, and keep
-+0.0226 beside it as the identical-guide floor. "Considerably smaller than in E. coli" survives either way (+0.1612 there).
+**Re-measured on 7 December, and the suggestion below is withdrawn.** All three of this fork's human estimates now run on one
+protocol -- same columns, same selector, same frozen champion, three seeds x five folds each, so only the partition differs
+(`compare/human_shape.py --protocols`):
+
+| the partition | base | base + A | increment | folds ahead |
+|---|---:|---:|---:|---:|
+| random rows | 0.3807 | 0.4287 | **+0.0480** [+0.0417, +0.0544] | 15 of 15 |
+| identical 20-mers kept together | 0.3063 | 0.3289 | **+0.0226** [+0.0187, +0.0266] | 15 of 15 |
+| locus-grouped, 10 kb (the analogue of the whole-gene design) | 0.2987 | 0.3169 | **+0.0182** [+0.0108, +0.0255] | 14 of 15 |
+
+The locus clusters are gene-scale and hold the twins as well: 1,324 clusters over the 16,490 located guides, median 10 guides
+each, and none of the 4,201 repeated 20-mers is split across two of them. So the strictest partition this fork can build gives
+**+0.0182**, *below* the marked sentence's +0.0226 rather than twice it, and the two agree inside their intervals.
+
+**What the +0.0441 is.** It is one seed and five folds of a teammate's own pipeline (`folds_hdisc_grp_base{,A}_gene.csv`,
+0.2972 -> 0.3413, +0.0441 [+0.0247, +0.0636]), with its own cohort, its own family A build and its own selection, in which 46
+to 58 of the selected columns are family A's. Its random-row companion is +0.0525 [+0.0475, +0.0574], level with the
+random-row row above, so the two pipelines agree where the partition agrees. Which of gene labels, row set, column count or
+the single seed produces the rest is not settled, and this fork cannot settle it: it has no human gene annotation.
+
+**Suggested:** the marked sentence is defensible as written -- +0.0226 is not the smallest of three strict estimates, it is the
+larger of the two that this fork measures on one protocol. Add the interval and the fold count ("+0.0226 [+0.0187, +0.0266],
+15 of 15 folds") and, if the paper keeps its Appendix F.6.3 figure, say there that it is one seed of a different pipeline
+rather than the same measurement under a stricter grouping. "Considerably smaller than in E. coli" stands either way
+(+0.1612 [+0.1556, +0.1669] there).
 
 ### 7. Report, Results (Table 8 note) — a sign change with no interval anywhere near it
 
@@ -260,9 +301,24 @@ Nothing in this project measures it. The matched comparison -- 412 candidate col
 run at full size, where it is worth +0.00003. `sample_complexity.csv` does vary the training rows (4,000 to 26,853), but what
 changes between its arms is the *model*, not the representation, so it cannot speak to this.
 
-**Suggested:** mark it as a conjecture ("transformations of this kind may still help where training data is scarce, which this work
-did not test"), or run the one experiment that would settle it: the 412-column and 6,232-column representations on the same folds at
-4,000 and 8,000 training rows.
+**Run on 7 December, and the sentence is right where it matters.** The experiment this entry asked for -- the two
+representations on the same folds at 4,000 and 8,000 training rows -- is `interpret/representation.py --scarce`: nested subsets
+of each fold's own training pool, 300 columns selected inside each subset, champion XGBoost, the 25 random-row folds of the
+published matrix, paired fold by fold.
+
+| training rows | 412 portable columns | all 6,232 | difference | folds ahead |
+|---:|---:|---:|---:|---:|
+| 4,000 | 0.4906 | 0.4831 | **+0.0076** [+0.0052, +0.0099] | 21 of 25 |
+| 8,000 | 0.5164 | 0.5156 | +0.0007 [-0.0021, +0.0035] | 15 of 25 |
+| 11,104 (the whole pool) | 0.5255 | 0.5277 | **-0.0022** [-0.0044, +0.0001] | 8 of 25 |
+
+So the smaller representation **is** worth something when rows are scarce, and the advantage is gone by 8,000 rows and
+reversed on the full pool. The Discussion's instinct holds; what was wrong was presenting it as established when the only
+measurement was at full size, where the difference is +0.00003.
+
+**Suggested:** keep the sentence and give it the number -- "a reduced deterministic representation of 412 columns is worth
++0.008 rho over the full 6,232 at 4,000 training rows, and nothing at full size" -- or, if the Discussion is to stay free of
+new results, cite the experiment and drop "could be".
 
 ### 9. Report, Discussion — "most informative" is a ranking the data does not support
 
@@ -271,15 +327,26 @@ did not test"), or run the one experiment that would settle it: the 412-column a
 > nt, while sgRNA activity dropped in AT-rich environments.
 <!-- quoted:end -->
 
-Against the purine and amino partitions, yes -- both are about -0.001 at every window. Against the four base fractions, no. The GC
-row's 200 nt cell is the best of a 33-cell search on seed 41 (**+0.1063**, spread **0.0113** across its five folds) and was never
-replicated; the only cell re-run on seeds 42 and 43 is 250 nt (**+0.1062**). On the one grid where both descriptors were scored, GC
-is **+0.1048** and the four fractions **+0.1029** -- a gap of **+0.0019**, with per-fold spreads of **0.0108** and **0.0115**. The
-Results sentence is careful ("GC fraction gave the largest predictive improvement at a window length of 200 nt"); the Discussion's
-reads as a ranking over every descriptor, including the eight-column one it is tied with.
+**Re-measured on 7 December, and the sentence now has the evidence it needed -- with one qualification left.** When this entry was
+written the GC row's 200 nt cell was the best of a 33-cell search on seed 41 (**+0.1063**, margin over the 250 nt cell **+0.0015**
+on those five folds) and had never been replicated, and the four base fractions had been scored only on the coarse grid. Both halves
+of the ranking are now on the standard protocol -- every window arm has three seeds, 15 folds, paired fold by fold (the five finer
+windows, 75 to 400 nt, were added to part `window` of `flank_scale.py` for exactly this reason):
 
-**Suggested:** "GC fraction accounts for the composition signal: the four individual base fractions do no better (+0.103 against
-+0.106), and the purine and amino partitions do nothing."
+| the ranking the sentence asserts | measured on 15 folds |
+|---|---|
+| GC over the purine and amino partitions | holds, emphatically: the 28 partition arms span **-0.0006 to +0.0006** and every one of their intervals contains zero |
+| GC over the four base fractions | holds, narrowly: GC leads at eight of the nine windows they share, by **+0.0024 to +0.0041** with intervals clear of zero (**+0.0008** [-0.0008, +0.0025] at 1,000 nt, the ninth) |
+| "approximately 150-500 nt" | holds: six windows lie within 0.01 of the top, and they are exactly 150, 200, 250, 300, 400 and 500 nt |
+| the maximum is at 200 nt | **not resolved**: 200 nt is the highest (**+0.1062**) but beats 250 nt (**+0.1057**) by only **+0.0005** [-0.0004, +0.0013], in 10 of 15 folds |
+
+So "most informative descriptor" is defensible as a statement about *which variable* (GC, not purine, amino or the four fractions
+separately), and the window range is right. What the data still does not support is a best cell inside the plateau; the Results
+sentence's "at a window length of 200 nt" is the highest cell rather than a resolved optimum.
+
+**Suggested:** keep the sentence and add the plateau's own wording -- "GC fraction accounts for the composition signal: the four
+individual base fractions do no better (+0.103 against +0.106) and the purine and amino partitions do nothing, with the gain flat
+to within 0.01 from 150 to 500 nt."
 
 ### 10. Report, Discussion — the mechanism named is the one that was measured and found redundant
 
@@ -374,3 +441,52 @@ this file's job.
 | Methodology, reconstruction paragraph: <!-- quoted:begin -->"records the electron count of the nucleotide at each position, which can be used to reconstruct corresponds uniquely to each possible nucleotide"<!-- quoted:end --> | the mark, nothing else — the splice is still there, word for word | the copy-editing error of Part 1 entry 5, now unmarked |
 | Results: <!-- quoted:begin -->"Reducing the published feature representation from 6,232 to 412 candidate features ... resulted in a negligible difference in predictive performance of Δρ = 0.00003 under an identical 300-feature selection"<!-- quoted:end --> | the duplicated "in predictive performance" is **fixed**, and the mark is off | the figure is right (`portability.csv`, random-row 5 × 5 CV on the published matrix) but quoted without its interval, 0.00003 [−0.0029, +0.0030]; and "412 ≈ all 6,232" is a result about the published matrix under a 300-column budget that does not transfer to the curated cohort, which the sentence does not say |
 | Results, Table 3 note: <!-- quoted:begin -->"Most of the feature families in Table 3 produced improvements of less than 0.02 in Spearman's ρ, whereas DNA thermodynamics and Family A produced substantially larger improvements"<!-- quoted:end --> | the mark, nothing else | the whole of Part 2 entry 4, now unmarked: the sentence is true of the seven families Table 3 shows (A, B, C, D, F, H and J) and silent about four more measured on the same file and protocol, which run +0.0455 to +0.1363 and beat every kept family except A and D |
+
+## Part 5 — the numbers to swap in, table by table (7 December)
+
+Four of the paper's tables were measured on a protocol the Methods sentence does not describe (Part 2, entry 1). Three have now
+been re-measured on the standard one, so this is the cell-level replacement list, read against the Doc as it stood at 17:16 on
+7 December. Most cells do not move: the re-measurement mostly confirms the paper and supplies the interval it lacked.
+
+**Table 5 — every cell survives; only the protocol line changes.** On three seeds and 15 folds each (`flank_scale.csv`, parts
+`window` and `partition`):
+
+| the Doc's cell | measured on 15 folds | verdict |
+|---|---|---|
+| GC fraction, best window **200** nt, max Δ **+0.106** | best of 14 windows is 200 nt, **+0.1062** [+0.1008, +0.1115] | unchanged; add the interval |
+| Purine fraction, best window "-", max Δ "≈ 0" | 14 windows spanning -0.0006 to +0.0002, every interval containing zero | unchanged |
+| Amino-base fraction, "-", "≈ 0" | 14 windows spanning -0.0006 to +0.0006, every interval containing zero | unchanged |
+| Individual nucleotide fractions, best window **250** nt, max Δ **+0.103** | best of nine windows is 250 nt, **+0.1027** | unchanged |
+| the text's "within 0.01 of the maximum across window lengths of 150-500 nt" | the six windows within 0.01 of the top are exactly 150, 200, 250, 300, 400 and 500 nt | unchanged |
+| the text's "declining to +0.042 at 5,000 nt" | **+0.0423** [+0.0365, +0.0481] | unchanged |
+| the text's "around two-thirds of the predictive gain achieved by the full Family A representation" | 66% of +0.1608 | unchanged |
+
+What to add rather than change: the sweep is now three seeds, and the four-fraction row is behind GC at eight of the nine windows
+they share with intervals clear of zero, so "individual nucleotide fractions do no better" is now measured rather than assumed
+(entry 9). The one claim that does not survive is the one the table does not make: *which* cell inside the 150-500 nt plateau is
+best (200 over 250 nt is +0.0005 [-0.0004, +0.0013]).
+
+**Table 6 — the four values per row change by less than half a point, and each gains an interval.** Paired on the same held-out
+rows, three seeds, the XGBoost champion on both sides (`transfer_retention.csv`):
+
+| transfer | the Doc's row | measured, paired |
+|---|---|---|
+| *E. coli* SpCas9 → eSpCas9 | 0.689 / 0.784 / 87.9 / +0.098 | **0.6936** / **0.7888** / **87.9%** [87.8, 88.0] / **+0.0950** [+0.0918, +0.0983] |
+| *E. coli* SpCas9 → *C. rodentium* | 0.698 / 0.766 / 91.1 / +0.072 | **0.6984** / **0.7630** / **91.5%** [90.9, 92.2] / **+0.0725** [+0.0646, +0.0804] |
+| *C. rodentium* → *E. coli* | 0.628 / 0.708 / 88.7 / +0.149 | **0.6289** / **0.7051** / **89.2%** [88.8, 89.6] / **+0.1423** [+0.1327, +0.1520] |
+| a row the table does not have | — | eSpCas9, only the guides absent from the SpCas9 library: **0.6664** / **0.7843** / **85.0%** [84.7, 85.2] / **+0.1031** [+0.1009, +0.1053] |
+
+The paragraph's own figure for the overlapping guides ("25,922 eSpCas9 guides that were absent from the original SpCas9 dataset
+were also evaluated, obtaining a Δρ of +0.103") is confirmed exactly: +0.1031 [+0.1009, +0.1053]. What the marked sentence still
+needs is the fourth row above, which is entry 5.
+
+**Table 7 — the two rows stand and a third is available.** Entry 6 has the ladder: random rows +0.0480 [+0.0417, +0.0544],
+identical 20-mers kept together +0.0226 [+0.0187, +0.0266], locus-grouped +0.0182 [+0.0108, +0.0255], all on three seeds × five
+folds of one pipeline.
+
+**Tables 2 and 9 need no re-measurement.** They run five seeds, which is more replication than the Methods sentence promises; the
+random-row partition is the design of the matrix's own paper and of the program Table 9 compares against (entry 1).
+
+**Figures.** Appendix section G ("G. Figures") is an empty heading in the Doc. The figure this project would put there as
+Figure 1 — the offset ladder beside the window ladder — is regenerated from the three-seed files
+(`results/figures/p_fig1_reach.pdf`), with every point now a 15-fold mean and no seed-41 cells left in panel b.

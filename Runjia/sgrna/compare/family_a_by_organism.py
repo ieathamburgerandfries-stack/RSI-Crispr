@@ -47,19 +47,32 @@ def _folds(df: pd.DataFrame, dataset: str, cv: str) -> tuple[pd.Series, pd.Serie
 
 
 def _row(organism, screen, guides, protocol, model, unit, base, withA) -> dict:
+    """One row, with the paired gain and a 95% interval over the units it is paired on (folds, or seeds for a transfer).
+
+    The interval is a resolution statement inside one screen, not a comparison between screens: the folds of one
+    design partition the same guides, and the designs differ in what they hold out.
+    """
+    from scipy.stats import t as student_t
+
     gain = np.asarray(withA, float) - np.asarray(base, float)
+    h = float(student_t.ppf(0.975, len(gain) - 1) * gain.std(ddof=1) / np.sqrt(len(gain))) if len(gain) > 1 else float("nan")
     return dict(organism=organism, screen=screen, guides=guides, protocol=protocol, model=model, unit=unit, n=len(gain),
                 base_rho=float(np.mean(base)), with_family_A_rho=float(np.mean(withA)), gain=float(gain.mean()),
+                gain_lo=float(gain.mean()) - h, gain_hi=float(gain.mean()) + h,
                 gain_sd=float(gain.std(ddof=1)), n_positive=int((gain > 0).sum()), gain_min=float(gain.min()))
 
 
 def main() -> int:
     rows = []
-    # E. coli SpCas9, the paper's whole-gene folds: only the summary (means over the 15 folds, and how many were positive) is stored
-    s = pd.read_csv(OUT / "ablation_paper_folds_summary.csv").set_index("family").loc["a_flank"]
-    rows.append(dict(organism="E. coli", screen="SpCas9 (curated)", guides=33567, protocol="whole-gene folds", model="XGBoost champion", unit="folds", n=int(s.n_folds),
-                     base_rho=float(s.base_selected_rho), with_family_A_rho=float(s.rho), gain=float(s.gain_same_selection), gain_sd=float(s.gain_same_selection_sd),
-                     n_positive=int(s.folds_positive_same_selection), gain_min=np.nan))
+    # E. coli SpCas9, the paper's whole-gene folds, paired fold by fold the way `curated_ablation.summary_paper_folds` pairs them:
+    # the like-for-like base is the 20-mer under the same 300-column selection every family arm gets.
+    pf = pd.read_csv(OUT / "ablation_paper_folds.csv")
+    sel = pf[pf.arm == "20-mer, 300 selected"].set_index(["seed", "fold"]).rho
+    fs = pd.read_csv(OUT / "flank_scale.csv")
+    fam = fs[fs.arm == "family A shifted 0"].set_index(["seed", "fold"]).rho
+    ix = fam.index.intersection(sel.index)
+    rows.append(_row("E. coli", "SpCas9 (curated)", 33567, "whole-gene folds", "XGBoost champion", "folds",
+                     sel.loc[ix].to_numpy(), fam.loc[ix].to_numpy()))
     t = pd.read_csv(RESULTS / "transfer.csv")
     for screen, ds, cv, guides, protocol in (("eSpCas9", "eSpCas9", "arc5", 59489, "five contiguous genome arcs"), ("TevSpCas9", "TevSpCas9", "bin10k", 25210, "10 kb bins")):
         b, a = _folds(t, ds, cv)
@@ -68,6 +81,12 @@ def main() -> int:
     hb = np.array([float(x) for x in h.loc["h_base", "fold_rho"].split(";")])
     ha = np.array([float(x) for x in h.loc["h_base+A", "fold_rho"].split(";")])
     rows.append(_row("human", "Noshay et al. matrix on hg38", int(h.loc["h_base", "n"]), "folds keeping identical 20-mers together", "XGBoost champion", "folds", hb, ha))
+    # the same cohort under the locus-grouped design, which is the human analogue of the E. coli row above: guides within
+    # 10 kb of each other on a chromosome go to one fold, so a guide's twin (49% of the rows have one) is held out too
+    hl = pd.read_csv(OUT / "human_shape_ablation_locus.csv").set_index("arm")
+    hlb = np.array([float(x) for x in hl.loc["h_base", "fold_rho"].split(";")])
+    hla = np.array([float(x) for x in hl.loc["h_base+A", "fold_rho"].split(";")])
+    rows.append(_row("human", "Noshay et al. matrix on hg38", int(hl.loc["h_base", "n"]), "locus-grouped folds (10 kb)", "XGBoost champion", "folds", hlb, hla))
     m = pd.read_csv(RESULTS / "transfer_model.csv")
     for src, dst, org, name in (("WT-SpCas9", "TevSpCas9", "C. rodentium", "E. coli SpCas9 -> C. rodentium TevSpCas9"), ("TevSpCas9", "WT-SpCas9", "E. coli", "C. rodentium TevSpCas9 -> E. coli SpCas9")):
         g = m[(m.source == src) & (m.target == dst) & m.arm.isin(["base", "base+a_flank"])].pivot_table(index="seed", columns="arm", values="spearman")

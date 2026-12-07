@@ -32,6 +32,7 @@ Run:
     ./run_ext.sh sgrna.compare.human_shape --stage 4 --grouped        # locus-grouped folds
     ./run_ext.sh sgrna.compare.human_shape --stage 7 --twin           # twin-grouped folds
     ./run_ext.sh sgrna.compare.human_shape --stage 5 --nfeat 600      # a different selector budget
+    ./run_ext.sh sgrna.compare.human_shape --protocols                # the three fold designs side by side; fits nothing
 
 Flags:
     --stage N           which set of arms to cross-validate (an integer; required unless `--locate` is given; each arm is 5 folds x 3 seeds with the frozen
@@ -53,12 +54,16 @@ Flags:
     --twin              use folds that keep identical protospacers together; writes human_shape_ablation_twin.csv (takes precedence over `--grouped` when both
                         are given)
     --nfeat N           the column budget of the in-fold selector (default none, which is the project's 300); the result file gets the suffix `_n<N>`
+    --protocols         read the three stored fold designs (random rows, `--twin`, `--grouped`) and print family A's increment under each with a 95%
+                        paired interval over that design's own 15 folds; writes human_protocol_compare.csv. Fits nothing, so it needs the three result
+                        files to exist; it is the answer to "the same number under the same protocol" for the human arm
 
 Reads:   data/raw/human_feature_matrix.csv (the guides, labels and electron-count columns); external_data/hg38/hg38.fa.gz (`--locate`); the caches listed under
          Writes, which later calls reuse
 Writes:  results/human_shape_ablation.csv (random folds), human_shape_ablation_locus.csv (`--grouped`), human_shape_ablation_twin.csv (`--twin`), each with
          `_n<N>` before .csv under `--nfeat`; one row per arm with its mean and standard deviation of Spearman and the per-fold values; the fold checkpoints
-         `folds_hshp*_<arm>.csv` in the main project's results/ (`config.RESULTS`); caches in data/interim/post_freeze/human/ (decoded.csv, located.csv,
+         `folds_hshp*_<arm>.csv` in the main project's results/ (`config.RESULTS`); human_protocol_compare.csv (`--protocols`);
+         caches in data/interim/post_freeze/human/ (decoded.csv, located.csv,
          locate_audit.json, X_base.npy, base_names.json, a_flank.csv) and data/interim/post_freeze/shape_human/ (the shape and composition arrays)
 """
 from __future__ import annotations
@@ -310,6 +315,45 @@ def append(row, path=OUTCSV):
     append_arms(row, path)
 
 
+PROTOCOLS = OUT / "human_protocol_compare.csv"
+PROTOCOL_FILES = (("random rows", OUTCSV), ("identical 20-mers grouped", OUT / "human_shape_ablation_twin.csv"),
+                  ("locus-grouped (10 kb)", OUTCSV_G))
+
+
+def protocols(verbose: bool = True) -> pd.DataFrame:
+    """Family A's human gain under each fold design, from the stored per-fold values, with a 95% interval. Fits nothing.
+
+    The three designs differ in what they hold out, and that is the whole point: 49% of the human rows have an
+    identical-protospacer twin (16,490 rows, 13,138 distinct 20-mers), so random folds let a twin of a test guide sit
+    in training. `locus-grouped` is the human analogue of the project's E. coli design -- guides within 10 kb of each
+    other on a chromosome go to one fold -- and it holds out the twins as well, since a twin sits at the same locus.
+
+    The gain is paired fold by fold inside each design (the arms were cross-validated together on identical folds), so
+    the interval is a statement about that design and not a comparison between designs.
+    """
+    from scipy.stats import t as student_t
+
+    rows = []
+    for design, path in PROTOCOL_FILES:
+        if not path.exists():
+            continue
+        d = pd.read_csv(path).set_index("arm")
+        if not {"h_base", "h_base+A"} <= set(d.index):
+            continue
+        b, a = (np.array([float(v) for v in d.loc[arm, "fold_rho"].split(";")]) for arm in ("h_base", "h_base+A"))
+        g = a - b
+        h = float(student_t.ppf(0.975, len(g) - 1) * g.std(ddof=1) / np.sqrt(len(g)))
+        rows.append(dict(design=design, n_folds=len(g), guides=int(d.loc["h_base", "n"]), base=float(b.mean()),
+                         base_plus_A=float(a.mean()), gain=float(g.mean()), lo=float(g.mean()) - h, hi=float(g.mean()) + h,
+                         folds_positive=int((g > 0).sum()), source=path.name))
+    out = pd.DataFrame(rows)
+    out.to_csv(PROTOCOLS, index=False)
+    if verbose and len(out):
+        print(out.to_string(index=False, float_format=lambda x: f"{x:.4f}"))
+        print(f"written -> {PROTOCOLS}")
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", type=int)
@@ -317,7 +361,11 @@ def main(argv=None):
     ap.add_argument("--grouped", action="store_true", help="locus-grouped folds instead of random folds")
     ap.add_argument("--twin", action="store_true", help="folds that keep identical protospacers together")
     ap.add_argument("--nfeat", type=int, default=None, help="selector budget (default: the project's 300)")
+    ap.add_argument("--protocols", action="store_true", help="family A's human gain under each fold design, with intervals; fits nothing")
     a = ap.parse_args(argv)
+    if a.protocols:
+        protocols()
+        return
     if a.locate:
         out = locate()
         print(len(out), "located;", (HDIR / "locate_audit.json").read_text())
