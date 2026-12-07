@@ -1,24 +1,30 @@
 # Edits the paper needs
 
-The live paper is two tabs of the shared Doc, **Actual Report (Uncut)** and **Appendix**. A sentence there that is wrong or
-questionable carries a **♄** and nothing else -- the paper's own text is never rewritten from this side -- and this file says what
-is wrong, with the number that settles it and a suggested wording.
+The live paper is two tabs of the shared Doc, **Actual Report (Uncut)** and **Appendix**. This file lists what is still
+outstanding in them, and nothing else: the record of what has already been changed, and when, is in `EXTENSION_LOG.md` sections
+70 and 72 to 79.
 
-Read in the Doc at 22:25 on 7 December: **six marks, three in the report tab and three in the appendix**, and each has an entry
-below. Entries whose defect is gone are deleted rather than kept; the Closed table at the end says what became of each, and
-`EXTENSION_LOG.md` sections 70 and 72 to 76 hold the record of what was changed when. The entry numbers are the original ones,
-because that log, `PROGRESS_REPORT.md` and `sgrna/paper/paper_marks.py` all cite them, so the gaps in the numbering are closed
-entries. The teammate edits the Doc between sessions, so the count holds for the time it was taken.
+Two markers are used in the Doc, and nothing else is ever written there from this side:
 
-Several things were edited in the Doc rather than marked, each on the user's instruction: the Discussion's architecture claim, all
-of Tables 5 and 6 with the paragraph under Table 6, the Methods protocol sentence, and the four entries whose defect was a number
-the project already had (the Closed rows for Part 2 entries 4, 7, 10 and 13).
+* **♄** -- the sentence is wrong or questionable. The reason, the number that settles it and a suggested wording are below.
+* **🜸** -- the words were written from this side, not by a person. The report has to read as human-written, so each of
+  these has to be rewritten in the authors' own voice; the measurement each one states has been recomputed from its stored file
+  and can stay.
+
+**Wording is never fixed from this side** (the user, 7 December: "never fix the wording ones, only mark them out. the report needs
+to be human written"). Numbers, cells, rows and columns have been corrected in the Doc when asked for; prose is marked and left
+for a person.
+
+Counted in the Doc at 22:35 on 7 December: **six ♄**, three in the report tab and three in the appendix, and **thirteen
+🜸**, twelve in the report tab and one in the appendix. The entry numbers below are the original ones, because
+`EXTENSION_LOG.md`, `PROGRESS_REPORT.md` and `sgrna/paper/paper_marks.py` all cite them. The teammate edits the Doc between
+sessions, so both counts hold for the time they were taken.
 
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## The six marks
+## ♄ — the six marked sentences
 
 ### Part 1, entry 1 — Table 11's first row, and the sentence under the table (two marks)
 
@@ -94,10 +100,37 @@ so the matched version's interval contains zero while the unmatched one's does n
 
 **Suggested:** one sentence in the Results pointing at the table, and quote both TSS rows wherever the direction result is used.
 
+## 🜸 — the thirteen marks, in twelve places
+
+Each needs re-writing by a person, not re-measuring (Table 5's two cells carry a mark each and share one row below). The number inside each one is audited and correct; what is wrong is the
+authorship. They are listed in the order they appear.
+
+| where | what it says now, in short | what it needs |
+|---|---|---|
+| Methods, after the protocol sentence | the one deliberate departure: the published feature matrix keeps that matrix's own shuffled five-fold protocol over five seeds | the same exception in the authors' words; it is the disclaimer they asked for, so the content stands |
+| Results, Table 3 note | the four families not shown are larger than every family that is shown except Family A and DNA thermodynamics, two of them larger than DNA thermodynamics too | a human sentence saying the same, or the four families moved into Table 3 instead |
+| Results, Table 5, the purine and amino rows | "≈ 0 (all arms −0.0006 to +0.0002)" and "≈ 0 (all arms −0.0006 to +0.0006)" | the cell wording; the spans themselves are measured over the 14 windows of each family |
+| Results, the protospacer-GC paragraph | the gain is concentrated in AT-rich protospacers, +0.1277 in the lowest stratum against +0.0460 at 0.55-0.60 | a human sentence; it is the main-text pointer Appendix E.6 was missing |
+| Results, Table 6, the second row's label | "E. coli SpCas9 → E. coli eSpCas9, guides absent from the SpCas9 library" | a label in the authors' style; the row itself was asked for |
+| Results, the paragraph under Table 6, first clause | "in every row above" (it replaced "in all three transfer experiments", which would have mis-counted the four rows) | four words of theirs instead |
+| Results, the paragraph under Table 6, last sentence | "and retaining 85.0% [84.7, 85.2] of the locally trained correlation" | a human clause, or drop it: the fourth row of Table 6 now carries the same figure |
+| Results, Table 8, the fourth row's label | "Guide-derived baseline + Family A (settings fitted on human)" | a label in the authors' style; the row itself is the arm the table was missing |
+| Results, the Table 8 note | "and the change is not robust: when the model's settings are fitted on the human data ... every value in the table is a point estimate without an interval" | a human sentence; the point it makes is what entry 7 asked for and should survive the rewrite |
+| Discussion, the mechanism paragraph | "although sequence-derived descriptors of flexibility and shape add almost nothing once composition is in the model (Δρ = +0.0018 ...) ... measured supercoiling (Δρ = +0.0253)" | a human sentence; this is what entry 10 asked for |
+| Discussion, the architecture paragraph | the two sentences from "FACER's competitiveness against crisprHAL 2 demonstrates" to "the one behind FACER's own settings" | a human rewrite of both sentences. The claim is right and rests on the paper's own Appendix D.2, but the whole passage was written from this side |
+| Appendix, Table 3.5 | the "Δρ" column header | the header in the authors' style; the five increments under it are measured |
+
+**Not marked, and why.** The numbers that replaced numbers -- every cell of Tables 5 and 6, the two figures the paragraph under
+Table 6 repeats from the table, and the five increments of Appendix Table 3.5 -- are measurements put into cells that already
+existed, on instruction, so they carry no authorship and are left unmarked. The two whole rows and the one whole column added
+from this side are marked at their label or header, which is the only prose in them. If the authors want those cells marked too,
+that is one pass with the same marker.
+
 ## Unmarked, and still wrong
 
-Three sentences lost their mark on 7 December without losing their defect (the teammate removed two of them; putting a ♄ back on a
-sentence someone has just cleared is not this file's job).
+Two sentences lost their mark on 7 December without losing their defect; the teammate removed them, and putting a ♄ back on a
+sentence someone has just cleared is not this file's job. Both are wording, so neither is fixed from this side -- say the word and
+they get a ♄ again.
 
 | sentence | what is left |
 |---|---|
@@ -110,33 +143,3 @@ The lowest flank-GC decile is computed twice, with different answers. The paper 
 3.16 units, which is `signal_decile.csv` exactly; `PROGRESS_REPORT.md` quotes -3.09 and a gap of 3.10 [-3.37, -2.78] from a second
 module. Both are audited against their own file, so neither is stale -- the same quantity comes out slightly differently from two
 code paths, and the paper's figure is the one tied to the decile table it describes. Worth deciding which the project quotes, once.
-
-## Still worth adding
-
-* **Table 7 could carry the third human design.** All three of this fork's human estimates now run on one protocol, so only the
-  partition differs: random rows **+0.0480** [+0.0417, +0.0544], identical 20-mers kept together **+0.0226** [+0.0187, +0.0266],
-  locus-grouped at 10 kb **+0.0182** [+0.0108, +0.0255], ahead in 15, 15 and 14 of 15 folds. The table has the first two; the
-  third is the analogue of the whole-gene design and sits *below* the marked sentence's +0.0226 rather than twice it.
-* **The appendix's Figures heading is empty.** The figure this project would put there -- the offset ladder beside the window
-  ladder, every point a 15-fold mean -- is `results/figures/p_fig1_reach.pdf`.
-
-## Closed
-
-| entry | what became of it, and anything still worth adding |
-|---|---|
-| Part 1, entry 2 — the Discussion's "trade-off" sentence | void once `facer_light` was dropped and the frozen baseline shipped again as `facer_default`; mark off, nothing reworded. One clause calling the default the pre-tuning baseline would still help (entry 1) |
-| Part 1, entry 3 — the Discussion's architecture claim | rewritten in the Doc, resting on the paper's own Appendix D.2; mark gone. Open as research, not wording: nothing has been searched on crisprHAL 2's own train/test partitions |
-| Part 1, entry 5 — the copy-editing splice | still in the Doc, now unmarked: the first row of "Unmarked, and still wrong" above |
-| Part 2, entry 1 — the Methods protocol sentence | three of its four exceptions were re-measured onto the standard protocol and the fourth is now stated in the Doc as one disclaimer naming Tables 2 and 9 and Appendix Table 3; mark off. "Unless otherwise stated" was kept in front of it, because the crisprHAL 2 head-to-heads behind Tables 10 and 11 are one seed by design |
-| Part 2, entry 2 — the displacement sentence | accurate for the arm it describes; a wording note, not a defect. A table note for Table 4 would still help: the two smallest offsets re-cut windows that overlap the true ones by more than 99%, so the decay worth reading starts at 100 bp |
-| Part 2, entry 3 — "the rest are detailed in Appendix E" | Appendix E exists and its Table 3.1 lists all eleven families; mark cleared. What the sentence still does not say is the basis of the selection, which is entry 4 |
-| Part 2, entry 5 — the Table 6 retention sentence | re-measured paired, and the row it asked for is now in Table 6: 85.0% [84.7, 85.2] on the guides the arriving model never saw against 87.9% [87.8, 88.0] on all of them; mark off. One clause saying the first row shares its library with the training screen while the *C. rodentium* rows are sequence-disjoint would still help |
-| Part 2, entry 6 — the Table 7 +0.0226 sentence | all three human designs re-measured on one protocol: +0.0226 is the larger of the two strict estimates this fork can make, not the smallest of three, so the sentence is defensible and the suggestion was withdrawn; mark off. Add its interval and fold count, and the third design above |
-| Part 2, entry 8 — "deterministic transformations ... when training data is limited" | run: the 412 portable columns beat all 6,232 by **+0.0076** [+0.0052, +0.0099] at 4,000 training rows, +0.0007 at 8,000 and -0.0022 on the whole pool, so the instinct holds and only "could be" was unsupported; mark off. Giving the sentence that number would still help |
-| Part 2, entry 9 — "GC ... most informative descriptor ... 150-500 nt" | the 14-window sweep on three seeds: GC beats the purine and amino partitions (28 arms, every interval containing zero) and the four base fractions (eight of their nine shared windows), and the plateau is exactly 150 to 500 nt; mark off. Not resolved: which cell inside the plateau is best -- 200 nt leads 250 nt by **+0.0005** [-0.0004, +0.0013] in 10 of 15 folds, so the Results sentence's "at a window length of 200 nt" is the highest cell rather than an optimum |
-| the cell-level replacement list (old Part 5) | Tables 5 and 6 rewritten in the Doc cell for cell, each number with its interval, and the paragraph under Table 6 brought into line with its rows; Tables 2 and 9 need no re-measurement and their protocol is now stated. What is left of it is "Still worth adding" above |
-| Part 2, entry 4 — the Table 3 note | **fixed in the Doc:** the note now says that the four families not shown are larger than every family shown except Family A and DNA thermodynamics, two of them larger than DNA thermodynamics as well, with supercoiling +0.1363, DNA shape +0.1174, nucleoid +0.0651 and transcription +0.0455 and a pointer to Appendix E.2. The mark was already off (the teammate removed it); putting the four families into the table itself is still the stronger option |
-| Part 2, entry 7 — the Table 8 note | **fixed in the Doc:** Table 8 gained the arm its own file carries and the table left out -- guide-derived baseline + Family A with the settings fitted on human, where Human → *E. coli* is **-0.009** -- and the sentence now says the sign change is not robust and that every value in the table is a point estimate without an interval. Mark off |
-| Part 2, entry 10 — the Discussion's mechanism sentence | **fixed in the Doc:** the hypothesis is kept and now says what was tested -- sequence-derived flexibility and shape add **+0.0018** on top of Family A, so composition and structure cannot be separated here, while measured supercoiling adds **+0.0253**. Mark off |
-| Part 2, entry 13 — Appendix Table 3.5 | **fixed in the Doc:** the table gained a Δρ column (**+0.1277**, +0.0752, +0.0595, **+0.0460**, +0.0580 down the strata) and the Results paragraph now says the gain is concentrated in AT-rich protospacers. Mark off |
-| the records of which marks came off and which cells changed (old Parts 6 and 7) | `EXTENSION_LOG.md` sections 73, 74, 75 and 78 |

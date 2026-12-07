@@ -3005,3 +3005,32 @@ of the new column, not only the two extremes (74 checks, 0 mismatches), and `rep
 row inside the guarded Jacky block, so it is recomputed whenever the shared repository is beside the fork and reported as skipped
 by section 77's NOTE when it is not. The pins of the entries this section closes (4, 10 and 13) stay where they are, labelled
 `(closed)` like 1, 5, 6 and 9 before them.
+
+## 79. Two markers in the Doc: ♄ for wrong, 🜸 for written from this side (7 Dec; the user: "never fix the wording ones, only mark them out. the report needs to be human written. if there's anything in the report/appendix that's AI-written, mark them with a 🜸. update paper_edits to only contain outstanding necessary changes and their explanations")
+
+**The standing rule, from here on.** Wording in the paper is never fixed from this side -- it is marked and left for a person,
+because the report has to read as human-written. Numbers, cells, rows and columns are still corrected in the Doc when the user
+asks for it; prose is not. The four edits of section 78 were made before the rule was stated, and the two of them that are prose
+are now marked rather than reverted, because reverting would throw away a correction the user asked for.
+
+**Every passage written into the live tabs from this side now carries 🜸** (U+1F738, alchemical marcasite), the way a wrong or
+questionable sentence carries ♄. Thirteen marks in twelve places, twelve in the report tab and one in the appendix: the Methods
+disclaimer (section 74), the Table 3 note sentence, Table 5's two "≈ 0" cells, the protospacer-GC sentence, Table 6's added row
+label, the two edits in the paragraph under Table 6, Table 8's added row label, the Table 8 note clause, the Discussion's
+mechanism clause, the two Discussion sentences on architecture (section 70), and the Δρ header of Appendix Table 3.5. The marker
+sits immediately before the words it covers, so a mark inside a sentence covers the clause and not the sentence. A fresh
+`read_doc` lists thirteen 🜸 and the six ♄ untouched.
+
+**What is not marked, and why.** A number that replaced a number in a cell that already existed carries no authorship: every cell
+of Tables 5 and 6, the two figures the paragraph under Table 6 repeats from the table, and the five increments of Appendix
+Table 3.5 are measurements the user asked to have put there. The two whole rows and the one whole column added from this side are
+marked at their label or header, which is the only prose in them. `PAPER_EDITS.md` says this in as many words, so the choice is
+visible and reversible in one pass.
+
+**`PAPER_EDITS.md` is now outstanding work only**, 144 lines: the six ♄ entries, the thirteen 🜸 passages with what each needs,
+the two unmarked defects that remain, and the one inconsistency to decide (the flank-GC decile, computed twice with different
+answers). The Closed table and the records of what was changed when are gone from it -- sections 70 and 72 to 79 of this log hold
+that. Two optional improvements that the file used to carry are recorded here instead so they are not lost: **Table 7 could take
+the third human design** (locus-grouped at 10 kb, +0.0182 [+0.0108, +0.0255], the strictest partition this fork can build, beside
+the +0.0480 and +0.0226 it already shows), and **the appendix's Figures heading is still empty** although the figure that belongs
+there, the offset ladder beside the window ladder on three seeds, is `results/figures/p_fig1_reach.pdf`.
