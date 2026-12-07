@@ -2,33 +2,33 @@
 
 A model is the column selection (the top `nf` of the 6,517 base + flank columns by a throw-away boosted-tree ranking), the medians that fill missing values, and the
 boosted trees (XGBoost), at seed 41. **`facer` is the published model, with nothing moved: the tuned configuration `d099x` (450 columns, 4,000 trees, depth 5,
-learning rate 0.0127), so the file a user downloads is the model the report measures, fitted on every curated guide instead of out of fold.** The light model
-takes the frozen baseline (depth 4, 400 trees, lr 0.05, 300 columns) and moves three settings to 300 trees at depth 3 with lr 0.12, which it replaced in `models/`
-for 1.51 times the throughput at a sealed-gene difference of -0.0010 [-0.0029, +0.0010] rho, an interval that contains zero (`tune_cheap_sealed.csv`,
-`EXTENSION_LOG.md` section 67). Each model's settings are read back out of the search that chose them, so a shipped file cannot drift from its own justification.
-They are written to `Runjia/models/` as `facer.ubj` and `facer_light.ubj` (the trees) with `facer.json` and `facer_light.json` beside them (columns, medians,
-provenance).
+learning rate 0.0127), so the file a user downloads is the model the report measures, fitted on every curated guide instead of out of fold.** `facer_default` is
+the **frozen baseline** (configuration `champion`: depth 4, 400 trees, lr 0.05, 300 columns), the settings this work froze on 11 October, which is cheaper to score
+and behind the published model by +0.0143 [+0.0111, +0.0174] rho on the 1,204 sealed genes. The cost-cut configuration `facer_light` (300 trees at depth 3, lr 0.12) shipped here between
+6 and 7 December and was dropped: it bought 1.51 times the throughput of the baseline for too little to keep a third file for, and its measurements are kept in the
+cost section of `PROGRESS_REPORT.md` and `EXTENSION_LOG.md` section 71. Each model's settings are read back out of the search that chose them, so a shipped file
+cannot drift from its own justification. They are written to `Runjia/models/` as `facer.ubj` and `facer_default.ubj` (the trees) with `facer.json` and
+`facer_default.json` beside them (columns, medians, provenance).
 
     python -m sgrna.design.train_model                 # both
     python -m sgrna.design.train_model --model facer
 
 Run:
-    ./run_ext.sh sgrna.design.train_model [--model facer|light|both] [--threads 8]     # refits and overwrites the files in `Runjia/models/`
+    ./run_ext.sh sgrna.design.train_model [--model facer|default|both] [--threads 8]     # refits and overwrites the files in `Runjia/models/`
 
 Flags:
-    --model {facer,light,both}   which shipped model to fit: `facer` (the tuned configuration d099x), `light` (configuration 300/d3/lr0.12/300) or both, in
-                        that order (default both)
+    --model {facer,default,both}   which shipped model to fit: `facer` (the tuned configuration d099x), `default` (the frozen baseline, configuration
+                        `champion`) or both, in that order (default both)
     --threads N         threads of the final XGBoost fit (`n_jobs`; default 8); the column ranking uses its own settings
 
 Imported by: no module (`design_guide` reads the files it writes).
 
-Provides: `train(which, threads=8, verbose=True)` fits one model (`which` is "facer" or "light") and returns the path of its `.ubj` file; `settings(which)` the
-    configuration it fits; constants SEED (41), LIGHT (the light configuration's name in the search), NAMES (shipped name to configuration) and PAPER (the
-    accuracy quoted in the metadata).
+Provides: `train(which, threads=8, verbose=True)` fits one model (`which` is "facer" or "default") and returns the path of its `.ubj` file; `settings(which)`
+    the configuration it fits; constants SEED (41), NAMES (shipped name to configuration in `tune_configs.json`) and PAPER (the accuracy quoted in the metadata).
 
 Reads:   data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (the 33,567 curated guides with family A); results/tune_configs.json
-         and tune_stage2.csv (the tuned configuration and its tree count); results/tune_cheap_sealed.csv (the light model's three cost-bearing settings)
-Writes:  models/facer.ubj and facer.json, models/facer_light.ubj and facer_light.json (under `Runjia/`; the trees, and the selected columns,
+         and tune_stage2.csv (both configurations and their tree counts)
+Writes:  models/facer.ubj and facer.json, models/facer_default.ubj and facer_default.json (under `Runjia/`; the trees, and the selected columns,
          medians, label quantiles and provenance)
 """
 from __future__ import annotations
@@ -43,25 +43,19 @@ import numpy as np
 from .design_guide import MODELS, model_path
 
 SEED = 41
-LIGHT = "300/d3/lr0.12/300"                  # the light configuration, as `tuning.tune_cheap` step 1 names it
-NAMES = {"facer": "d099x", "light": LIGHT}
+NAMES = {"facer": "d099x", "default": "champion"}      # shipped name -> the configuration's name in `results/tune_configs.json`
 PAPER = {"facer": "rho 0.7215 on the 1,204 genes no setting was chosen on (the headline figure); 0.7314 (sd 0.0065) in five-fold CV holding whole genes out, 15 folds, where its settings were chosen",
-         "light": "rho 0.7062 on the 1,204 genes no setting was chosen on, which cannot be told from the 0.7073 of the default-settings configuration it replaced (difference -0.0010 [-0.0029, +0.0010]) at 1.51 times less scoring cost; 0.7074 (sd 0.0089) in five-fold CV holding whole genes out, 15 folds, ahead of crisprHAL 2 by +0.0140 in all 15"}
+         "default": "rho 0.7073 on the same 1,204 genes; 0.7074 (sd 0.0088) in five-fold CV holding whole genes out, 15 folds (nothing is searched for this model, so the two agree)"}
 
 
 def settings(which: str) -> dict:
-    """The settings of a shipped model, read from the search that chose them: stage 2 for the published model, the cost-constrained grid for the light one."""
-    import pandas as pd
-
+    """The settings of a shipped model, read from the search that chose them: the stage-2 row of `d099x` for the published model, of `champion` for the default."""
     from ..common import OUT
     from ..tuning import tune_ecoli as T
 
     cfgs = json.loads((OUT / "tune_configs.json").read_text())
-    if which == "facer":
-        return dict(cfgs["d099x"], n_estimators=int(T.selected().loc["d099x", "k"]))
-    r = pd.read_csv(OUT / "tune_cheap_sealed.csv").set_index("config").loc[NAMES[which]]
-    return dict(cfgs["champion"], n_estimators=int(r.n_estimators), max_depth=int(r.max_depth),
-                learning_rate=float(r.learning_rate), nf=int(r.n_columns))
+    name = NAMES[which]
+    return dict(cfgs[name], n_estimators=int(T.selected().loc[name, "k"]))
 
 
 def train(which: str, threads: int = 8, verbose: bool = True) -> Path:
@@ -98,10 +92,10 @@ def train(which: str, threads: int = 8, verbose: bool = True) -> Path:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--model", choices=("facer", "light", "both"), default="both")
+    ap.add_argument("--model", choices=("facer", "default", "both"), default="both")
     ap.add_argument("--threads", type=int, default=8)
     a = ap.parse_args(argv)
-    for w in (("facer", "light") if a.model == "both" else (a.model,)):
+    for w in (("facer", "default") if a.model == "both" else (a.model,)):
         train(w, a.threads)
     return 0
 

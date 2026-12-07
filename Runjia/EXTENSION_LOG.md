@@ -2712,3 +2712,56 @@ was re-derived from the file behind the sentence. `PAPER_EDITS.md` Part 2 now st
 number `PAPER_EDITS.md` states about a marked sentence, recomputed from the file it came from, because those numbers are in no other
 document. Numbers the file quotes from the paper stay exempt (the defect being reported is that the paper says them), and the human
 and control figures that live in the teammates' files are quoted from the paper and named, not recomputed here.
+
+## 71. `facer_light` is dropped; the frozen baseline ships again as `facer_default` (7 Dec; the user: "we've decided to temporarily drop facer light, as it's not a very large improvement and is less accurate. re-instate the frozen baseline as facer default and drop facer-light altogether, keeping only a brief mention in the cost section")
+
+**What ships.** Two files again, and they are the pair the paper's Discussion describes: `models/facer.{ubj,json}`, the tuned
+configuration `d099x` verbatim (450 columns, 4,000 trees, depth 5, learning rate 0.0127; 10,454,987 bytes), and
+`models/facer_default.{ubj,json}`, the frozen baseline `champion` verbatim (300 columns, 400 trees, depth 4, learning rate 0.05;
+683,106 bytes). `models/facer_light.{ubj,json}` (351,942 bytes) is deleted. The flag is `--model facer|default` in
+`design.train_model` and `design.design_guide`, and `train_model`'s `NAMES` maps each shipped name to the row of
+`tune_configs.json` that justifies it (`facer` to `d099x`, `default` to `champion`), so neither file can drift from its own search.
+
+**Why.** The cost cut bought 1.51x less scoring cost for rho 0.7062 on the 1,204 sealed genes against the baseline's 0.7073 -- a
+difference of -0.0010 [-0.0029, +0.0010], which those genes cannot resolve, but a point estimate that is behind. The user's call:
+not a large enough improvement to carry a third released file, and less accurate.
+
+**The byte-identity control, which is why the earlier measurements still apply.** Refitting `champion` through
+`design.train_model` reproduces the artefact that shipped before section 67 exactly -- 683,106 bytes, sha256
+`189840dc86e6ee398e2560b731d61a3718fc229f390bfa0c741d8b62b337e194`, the same 300 columns and medians -- so every `facer_default`
+number measured before 6 December describes this file and not a sibling of it. The two artefact-dependent measurements were re-run
+anyway, so the labels in the result files are produced rather than edited by hand: `design_check.csv` (300 columns kept of 6,517,
+20 of them split on by no tree, scores identical by three routes and unmoved by random values in the unsplit slots, rho 0.892
+against the measured score of the 600 training guides it checks) and `e2e_facer_design.csv` with its parts file.
+
+**The design path, re-measured for both shipped models.** At 100 kb, each model building only its own columns: `facer_default`
+0.0048 ms per guide against crisprHAL 2's 1.214 (252x) and `facer` 0.0221 (55x), where the full 6,517-column block costs 0.0232
+and 0.0411 in the same run. The prediction is 6.6% of the default model's design path and 44.3% of the published model's, which is
+why the restricted featuriser helps the small model most -- and why the figure to compare on equal terms is 55x, not 252x.
+
+**Where the dropped configuration's numbers live.** The cost section of `PROGRESS_REPORT.md` keeps one statement of what those
+settings bought (300 trees at depth 3, learning rate 0.12: rho 0.7062 against 0.7073, 1.51x cheaper), `results/RESULTS.md` records
+that it shipped on 6 December and was withdrawn on 7 December, and sections 66 and 67 above stand as the record of the search and
+of the day it shipped. Nothing was removed from `results/`: the `tune_cheap_*.csv` files are all still there, and the
+configuration is now a measurement rather than a file.
+
+**Everything that moved.** Code: `design/train_model.py` (`NAMES`, `PAPER`, `settings`, the flag, the docstring),
+`design/design_guide.py`, `design/check_design.py`, `cost/latency.py`, `paper/report_checks_R6.py` (the shipped-model block pins
+400/d4/lr0.05/300, 683,106 bytes and the sha256, and that `facer_light.{ubj,json}` do not exist; two checks were added for the
+sealed-gene figures the cost section now quotes), `paper/paper_numbers_D.py` [D20], and the headers of `tuning/tune_cheap.py` and
+`paper/verify_numbers.py`. Documents: `README.md`, section 1.6 of `Runjia/README.md`, `models/NOTICE.md`, the cost table and two
+paragraphs of `PROGRESS_REPORT.md`, two rows of `results/RESULTS.md`. Results regenerated: `design_check.csv`,
+`e2e_facer_design.csv`, `e2e_facer_design_parts.csv`; `cost_facer.csv` needed nothing, because its rows are configurations rather
+than shipped names.
+
+**The paper.** Two marks were cleared in the Doc on the user's instruction -- the Methodology displacement sentence and the Table 3
+pointer to Appendix E (entries 2 and 3 of Part 2 in `PAPER_EDITS.md`). The Discussion's trade-off sentence ("The default and tuned
+configurations show a trade-off...") is true again now that the released pair is the baseline and the tuned configuration, so the
+mark this project put on it is void; the Doc edit that removes it was refused by this session's permission classifier and is left
+for the user. Counted in the Doc at 13:48, the marks stand at **11 in the report tab and four in the appendix**: three came off
+between 12:30 and 13:48 without the sentence changing, which is recorded in `PAPER_EDITS.md`.
+
+**Audit. 3,962 checks, 0 mismatches** (3,956 before). The net six: `report_checks_R6`'s shipped-model block, rewritten to pin the
+default model's trees, depth, learning rate and columns, its 683,106 bytes, its sha256 and that `facer_light.{ubj,json}` are gone;
+two new checks for the sealed-gene figures the cost section now quotes (rho 0.7062 and 0.7073); and [D20]'s `facer_light` rows
+re-pinned to `facer_default`, including the ratio band (200 to 300, where the light model's was 200 to 400).

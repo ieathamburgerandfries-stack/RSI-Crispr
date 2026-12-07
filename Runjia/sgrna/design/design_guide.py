@@ -18,7 +18,7 @@ of the genome are set aside unless nothing else is left, because the screen's sc
 Validated for SpCas9 in E. coli (and one other bacterium, C. rodentium). On eukaryotic data the guide rules differ (Appendix A5 of the paper), so do not use it there.
 
 Run:
-    ./run_ext.sh sgrna.design.design_guide --genome genome.fasta --cut-site 1234567 [--contig NAME] [--window 15] [--exact] [--top 5] [--model facer|light]
+    ./run_ext.sh sgrna.design.design_guide --genome genome.fasta --cut-site 1234567 [--contig NAME] [--window 15] [--exact] [--top 5] [--model facer|default]
         [--linear] [--keep-repeats] [--out guides.csv]
 The command prints the best guide, the E. coli scores for scale and a table of the top candidates; the exit status is 1 if no NGG guide cuts within the window
     (or the cut site is outside the sequence).
@@ -31,7 +31,7 @@ Flags:
     --exact             do not widen the window when no guide cuts within it; without this flag the window grows one bp at a time, up to 200 bp, until a guide
                         is found, and a note says by how much
     --top N             how many guides to print in the table (default 5); the best guide is always printed
-    --model {facer,light}   which shipped model scores the guides: `models/facer.*`, the published model (default), or `models/facer_light.*`
+    --model {facer,default}   which shipped model scores the guides: `models/facer.*`, the published model (default), or `models/facer_default.*`, the frozen baseline
     --linear            treat the sequence as linear: flanks are cut short at the ends and a guide needs its whole protospacer and PAM inside the sequence
                         (default: circular, as a bacterial chromosome, with flanks wrapping)
     --keep-repeats      keep guides whose 20-mer has NGG copies at more than one site in the sequence (default: set them aside, unless every candidate is a
@@ -43,14 +43,14 @@ Environment: environment variable RSI09_ROOT; if it is not set (a user of the to
 
 Imported by: design.check_design, check_family_a_table, design_benchmark, family_a_table and train_model.
 
-Provides: constants MODELS (the `models/` folder) and FLANK (1,000); `model_path(which, ext)` (`models/facer<ext>` for the published model, `models/facer_light<ext>` for the light one); `revcomp(s)`;
+Provides: constants MODELS (the `models/` folder) and FLANK (1,000); `model_path(which, ext)` (`models/facer<ext>` for the published model, `models/facer_default<ext>` for the frozen baseline); `revcomp(s)`;
     `read_records(path, only=None)` (dict of every record of a FASTA, or only those named); `read_fasta(path, contig=None)` (name and sequence of one record);
     `site_context(g, s, strand, circular=True, flank=1000)` (upstream, protospacer, PAM and downstream of the guide at g[s:s+20]); `cut_after(s, strand)` (the
     plus-strand coordinate of the base before the cut); `find_candidates(g, cut_site, window=0, circular=True)` (every NGG guide cutting within the window);
     class `Facer(which="facer")` (loads a shipped model; `.features(ctx)` all 6,517 columns, `.features_used(ctx)` and `.features_at_sites(codes, left0, sign)` only the columns it splits on, `.plans`, `.live`/`.dead` (slots no tree splits on), `.predict_features(X)`, `.predict(ctx)`, `.predict_at_sites(...)`); `design(genome, cut_site, window=0,
     model="facer", circular=True, allow_widen=True, keep_repeats=False, facer=None, verbose=True)` (the ranked table the command prints).
 
-Reads:   --genome; models/facer.json and .ubj (or facer_light.*), models/resources/qct_lookup_tables.json and v_column_mapping.json (all under
+Reads:   --genome; models/facer.json and .ubj (or facer_default.*), models/resources/qct_lookup_tables.json and v_column_mapping.json (all under
          `Runjia/`)
 Writes:  --out only (a CSV of the candidates)
 """
@@ -244,7 +244,7 @@ class Facer:
         into this model's column order (`base_slots`); the flank plan is dense, and `features_at_sites` scatters its 74-110 columns.
 
         The plans cover `self.live` and not all of `self.index`: a column no tree splits on cannot reach a prediction, whatever its value,
-        so building it is wasted work. `facer_light` has 37 such columns of 300 (29 base, 8 family A) and `facer` none of 450 --
+        so building it is wasted work. `facer_default` has 20 such columns of 300 and `facer` none of 450 --
         4,000 trees at depth 5 split on everything the selector kept -- and skipping them is worth 1.011x at 100 kb and 1.024x at 1 Mb,
         because the dead columns are scattered and remove no window pass, series or cumulative track, only their own 20 stores.
 
@@ -374,7 +374,7 @@ def main(argv=None) -> int:
     ap.add_argument("--window", type=int, default=0, help="accept guides whose cut is within this many bp of the cut site (default 0: exactly there)")
     ap.add_argument("--exact", action="store_true", help="do not widen the window when no guide cuts exactly at the site")
     ap.add_argument("--top", type=int, default=5, help="how many guides to print")
-    ap.add_argument("--model", choices=("facer", "light"), default="facer")
+    ap.add_argument("--model", choices=("facer", "default"), default="facer")
     ap.add_argument("--linear", action="store_true", help="treat the sequence as linear (default: circular, as a bacterial chromosome)")
     ap.add_argument("--keep-repeats", action="store_true", help="do not set aside guides whose 20-mer has several NGG sites")
     ap.add_argument("--out", help="write every candidate to this CSV")

@@ -2,16 +2,19 @@
 
 The live paper is two tabs of the shared Doc: **Actual Report (Uncut)** and **Appendix**. A sentence in them that is wrong or
 questionable carries a **♄** and nothing else, so that the paper's own text is never rewritten from this side; this file is where
-the reason, the evidence and a suggested wording live. Every ♄ in the paper has an entry or a row here; there are **16 in the
-report tab and four in the appendix**, counted in the Doc on 7 December.
+the reason, the evidence and a suggested wording live. Every ♄ in the paper has an entry or a row here. Counted in the Doc at
+13:48 on 7 December there are **11 in the report tab and four in the appendix** -- down from 16 and four earlier the same day:
+two were cleared from this side on the user's instruction (Part 2, entries 2 and 3) and three more came off while their sentences
+stayed as they were (Part 4).
 
-One exception to mark-only, on the user's instruction: the Discussion's architecture sentence was edited in the Doc itself
-(Part 1, entry 3). Between the two sessions of 7 December the teammate also fixed two of the marks and renamed one label; what
-they did and what it leaves open is recorded in place below.
+Two exceptions to mark-only, both on the user's instruction: the Discussion's architecture sentence was edited in the Doc itself
+(Part 1, entry 3), and the two marks of Part 2 entries 2 and 3 were removed. The teammate is editing the Doc between and during
+these sessions -- they fixed two marked sentences, renamed one label and removed three marks -- so the counts above hold only for
+the time they were taken, and what they did is recorded in place below.
 
 Quoted paper text sits between `quoted` comments. The audit requires every number written in this file to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`, and recomputes each of them from its stored file
-(`sgrna/paper/paper_marks.py`); a number the paper got wrong cannot satisfy either rule, so quoted blocks are exempt.
+(`sgrna/paper/paper_marks.py` for the numbers behind a mark, the modules the source document already relies on for the rest); a number the paper got wrong cannot satisfy either rule, so quoted blocks are exempt.
 
 ## Part 1 — placed 7 December 2026, with the reason
 
@@ -26,39 +29,45 @@ Two separate problems behind one label.
 - **It reads as "FACER at the library's default settings", and it is not.** Those settings -- 400 trees, depth 4, learning rate
   0.05, 300 columns -- were settled by one-knob-at-a-time sweeps before the 11 October freeze. XGBoost's own defaults are 100
   trees, depth 6, learning rate 0.3. The project calls this configuration the **frozen baseline** for exactly this reason.
-- **No file has those settings any more.** Since 6 December the cheap model a reader can download is `facer_light` (300 trees,
-  depth 3, learning rate 0.12, 300 columns; 351,942 bytes), which the 1,204 sealed genes cannot separate from the baseline
-  (-0.0010 [-0.0029, +0.0010] rho) at 1.51 times less scoring cost. The baseline survives as a configuration on record, which is
-  the right thing for Tables 10 and 11 to measure -- they are out-of-fold measurements, and a shipped file is trained on every
-  curated guide and so can carry no held-out number -- but the name should not imply a download.
+- **A file has those settings again, and it is called `facer_default`.** This was the second half of the defect when the entry
+  was written on 7 December: between 6 and 7 December the cheap download was `facer_light` (300 trees, depth 3, learning rate
+  0.12; 351,942 bytes) and no released file carried the baseline's settings. That configuration was dropped the same day and the
+  baseline ships again as `models/facer_default.{ubj,json}` (683,106 bytes), so the half of this entry that said the label named
+  nothing downloadable is **void** -- the label now matches a file name exactly. What stands is the first half: *default* still
+  reads as library defaults, and the settings were chosen. Tables 10 and 11 are unaffected either way, because they are
+  out-of-fold measurements of a configuration and a shipped file is fitted on every curated guide, so it can carry no held-out
+  number.
 
 **Done in the Doc, and not a fix:** Table 10's row now reads *Untuned FACER* and its mark was removed. "Untuned" is wrong for the
 same reason "default" was: the settings were chosen, by sweeps, before the freeze.
 
 **Suggested:** rename the row *FACER (pre-tuning baseline)* in Table 11 and in Table 10, and add one clause in the Methods saying
 the baseline is the configuration this work froze on 11 October rather than library defaults. If the caption is to name what a
-reader downloads, the two released files are `facer` (the tuned configuration, 10,454,987 bytes) and `facer_light` (351,942 bytes).
+reader downloads, the two released files are `facer` (the tuned configuration, 10,454,987 bytes) and `facer_default` (the frozen
+baseline, 683,106 bytes).
 
 **Not an error:** Table 11's rows are configurations, and its three source files (`cost_repeats_inference.csv`,
 `cost_repeats_fit.csv`, `model_size.csv`) measure configurations, so the table is consistent with the accuracy rows beside it.
 Since 7 December the tuned row is also exactly what ships, settings and all.
 
-### 2. The two released models are no longer the two the Discussion offers — Discussion, last paragraph
+### 2. True again since 7 December — Discussion, last paragraph; the mark should come off
 
 <!-- quoted:begin -->
 > The default and tuned configurations show a trade-off between predictive performance and computational costs, allowing users to
 > prioritise either according to their computational resources and requirements.
 <!-- quoted:end -->
 
-The pair a user chooses between is `facer` and `facer_light`, not the baseline and the tuned configuration. The trade-off also has
-a different shape than the sentence implies: `facer_light`'s settings were chosen *under a cost constraint*, so it is 1.51 times
-cheaper than the baseline at a sealed-gene difference whose interval contains zero, while sitting 0.0138 rho below the tuned
-configuration on the 15 standard folds.
+Marked earlier on 7 December because the pair a user could download had become `facer` and `facer_light`, not the baseline and the
+tuned configuration. The user then dropped `facer_light` and reinstated the baseline as `facer_default` (section 71 of
+`EXTENSION_LOG.md`), so the sentence describes the release again: the two files are the default and tuned configurations, and the
+trade-off is real in both directions -- the default is behind by 0.0143 [0.0111, 0.0174] rho on the 1,204 sealed genes and cheaper
+to score (0.002 against 0.018 ms per guide at a batch of 100; 0.0048 against 0.0221 ms per guide on the design path at 100 kb).
 
-**Suggested:** "FACER is released in two forms: the tuned model, and a cheaper model whose settings were chosen under a cost
-constraint (300 trees at depth 3), which scores 1.51 times faster than the pre-tuning baseline for a sealed-gene difference of
--0.0010 [-0.0029, +0.0010] rho and sits 0.0138 rho below the tuned model on the 15 standard folds."
+**The mark is void and should be removed.** The Doc edit that removes it was refused by this session's permission classifier, so it
+is the one change still outstanding from this side. Nothing in the sentence needs rewording.
 
+**Worth one clause if the paragraph is revisited:** the default configuration is not library defaults (entry 1), so naming it
+"the pre-tuning baseline" here would carry the trade-off without the misreading.
 ### 3. An architecture claim, rewritten in the Doc on 7 December — Discussion, fourth paragraph
 
 The sentence read:
@@ -154,8 +163,9 @@ published-matrix tables on random rows, the composition sweep on one seed, the t
 Accurate for the arm it describes (`interpret/flank_scale`, part `reach`: the protospacer, PAM and 1 kb of flank are cut from the
 genome at the shifted position; the guide-derived columns and the labels are untouched). The one qualification is that at the two
 smallest offsets the re-cut windows overlap the true ones by more than 99%, so Table 4's first two retention figures
-(<!-- quoted:begin -->87.67% and 79.92%<!-- quoted:end -->) are near-arithmetic and the decay worth reading starts at 100 bp. **A wording note, not a defect: the mark can go once the sentence (or the table note)
-says the first two rows are a continuity check.**
+(<!-- quoted:begin -->87.67% and 79.92%<!-- quoted:end -->) are near-arithmetic and the decay worth reading starts at 100 bp. This was a wording note, not a defect.
+**Cleared in the Doc on 7 December, on the user's instruction.** The qualification above is left here for whoever writes the table
+note; the sentence itself is accurate as it stands.
 
 ### 3. Report, Results (Table 3 note) — the pointer is now correct
 
@@ -164,7 +174,8 @@ says the first two rows are a continuity check.**
 <!-- quoted:end -->
 
 Marked when the paper cited an Appendix E that did not exist. It exists now, and its Table 3.1 lists all eleven families.
-**Clearable.** What the sentence still does not say is on what basis the selection was made -- see the next entry.
+**Cleared in the Doc on 7 December, on the user's instruction.** What the sentence still does not say is on what basis the
+selection was made -- see the next entry, whose own mark the teammate has since removed (Part 4).
 
 ### 4. Report, Results (Table 3 note) — true of the table, false of the measurement
 
@@ -350,3 +361,16 @@ pointing at the table, and quote both TSS rows wherever the direction result is 
   from a second module (`hypotheses_followup_concentration.csv`). Both are audited against their own file, so neither is stale;
   the same quantity simply comes out slightly differently from two code paths. The paper's figure is the one tied to the decile
   table it describes. Worth deciding which number the project quotes, and saying so once.
+
+## Part 4 — three marks removed on 7 December while the sentence stayed as it was
+
+Counted at 12:30 the report tab had sixteen marks; at 13:48 it had eleven. Two of the five came off from this side (Part 2,
+entries 2 and 3, on the user's instruction). The other three the teammate removed, and in two of them the text the mark was
+pointing at has not changed. Recorded here rather than re-marked: putting a ♄ back on a sentence someone has just cleared is not
+this file's job.
+
+| sentence | what changed in the Doc | what is left |
+|---|---|---|
+| Methodology, reconstruction paragraph: <!-- quoted:begin -->"records the electron count of the nucleotide at each position, which can be used to reconstruct corresponds uniquely to each possible nucleotide"<!-- quoted:end --> | the mark, nothing else — the splice is still there, word for word | the copy-editing error of Part 1 entry 5, now unmarked |
+| Results: <!-- quoted:begin -->"Reducing the published feature representation from 6,232 to 412 candidate features ... resulted in a negligible difference in predictive performance of Δρ = 0.00003 under an identical 300-feature selection"<!-- quoted:end --> | the duplicated "in predictive performance" is **fixed**, and the mark is off | the figure is right (`portability.csv`, random-row 5 × 5 CV on the published matrix) but quoted without its interval, 0.00003 [−0.0029, +0.0030]; and "412 ≈ all 6,232" is a result about the published matrix under a 300-column budget that does not transfer to the curated cohort, which the sentence does not say |
+| Results, Table 3 note: <!-- quoted:begin -->"Most of the feature families in Table 3 produced improvements of less than 0.02 in Spearman's ρ, whereas DNA thermodynamics and Family A produced substantially larger improvements"<!-- quoted:end --> | the mark, nothing else | the whole of Part 2 entry 4, now unmarked: the sentence is true of the seven families Table 3 shows (A, B, C, D, F, H and J) and silent about four more measured on the same file and protocol, which run +0.0455 to +0.1363 and beat every kept family except A and D |

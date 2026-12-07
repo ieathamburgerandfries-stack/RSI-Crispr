@@ -44,7 +44,7 @@ PYTHONPATH=. python -m sgrna.design.design_guide --genome genome.fasta --cut-sit
 ```
 note: no NGG guide cuts exactly at 1234567; widened the window to 2 bp, the smallest that has one (use --exact to refuse)
 gnl|ECOLI|COLI-K12  cut between 1234567 and 1234568   (4,639,675 bp, circular)
-best guide (FACER tuned):  5'-GGCAAAGGCATCGGCGTGAT-3'   PAM CGG   strand -
+best guide (FACER):  5'-GGCAAAGGCATCGGCGTGAT-3'   PAM CGG   strand -
   protospacer 1234567-1234586; cuts after 1234569 (+2 bp from the requested site); predicted score -2.52; NGG copies of the 20-mer: 1; sites sharing the seed: 1
   for scale: in the E. coli screen the median measured score is +0.3 and the top tenth starts at +3.6
 ```
@@ -77,7 +77,7 @@ The score is FACER's prediction of the *E. coli* screen's cutting score (higher 
 ```
 Runjia/
 ├── sgrna/        the pipeline, by function: build, features, harness, tuning, cohorts, controls, interpret, compare, cost, design, paper
-├── models/       the two shipped models (facer, facer_light) and the lookup tables they need
+├── models/       the two shipped models (facer, facer_default) and the lookup tables they need
 ├── results/      every tracked result file, in one flat folder
 ├── colab/        the GPU runs that had to happen on Colab
 └── run_ext.sh, run_audit.sh      run any module with the environment it needs; the audit

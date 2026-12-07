@@ -317,7 +317,7 @@ Within a group the order is alphabetical.
 | `tune_cheap_cost.csv` | 1.5 | cited | `tune_cheap`, `report_checks_R6` | config, comparisons, lead_over_crisprhal, lead_lower_95, passes, ms_per_guide, leaves … |
 | `tune_cheap_costmodel.csv` | 0.4 | cited | `tune_cheap`, `report_checks_R6` | fixed_ms, per_tree_ms, per_tree_level_ms, batch, n_points, max_rel_error, rms_rel_error … |
 | `tune_cheap_costpoints.csv` | 0.9 | cited | `tune_cheap` | n_estimators, max_depth, comparisons, ms_per_guide, ms_hat |
-| `tune_cheap_sealed.csv` | 2.3 | cited | `tune_cheap`, `train_model`, `report_checks_R6` | config, comparisons, n_estimators, max_depth, learning_rate, n_columns, rho … |
+| `tune_cheap_sealed.csv` | 2.3 | cited | `tune_cheap`, `report_checks_R6` | config, comparisons, n_estimators, max_depth, learning_rate, n_columns, rho … |
 | `tune_cheap_search.csv` | 29.1 | cited | `tune_cheap`, `report_checks_R6` | n_estimators, max_depth, learning_rate, n_columns, comparisons, rho, fit_seconds … |
 | `tune_cheap_seeds.csv` | 1.8 | receipt | `tune_cheap`, `report_checks_R6` | n_estimators, max_depth, learning_rate, n_columns, comparisons, ms_hat, rho_s41 … |
 | `tune_cheap_tuned_confirm.csv` | 1.5 | cited | `tune_cheap`, `report_checks_R6` | config, seed, fold, n_test, spearman, crisprhal, tuned_configuration … |
@@ -472,7 +472,7 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `RESULTS.md` | 41.6 | document | — |  |
+| `RESULTS.md` | 41.7 | document | — |  |
 
 ### figures
 

@@ -22,7 +22,7 @@ Flags: none.
     environment variable RSI_AUDIT_HEAVY=1   (read by `report_checks_R2`) redo the refit that is otherwise taken from its stored file (about a minute)
 
 Reads:   every file under results/ that a check names; the documents `PROGRESS_REPORT.md`, `results/RESULTS.md`, `CODE_MAP.md`, `PAPER_EDITS.md`, `results/INDEX.md`;
-         `models/facer.json` and `models/facer_light.json` (the shipped models' settings, through `report_checks_R6`); the source of every module (for the static scans).
+         `models/facer.json` and `models/facer_default.json` (the shipped models' settings, through `report_checks_R6`); the source of every module (for the static scans).
 Writes:  nothing under results/ (the import sweep is run with `write=False`, so the stored `import_check.json` receipt is not touched).
 """
 from __future__ import annotations

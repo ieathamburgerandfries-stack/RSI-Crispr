@@ -98,11 +98,11 @@ Reads crisprHAL's curated guides, locates each on the genome with 1,000 nt of fl
 ### 1.6 Fit and save the shipped models
 
 ```bash
-./run_ext.sh sgrna.design.train_model                     # about a minute: the published model, then the light model
+./run_ext.sh sgrna.design.train_model                     # about a minute: the published model, then the default
 ```
 
-Selects the top columns (450 for the published model, 300 for the light one) by a throw-away boosted-tree ranking, fits XGBoost on all 33,567 guides (`facer`: 4,000 trees, depth 5, learning rate 0.0127, the tuned configuration `d099x` with nothing moved; light: 300 trees, depth 3, learning rate 0.12; seed 41) and writes `models/facer.{ubj,json}` and `models/facer_light.{ubj,json}`. Each model's settings are read back out of the search that chose them, so neither file can drift from its own justification.
-The four files come out **byte for byte** the ones in the repository, so the shipped models are exactly what this step makes. `--model facer|light` fits one.
+Selects the top columns (450 for the published model, 300 for the default) by a throw-away boosted-tree ranking, fits XGBoost on all 33,567 guides (`facer`: 4,000 trees, depth 5, learning rate 0.0127, the tuned configuration `d099x` with nothing moved; `facer_default`: 400 trees, depth 4, learning rate 0.05, the frozen baseline `champion` with nothing moved; seed 41) and writes `models/facer.{ubj,json}` and `models/facer_default.{ubj,json}`. Each model's settings are read back out of the search that chose them, so neither file can drift from its own justification.
+The four files come out **byte for byte** the ones in the repository, so the shipped models are exactly what this step makes. `--model facer|default` fits one.
 
 ### 1.7 Check the design tool against the training data
 

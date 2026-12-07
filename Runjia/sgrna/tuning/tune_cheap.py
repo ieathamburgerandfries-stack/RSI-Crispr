@@ -48,9 +48,11 @@ Disclosure: the configuration is chosen on the DEV genes, which are inside the t
 step 2 is not selection-free and is not quotable as one. The claim is the paired difference against crisprHAL 2 on folds neither model's
 settings were chosen on, which is the same footing as the champion's own +0.01405.
 
-Outcome: 300 trees at depth 3 with learning rate 0.12 ships as `models/facer_light.*`, in place of the default-settings model it cannot
-be told apart from on the sealed genes (`EXTENSION_LOG.md` section 67). `design.train_model` reads its three cost-bearing settings back
-out of `tune_cheap_sealed.csv`, so this module's output is the shipped model's provenance.
+Outcome: 300 trees at depth 3 with learning rate 0.12 shipped as `models/facer_light.*` on 6 Dec, in place of the default-settings
+model it cannot be told apart from on the sealed genes (`EXTENSION_LOG.md` section 67), and was withdrawn on 7 Dec: the saving is 1.51x
+and the point estimate is behind (rho 0.7062 against 0.7073), so the frozen baseline ships again as `models/facer_default.*` and this
+configuration is a measurement rather than a file (section 71). `tune_cheap_sealed.csv` and `tune_cheap_cost.csv` are what the cost
+section of `PROGRESS_REPORT.md` quotes for it.
 
     python -m sgrna.tuning.tune_cheap --search --confirm --cost
     python -m sgrna.tuning.tune_cheap --lr-sweep --lr-sealed --lr-cost

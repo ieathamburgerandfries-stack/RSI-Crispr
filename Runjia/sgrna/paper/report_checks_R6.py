@@ -29,7 +29,7 @@ Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv,
          the main project's results/ (`sgrna.common.MAIN_RESULTS`, files the fork does not track): folds_ladder_base_full+a_flank.csv, tuning_trials12.csv
          data/interim/transfer_WT-SpCas9/meta.json; external_data/crisprHAL/data/{WT-SpCas9_training,WT-SpCas9_testing,eSpCas9_testing}_data.csv; tune_cheap_tuned_lr.csv, tune_cheap_tuned_sealed.csv, tune_cheap_tuned_cost.csv, tune_cheap_tuned_confirm.csv, tune_configs.json,
          gene_grouped_facer_3seeds.csv; the source
-         text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s); models/facer_light.json and models/facer.json and .ubj (the shipped models' settings and
+         text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s); models/facer_default.json and models/facer.json and .ubj (the shipped models' settings and
          size, against the searches that chose them)
 Writes:  nothing
 
@@ -351,6 +351,9 @@ def run(chk):
         chk(P + f"{_tag}:   the interval, high", float(_sealed.loc[_tag, "d_hi"]), _hi, 4)
     chk(P + "300/d3/lr0.12/300 is the cheapest the sealed genes cannot separate from the champion",
         int(bool(_sealed.loc["300/d3/lr0.12/300", "indistinguishable"])), 1, 0)
+    # the two absolute sealed-gene figures the cost section quotes for the configuration shipped on 6 Dec and withdrawn on 7 Dec (section 71)
+    chk(P + "300/d3/lr0.12/300: rho on the 1,204 sealed genes", float(_sealed.loc["300/d3/lr0.12/300", "rho"]), 0.7062, 4)
+    chk(P + "  the frozen baseline's, on the same genes", float(_sealed.loc["champion", "rho"]), 0.7073, 4)
     _cf = pd.read_csv(OUT / "tune_cheap_confirm.csv")
     for _tag, _lead, _lo, _hi, _ahead in [("300/d3/lr0.12/300", 0.0140, 0.0097, 0.0184, 15),
                                           ("100/d4/lr0.2/300", 0.0053, 0.0010, 0.0096, 12)]:
@@ -387,23 +390,26 @@ def run(chk):
     chk(P + "200/d5/lr0.08/300 costs the same as the free configuration but reads lower on sealed genes, by",
         float(_sealed.loc["300/d3/lr0.12/300", "rho"]) - float(_sealed.loc["200/d5/lr0.08/300", "rho"]), 0.0017, 4)
 
-    # the configuration the search chose is the configuration that ships, and the one it replaced is gone
+    # the cost cut was measured and shipped for one day; since section 71 the frozen baseline is the second shipped model again
     _models = OUT.parent / "models"
-    _ship = json.loads((_models / ("facer" + "_light.json")).read_text())["settings"]
     _champ_cfg = json.loads((OUT / "tune_configs.json").read_text())["champion"]
-    chk(P + "the shipped light model: trees", float(_ship["n_estimators"]), 300, 0)
-    chk(P + "  depth", float(_ship["max_depth"]), 3, 0)
-    chk(P + "  learning rate", float(_ship["learning_rate"]), 0.12, 4)
+    chk(P + "the cost cut the search chose, 300/d3/lr0.12/300: trees", float(_sealed.loc["300/d3/lr0.12/300", "n_estimators"]), 300, 0)
+    chk(P + "  depth", float(_sealed.loc["300/d3/lr0.12/300", "max_depth"]), 3, 0)
+    chk(P + "  learning rate", float(_sealed.loc["300/d3/lr0.12/300", "learning_rate"]), 0.12, 4)
+    chk(P + "  columns", float(_sealed.loc["300/d3/lr0.12/300", "n_columns"]), 300, 0)
+    _ship = json.loads((_models / ("facer" + "_default.json")).read_text())["settings"]
+    chk(P + "the shipped default model: trees", float(_ship["n_estimators"]), 400, 0)
+    chk(P + "  depth", float(_ship["max_depth"]), 4, 0)
+    chk(P + "  learning rate", float(_ship["learning_rate"]), 0.05, 4)
     chk(P + "  columns", float(_ship["nf"]), 300, 0)
-    chk(P + "  those four are the row the search chose, in tune_cheap_sealed.csv",
-        int(all(float(_ship[_k]) == float(_sealed.loc["300/d3/lr0.12/300", _c])
-                for _k, _c in (("n_estimators", "n_estimators"), ("max_depth", "max_depth"),
-                               ("learning_rate", "learning_rate"), ("nf", "n_columns")))), 1, 0)
-    chk(P + "  every other setting is the default-settings configuration's",
-        int(all(_ship[_k] == _v for _k, _v in _champ_cfg.items() if _k not in ("n_estimators", "max_depth", "learning_rate"))), 1, 0)
-    chk(P + "  the file, bytes", float((_models / ("facer" + "_light.ubj")).stat().st_size), 351_942, 0)
-    chk(P + "  and the default-settings model is no longer a file in models/",
-        int(not (_models / ("facer" + "_default.ubj")).exists() and not (_models / ("facer" + "_default.json")).exists()), 1, 0)
+    chk(P + "  every setting is the frozen baseline's, in tune_configs.json",
+        int(all(_ship[_k] == _v for _k, _v in _champ_cfg.items() if _k != "n_estimators")), 1, 0)
+    chk(P + "  the file, bytes", float((_models / ("facer" + "_default.ubj")).stat().st_size), 683_106, 0)
+    chk(P + "  and the refit reproduces the artefact of 6 December byte for byte (sha256)",
+        int(__import__("hashlib").sha256((_models / ("facer" + "_default.ubj")).read_bytes()).hexdigest()
+            == "189840dc86e6ee398e2560b731d61a3718fc229f390bfa0c741d8b62b337e194"), 1, 0)
+    chk(P + "  and the cost cut is no longer a file in models/",
+        int(not (_models / ("facer" + "_light.ubj")).exists() and not (_models / ("facer" + "_light.json")).exists()), 1, 0)
 
     # step 4 (section 68): a learning rate costs nothing to score, so a cheaper tuned model buys the same accuracy with fewer trees -- measured, then not deployed (section 69)
     _lr = pd.read_csv(OUT / "tune_cheap_tuned_lr.csv")
@@ -465,7 +471,7 @@ def run(chk):
         chk(P + f"      the interval, low", float(_v.mean() - _h), _lo, 6)
         chk(P + f"      the interval, high", float(_v.mean() + _h), _hi, 6)
         chk(P + f"      folds it is ahead in, of 15", int((_v > 0).sum()), _ahead, 0)
-    # the light model needed no such change: its learning rate was already the best of the five at its own size
+    # the cost cut needed no such change: its learning rate was already the best of the five at its own size
     _cell = pd.read_csv(OUT / "tune_cheap_search.csv").query("n_estimators == 300 and max_depth == 3 and n_columns == 300")
     chk(P + "the light configuration's cell: its 0.12 is the best of the five learning rates",
         float(_cell.loc[_cell.rho.idxmax(), "learning_rate"]), 0.12, 4)

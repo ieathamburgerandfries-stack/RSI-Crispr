@@ -281,7 +281,7 @@ def design_side(widths=(1_000, 100_000, 1_000_000), start=1_000_000):
 
     `locus_side` times models fitted on random data with a random column set, which is right for the model's own clock but understates
     what restricting the featuriser is worth: a random 300 of 6,517 touches almost every k-mer unit and summary series, where a fitted
-    model's columns are concentrated. This part loads `models/facer_light` and `models/facer` and runs their real column sets through
+    model's columns are concentrated. This part loads `models/facer_default` and `models/facer` and runs their real column sets through
     `Facer.predict_at_sites` (only their own columns) and through `Facer.predict_features` on the full block (the route the design path
     took before), asserting that the two give identical scores before timing either.
     """
@@ -294,8 +294,8 @@ def design_side(widths=(1_000, 100_000, 1_000_000), start=1_000_000):
     tables, vm = qct.load_tables(), featurise.load_v_mapping()
     codes = FL.genome_codes()
     rows = []
-    for which in ("light", "facer"):
-        f, lab = Facer(which), {"light": "facer_light", "facer": "facer"}[which]
+    for which in ("default", "facer"):
+        f, lab = Facer(which), {"default": "facer_default", "facer": "facer"}[which]
         for width in widths:
             l0, sg = FL.ngg_sites(codes, start, start + width)
             plus = sg > 0
@@ -334,8 +334,8 @@ def design_parts(width=100_000, start=1_000_000):
     plus = sg > 0
     n = len(l0)
     rows = []
-    for which in ("light", "facer"):
-        f, mlab = Facer(which), {"light": "facer_light", "facer": "facer"}[which]
+    for which in ("default", "facer"):
+        f, mlab = Facer(which), {"default": "facer_default", "facer": "facer"}[which]
         pc = FL.protospacer_codes(codes, l0, plus)
         Mb, _ = BF.matrix_fast(None, vm, tables, codes=pc)
         Ma, _ = FL.build_matrix(l0, sg, codes, tables)
