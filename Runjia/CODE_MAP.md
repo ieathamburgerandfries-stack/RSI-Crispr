@@ -229,7 +229,7 @@ A module or result file stays if **any one** of four things holds, and goes only
 
 <!-- generated:begin -->
 
-**125 modules, 44,146 lines** of Python in 12 folders (not counting the `__init__.py` markers).
+**125 modules, 44,160 lines** of Python in 12 folders (not counting the `__init__.py` markers).
 
 #### By the report section each module supports
 
@@ -250,7 +250,7 @@ A module or result file stays if **any one** of four things holds, and goes only
 | Appendix B4 | The flank's shape and 3D structure add nothing that its composition does not already hold | 6 | 1,890 | 10 | build, cohorts, compare, features |
 | Appendix B5 | A boundary experiment, demoted: the dCas9 / CRISPRi screens | 4 | 2,223 | 57 | compare, paper |
 | Appendix C0 | Reproducibility: versions, seeds and protocol | 2 | 780 | 7 | (top), interpret |
-| tooling | the audit, the figures, the guards and this map | 7 | 2,726 | 0 | paper |
+| tooling | the audit, the figures, the guards and this map | 7 | 2,740 | 0 | paper |
 | library | shared code the experiments are built on | 8 | 1,388 | 1 | (top), build |
 | — | no section of the report points at it | 6 | 1,417 | 9 | compare, controls, design, paper |
 
@@ -439,7 +439,7 @@ The tool the project is for: give it a genome and a cut site and it returns the 
 | `family_a_table` | 291 | Family A for any genome: a FASTA file in, the 348 flank columns of every NGG guide out. | — | — |
 | `train_model` | 105 | Fit the two shipped FACER models on all 33,567 curated guides and save them with everything needed to score a new guide. | Part 5 | `tune_configs.json` |
 
-### `sgrna/paper/`  —  25 modules, 9,180 lines
+### `sgrna/paper/`  —  25 modules, 9,194 lines
 
 The tooling the paper rests on: the audit, the figures, the import and reference guards, and the code map.
 
@@ -469,7 +469,7 @@ The tooling the paper rests on: the audit, the figures, the import and reference
 | `report_numbers` | 44 | Audit of the numbers added to the report by the line-by-line review of 23 Nov 2026 (modules R1 to R8 and CIT). | — | — |
 | `reproduce` | 230 | Do the modules still write the files the audit reads? | tooling | — |
 | `standalone` | 38 | Run one audit module on its own, with the same pass rule as the whole audit. | Appendix B3 | — |
-| `verify_numbers` | 1043 | Audit: recompute every headline number of Appendix B4 and the Finding 3 addendum from the result files and compare with the value typed into the report. | tooling | — |
+| `verify_numbers` | 1057 | Audit: recompute every headline number of Appendix B4 and the Finding 3 addendum from the result files and compare with the value typed into the report. | tooling | — |
 
 #### Old paths, for documents written before the reorganisations
 

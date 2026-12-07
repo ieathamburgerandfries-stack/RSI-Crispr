@@ -2950,3 +2950,26 @@ everything it runs, and the numbers themselves are unchanged -- they are quoted 
 recomputed only when those files are there -- but a silent reduction in an audit is the kind of thing this project does not
 leave standing. Cloning the shared repository beside the fork restores them; whether to do that, keep a local-only copy of the
 ten or so CSVs at that path, or make the skip print a line of its own, is the user's call and is not decided here.
+
+## 77. The audit says when it skips, and `PAPER_EDITS.md` is cut to one entry per mark (7 Dec; the user: "do 1. also read through the report again and update paper edits to have the minimum necessary amount of information")
+
+**The notice.** Option 1 of the three at the end of section 76. `verify_numbers.main()` now prints, immediately above its totals,
+a NOTE whenever `<project root>/RSI-Crispr` is not checked out: that the teammates' files are absent, that every check reading
+them is skipped, which modules those are (Jacky's orientation and cross-kingdom tables in R4, R5, R7 and R8; the teammate's
+`folds_hdisc_grp_*` human partition folds in R5), how many checks that was when the notice was written, and the `git clone` that
+restores them. The guards themselves are unchanged -- they are `exists()` tests with a bare `continue`, and silence was the whole
+problem. Verified by running the audit: the NOTE prints above `4287 checks, 0 mismatches`.
+
+**The re-read.** Every ♄ in both live tabs was extracted from a fresh `read_doc` and matched against its entry: nine marks at
+22:05 on 7 December, five in the report tab (Table 11's first row, the sentence under Table 11, the Table 8 note, the Discussion's
+mechanism sentence, the Discussion's cross-kingdom sentence) and four in the appendix (E.4's shift sentence, Table 3.5, Table 3.6,
+F.5.1), which is exactly the nine the file accounts for. Two things the re-read corrected: the second Table 11 mark is on the
+**sentence under the table**, not the caption, which that entry's title had said; and Appendix E.4's sentence is missing its
+offset altogether -- it reads "shifted by  bp" -- which is now part of the entry. The three unmarked defects were confirmed still
+present word for word, and Table 10's row still reads "Untuned FACER".
+
+**The trim.** `PAPER_EDITS.md` goes from 252 lines to 195, and from four Parts to five headings: the nine marks, the unmarked
+defects that remain, the one thing to decide, what is still worth adding, and Closed. Each marked sentence now carries its quote,
+two or three sentences of what is wrong with the number that settles it, and one suggested wording -- the long alternative
+readings, the "not an error" asides and the history of each mark are gone, since the log holds the history and
+`PROGRESS_REPORT.md` holds the measurements. The entry numbers are still the original ones.

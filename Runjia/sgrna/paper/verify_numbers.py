@@ -11,6 +11,8 @@ After its own checks it runs the other audit modules, so one command covers ever
 `paper_numbers` (the paper text, in turn `paper_numbers_A` to `D`), `report_numbers` (the report, `report_checks_R1` to `R8` and
 `report_checks_CIT`, the citations), the hooks of `hooks.py` (the audit's only imports of experiment code), the import sweep with its static scans (section 22.4, `import_check`), the pointers that documents name
 (`doc_refs`) and the generated indexes (`code_map`). It ends with the count of checks and mismatches and exits 1 if any number is off, so `./run_audit.sh` can gate a pipeline.
+Before that total it prints a NOTE when `<project root>/RSI-Crispr` is not checked out, because the checks that read a teammate's files there are guarded by `exists()` and skip
+silently: without the notice a green total would stand for 64 fewer checks than the same command runs with those files present.
 
 Run:
     ./run_audit.sh                       # every check; several minutes (the import sweep and the refits of the audit hooks dominate)
@@ -22,6 +24,7 @@ Flags: none.
     environment variable RSI_AUDIT_HEAVY=1   (read by `report_checks_R2`) redo the refit that is otherwise taken from its stored file (about a minute)
 
 Reads:   every file under results/ that a check names; the documents `PROGRESS_REPORT.md`, `results/RESULTS.md`, `CODE_MAP.md`, `PAPER_EDITS.md`, `results/INDEX.md`;
+         whether `<project root>/RSI-Crispr` (the shared repository, a teammate's files) exists, for the notice above;
          `models/facer.json` and `models/facer_default.json` (the shipped models' settings, through `report_checks_R6`); the source of every module (for the static scans).
 Writes:  nothing under results/ (the import sweep is run with `write=False`, so the stored `import_check.json` receipt is not touched).
 """
@@ -1032,6 +1035,17 @@ def main():
     import os
     if os.environ.get("AUDIT_RAW"):
         json.dump(RAW, open(os.environ["AUDIT_RAW"], "w"))
+
+    # Five modules read a teammate's files from the shared repository beside the fork, and every one of those checks is guarded by
+    # `exists()`. The shared repository stopped being kept checked out on 7 December (EXTENSION_LOG.md section 75), so without this
+    # notice a green total would quietly stand for 64 fewer checks than the same command ran that morning.
+    _teammates = config.ROOT / "RSI-Crispr"
+    if not _teammates.exists():
+        print(f"\n  NOTE  the teammates' files are not on this machine: {_teammates} is not checked out, so every check that")
+        print("        reads them is skipped -- Jacky's orientation and cross-kingdom tables (report_checks_R4, R5, R7, R8) and")
+        print("        the teammate's human gene/random-partition folds `folds_hdisc_grp_*` (R5). That was 64 checks when this")
+        print("        notice was written on 7 December 2026, against a total of 4,351 with them present.")
+        print(f"        git clone https://github.com/smal-boi/RSI-Crispr.git {_teammates}      restores them.")
     print(f"\n{n} checks, {len(bad)} mismatches")
     for b in bad:
         print("  MISMATCH", b)
