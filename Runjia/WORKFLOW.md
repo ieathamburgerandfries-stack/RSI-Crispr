@@ -370,6 +370,21 @@ before the rename still carry the display labels **FACER default** and **origina
 they are left alone because several of them cannot be regenerated on this machine (the Colab GPU panel, the BoostMEC
 comparison under Docker) and three are quiet-machine timings whose numbers would move if re-run.
 
+**Four things are called FACER, and only two of them are files.** Two are configurations the report measures out of
+fold; two are artefacts trained on every curated guide, which therefore cannot carry a held-out number of their own
+beyond the sealed comparison that chose them. In order of accuracy:
+
+| what | what it is | settings | file | where its numbers live |
+|---|---|---|---|---|
+| the frozen baseline | the model as it stood before the 11 October freeze, settled by one-knob-at-a-time sweeps, not by the search -- it is "default" in that sense, not untuned | the third column below | none | `tune_confirm.csv`, `tune_cheap_sealed.csv`, and every table labelled `facer_frozen` / `frozen` / `champion` / **FACER default** / **original champion** |
+| the tuned configuration | the winner of the random search (stages 1 and 2 above); the headline figure and every tuned number in the report are measured on this | `d099x` in `tune_configs.json` | none | `tune_stage2.csv`, `tune_confirm.csv`, `cost_facer.csv`, `design_benchmark.csv` |
+| `facer_tuned` | the tuned configuration with its learning rate moved for cost, which the sealed genes cannot tell from it (section 68) | the first column below | `models/facer_tuned.{ubj,json}` | `tune_cheap_tuned_sealed.csv`, `tune_cheap_tuned_cost.csv`, `tune_cheap_tuned_confirm.csv`, and the model's own `accuracy_in_the_paper` field |
+| `facer_light` | a cheap retune out of the *baseline's* family, not a cut of the tuned model: it lands at the baseline's accuracy, not near the tuned one's (section 67) | the second column below | `models/facer_light.{ubj,json}` | `tune_cheap_sealed.csv`, `tune_cheap_confirm.csv`, `tune_cheap_cost.csv`, and the same metadata field |
+
+So "FACER as published" is the tuned configuration, "FACER as downloaded" is `facer_tuned`, and `facer_light` trades the
+whole tuning gain for its speed rather than a little of it. Every number in that last column is audited; none is
+restated here, so this table cannot drift from them.
+
 <!-- audited:config:begin -->
 | setting | `facer_tuned` (shipped) | `facer_light` (shipped) | the frozen baseline (`champion`, no file) |
 |---|---|---|---|
