@@ -7,7 +7,8 @@ result. Tolerance is half a unit in the last quoted digit.
 Report section: Part 4.
 
 How it is organised: `main()` calls `chk(label, computed, claimed, decimals)` once per number and prints one line each ("ok" or "BAD"); the labels start with the report section they check ("16.1 ...", "22.4 ...").
-After its own checks it runs the other audit modules, so one command covers everything: `paper_numbers` (the paper text, in turn `paper_numbers_A` to `D`), `report_numbers` (the report, `report_checks_R1` to `R8` and
+After its own checks it runs the other audit modules, so one command covers everything: `paper_marks` (the numbers `PAPER_EDITS.md` states about each marked sentence of the shared Doc),
+`paper_numbers` (the paper text, in turn `paper_numbers_A` to `D`), `report_numbers` (the report, `report_checks_R1` to `R8` and
 `report_checks_CIT`, the citations), the hooks of `hooks.py` (the audit's only imports of experiment code), the import sweep with its static scans (section 22.4, `import_check`), the pointers that documents name
 (`doc_refs`) and the generated indexes (`code_map`). It ends with the count of checks and mismatches and exits 1 if any number is off, so `./run_audit.sh` can gate a pipeline.
 
@@ -1000,6 +1001,10 @@ def main():
         chk(f"{_doc}: numbers quoted that appear in no project document", float(len(_missing)), 0, 0)
         for t in _missing[:10]:
             print(f"      not found anywhere: {t}")
+
+    print("the marks on the paper: every number PAPER_EDITS.md states about a marked sentence, recomputed from its file")
+    from . import paper_marks
+    paper_marks.run(chk)
 
     print("the paper (point form): every number in it, recomputed from its stored file")
     from . import paper_numbers

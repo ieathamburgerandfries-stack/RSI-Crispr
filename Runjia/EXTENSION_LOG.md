@@ -2623,3 +2623,92 @@ as well, lifted it by at most +0.0014 (claim 6's product-level row in `PROGRESS_
 one split -- FACER's search was 200 draws plus a five-family mix at 97-157 draws per fold, and nothing has been searched on
 crisprHAL 2's own train/test partitions, the split the head-to-head uses. The ♄ stays: the sentence still reads as an architecture
 claim and still has the "comparable or surpassing" grammar. The entry now carries the above instead.
+
+## 70. What is actually wrong with the fourteen older marks, and the architecture sentence fixed in the Doc (7 Dec; the user: "fix that sentence in the doc then. update paper edits to reflect changes, but more importantly point out what's wrong with the existing markers")
+
+**The Doc sentence was edited, as asked.** The standing rule is mark-only -- the paper is the teammate's text and ♄ says "look at
+this", so the prose is not rewritten from this side. The user lifted it for this one sentence. The Discussion's fourth paragraph now
+reads "... can match or exceed the deep-learning configuration its authors chose. A nested search of crisprHAL 2's own
+hyperparameters on our folds, varying its architecture and regularisation as well as its learning rate, raised it by +0.0014
+(Appendix D.2), leaving FACER ahead, though no search of crisprHAL 2 reached the scale of the one behind FACER's own settings.", and
+its ♄ is gone. Two `replaceAllText` requests on the report tab, one to drop the mark and one to replace the clause, because the
+whole-sentence match spans text runs. Appendix D.2 already states the search and its two numbers, so the new sentence leans on the
+paper's own appendix rather than on this repository.
+
+**The teammate had already acted on three marks**, found by re-reading the Doc rather than by assuming the marks were untouched: the
+"sourcesource" typo is fixed and its mark removed; the duplicated "in predictive performance" is fixed with the mark kept (the
+6,232-to-412 claim it sits on is the actual question); and Table 10's row label "Default FACER" became "Untuned FACER" with the mark
+removed. **That rename does not fix the defect** -- those settings (400 trees, depth 4, learning rate 0.05, 300 columns) were chosen
+by one-knob sweeps before the 11 October freeze, so "untuned" is as wrong as "default"; XGBoost's own defaults are 100 trees, depth 6,
+learning rate 0.3. Table 11's row and the prose sentence still carry the mark. The paper now holds **16 marks in the report tab and
+four in the appendix**, counted in the Doc after the edit.
+
+**The fourteen marks placed in earlier sessions, checked against the stored files.** The reasons had never been written down, so each
+was re-derived from the file behind the sentence. `PAPER_EDITS.md` Part 2 now states the defect instead of the check to run.
+
+- **Methods, the cross-validation sentence.** The stated protocol -- whole genes to one fold, guides outside genes in 100-kb blocks,
+  three seeds "unless otherwise stated" -- is the protocol of Tables 3, 4 and 10, and nothing in the main text states the exceptions.
+  Tables 2 and 9 are the published matrix on five random-row folds over five seeds (25 folds in `ablation_main.csv`;
+  `interpret/representation.py`: "shuffled five-fold over rows, seeds 41 to 45"). Table 5 is one seed: the `seeds` column of
+  `flank_scale_summary.csv` is 1 for every window arm, against 3 for the reach ladder of Table 4. Table 6 is LightGBM, not the
+  XGBoost configuration the same paragraph describes, one fit per seed on the whole source screen. Table 7's two rows are five folds
+  on one seed against fifteen folds on three.
+- **Methods, the displacement sentence.** Accurate for the arm it describes (`flank_scale`, part `reach`: the protospacer, PAM and
+  1 kb of flank are re-cut from the genome at the shifted position; guide-derived columns and labels untouched). The one qualification
+  is that at 1 bp and 10 bp the re-cut windows overlap the true ones by more than 99%, so the retention there is near-arithmetic and
+  the decay worth reading starts at 100 bp. Downgraded to a wording note.
+- **Table 3 note, "the rest are detailed in Appendix E".** The pointer was dangling when the mark was placed; Appendix E exists now
+  and its Table 3.1 lists all eleven families. **Clearable.**
+- **Table 3 note, "most ... less than 0.02 ... whereas DNA thermodynamics and Family A".** The same file and protocol as Table 3
+  (`ablation_paper_folds_summary.csv`, whole-gene folds, 3 seeds x 5) give supercoiling **+0.1363**, DNA shape **+0.1174**, nucleoid
+  **+0.0651** and transcription **+0.0455**. All four are omitted from Table 3, all four beat every family it keeps except A and D
+  (the largest kept is binding energetics, +0.0181), and two beat DNA thermodynamics itself (+0.0972). The sentence is true of the
+  table and false of the measurement.
+- **Table 6 note, "a high percentage of predictive performance was retained".** The eSpCas9 row's 87.9% divides the arriving rho on
+  *all* target guides (**0.6891**) by the locally trained **0.7837**, and the target screen contains all 33,567 guides the model
+  trained on. On the 25,922 guides absent from the SpCas9 screen the arriving rho is **0.6615**, or **84.4%** of the same
+  denominator. The main text already quotes family A's increment on those guides (+0.1030) but not their retention, and the
+  denominators are five random-row folds inside the target screen while the numerator is one fit scored on the whole screen.
+- **Table 7 note, the human grouped cross-validation.** Three estimates exist and the sentence reports the smallest. Twin-grouped
+  (identical protospacer, 3 seeds x 5 folds): **0.3063** to **0.3289**, **+0.0226**. Random-row (five folds, seed 41): **0.3819** to
+  **0.4343**, **+0.0525**, and 49% of the human rows have a twin, so it leaks. Whole genes held out -- the protocol the Methods state
+  -- gives **+0.0441** in the paper's own Appendix F.6.3 (0.2972 to 0.3413), nearly double the figure the sentence builds on; under
+  human-fitted capacity Appendix F.6.1 has 0.4742 to 0.5011.
+- **Table 8 note, "including Family A changed the direction", and the Discussion's conservation sentence.** No interval attaches to
+  any row of Table 8. The project's only bootstrapped cross-kingdom intervals are on the shared-column arm
+  (`kingdom_transfer_boot.csv`, test rows resampled 2,000 times): E. coli to human **-0.0465 [-0.0612, -0.0311]** and back
+  **-0.0157 [-0.0323, +0.0009]**, the second already containing zero before family A is added to anything. `family_a_kingdom_transfer.csv`,
+  the file the table comes from, carries a fourth arm the table omits -- base + A at human-fitted settings -- where human to
+  E. coli is **-0.0091**: the sign change does not survive refitting the model on human.
+- **Discussion, "deterministic transformations ... particularly useful when training data is limited".** Nothing here measures it.
+  The matched comparison (412 candidate columns against 6,232) was only ever run at full size, where it is worth +0.00003, and
+  `sample_complexity.csv` varies the training rows from 4,000 to 26,853 with the *model* changing, not the representation.
+- **Discussion, "GC composition ... the most informative descriptor".** Supported against the purine and amino partitions (both about
+  -0.001) and not against the four base fractions. The GC row's 200 nt cell is the best of a 33-cell search on seed 41
+  (**+0.1063**, spread **0.0113** over its five folds) and was never replicated; the only cell replicated on seeds 42 and 43 is
+  250 nt (**+0.1062**). On the matched coarse grid GC is **+0.1048** against the four fractions' **+0.1029**, a gap of **+0.0019**
+  with per-fold spreads of **0.0108** and **0.0115**. The Results sentence is careful ("at a window length of 200 nt"); the
+  Discussion's reads as a ranking over every descriptor.
+- **Discussion, "flexibility, stability and structural properties".** The mechanism has been measured. Sequence-derived DNA shape
+  (family I) is worth +0.1174 alone but **+0.0018** on top of family A (0.7074 to 0.7092, `curated_joint.csv`), while *measured*
+  supercoiling (family K) is worth **+0.0253** on top of it. The structural reading is not separable from composition, and the
+  structural family that does add comes from data rather than from sequence.
+- **Appendix E.4, "Family A was rebuilt at a genomic coordinate shifted by X bp".** The sentence describes a rebuild and the table
+  under it is not one: `shift_null.csv` re-pairs stored family A rows to a circularly shifted position
+  (`controls/family_a_controls.py`), which is why its smallest offset is 1 kb and it has no row below that. The rebuild-from-genome
+  arm is the main text's Table 4.
+- **Appendix E.6, "Table 3.5. GC strata of protospacer".** The old entry's reason was wrong: the appendix numbering is systematic
+  (Table N for a section's main table, Table N.x for its sub-tables), so there is nothing to fix there. What the table does miss is an
+  increment column, and the increment is what varies: family A is worth **+0.1277** in the lowest protospacer-GC stratum and
+  **+0.0460** in the 0.55-0.60 stratum, which bears on the main text's "not merely acting as a proxy for protospacer GC" and is
+  stated nowhere.
+- **Appendix E.7, "Table 3.6. Controls".** Every number in it checks out against the teammates' files
+  (`intergenic_orientation_controls_delta_ci.csv`, `reca_flank_summary.csv`, `asymmetry_replichore_summary.csv`,
+  `flank_high_uniqueness_stratum.csv`). Two things remain: the main text never mentions TSS orientation, recA, the replichores or
+  mappability, so the table is unreferenced; and the matched TSS row's interval contains zero while the unmatched row's does not, so
+  the direction result needs both rows if it is used at all.
+
+**Audit. 3,956 checks, 0 mismatches** (3,907 before). The 49 that arrived are a new module, `sgrna/paper/paper_marks.py`: every
+number `PAPER_EDITS.md` states about a marked sentence, recomputed from the file it came from, because those numbers are in no other
+document. Numbers the file quotes from the paper stay exempt (the defect being reported is that the paper says them), and the human
+and control figures that live in the teammates' files are quoted from the paper and named, not recomputed here.
