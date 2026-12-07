@@ -2862,3 +2862,38 @@ informative descriptor" sentence, and the trade-off sentence that had been void 
 now holds **six** marks and the appendix four. `PAPER_EDITS.md` Part 6 records each one with what answered it, and says why the
 Methodology protocol sentence keeps its mark: three of its four exceptions are gone, but the published-matrix tables still use a
 partition the main text does not name.
+
+## 74. Tables 5 and 6 rewritten in the Doc, and the protocol exception stated once (7 Dec; the user: "update the paper doc's table 5 and 6 with the new numbers. make 1 disclaimer for the published-matrix tables")
+
+The third and fourth exceptions to mark-only, on the user's instruction. Every cell of the paper's Tables 5 and 6 was replaced
+with the three-seed measurement of §72, and the protocol sentence in Methods now names its own exception, so the paper no longer
+has to carry one per table.
+
+**How the edit was made.** `read_doc` on the live Doc, then the cell ranges of both tables computed from the returned JSON and
+issued as `insertText` + `deleteContentRange` pairs in descending index order (insert before the paragraph mark, then delete the
+old run, so each cell keeps its Times New Roman 12 formatting), followed by four `replaceAllText` requests restricted to
+`tabsCriteria: ["t.w0yjtbzcwu02"]` so the three archived drafts of the same paragraphs were left alone. The batch was guarded by
+`writeControl.requiredRevisionId`; the first attempt was **rejected** because the teammate's revision had moved since the read,
+and a block-level diff of the two reads showed their edit touched neither live tab's text, so the recomputed indexes were
+identical and the batch applied unchanged on the second attempt. A block-level diff after the write shows exactly four changed
+blocks in the report tab and none in the appendix.
+
+**Table 5.** GC `+0.106` → `+0.1062 [+0.1008, +0.1115]`; the four-base row `+0.103` → `+0.1027 [+0.0973, +0.1081]`; the two
+`≈ 0` cells now carry the span of their own 14 arms (purine `−0.0006 to +0.0002`, amino `−0.0006 to +0.0006`, recomputed from
+`flank_scale_summary.csv` for the cell rather than quoted from the combined figure in the report, which covers both families at
+once). The window lengths (200 nt, 250 nt) and the surrounding text were already right and were not touched.
+
+**Table 6.** All twelve cells replaced with the paired figures of `transfer_retention.csv`
+(`0.6936 / 0.7888 / 87.9% [87.8, 88.0] / +0.0950 [+0.0918, +0.0983]`;
+`0.6984 / 0.7630 / 91.5% [90.9, 92.2] / +0.0725 [+0.0646, +0.0804]`;
+`0.6289 / 0.7051 / 89.2% [88.8, 89.6] / +0.1423 [+0.1327, +0.1520]`), and the two numbers the paragraph below repeats from the
+table with them: `Δρ = +0.149` → `+0.1423`, and the absent-guide sentence's `+0.103` → `+0.1031 [+0.1009, +0.1053]`, which also
+gained the retention on those guides (85.0% [84.7, 85.2]) because that is the figure the shared-library limit turns on.
+
+**The disclaimer.** One sentence added after "This was repeated across three random seeds unless otherwise stated.": that every
+analysis of the published feature matrix (Tables 2 and 9, and Appendix Table 3) keeps that matrix's own protocol of shuffled
+five-fold cross-validation over rows repeated across five random seeds, since re-partitioning those folds by gene would make the
+comparison with the published model incomparable rather than stricter. `PAPER_EDITS.md` entry 1 suggested replacing "unless
+otherwise stated" with that exception; the phrase was **kept** instead, because the crisprHAL 2 head-to-heads behind Tables 10
+and 11 are still one seed by design (21 minutes a fit; Appendix C0 of the report lists them), so the sentence would over-claim
+without it. With the exception stated, that sentence's ♄ came off: the report tab now holds **five** marks and the appendix four.

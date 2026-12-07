@@ -2,13 +2,15 @@
 
 The live paper is two tabs of the shared Doc: **Actual Report (Uncut)** and **Appendix**. A sentence in them that is wrong or
 questionable carries a **♄** and nothing else, so that the paper's own text is never rewritten from this side; this file is where
-the reason, the evidence and a suggested wording live. Every ♄ in the paper has an entry or a row here. Counted in the Doc at 19:53 on 7 December there are **six in the report tab and
+the reason, the evidence and a suggested wording live. Every ♄ in the paper has an entry or a row here. Counted in the Doc at 20:58 on 7 December there are **five in the report tab and
 four in the appendix** -- down from 16 and four earlier the same day. Five came off at 13:48 (two cleared from this side on the
-user's instruction, Part 2 entries 2 and 3; three the teammate removed, Part 4), and five more at 19:53, after the
-re-measurements of Part 5 answered what they were pointing at (Part 6).
+user's instruction, Part 2 entries 2 and 3; three the teammate removed, Part 4), five more at 19:53, after the
+re-measurements of Part 5 answered what they were pointing at (Part 6), and the sixth at 20:58, when the edit of Part 7 stated
+the exception it was pointing at.
 
-Two exceptions to mark-only, both on the user's instruction: the Discussion's architecture sentence was edited in the Doc itself
-(Part 1, entry 3), and the two marks of Part 2 entries 2 and 3 were removed. The teammate is editing the Doc between and during
+Three exceptions to mark-only, all on the user's instruction: the Discussion's architecture sentence was edited in the Doc itself
+(Part 1, entry 3), the two marks of Part 2 entries 2 and 3 were removed, and Tables 5 and 6, the two numbers the paragraph under
+Table 6 repeats from it, and the Methods protocol sentence were rewritten in the Doc (Part 7). The teammate is editing the Doc between and during
 these sessions -- they fixed two marked sentences, renamed one label and removed three marks -- so the counts above hold only for
 the time they were taken, and what they did is recorded in place below.
 
@@ -154,6 +156,10 @@ rather than the repeat count:
 
 **Suggested:** keep the sentence, and replace "unless otherwise stated" with the one real exception: that the published-matrix
 tables (2 and 9) use the random-row five-fold partition of the matrix's own paper, over five seeds.
+
+**Done in the Doc at 20:58 on 7 December** (Part 7), with one change to the suggestion: "unless otherwise stated" was kept rather
+than replaced, because the crisprHAL 2 head-to-heads behind Tables 10 and 11 are still one seed by design, so the sentence would
+over-claim without it. The mark is off.
 
 ### 2. Report, Methodology — the displacement sentence is right; one qualification
 
@@ -510,7 +516,8 @@ Figure 1 — the offset ladder beside the window ladder — is regenerated from 
 
 The user: "remove markers from the docs where appropriate, if they've been addressed by this set of runs." Each sentence below was
 re-read against the measurement that now exists, and the ♄ (and nothing else) was deleted from the Doc; the entries above keep the
-reasoning and whatever improvement is still worth making. Six marks remain in the report tab and four in the appendix.
+reasoning and whatever improvement is still worth making. Six marks remained in the report tab and four in the appendix at that
+count -- five and four after Part 7.
 
 | sentence (report tab) | the entry | what answered it |
 |---|---|---|
@@ -520,8 +527,60 @@ reasoning and whatever improvement is still worth making. Six marks remain in th
 | "GC composition was observed to be the most informative descriptor… across windows of approximately 150–500 nt…" | Part 2, entry 9 | the 14-window sweep on three seeds: GC beats purine, amino and the four base fractions, and the plateau is exactly 150–500 nt |
 | "The default and tuned configurations show a trade-off between predictive performance and computational costs…" | Part 1, entry 2 | `facer_light` was dropped on 7 December, so the released pair is again the default and tuned configurations (this one was already void; the Doc edit had been refused earlier in the session) |
 
-**Not cleared, and why.** The Methodology protocol sentence (Part 2, entry 1) keeps its mark: three of its four exceptions are
-gone, but the published-matrix tables still use a partition the main text does not name. The Table 8 sign change (entry 7), the
+**Not cleared at 19:53, and what became of it.** The Methodology protocol sentence (Part 2, entry 1) kept its mark at that count:
+three of its four exceptions were gone, but the published-matrix tables still used a partition the main text did not name. The
+disclaimer of Part 7 named it at 20:58 and the mark came off then. The Table 8 sign change (entry 7), the
 cross-kingdom sentence (entry 11), the structural mechanism (entry 10), the two Table 11 marks (Part 1, entry 1) and the four
 appendix marks are untouched by these runs. The appendix's "proxy for coding-strand / purine context" sentence is if anything
 better supported as a defect now: purine partitions carry nothing at any of 14 windows.
+
+## Part 7 — Tables 5 and 6 and the protocol sentence, rewritten in the Doc at 20:58 on 7 December
+
+The user: "update the paper doc's table 5 and 6 with the new numbers. make 1 disclaimer for the published-matrix tables." The
+third and fourth exceptions to mark-only. The replacement list of Part 5 was applied cell by cell to the live report tab; a
+block-level diff of the Doc before and after shows exactly five changed blocks and nothing else moved, in either live tab.
+
+**Table 5 — the measured cells.** The window lengths were already right and were not touched.
+
+| cell | was | is |
+|---|---|---|
+| GC fraction, maximum Δρ | `+0.106` | `+0.1062 [+0.1008, +0.1115]` |
+| Purine fraction, maximum Δρ | `≈ 0` | `≈ 0 (all arms −0.0006 to +0.0002)` |
+| Amino-base fraction, maximum Δρ | `≈ 0` | `≈ 0 (all arms −0.0006 to +0.0006)` |
+| Individual nucleotide fractions, maximum Δρ | `+0.103` | `+0.1027 [+0.0973, +0.1081]` |
+
+The two `≈ 0` cells carry the span of their own fourteen arms, recomputed from `flank_scale_summary.csv` for the cell; the report
+quotes the span over both families at once (−0.0006 to +0.0006 over 28 arms), which would have overstated the purine row's upper
+end.
+
+**Table 6 — all twelve cells, and the two numbers the paragraph repeats from them.**
+
+| transfer | was | is |
+|---|---|---|
+| *E. coli* SpCas9 → eSpCas9 | 0.689 / 0.784 / 87.9 / +0.098 | 0.6936 / 0.7888 / 87.9 [87.8, 88.0] / +0.0950 [+0.0918, +0.0983] |
+| *E. coli* SpCas9 → *C. rodentium* | 0.698 / 0.766 / 91.1 / +0.072 | 0.6984 / 0.7630 / 91.5 [90.9, 92.2] / +0.0725 [+0.0646, +0.0804] |
+| *C. rodentium* → *E. coli* | 0.628 / 0.708 / 88.7 / +0.149 | 0.6289 / 0.7051 / 89.2 [88.8, 89.6] / +0.1423 [+0.1327, +0.1520] |
+
+In the paragraph below the table, "(Δρ = +0.149)" became "(Δρ = +0.1423)" to match the row it quotes, and the absent-guide
+sentence's "a Δρ of +0.103" became "a Δρ of +0.1031 [+0.1009, +0.1053] and retaining 85.0% [84.7, 85.2] of the locally trained
+correlation" -- the fourth row of Part 5's table, which is what entry 5 asked for, written into the sentence that needs it rather
+than added to the table as a row.
+
+**The one disclaimer.** Added to the Methods protocol sentence:
+
+<!-- quoted:begin -->
+> The one deliberate departure is every analysis of the published feature matrix of Noshay et al. (2023) (Tables 2 and 9, and
+> Appendix Table 3), which keeps that matrix's own protocol of shuffled five-fold cross-validation over rows repeated across five
+> random seeds, since re-partitioning those folds by gene would make the comparison with the published model incomparable rather
+> than stricter.
+<!-- quoted:end -->
+
+Appendix Table 3 is named with the two main-text tables because it is the same runs (`ablation_main.csv`, which the appendix's own
+note calls "also the FACER row of Table 9"). "Unless otherwise stated" was kept in front of it, against entry 1's suggested
+wording, because Tables 10 and 11 are still one seed by design. With the exception stated, that sentence's ♄ came off.
+
+**Still open after this edit.** The ranking inside the 150-500 nt plateau (entry 9's remaining half: 200 over 250 nt is
++0.0005 [-0.0004, +0.0013]) is a claim the table does not make and the paper's text does not either, so nothing in the Doc needs
+it. Tables 2 and 9 keep their five-seed random-row folds, now stated. The Table 8 sign change (entry 7), the cross-kingdom
+sentence (entry 11), the structural mechanism (entry 10), the two Table 11 marks (Part 1, entry 1) and the four appendix marks are
+untouched by this edit.
