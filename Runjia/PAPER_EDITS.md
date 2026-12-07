@@ -563,8 +563,22 @@ end.
 
 In the paragraph below the table, "(Δρ = +0.149)" became "(Δρ = +0.1423)" to match the row it quotes, and the absent-guide
 sentence's "a Δρ of +0.103" became "a Δρ of +0.1031 [+0.1009, +0.1053] and retaining 85.0% [84.7, 85.2] of the locally trained
-correlation" -- the fourth row of Part 5's table, which is what entry 5 asked for, written into the sentence that needs it rather
-than added to the table as a row.
+correlation" -- the fourth row of Part 5's table, which is what entry 5 asked for.
+
+**The fourth row, added at 21:17 on the user's instruction** ("add it as a row"). `insertTableRow` below the eSpCas9 row, then
+the five cells filled and set to Times New Roman 12 to match the rest (an inserted row's cells start on the document's default
+style, not the table's):
+
+| the new row | arriving ρ | local ρ | retained | of which family A |
+|---|---|---|---|---|
+| *E. coli* SpCas9 → *E. coli* eSpCas9, guides absent from the SpCas9 library | 0.6664 | 0.7843 | 85.0 [84.7, 85.2] | +0.1031 [+0.1009, +0.1053] |
+
+With four rows under it, the paragraph's "Family A contributed positively in all three transfer experiments" would have counted
+the rows wrongly -- the new row is the first row's transfer scored on a subset of its test rows, not a fourth transfer -- so it
+now reads "in every row above". The sentence that quotes the same figures stays, because it carries what the row label cannot:
+that the subset is the 25,922 eSpCas9 guides absent from the SpCas9 screen. This is what entry 5 asked for, in the table rather
+than only in the prose; the shared-library inflation (2.96 points [2.67, 3.24] of retention) is now visible as the gap between
+rows 1 and 2.
 
 **The one disclaimer.** Added to the Methods protocol sentence:
 

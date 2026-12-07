@@ -2897,3 +2897,24 @@ comparison with the published model incomparable rather than stricter. `PAPER_ED
 otherwise stated" with that exception; the phrase was **kept** instead, because the crisprHAL 2 head-to-heads behind Tables 10
 and 11 are still one seed by design (21 minutes a fit; Appendix C0 of the report lists them), so the sentence would over-claim
 without it. With the exception stated, that sentence's ♄ came off: the report tab now holds **five** marks and the appendix four.
+
+## 75. The fourth transfer row in the Doc, and one local clone instead of two (7 Dec; the user: "add it as a row. also update paper_edits. and you can probably commit everything to the fork and delete the cloned folder--it's going to end up being the samething as the main repo anyway")
+
+**The row.** Table 6 of the report tab now has four rows: the eSpCas9 transfer scored on the guides the source model never saw
+sits directly under the eSpCas9 row, `0.6664 / 0.7843 / 85.0% [84.7, 85.2] / +0.1031 [+0.1009, +0.1053]`, so the shared-library
+inflation that §72 measured (2.96 points [2.67, 3.24] of retention) is visible in the table rather than only in the sentence
+below it. `insertTableRow` leaves five cells on the document's default style, not the table's, so the inserted text was set to
+Times New Roman 12 and the four numeric cells centred to match. The paragraph's "all three transfer experiments" became "every
+row above", because the new row is the first row's transfer on a subset of its own test rows and not a fourth transfer; the
+sentence quoting the same two figures stays, since it carries the one thing the row label cannot -- that the subset is the 25,922
+guides absent from the SpCas9 screen. A block diff of both live tabs shows the one added row and the one changed paragraph.
+
+**One local clone.** The shared repository was cloned beside the fork so that `mirror_to_shared.py` had somewhere to apply the
+change set; everything in it has been pushed, so the clone was removed on the user's instruction and the mirror now begins with a
+fresh `git clone https://github.com/smal-boi/RSI-Crispr.git ../RSI-Crispr` (`CODE_MAP.md` says so where it describes the tool).
+Nothing was lost: the clone's branches (`main` at the mirror commit, `docs/add-readme`) both matched their remotes, there were no
+stashes and no uncommitted change, and the teammates' 54 `folds_*` files live in the shared repository's own history, which the
+mirror has never touched. Two things in it were untracked by `.gitignore` and existed nowhere else, so they were moved to
+`archive/from-shared-clone/` in the project rather than deleted: `ecoli models comparison/` (45 files, 40 MB -- the fitted
+selectors, champions and per-seed results of the four August model families, regenerable from
+`archive/baseline_ecoli_sgRNA_model.py`) and an 11 MB `ecoli_genome.gb`.

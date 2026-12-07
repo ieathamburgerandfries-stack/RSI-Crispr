@@ -179,7 +179,10 @@ the code. `./run_ext.sh sgrna.<package>.<module> --help` prints the options from
 ```
 
 `run_ext.sh` exists because the modules need `RSI09_ROOT` (the folder holding `data/`), `EXT_OUT` (where results go) and `PYTHONPATH` set together, and getting one wrong fails with a `FileNotFoundError` that does not say which.
-**Never run `sync_to_shared.sh`**; `mirror_to_shared.py` is the supported way to copy this folder to the shared repository. The step-by-step guides are the [repository README](../README.md) (install, design a guide) and [`README.md`](README.md) (rebuild, reproduce, audit).
+**Never run `sync_to_shared.sh`**; `mirror_to_shared.py` is the supported way to copy this folder to the shared repository. The
+shared repository is no longer kept checked out beside the fork (`EXTENSION_LOG.md` section 75), so the mirror starts with
+`git clone https://github.com/smal-boi/RSI-Crispr.git ../RSI-Crispr`; the tool reads the last mirrored fork commit from that
+clone's own history, so a fresh clone is enough. The step-by-step guides are the [repository README](../README.md) (install, design a guide) and [`README.md`](README.md) (rebuild, reproduce, audit).
 
 ## Settings and caveats for anyone changing code
 
