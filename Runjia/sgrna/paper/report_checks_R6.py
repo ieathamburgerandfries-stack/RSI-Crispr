@@ -29,7 +29,7 @@ Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv,
          the main project's results/ (`sgrna.common.MAIN_RESULTS`, files the fork does not track): folds_ladder_base_full+a_flank.csv, tuning_trials12.csv
          data/interim/transfer_WT-SpCas9/meta.json; external_data/crisprHAL/data/{WT-SpCas9_training,WT-SpCas9_testing,eSpCas9_testing}_data.csv; tune_cheap_tuned_lr.csv, tune_cheap_tuned_sealed.csv, tune_cheap_tuned_cost.csv, tune_cheap_tuned_confirm.csv, tune_configs.json,
          gene_grouped_facer_3seeds.csv; the source
-         text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s); models/facer_light.json and models/facer_tuned.json and .ubj (the shipped models' settings and
+         text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s); models/facer_light.json and models/facer.json and .ubj (the shipped models' settings and
          size, against the searches that chose them)
 Writes:  nothing
 
@@ -401,10 +401,11 @@ def run(chk):
                                ("learning_rate", "learning_rate"), ("nf", "n_columns")))), 1, 0)
     chk(P + "  every other setting is the default-settings configuration's",
         int(all(_ship[_k] == _v for _k, _v in _champ_cfg.items() if _k not in ("n_estimators", "max_depth", "learning_rate"))), 1, 0)
+    chk(P + "  the file, bytes", float((_models / ("facer" + "_light.ubj")).stat().st_size), 351_942, 0)
     chk(P + "  and the default-settings model is no longer a file in models/",
         int(not (_models / ("facer" + "_default.ubj")).exists() and not (_models / ("facer" + "_default.json")).exists()), 1, 0)
 
-    # step 4 (section 68): a learning rate costs nothing to score, so the deployed tuned model buys the same accuracy with fewer trees
+    # step 4 (section 68): a learning rate costs nothing to score, so a cheaper tuned model buys the same accuracy with fewer trees -- measured, then not deployed (section 69)
     _lr = pd.read_csv(OUT / "tune_cheap_tuned_lr.csv")
     _lrs = pd.read_csv(OUT / "tune_cheap_tuned_sealed.csv").set_index("config")
     _lrc = pd.read_csv(OUT / "tune_cheap_tuned_cost.csv").set_index(["config", "batch"])
@@ -418,21 +419,22 @@ def run(chk):
         chk(P + f"at {_k:,} trees the best learning rate is", float(_g.loc[_g.rho.idxmax(), "learning_rate"]), _lrb, 4)
         chk(P + f"  and reads", float(_g.rho.max()), _best, 6)
         chk(P + f"  against truncating the tuned configuration to {_k:,} trees", float(_g[_g.is_anchor_lr].rho.iloc[0]), _trunc, 6)
-    # what ships, and that it is the row the search chose
-    _ship_t = json.loads((_models / ("facer" + "_tuned.json")).read_text())["settings"]
+    # what ships is the tuned configuration itself, with the cut measured above left out of `models/` (section 69)
+    _ship_t = json.loads((_models / ("facer" + ".json")).read_text())["settings"]
     _d099x = json.loads((OUT / "tune_configs.json").read_text())["d099x"]
-    chk(P + "the shipped tuned model: trees", float(_ship_t["n_estimators"]), 2_000, 0)
-    chk(P + "  learning rate", float(_ship_t["learning_rate"]), 0.016, 4)
-    chk(P + "  those two are the row step 4b chose, in tune_cheap_tuned_sealed.csv",
-        int(float(_ship_t["n_estimators"]) == float(_lrs.loc[_PICK, "n_estimators"])
-            and float(_ship_t["learning_rate"]) == float(_lrs.loc[_PICK, "learning_rate"])), 1, 0)
-    chk(P + "  every other setting is the tuned configuration's, depth and column count included",
-        int(all(_ship_t[_k] == _v for _k, _v in _d099x.items() if _k not in ("n_estimators", "learning_rate"))), 1, 0)
+    _k_sel = pd.read_csv(OUT / "tune_stage2.csv").groupby(["draw", "k"]).rho.mean().reset_index().sort_values("rho", ascending=False).drop_duplicates("draw").set_index("draw")
+    chk(P + "the published model: trees", float(_ship_t["n_estimators"]), 4_000, 0)
+    chk(P + "  learning rate", float(_ship_t["learning_rate"]), 0.012716, 6)
+    chk(P + "  the tree count is the one stage 2 chose for d099x in tune_stage2.csv",
+        int(float(_ship_t["n_estimators"]) == float(_k_sel.loc["d099x", "k"])), 1, 0)
+    chk(P + "  every other setting is the tuned configuration's, the learning rate included",
+        int(all(_ship_t[_k] == _v for _k, _v in _d099x.items() if _k != "n_estimators")), 1, 0)
     chk(P + "  so it keeps 450 columns at depth 5", float(_ship_t["nf"]) + float(_ship_t["max_depth"]), 455, 0)
-    chk(P + "  and the file is half the size it was, bytes", float((_models / ("facer" + "_tuned.ubj")).stat().st_size), 5_193_951, 0)
+    chk(P + "  and the learning-rate cut is not a file in models/",
+        int(not (_models / ("facer" + "_tuned.ubj")).exists() and not (_models / ("facer" + "_tuned.json")).exists()), 1, 0)
     # the sealed genes: the control, the pick, and the three cheaper arms the rule rejected
     chk(P + "sealed genes: the control, the tuned configuration reading its own tune_confirm.csv rho", float(_lrs.loc[_ANCH, "rho"]), 0.721523, 6)
-    chk(P + "  the shipped cut's rho", float(_lrs.loc[_PICK, "rho"]), 0.720540, 6)
+    chk(P + "  the cheap cut's rho", float(_lrs.loc[_PICK, "rho"]), 0.720540, 6)
     chk(P + "    its difference from the tuned configuration", float(_lrs.loc[_PICK, "d_vs_tuned"]), -0.000983, 6)
     chk(P + "      the interval, low", float(_lrs.loc[_PICK, "d_tuned_lo"]), -0.002252, 6)
     chk(P + "      the interval, high", float(_lrs.loc[_PICK, "d_tuned_hi"]), 0.000269, 6)
@@ -444,13 +446,13 @@ def run(chk):
     chk(P + "      its interval's high end, which does not reach zero", float(_lrs.loc["lr0.02/1600", "d_tuned_hi"]), -0.000990, 6)
     # measured cost: both arms timed in the same run, so the ratio is the quotable figure
     for _b, _pick_ms, _anch_ms, _ratio in ((1, 0.088500, 0.139750, 1.58), (100, 0.011798, 0.023575, 2.00), (10_000, 0.009332, 0.018568, 1.99)):
-        chk(P + f"cost at a batch of {_b:,}: the shipped cut, ms per guide", float(_lrc.loc[(_PICK, _b), "ms_per_guide"]), _pick_ms, 6)
+        chk(P + f"cost at a batch of {_b:,}: the cheap cut, ms per guide", float(_lrc.loc[(_PICK, _b), "ms_per_guide"]), _pick_ms, 6)
         chk(P + f"  the tuned configuration's", float(_lrc.loc[(_ANCH, _b), "ms_per_guide"]), _anch_ms, 6)
         chk(P + f"  so the cut is faster by", float(_lrc.loc[(_PICK, _b), "faster_than_tuned"]), _ratio, 2)
-    chk(P + "leaves: the shipped cut", float(_lrc.loc[(_PICK, 1), "leaves"]), 55_853, 0)
+    chk(P + "leaves: the cheap cut", float(_lrc.loc[(_PICK, 1), "leaves"]), 55_853, 0)
     chk(P + "  the tuned configuration", float(_lrc.loc[(_ANCH, 1), "leaves"]), 112_697, 0)
     # the standard protocol: what ships carries a lead of its own, and the one difference the 15 folds do resolve
-    chk(P + "standard protocol, the shipped cut: rho", float(_lrf.spearman.mean()), 0.721201, 6)
+    chk(P + "standard protocol, the cheap cut: rho", float(_lrf.spearman.mean()), 0.721201, 6)
     chk(P + "  over 15 folds and", float(_lrf.n_test.sum()), 100_701, 0)
     for _tag, _col, _other, _d, _lo, _hi, _ahead in (
             ("crisprHAL 2", "crisprhal", 0.693349, 0.027853, 0.023900, 0.031805, 15),

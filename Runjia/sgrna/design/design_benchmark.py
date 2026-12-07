@@ -8,8 +8,8 @@ resample 100 kb blocks of the genome. Written to `results/design_benchmark.csv`.
 The curated library holds about one guide per 138 bp, a subset of the NGG sites, so windows narrower than 250 bp rarely hold several guides to choose between.
 
 The two arms are the search's own *configurations* -- `d099x` (`tuned`) and the frozen baseline (`frozen`) -- refitted out of fold, not the files in `models/`, which are
-trained on every curated guide and so cannot carry a held-out claim. The shipped tuned model's learning rate was chosen for cost and is not `d099x`'s (`EXTENSION_LOG.md`
-section 68), so this table is a statement about the model class and the representation, not about the bytes a user downloads.
+trained on every curated guide and so cannot carry a held-out claim. `models/facer.*` has the same settings as the `tuned` arm here (`EXTENSION_LOG.md` section 69), but
+this table is still a statement about the model class and the representation, measured out of fold, not about the file a user downloads.
 
     python -m sgrna.design.design_benchmark
 

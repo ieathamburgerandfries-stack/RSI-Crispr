@@ -77,7 +77,7 @@ The score is FACER's prediction of the *E. coli* screen's cutting score (higher 
 ```
 Runjia/
 ├── sgrna/        the pipeline, by function: build, features, harness, tuning, cohorts, controls, interpret, compare, cost, design, paper
-├── models/       the two shipped models (facer_tuned, facer_light) and the lookup tables they need
+├── models/       the two shipped models (facer, facer_light) and the lookup tables they need
 ├── results/      every tracked result file, in one flat folder
 ├── colab/        the GPU runs that had to happen on Colab
 └── run_ext.sh, run_audit.sh      run any module with the environment it needs; the audit

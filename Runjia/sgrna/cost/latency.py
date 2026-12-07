@@ -281,7 +281,7 @@ def design_side(widths=(1_000, 100_000, 1_000_000), start=1_000_000):
 
     `locus_side` times models fitted on random data with a random column set, which is right for the model's own clock but understates
     what restricting the featuriser is worth: a random 300 of 6,517 touches almost every k-mer unit and summary series, where a fitted
-    model's columns are concentrated. This part loads `models/facer_{light,tuned}` and runs their real column sets through
+    model's columns are concentrated. This part loads `models/facer_light` and `models/facer` and runs their real column sets through
     `Facer.predict_at_sites` (only their own columns) and through `Facer.predict_features` on the full block (the route the design path
     took before), asserting that the two give identical scores before timing either.
     """
@@ -294,8 +294,8 @@ def design_side(widths=(1_000, 100_000, 1_000_000), start=1_000_000):
     tables, vm = qct.load_tables(), featurise.load_v_mapping()
     codes = FL.genome_codes()
     rows = []
-    for which in ("light", "tuned"):
-        f = Facer(which)
+    for which in ("light", "facer"):
+        f, lab = Facer(which), {"light": "facer_light", "facer": "facer"}[which]
         for width in widths:
             l0, sg = FL.ngg_sites(codes, start, start + width)
             plus = sg > 0
@@ -310,13 +310,13 @@ def design_side(widths=(1_000, 100_000, 1_000_000), start=1_000_000):
                 return f.predict_at_sites(codes, l0, sg)
 
             d = float(np.max(np.abs(full() - restricted())))
-            assert d == 0.0, f"facer_{which} at {width} nt: the two routes differ by {d}"
+            assert d == 0.0, f"{lab} at {width} nt: the two routes differ by {d}"
             reps = _reps(10 if n < 5_000 else (3 if n < 50_000 else 1))
             ms_full, ms_res = _time(full, reps), _time(restricted, reps)
-            rows.append(dict(model={"light": "facer_light", "tuned": "facer_tuned"}[which], width_nt=width, n_guides=n, n_columns=len(f.index),
+            rows.append(dict(model=lab, width_nt=width, n_guides=n, n_columns=len(f.index),
                              full_ms_per_guide=ms_full / n, restricted_ms_per_guide=ms_res / n,
                              speedup=ms_full / ms_res, identical=True))
-            print(f"  facer_{which:8s} {width:>9,} nt, {n:6,} sites: full {ms_full / n:.4f} -> restricted {ms_res / n:.4f} ms/guide "
+            print(f"  {lab:11s} {width:>9,} nt, {n:6,} sites: full {ms_full / n:.4f} -> restricted {ms_res / n:.4f} ms/guide "
                   f"({ms_full / ms_res:.2f}x, scores identical)", flush=True)
     return rows
 
@@ -334,8 +334,8 @@ def design_parts(width=100_000, start=1_000_000):
     plus = sg > 0
     n = len(l0)
     rows = []
-    for which in ("light", "tuned"):
-        f = Facer(which)
+    for which in ("light", "facer"):
+        f, mlab = Facer(which), {"light": "facer_light", "facer": "facer"}[which]
         pc = FL.protospacer_codes(codes, l0, plus)
         Mb, _ = BF.matrix_fast(None, vm, tables, codes=pc)
         Ma, _ = FL.build_matrix(l0, sg, codes, tables)
@@ -358,9 +358,9 @@ def design_parts(width=100_000, start=1_000_000):
         ms = {lab: _time(fn, _reps(3)) for lab, fn in parts}
         tot = sum(ms.values())
         for lab, v in ms.items():
-            rows.append(dict(model={"light": "facer_light", "tuned": "facer_tuned"}[which], width_nt=width, n_guides=n,
+            rows.append(dict(model=mlab, width_nt=width, n_guides=n,
                              part=lab, ms=v, ms_per_guide=v / n, share_of_total=v / tot))
-            print(f"  facer_{which:8s} {lab:32s} {v:8.2f} ms  {100 * v / tot:5.1f}%", flush=True)
+            print(f"  {mlab:11s} {lab:32s} {v:8.2f} ms  {100 * v / tot:5.1f}%", flush=True)
     return rows
 
 

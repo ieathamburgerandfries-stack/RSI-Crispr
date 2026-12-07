@@ -7,7 +7,7 @@ This folder holds the pipeline (`sgrna/`), the shipped models (`models/`), every
 Part 1 and steps 2.1 and 2.2 were run from a clean export of the tracked files (an empty `data/interim/`, the three raw inputs of Part 1.1), and the files they write were compared with the stored ones; the times are those of one laptop
 (Apple M5, 10 cores). The `pip install` commands were not re-run for this guide; the versions in them are those of the environments the steps were run in. Part 4 is run before every commit of this folder. The long runs (2.3 to 2.5) and
 Part 3 are the commands recorded with the stored results and were run for the report (Part 3 again on 28 November, `EXTENSION_LOG.md` section 48), not for this guide. The results, and what they mean, are in
-[`PROGRESS_REPORT.md`](PROGRESS_REPORT.md); how the model was built, and why its evaluation is arranged the way it is, in [`WORKFLOW.md`](WORKFLOW.md); the code is explained in [`CODE_MAP.md`](CODE_MAP.md).
+[`PROGRESS_REPORT.md`](PROGRESS_REPORT.md); the code is explained in [`CODE_MAP.md`](CODE_MAP.md); the edits the paper still needs are listed in [`PAPER_EDITS.md`](PAPER_EDITS.md).
 
 | I want to | go to | you need | it takes |
 |---|---|---|---|
@@ -98,11 +98,11 @@ Reads crisprHAL's curated guides, locates each on the genome with 1,000 nt of fl
 ### 1.6 Fit and save the shipped models
 
 ```bash
-./run_ext.sh sgrna.design.train_model                     # about a minute: the tuned model, then the light model
+./run_ext.sh sgrna.design.train_model                     # about a minute: the published model, then the light model
 ```
 
-Selects the top columns (450 for the tuned model, 300 for the light one) by a throw-away boosted-tree ranking, fits XGBoost on all 33,567 guides (tuned: 2,000 trees, depth 5, learning rate 0.016; light: 300 trees, depth 3, learning rate 0.12; seed 41) and writes `models/facer_{tuned,light}.{ubj,json}`. Both models' cost-bearing settings are read back out of the searches that chose them, so neither file can drift from its own justification.
-The four files come out **byte for byte** the ones in the repository, so the shipped models are exactly what this step makes. `--model tuned|light` fits one.
+Selects the top columns (450 for the published model, 300 for the light one) by a throw-away boosted-tree ranking, fits XGBoost on all 33,567 guides (`facer`: 4,000 trees, depth 5, learning rate 0.0127, the tuned configuration `d099x` with nothing moved; light: 300 trees, depth 3, learning rate 0.12; seed 41) and writes `models/facer.{ubj,json}` and `models/facer_light.{ubj,json}`. Each model's settings are read back out of the search that chose them, so neither file can drift from its own justification.
+The four files come out **byte for byte** the ones in the repository, so the shipped models are exactly what this step makes. `--model facer|light` fits one.
 
 ### 1.7 Check the design tool against the training data
 

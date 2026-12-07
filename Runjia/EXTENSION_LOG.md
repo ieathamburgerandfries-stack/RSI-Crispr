@@ -2564,3 +2564,52 @@ At a batch of one the ratio falls to 1.58x because XGBoost's per-call overhead i
 **What was not changed.** The two configurations the report measures -- `champion` and `d099x` -- are untouched, and so is every number measured on them, including the headline 0.7215 and the +0.0143 lead. `cost_facer.csv`, `design_benchmark.csv` and `tune_confirm.csv` continue to measure configurations rather than shipped files, which is correct for held-out claims (a shipped model is trained on every curated guide and cannot carry one), and `design_benchmark.py`'s header now says so. The consequence is that **neither file in `models/` is one of the report's measured configurations**: both are cost-cut descendants whose own numbers are in `tune_cheap_sealed.csv` and `tune_cheap_tuned_sealed.csv` and in each model's `accuracy_in_the_paper` metadata field. **A claim made here first, and wrong:** this paragraph originally said the paper Doc's appendix numbers for the tuned model's design-path cost were now stale and were the one thing the session did not fix. Checked afterwards by reading all fourteen tabs: the Doc quotes no design-path cost anywhere, and its only cost table (Table 11, from `cost_repeats_inference.csv`, `cost_repeats_fit.csv` and `model_size.csv`) measures the two *configurations* -- `cost_repeats inference` builds them through `latency._make_models` from `tune_configs.json`, and `model_size facer` refits `champion` and `d099x` on a fold -- so not one cell of it reads a file in `models/`, and nothing in the Doc moved. Section 67 stated a wrong count and a wrong file; this was a wrong location. All three were claims about where a number lives, made without opening the thing that holds it.
 
 **Audit.** Thirty-three checks were written in `report_checks_R6`, and because several of them sit in loops they run as **58**, which is exactly how far the audit total moved -- the count is stated here because section 67 stated one that turned out to be wrong. They cover the sweep's control, the retuning-against-truncating gaps at four tree counts, the shipped settings and their provenance, the sealed verdict and the rejected arms, the measured cost at three batches, the standard-protocol differences and the light model's cell. `paper_numbers_D` [D20] was re-pinned to the re-measured design path, including two band claims that reversed (the tuned model's 100 kb speed-up now passes two rather than staying under it, and its trees are about three tenths of the path rather than over two fifths). `verify_numbers` now checks the `WORKFLOW.md` table's third column against `tune_configs.json`. The audit is **3,905 checks, 0 mismatches**. The report grew 276 words, from 46,762 to 47,038.
+
+## 69. The learning-rate cut is withdrawn: `models/facer.*` is the published model, and `WORKFLOW.md` goes (7 Dec; the user: "i thought you meant from facer light--never mind. drop facer_tuned entirely. look through the report/appendix again to add markers. workflow.md can be deleted, i've already captured it in diagram form anyway. make another file which is a compilation of edits to the paper that need to be made")
+
+**What the instruction behind section 68 had meant.** "For deployment specifically, change the learning rate to optimise for
+speed" was read as an instruction about the tuned model, and section 68 cut its learning rate accordingly. It was about the light
+model, which had already been chosen that way. So the cut is withdrawn: the lineup is now the three things the user named --
+the frozen baseline (a configuration, no file), **`facer`**, the published model, and **`facer_light`**, the cheap one -- and
+`facer_tuned`, a fourth thing that was neither, is gone.
+
+**What ships, and the one control worth recording.** `models/facer.{ubj,json}` is the tuned configuration `d099x` with nothing
+moved: 450 columns, 4,000 trees, depth 5, learning rate 0.012716256741350442, seed 41, the tree count read out of stage 2
+(`tune_stage2.csv`) as it was before the cut. The refit is **byte-identical** to the file that stood before section 68 -- sha256
+`b55e9ba9df0fb04595a6090a03a2151252b69c6f985eb5ddbff334aa43080734`, 10,454,987 bytes -- so the published model's artefact is
+bit for bit the one the paper's accuracy rows describe, and the two measurements that depend on the artefact could be expected to
+return to where they were. They did: `check_design` reads rho **0.892047** again with **none of the 450 columns** unsplit, and
+the design path at 100 kb reads **0.0223 ms per guide** on its own columns (55x crisprHAL 2's 1.214 ms), with the trees back to
+**43.8%** of the path. `models/facer_tuned.{ubj,json}` is deleted; `facer_light.{ubj,json}` (351,942 bytes) is untouched.
+
+**Section 68's finding stands as a finding.** A learning rate still costs nothing to score, and 2,000 trees at 0.016 still reach
+rho 0.720540 on the sealed genes against the configuration's 0.721523 at twice the throughput. That is on record in
+`tune_cheap_tuned_lr.csv`, `_sealed`, `_cost` and `_confirm`, and in the report; what changed is that it is not deployed, and the
+15 standard folds' reading -- the cut 0.0024 behind the configuration in all 15 -- is now the reason not to.
+
+**The rename reached the flag, not the labels of the configurations.** `--model facer|light` in `design_guide` and `train_model`,
+`Facer(which="facer")`, `model_path` building `models/facer<ext>` for the published model; `design_check.csv` and
+`e2e_facer_design{,_parts}.csv` were regenerated by their own modules and now carry the row label `facer`. The label
+`facer_tuned` stays everywhere it names the *configuration* (`matched_search_folds.csv`, the `vs_crisprhal` arms,
+`cost_facer.csv`), because there it is still exactly right and renaming it would mean editing published numbers.
+
+**`WORKFLOW.md` is deleted** at the user's word -- the method is captured as a diagram -- and with it the two configuration-table
+checks and the cross-document token rule that governed it. `PAPER_EDITS.md` takes that rule's place, so the audit still holds one
+derivative document to the project's own numbers, and `README.md` links the new file where it linked the old one. The four
+documents that remain are `PROGRESS_REPORT.md`, `README.md`, `CODE_MAP.md` and this log, with `PAPER_EDITS.md` as the fifth.
+
+**The paper, marked not edited.** A fresh pass over the two live tabs placed **nine new ♄** (counted in the Doc after the
+edit, not from the batch that made it): the label
+"Default FACER" wherever it appears (Table 10, Table 11 and the caption), which is neither default nor a downloadable file; the
+Discussion's offer of the "default and tuned configurations" as the pair a user chooses between; the Discussion sentence that
+reads as an architecture claim, when equal tuning of crisprHAL 2 is the arm this project never ran; the Appendix's statement that
+Family A is mainly a coding-strand or purine proxy "for E. coli", which is a CRISPRi result and contradicts the paper's own
+Table 5; and three copy-editing errors. Every reason, with a suggested wording, is in `PAPER_EDITS.md`, which also lists the
+twelve marks placed in earlier sessions whose reasons were never written down, as checks rather than verdicts.
+
+**Audit. 3,907 checks, 0 mismatches** (3,905 before). Three checks went with `WORKFLOW.md` -- its cross-document token rule and
+the two comparisons of its configuration table against the shipped metadata -- and five arrived: the same token rule applied to
+`PAPER_EDITS.md`, the design check's rho, the full-block design-path cost at 100 kb for each shipped model (the figure the
+documents quote beside the restricted one), and `facer_light`'s size in bytes. The six checks on what ships now read
+`models/facer.json`, pin 4,000 trees and the learning rate, tie the tree count to stage 2's choice, and assert that the
+learning-rate cut is not a file in `models/`. `--reproduce --only design-check` is green.

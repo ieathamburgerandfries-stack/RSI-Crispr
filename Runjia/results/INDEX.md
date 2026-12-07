@@ -141,9 +141,9 @@ Within a group the order is alphabetical.
 | `interp_compare_validity.csv` | 2.9 | audited | `vs_crisprhal_interpret`, `report_checks_R3` | model, fit, readout, spearman, pearson, cells |
 | `interp_compare_validity_diff.csv` | 0.3 | audited | `vs_crisprhal_interpret`, `report_checks_R1`, `report_checks_R3` | model, readout, fit, spearman_minus_crisprhal, lo, hi |
 | `interp_counterfactual.csv` | 1.0 | cited | `interp_extra`, `report_checks_R3` | edit, mean_change, ci_lo, ci_hi, sd_across_guides, guides, label_sd |
-| `interp_hal_cache/facer_compact_sensitivity_n.csv` | 0.9 | receipt | `vs_crisprhal_interpret` | unit, n, n_blocks, attribution, pearson, se, subsets … |
-| `interp_hal_cache/facer_flank_edits.csv` | 1.1 | receipt | `vs_crisprhal_interpret` | model, edit, mean_change, ci_lo, ci_hi, sd_across_guides, guides … |
-| `interp_hal_cache/facer_full_sensitivity_n.csv` | 1.0 | receipt | `vs_crisprhal_interpret` | unit, n, n_blocks, attribution, pearson, se, subsets … |
+| `interp_hal_cache/facer_compact_sensitivity_n.csv` | 0.9 | receipt | `vs_crisprhal_interpret`, `check_design` | unit, n, n_blocks, attribution, pearson, se, subsets … |
+| `interp_hal_cache/facer_flank_edits.csv` | 1.1 | receipt | `vs_crisprhal_interpret`, `check_design` | model, edit, mean_change, ci_lo, ci_hi, sd_across_guides, guides … |
+| `interp_hal_cache/facer_full_sensitivity_n.csv` | 1.0 | receipt | `vs_crisprhal_interpret`, `check_design` | unit, n, n_blocks, attribution, pearson, se, subsets … |
 | `interp_hal_cache/guides_1500.csv` | 56.5 | receipt | `hal_readout`, `vs_crisprhal_interpret` | protospacer, y |
 | `interp_hal_cache/hal_eg_draws_control.csv` | 0.4 | audited | `hal_readout` | n_blocks_removed, draws, pearson, se |
 | `interp_hal_cache/hal_flank_edits.csv` | 1.0 | receipt | `hal_readout`, `vs_crisprhal_interpret` | edit, mean_change, ci_lo, ci_hi, sd_across_guides, guides, label_sd |
@@ -316,15 +316,15 @@ Within a group the order is alphabetical.
 | `tune_cheap_costmodel.csv` | 0.4 | cited | `tune_cheap`, `report_checks_R6` | fixed_ms, per_tree_ms, per_tree_level_ms, batch, n_points, max_rel_error, rms_rel_error … |
 | `tune_cheap_costpoints.csv` | 0.9 | cited | `tune_cheap` | n_estimators, max_depth, comparisons, ms_per_guide, ms_hat |
 | `tune_cheap_sealed.csv` | 2.3 | cited | `tune_cheap`, `train_model`, `report_checks_R6` | config, comparisons, n_estimators, max_depth, learning_rate, n_columns, rho … |
-| `tune_cheap_search.csv` | 29.1 | receipt | `tune_cheap`, `report_checks_R6` | n_estimators, max_depth, learning_rate, n_columns, comparisons, rho, fit_seconds … |
+| `tune_cheap_search.csv` | 29.1 | cited | `tune_cheap`, `report_checks_R6` | n_estimators, max_depth, learning_rate, n_columns, comparisons, rho, fit_seconds … |
 | `tune_cheap_seeds.csv` | 1.8 | receipt | `tune_cheap`, `report_checks_R6` | n_estimators, max_depth, learning_rate, n_columns, comparisons, ms_hat, rho_s41 … |
 | `tune_cheap_tuned_confirm.csv` | 1.5 | cited | `tune_cheap`, `report_checks_R6` | config, seed, fold, n_test, spearman, crisprhal, tuned_configuration … |
 | `tune_cheap_tuned_cost.csv` | 2.3 | cited | `tune_cheap`, `report_checks_R6` | config, n_estimators, max_depth, learning_rate, n_columns, rho_sealed, batch … |
 | `tune_cheap_tuned_lr.csv` | 3.0 | cited | `tune_cheap`, `report_checks_R6` | learning_rate, n_estimators, n_folds, rho, is_anchor_lr |
-| `tune_cheap_tuned_sealed.csv` | 1.4 | cited | `tune_cheap`, `train_model`, `report_checks_R6` | config, n_estimators, max_depth, learning_rate, n_columns, rho, rho_lo … |
-| `tune_configs.json` | 69.0 | audited | `mix_ecoli`, `selector_grid`, `tune_cheap`, `tune_ecoli`, `tuned_ablation`, `equiv_check`, `mechanism`, `tuned_settings`, `lit_followups`, `sample_complexity`, `topend`, `vs_crisprhal`, `latency`, `design_benchmark`, `train_model`, `paper_numbers_A`, `report_checks_R2`, `report_checks_R6` |  |
+| `tune_cheap_tuned_sealed.csv` | 1.4 | cited | `tune_cheap`, `report_checks_R6` | config, n_estimators, max_depth, learning_rate, n_columns, rho, rho_lo … |
+| `tune_configs.json` | 69.0 | cited | `mix_ecoli`, `selector_grid`, `tune_cheap`, `tune_ecoli`, `tuned_ablation`, `equiv_check`, `mechanism`, `tuned_settings`, `lit_followups`, `sample_complexity`, `topend`, `vs_crisprhal`, `latency`, `design_benchmark`, `train_model`, `paper_numbers_A`, `report_checks_R2`, `report_checks_R6` |  |
 | `tune_confirm.csv` | 1.3 | audited | `tune_cheap`, `tune_ecoli`, `paper_numbers_D`, `report_checks_R3` | arm, rho, rho_lo, rho_hi, d_vs_champion, d_lo, d_hi … |
-| `tune_stage2.csv` | 69.4 | cited | `tune_cheap`, `tune_ecoli`, `report_checks_R7` | draw, seed, fold, k, rho |
+| `tune_stage2.csv` | 69.4 | cited | `tune_cheap`, `tune_ecoli`, `report_checks_R6`, `report_checks_R7` | draw, seed, fold, k, rho |
 | `tuning.csv` | 2.0 | cited | `tune`, `rederive`, `paper_numbers_D`, `report_checks_R5`, `report_checks_R6`, `report_checks_R7` | arm, seed, fold, trials, trials_allowed, rho_default, r2_default … |
 | `tuning_trace.csv` | 38.5 | receipt | `tune` | arm, seed, fold, trial, inner_rho, best_so_far, trials_since_improved |
 | `tuning_trials12.csv` | 2.0 | cited | `report_checks_R6` | arm, seed, fold, trials, rho_default, r2_default, rho_tuned … |
@@ -470,7 +470,7 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `RESULTS.md` | 41.5 | document | — |  |
+| `RESULTS.md` | 41.6 | document | — |  |
 
 ### figures
 
