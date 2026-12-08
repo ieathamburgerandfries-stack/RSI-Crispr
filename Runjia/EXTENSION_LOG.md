@@ -3087,3 +3087,77 @@ close that, the flank-GC decile to decide, and a Withdrawn table for the two voi
 touched in the same minute; nothing else in `Runjia/` was missing and `git status` showed the one unstaged deletion). It was
 restored from 9b0e5af, md5 `07ebab57ae84038a27eceda819122982`, which is the version this session had already read, and the rewrite
 was applied to that. Said to the user in the same reply, in case the deletion was deliberate.
+
+## 81. The shared repository is checked out beside the fork again, and `PAPER_EDITS.md` drops its Withdrawn table (8 Dec; the user: "keep the new numbers. should we use 95% CI or SD? also, i see that the project folder only has the fork and not the main team repo, it should be the other way round, right? and update paper edits again. no need to keep a withdrawn section")
+
+**Table 8's first row keeps the bootstrapped pair** (section 80): the user confirmed the swap, so entry 17's mark stands as the
+record that Appendix F.3's provenance row now names the wrong file for that row.
+
+**The layout: both, with the fork as the working copy.** Not the other way round. Work is committed to the fork first and mirrored
+afterwards, so the fork is where edits happen and the shared repository is the destination of record; what was missing was the
+clone, and it is back at `/Users/runjia/Claude/Projects/RSI09/RSI-Crispr` (78 MB on disk, 32.9 MB on GitHub, head f75bf03 = the
+mirror of fork da303a4). Deleting it on 7 December (section 75) cost two things that are now restored: the mirror target, and the
+**65 audit checks** that read the teammates' files -- the audit's totals go from 4,293 to **4,358** with the clone present, both
+measured, and the notice section 77 added no longer prints (it now quotes both totals rather than the 64 of 7 December, which the
+Jacky check added in section 78 had already made stale). The 51 MB of untracked data that was unique to the old clone stays where section 75 put
+it, in `archive/from-shared-clone/`; a fresh clone does not carry it. The folder map and the mirror paragraph of the project
+README, and `CODE_MAP.md`'s mirror paragraph, are corrected to match.
+
+**The mirror is five commits behind** -- a693749, 36105fb, 2b02a53, 9b0e5af and c88a6d0 -- and `mirror_to_shared.py` (dry run)
+reports 7 modified, 0 deleted, 0 added, all preconditions holding. Not applied: the user asked about the layout, not for a push to
+the team's repository, so it waits for a word.
+
+**Intervals, not standard deviations, wherever a claim is being made.** Asked which the paper should use. It already answers the
+question itself: the report tab carries **17 bracketed intervals against two places that use ± SD**, so intervals are the house
+style, and the two exceptions are both legitimate -- Table 2's "Mean Spearman's ± SD" column, where the spread across the 25 folds
+is the thing being described, and the crisprHAL 2 sentence, which states the paired claim in words ("across all 15 validation
+folds") and uses the SDs only as texture. The general rule, written down here because it was asked: an SD over folds and an
+interval over resamples answer different questions, and a difference between arms needs the second. On the whole-gene folds the
+fold-to-fold SD (±0.0088 and ±0.0114) is several times the uncertainty of the paired difference between the same two models
+(+0.0140, ahead in 15 of 15 folds; +0.0286 [+0.0239, +0.0331] on their own splits), so quoting SDs beside a real difference makes
+it read as overlapping noise. Table 8 could not use an SD in any case: there are no folds in a transfer scored once on the whole
+target matrix, the only resampling available is over test rows, and ρ's bootstrap distribution is skewed enough that percentile
+ends say more than a symmetric ±. Putting a *paired* interval on Table 2 is not free -- `ablation_main.csv` stores the mean and SD
+only, not the per-fold values -- so that table stays as it is unless the arms are re-run keeping per-fold ρ.
+
+**`PAPER_EDITS.md` is 176 lines.** The Withdrawn table is gone on instruction ("whatever it contains has already been reflected in
+the paper"), and with it the paragraph on reading the Doc through pending suggestions and equation elements, which was guidance for
+this side rather than outstanding work; it is in memory instead. Entry 12 now carries the one line that mattered from it -- the
+offset is in an equation element, so only the description of the control is wrong. What is left is nine ♄ entries, one 🜸, the
+three Table 8 rows that carry no interval, and the flank-GC decile to decide.
+
+## 82. The Table 8 caption note was deleted, not rewritten, and Table 5's new caption mislabels two of its cells (8 Dec; the user: "mirror it and push. i find no 🜸 in the docs, i think it had already been rephrased")
+
+**No 🜸 is left in either tab, but not because the sentence was rephrased.** A block diff against the dump taken after section 80's
+edit shows the Table 8 caption note **removed** -- the caption is back to its original words -- and one addition elsewhere: Table 5's
+caption now ends "(95% confidence intervals reported)". So the interval statement moved to a different table in the authors' own
+words rather than being rewritten in place, and what the deleted sentence said about Table 8 is outstanding again.
+
+**Table 8's caption now states nothing about its intervals**, while its first row carries them and its other three do not.
+`PAPER_EDITS.md` records what the caption needs and the trap in the obvious shortcut: Table 5's parenthetical cannot be copied
+across, because in Table 8 it would claim three rows have an interval they do not have.
+
+**Entry 18, and the tenth mark: Table 5's caption against its own purine and amino rows.** Those two cells read "0 [−0.0006,
++0.0002)" and "0 [−0.0006, +0.0006)", and the brackets are not confidence intervals -- they are the span of each family's
+**fourteen** window estimates, smallest to largest, which is why they are an order of magnitude narrower than the intervals two
+rows above them. Each of the 28 arms does have its own 95% interval and **every one contains zero**; the widest single arm is
+purine at 400 nt, −0.0006 [−0.0017, +0.0004] (`flank_scale_summary.csv`, partition arms, three seeds, pinned as entry 18 in
+`paper_marks.py`: the arm count per family, both ends of both spans, that no arm's interval excludes zero, and the widest arm).
+The cells said "all arms −0.0006 to +0.0002" until they were put into brackets on 7 December, so it is the bracket shape together
+with the new caption that makes them read as intervals -- an edit from this side and an edit from theirs, each defensible alone.
+The mark went immediately before the parenthetical rather than before "Table 5", so it covers the words that are wrong.
+
+**The skip notice quotes the skipped count, measured rather than carried.** Section 81 predicted 4,357 checks with the clone
+present; the run gave **4,358**, so 65 checks are restored and not 64. The notice in `verify_numbers.py` had said "64 checks ...
+against a total of 4,351", true when it was written on 7 December and stale as soon as section 78 added a check inside the guarded
+Jacky block. It now gives the difference and the date it was measured, and *not* the two totals: the absolute figures move with
+every check the project adds, which is how the first version went stale -- entry 18's eleven checks, added in this same session,
+took the clone-present total from 4,358 to **4,369**, where the 65 is unchanged. Section 81 is corrected in place. A predicted
+count is not an audited one, and a number that only stays true until the next commit should not be written down at all: the rule
+of [[audit-the-number-in-the-same-edit]], applied twice to numbers about the audit itself.
+
+**4,369 checks, 0 mismatches** on the tree this section describes.
+
+**Mirrored to the shared repository and pushed**, on the user's instruction, carrying the five fork commits a693749 to c88a6d0
+plus this one across as a single mirror commit; `mirror_to_shared.py` checks every file against the fork's blobs before it writes
+and reports what it changed.

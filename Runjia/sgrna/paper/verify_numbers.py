@@ -1043,8 +1043,9 @@ def main():
     if not _teammates.exists():
         print(f"\n  NOTE  the teammates' files are not on this machine: {_teammates} is not checked out, so every check that")
         print("        reads them is skipped -- Jacky's orientation and cross-kingdom tables (report_checks_R4, R5, R7, R8) and")
-        print("        the teammate's human gene/random-partition folds `folds_hdisc_grp_*` (R5). That was 64 checks when this")
-        print("        notice was written on 7 December 2026, against a total of 4,351 with them present.")
+        print("        the teammate's human gene/random-partition folds `folds_hdisc_grp_*` (R5). That was 65 checks on 8 December")
+        print("        2026, measured by running the audit both ways; the count of skipped checks is quoted rather than the two")
+        print("        totals, which move with every check the project adds.")
         print(f"        git clone https://github.com/smal-boi/RSI-Crispr.git {_teammates}      restores them.")
     print(f"\n{n} checks, {len(bad)} mismatches")
     for b in bad:

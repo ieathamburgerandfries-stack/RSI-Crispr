@@ -15,24 +15,18 @@ Two markers are used in the Doc, and nothing else is ever written there from thi
 to be human written"). Numbers, cells, rows and columns have been corrected in the Doc when asked for; prose is marked and left
 for a person.
 
-Counted in the Doc at 00:40 on 8 December: **nine ♄**, four in the report tab and five in the appendix, and **one 🜸**, the
-note on Table 8's caption. The marker worked as intended in between: the teammate rewrote all thirteen 🜸 passages of 7 December
-in their own words and took the marks off, so nothing from that pass is outstanding. Entry numbers below are the original ones,
-because `EXTENSION_LOG.md`, `PROGRESS_REPORT.md` and `sgrna/paper/paper_marks.py` all cite them; 15 to 17 are new. The teammate
-edits the Doc between sessions, so every count here holds for the time it was taken.
-
-**Reading the Doc.** The connector returns pending suggestions inline, both the inserted words and the words they would delete, so
-a sentence being suggested on can read as two sentences spliced together when nothing is wrong with it (the user, 8 December: "you
-may see certain grammatical errors, that is because of suggestions on google docs, don't worry"). A `textRun` carries
-`suggestedInsertionIds` or `suggestedDeletionIds` when that is what is happening, and an `equation` element comes back empty, so a
-number inside one is invisible to a text dump. Two findings of 7 December were artefacts of exactly these two things and are
-withdrawn at the end.
+Counted in the Doc at 12:10 on 8 December: **ten ♄**, five in the report tab and five in the appendix, and **no 🜸**. The
+marker has now done its work twice: the teammate rewrote all thirteen 🜸 passages of 7 December in their own words and took the
+marks off, and the one placed on Table 8's caption the next morning is gone too -- deleted rather than rewritten, with an interval
+statement of their own put on Table 5's caption instead, which is what entry 18 is about. Entry numbers below are the original
+ones, because `EXTENSION_LOG.md`, `PROGRESS_REPORT.md` and `sgrna/paper/paper_marks.py` all cite them; 15 to 18 are new. The
+teammate edits the Doc between sessions, so every count here holds for the time it was taken.
 
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## ♄ — the nine marks
+## ♄ — the ten marks
 
 ### Part 1, entry 1 — Table 11's first row, and the sentence under the table (two marks)
 
@@ -85,7 +79,8 @@ be separated from no transfer at all is not a baseline a difference can be measu
 <!-- quoted:end -->
 
 Table 3.3 under it is not a rebuild: that arm re-pairs the *stored* family A rows to a circularly shifted position, which is why
-its smallest offset is 1 kb and it has no row below that. The rebuild-from-genome arm is the main text's Table 4.
+its smallest offset is 1 kb and it has no row below that. The rebuild-from-genome arm is the main text's Table 4. The offset itself is
+there, in an equation element, so only the description is wrong.
 
 **Suggested:** "Each guide was given the Family A row of a position shifted 1 kb or more along the chromosome, so that the column
 distributions and the autocorrelation are preserved and only the correspondence to the guide is broken."
@@ -153,11 +148,32 @@ Family A rows come from.
 **Suggested:** keep the row and say it is the first row's earlier figure, or point it at the Family A rows, which are the ones it
 still describes.
 
-## 🜸 — one mark
+### Part 2, entry 18 — Table 5's caption against its purine and amino rows (new, 8 December)
 
-| where | what it says | what it needs |
-|---|---|---|
-| Results, Table 8's caption | "Intervals are 95% percentile intervals over 2,000 resamples of the test rows; the Family A rows were run as single fits and carry no interval." | a human sentence saying the same, or the same two facts moved into the Methods; both of them are measured |
+<!-- quoted:begin -->
+> Table 5: Predictive value of flanking sequence composition (95% confidence intervals reported)
+<!-- quoted:end -->
+
+The GC and four-base rows do carry 95% intervals. The purine and amino rows do not: their cells
+
+<!-- quoted:begin -->
+> 0 [−0.0006, +0.0002)   0 [−0.0006, +0.0006)
+<!-- quoted:end -->
+
+give the **span of the fourteen window estimates** of each family, smallest to largest, which is why they are so much narrower
+than the intervals two rows up. Each of those 28 arms has its own 95% interval and every one of them contains zero
+(`flank_scale_summary.csv`, partition arms, three seeds); the widest single arm is purine at 400 nt, −0.0006 [−0.0017, +0.0004].
+The two cells said "all arms −0.0006 to +0.0002" before they were put into brackets, and it is the bracket shape plus the new
+caption that makes them read as intervals.
+
+**Suggested:** say in the caption which column carries the intervals ("95% confidence intervals where a window length was
+selected; the purine and amino rows give the span of the fourteen window estimates"), or put the two cells back into words.
+
+## 🜸 — none
+
+Nothing in either live tab is written from this side. The sentence this file listed here at 00:40 -- the one on Table 8's caption
+giving the interval definition -- was deleted during the morning, so what it said is outstanding again and is in the Table 8
+section below.
 
 **Not marked, and why.** Numbers that replaced numbers in cells that already existed -- Tables 5, 6 and 8 and Appendix Table 3.5
 -- are measurements put there on instruction, so they carry no authorship and are left unmarked. Whole rows and columns added from
@@ -172,7 +188,12 @@ the teammate's aligned-flank run, which builds family A on both sides and stores
 so there is nothing to resample without re-running their pipeline.
 
 **Either** re-run that pipeline with a test-row bootstrap and fill all four rows, **or** leave the three rows as point estimates
-and let the caption say so, which is what it now says.
+and say so in the caption.
+
+As it stands the caption says neither. Table 5's new parenthetical cannot simply be copied across: in Table 8 only the first row
+carries intervals, so "(95% confidence intervals reported)" there would claim three rows have what they do not. What the caption
+needs, in the authors' words, is that the first row's interval is a 95% percentile interval over 2,000 resamples of the test rows
+and that the Family A rows are single fits.
 
 ## One thing to decide
 
@@ -180,10 +201,3 @@ The lowest flank-GC decile is computed twice, with different answers. The paper 
 3.16 units, which is `signal_decile.csv` exactly; `PROGRESS_REPORT.md` quotes -3.09 and a gap of 3.10 [-3.37, -2.78] from a second
 module. Both are audited against their own file, so neither is stale -- the same quantity comes out slightly differently from two
 code paths, and the paper's figure is the one tied to the decile table it describes. Worth deciding which the project quotes, once.
-
-## Withdrawn, 8 December
-
-| what it said | why it is void |
-|---|---|
-| Methodology, the reconstruction paragraph reads as two sentences spliced together | it is one sentence with a pending suggestion inside it: the suggestion inserts "can be used to reconstruct " and deletes "corresponds uniquely to each possible nucleotide. Using this " and " was inferred and reconstructed". The connector returns both halves, which is what produced the apparent splice |
-| Appendix E.4's sentence is missing its offset, reading "shifted by  bp" | the offset is there, in an `equation` element that a text dump returns empty. Only the rest of entry 12 stands |

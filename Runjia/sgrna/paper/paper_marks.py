@@ -208,6 +208,22 @@ def run(chk) -> None:
         chk(P + f"[13]   in the {_rng} stratum", float(d.loc[_st]), _claim, 4)
 
     # ------------------------------------------------------------------------------------------------------------------------------
+    # Part 2, entry 18 (new, 8 December): Table 5's purine and amino cells hold the span of each family's fourteen window estimates,
+    # not an interval, which is what the caption now claims they are. Each arm's own interval contains zero.
+    _pa = pd.read_csv(OUT / "flank_scale_summary.csv")
+    _pa = _pa[_pa.part == "partition"]
+    for _fam, _lo, _hi in (("purine", -0.0006, 0.0002), ("amino", -0.0006, 0.0006)):
+        _f = _pa[_pa.arm.str.startswith(_fam)]
+        chk(P + f"[18] curated, {_fam} windows: arms in the family", float(len(_f)), 14, 0)
+        chk(P + f"[18]   the smallest of their gains", float(_f.gain.min()), _lo, 4)
+        chk(P + f"[18]   the largest", float(_f.gain.max()), _hi, 4)
+        chk(P + f"[18]   arms whose own interval excludes zero", float(((_f.gain_lo > 0) | (_f.gain_hi < 0)).sum()), 0, 0)
+    _w = _pa[_pa.arm == "purine W=400"].iloc[0]
+    chk(P + "[18] curated: the widest single arm, purine at 400 nt", float(_w.gain), -0.0006, 4)
+    chk(P + "[18]   lower end", float(_w.gain_lo), -0.0017, 4)
+    chk(P + "[18]   upper end", float(_w.gain_hi), 0.0004, 4)
+
+    # ------------------------------------------------------------------------------------------------------------------------------
     # Part 2, entry 12: Appendix E.4's table cannot be a rebuild at 1 bp -- it re-pairs stored rows, so it starts at 1 kb.
     sn = pd.read_csv(OUT / "shift_null.csv")
     chk(P + "[12] published, shift null: the smallest non-zero offset the table holds (bp)",
