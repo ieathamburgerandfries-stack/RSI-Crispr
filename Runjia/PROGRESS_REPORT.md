@@ -797,8 +797,8 @@ guide of order 2, matched on out-of-fold recoverability (R² 0.34–0.48 against
   screen outside *Enterobacteriaceae* is known to us; what exists elsewhere is CRISPRi, a different measured quantity, so
   closing this needs wet-lab work. On the **shared published columns** (6,216 columns shared by the published 13,880-row
   *E. coli* and 17,421-row human matrices), cross-kingdom transfer is absent in both directions: *E. coli* → human
-  **ρ −0.046 [−0.061, −0.031]**, human → *E. coli* **−0.016 [−0.032, +0.001]** (`kingdom_transfer_boot.csv` in the main project `results/`; the fork's copy holds only
-  the two `human_fitted` rows; 2,000 test-row resamples that treat repeated human guides as independent, champion settings
+  **ρ −0.046 [−0.061, −0.031]**, human → *E. coli* **−0.016 [−0.032, +0.001]** (`kingdom_transfer_boot.csv`, the same four arms in the fork and in the
+  main project `results/`; 2,000 test-row resamples that treat repeated human guides as independent, champion settings
   both sides). With flanking context
   built on both sides (6,169 base columns plus family A, 16,490 human rows) the point estimates become **+0.022** and
   **+0.017**, against −0.049 and −0.010 for the base columns on the same rows, and flanks alone give **+0.042** and

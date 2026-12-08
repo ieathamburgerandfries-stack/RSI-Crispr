@@ -3034,3 +3034,56 @@ that. Two optional improvements that the file used to carry are recorded here in
 the third human design** (locus-grouped at 10 kb, +0.0182 [+0.0108, +0.0255], the strictest partition this fork can build, beside
 the +0.0480 and +0.0226 it already shows), and **the appendix's Figures heading is still empty** although the figure that belongs
 there, the offset ladder beside the window ladder on three seeds, is `results/figures/p_fig1_reach.pdf`.
+
+## 80. Intervals in Table 8, and two marks withdrawn as reading artefacts (8 Dec; the user: "mark the two unmarked ones too. put intervals for table 8. you may see certain grammatical errors, that is because of suggestions on google docs, don't worry")
+
+**The teammate rewrote all thirteen 🜸 passages in their own words and took the marks off**, which is what the marker was for.
+Counted in a fresh `read_doc`: **no 🜸 anywhere in either live tab**, and the ♄ left at four in the report tab and three in the
+appendix. The rewrites are theirs -- Table 6's second row is now "E. coli SpCas9 → E. coli eSpCas9 (only guides out the SpCas9
+library)", Table 8's fourth row "Guide-derived baseline + Family A (fitted on human)", "in all rows" for "in every row above" --
+and the Table 3 note sentence was dropped rather than rewritten. Nothing from that pass is outstanding, so the 🜸 inventory is
+gone from `PAPER_EDITS.md`.
+
+**The two unmarked defects.** One is now marked: the 6,232-to-412 sentence carries a ♄ (one `replaceAllText`, one occurrence), and
+it is entry 15 of `PAPER_EDITS.md`. The other is **withdrawn**: the "spliced" reconstruction sentence in the Methodology is one
+sentence with a pending suggestion inside it, which the connector returns inline -- both the inserted words ("can be used to
+reconstruct ") and the words the suggestion would delete ("corresponds uniquely to each possible nucleotide. Using this ",
+" was inferred and reconstructed"). The user said this would happen before it was found. A second claim of section 79 goes with it:
+**Appendix E.4's sentence is not missing its offset** -- the number sits in an `equation` paragraph element, which a text dump
+returns empty, so "shifted by  bp" was an artefact of how the Doc was read and not what the page says. Entry 12's other half, that
+Table 3.3 re-pairs stored rows instead of rebuilding them, stands.
+
+**Table 8 now carries intervals on its first row, and says why only that row has them.** The bootstrap this project owns is on the
+6,216 columns the two published matrices share, and on the human side those columns carry no family A, so the baseline arm is the
+only one of the four that can be resampled: `kingdom_transfer_boot.csv`, 2,000 resamples of the test rows, three seeds' predictions
+averaged, 95% percentile ends. The first row's two cells were replaced by that run's own pairs -- **−0.046 [−0.061, −0.031]** and
+**−0.016 [−0.032, +0.001]** -- rather than keeping the aligned-flank point estimates and attaching our ends to them, which is the
+defect entry 5 reported in reverse. The figures move by 0.003 and 0.006 and the reading does not change; `PROGRESS_REPORT.md` has
+quoted this pair since 16 October. One sentence was added to the caption, marked 🜸: the interval definition, and that the Family A
+rows are single fits and carry none. Two `deleteContentRange`/`insertText` pairs in descending index order, both cells restyled to
+Times New Roman 12, and the fourth row's two numeric cells restyled with them -- they had been left on the document default, Arial
+11, since the row was added.
+
+**Two new marks in Appendix F.3, found while placing the intervals.** The appendix prints "Bootstrap CI (shared-column transfer,
+17,421 human guides, 2,000 resamples): E. coli → Human: −0.048 with CI [−0.062, −0.033] Human → E. coli: −0.056 with CI [−0.073,
+−0.038]". No arm of `kingdom_transfer_boot.csv` is that negative, under either setting, and the human → *E. coli* interval contains
+zero where the appendix has it excluding zero by a wide margin; both committed versions of the file, 16 October and 23 November,
+hold the same four arms, so it is not quoting an older version either (entry 16, pinned in `paper_marks.py`: the file's most
+negative arm, how many arms exclude zero, and that this one's upper end is above zero). The second mark is the provenance row above
+it, "Aligned-flank transfer file (used in Table 8 of report) | -0.0489 | family_a_kingdom_transfer.csv", which was true until this
+session's edit and now names the wrong file for the first row (entry 17). Both are marked, not fixed: they are prose and numbers in
+a teammate's appendix section.
+
+**One stale claim of this project's own, corrected.** `PROGRESS_REPORT.md` said the fork's copy of `kingdom_transfer_boot.csv`
+"holds only the two `human_fitted` rows". Both copies hold all four arms and are byte-identical; the fork's gained the two champion
+rows in 987d661 on 23 November. This is the class of error the 7 December rule was written for -- a claim about where a number
+lives is itself unaudited -- so the place was read before the sentence was rewritten.
+
+**`PAPER_EDITS.md` is 189 lines**: nine ♄ entries (1, 4, 11, 12, 14 and the new 15, 16, 17), the one 🜸, a paragraph on reading
+the Doc through pending suggestions and equation elements, the three Table 8 rows that still carry no interval and the two ways to
+close that, the flank-GC decile to decide, and a Withdrawn table for the two void findings. `paper_marks.py` is at 77 checks.
+
+**The file had been deleted from the working tree** between two reads of it, at 10:54 by something using Finder (`.DS_Store` was
+touched in the same minute; nothing else in `Runjia/` was missing and `git status` showed the one unstaged deletion). It was
+restored from 9b0e5af, md5 `07ebab57ae84038a27eceda819122982`, which is the version this session had already read, and the rewrite
+was applied to that. Said to the user in the same reply, in case the deletion was deliberate.

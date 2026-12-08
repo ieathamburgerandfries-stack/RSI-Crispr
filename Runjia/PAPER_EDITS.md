@@ -2,7 +2,7 @@
 
 The live paper is two tabs of the shared Doc, **Actual Report (Uncut)** and **Appendix**. This file lists what is still
 outstanding in them, and nothing else: the record of what has already been changed, and when, is in `EXTENSION_LOG.md` sections
-70 and 72 to 79.
+70 and 72 to 80.
 
 Two markers are used in the Doc, and nothing else is ever written there from this side:
 
@@ -15,16 +15,24 @@ Two markers are used in the Doc, and nothing else is ever written there from thi
 to be human written"). Numbers, cells, rows and columns have been corrected in the Doc when asked for; prose is marked and left
 for a person.
 
-Counted in the Doc at 22:35 on 7 December: **six ♄**, three in the report tab and three in the appendix, and **thirteen
-🜸**, twelve in the report tab and one in the appendix. The entry numbers below are the original ones, because
-`EXTENSION_LOG.md`, `PROGRESS_REPORT.md` and `sgrna/paper/paper_marks.py` all cite them. The teammate edits the Doc between
-sessions, so both counts hold for the time they were taken.
+Counted in the Doc at 00:40 on 8 December: **nine ♄**, four in the report tab and five in the appendix, and **one 🜸**, the
+note on Table 8's caption. The marker worked as intended in between: the teammate rewrote all thirteen 🜸 passages of 7 December
+in their own words and took the marks off, so nothing from that pass is outstanding. Entry numbers below are the original ones,
+because `EXTENSION_LOG.md`, `PROGRESS_REPORT.md` and `sgrna/paper/paper_marks.py` all cite them; 15 to 17 are new. The teammate
+edits the Doc between sessions, so every count here holds for the time it was taken.
+
+**Reading the Doc.** The connector returns pending suggestions inline, both the inserted words and the words they would delete, so
+a sentence being suggested on can read as two sentences spliced together when nothing is wrong with it (the user, 8 December: "you
+may see certain grammatical errors, that is because of suggestions on google docs, don't worry"). A `textRun` carries
+`suggestedInsertionIds` or `suggestedDeletionIds` when that is what is happening, and an `equation` element comes back empty, so a
+number inside one is invisible to a text dump. Two findings of 7 December were artefacts of exactly these two things and are
+withdrawn at the end.
 
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## ♄ — the six marked sentences
+## ♄ — the nine marks
 
 ### Part 1, entry 1 — Table 11's first row, and the sentence under the table (two marks)
 
@@ -64,20 +72,20 @@ whether the human arm behaves the same way"), or drop the *E. coli* clause.
 > cross-kingdom prediction.
 <!-- quoted:end -->
 
-The second half is the honest one. "Relatively better" rests on Table 8's point estimates, and the note under that table now says
-itself that the direction is not robust and that the table carries no intervals, which leaves this sentence the odd one out.
+The second half is the honest one. "Relatively better" compares Table 8's Family A rows, which are single fits with no interval,
+against a baseline row whose human → *E. coli* interval runs from −0.016 to +0.001 and therefore contains zero: an arm that cannot
+be separated from no transfer at all is not a baseline a difference can be measured against.
 
 **Suggested:** make the comparison explicitly unresolved, or drop the first clause and keep the conclusion.
 
 ### Part 2, entry 12 — Appendix E.4: the sentence describes the other control
 
 <!-- quoted:begin -->
-> Family A was rebuilt at a genomic coordinate shifted by  bp from the true cut site.
+> Family A was rebuilt at a genomic coordinate shifted by [equation] bp from the true cut site.
 <!-- quoted:end -->
 
 Table 3.3 under it is not a rebuild: that arm re-pairs the *stored* family A rows to a circularly shifted position, which is why
-its smallest offset is 1 kb and it has no row below that. The rebuild-from-genome arm is the main text's Table 4. The offset is
-also missing from the sentence, which reads "shifted by  bp".
+its smallest offset is 1 kb and it has no row below that. The rebuild-from-genome arm is the main text's Table 4.
 
 **Suggested:** "Each guide was given the Family A row of a position shifted 1 kb or more along the chromosome, so that the column
 distributions and the autocorrelation are preserved and only the correspondence to the guide is broken."
@@ -100,42 +108,71 @@ so the matched version's interval contains zero while the unmatched one's does n
 
 **Suggested:** one sentence in the Results pointing at the table, and quote both TSS rows wherever the direction result is used.
 
-## 🜸 — the thirteen marks, in twelve places
+### Part 2, entry 15 — Results: the 412-column claim, quoted without its interval (marked 7 December, on request)
 
-Each needs re-writing by a person, not re-measuring (Table 5's two cells carry a mark each and share one row below). The number inside each one is audited and correct; what is wrong is the
-authorship. They are listed in the order they appear.
+<!-- quoted:begin -->
+> Reducing the published feature representation from 6,232 to 412 candidate features ... resulted in a negligible difference in
+> predictive performance of Δρ = 0.00003 under an identical 300-feature selection.
+<!-- quoted:end -->
 
-| where | what it says now, in short | what it needs |
+The figure is right. Two things are missing. The difference of 0.00003 carries a paired interval of [−0.0029, +0.0030], and
+without it "negligible" is an assertion rather than a result; and it is a result about the published matrix under a 300-column
+budget, which does not carry to the curated cohort -- on 4,000 training rows of the same folds the 412 columns are *ahead* by
++0.0076 [+0.0052, +0.0099].
+
+**Suggested:** quote the interval with the difference, and say which matrix and which column budget the comparison was run under.
+
+### Part 2, entry 16 — Appendix F.3: a bootstrap interval that is in no file (new, 8 December)
+
+<!-- quoted:begin -->
+> Bootstrap CI (shared-column transfer, 17,421 human guides, 2,000 resamples): E. coli → Human: −0.048 with CI [−0.062, −0.033]
+> Human → E. coli: −0.056 with CI [−0.073, −0.038]
+<!-- quoted:end -->
+
+The run this describes is `kingdom_transfer_boot.csv`, and it does not say this. At the champion's settings it gives *E. coli* →
+human −0.046 [−0.061, −0.031] and human → *E. coli* −0.016 [−0.032, +0.001]; no arm of the file, under either setting, is as
+negative as the appendix's second figure, and the human → *E. coli* interval contains zero where the appendix has it excluding
+zero by a wide margin. Both committed versions of the file, 16 October and 23 November, hold the same four arms, so the sentence is
+not quoting an earlier version of it either. The conclusion is unaffected -- no transfer, in either direction -- but this is the
+project's only significance claim about the cross-kingdom result, and as printed one half of it is wrong.
+
+**Suggested:** the pair above, which is what `PROGRESS_REPORT.md` quotes and what Table 8's first row now carries, with "champion
+settings both sides" and the fact that the human → *E. coli* interval includes zero.
+
+### Part 2, entry 17 — Appendix F.3: the provenance row for Table 8 (new, 8 December)
+
+<!-- quoted:begin -->
+> Aligned-flank transfer file (used in Table 8 of report) | -0.0489 | family_a_kingdom_transfer.csv
+<!-- quoted:end -->
+
+True until 8 December, when Table 8's first row was replaced, on request, by the bootstrapped pair from
+`kingdom_transfer_boot.csv` so that the row could carry an interval at all (see below). That row now reads −0.046 [−0.061, −0.031]
+and −0.016 [−0.032, +0.001], and this cell names the wrong file for it. The aligned-flank file is still where Table 8's three
+Family A rows come from.
+
+**Suggested:** keep the row and say it is the first row's earlier figure, or point it at the Family A rows, which are the ones it
+still describes.
+
+## 🜸 — one mark
+
+| where | what it says | what it needs |
 |---|---|---|
-| Methods, after the protocol sentence | the one deliberate departure: the published feature matrix keeps that matrix's own shuffled five-fold protocol over five seeds | the same exception in the authors' words; it is the disclaimer they asked for, so the content stands |
-| Results, Table 3 note | the four families not shown are larger than every family that is shown except Family A and DNA thermodynamics, two of them larger than DNA thermodynamics too | a human sentence saying the same, or the four families moved into Table 3 instead |
-| Results, Table 5, the purine and amino rows | "≈ 0 (all arms −0.0006 to +0.0002)" and "≈ 0 (all arms −0.0006 to +0.0006)" | the cell wording; the spans themselves are measured over the 14 windows of each family |
-| Results, the protospacer-GC paragraph | the gain is concentrated in AT-rich protospacers, +0.1277 in the lowest stratum against +0.0460 at 0.55-0.60 | a human sentence; it is the main-text pointer Appendix E.6 was missing |
-| Results, Table 6, the second row's label | "E. coli SpCas9 → E. coli eSpCas9, guides absent from the SpCas9 library" | a label in the authors' style; the row itself was asked for |
-| Results, the paragraph under Table 6, first clause | "in every row above" (it replaced "in all three transfer experiments", which would have mis-counted the four rows) | four words of theirs instead |
-| Results, the paragraph under Table 6, last sentence | "and retaining 85.0% [84.7, 85.2] of the locally trained correlation" | a human clause, or drop it: the fourth row of Table 6 now carries the same figure |
-| Results, Table 8, the fourth row's label | "Guide-derived baseline + Family A (settings fitted on human)" | a label in the authors' style; the row itself is the arm the table was missing |
-| Results, the Table 8 note | "and the change is not robust: when the model's settings are fitted on the human data ... every value in the table is a point estimate without an interval" | a human sentence; the point it makes is what entry 7 asked for and should survive the rewrite |
-| Discussion, the mechanism paragraph | "although sequence-derived descriptors of flexibility and shape add almost nothing once composition is in the model (Δρ = +0.0018 ...) ... measured supercoiling (Δρ = +0.0253)" | a human sentence; this is what entry 10 asked for |
-| Discussion, the architecture paragraph | the two sentences from "FACER's competitiveness against crisprHAL 2 demonstrates" to "the one behind FACER's own settings" | a human rewrite of both sentences. The claim is right and rests on the paper's own Appendix D.2, but the whole passage was written from this side |
-| Appendix, Table 3.5 | the "Δρ" column header | the header in the authors' style; the five increments under it are measured |
+| Results, Table 8's caption | "Intervals are 95% percentile intervals over 2,000 resamples of the test rows; the Family A rows were run as single fits and carry no interval." | a human sentence saying the same, or the same two facts moved into the Methods; both of them are measured |
 
-**Not marked, and why.** The numbers that replaced numbers -- every cell of Tables 5 and 6, the two figures the paragraph under
-Table 6 repeats from the table, and the five increments of Appendix Table 3.5 -- are measurements put into cells that already
-existed, on instruction, so they carry no authorship and are left unmarked. The two whole rows and the one whole column added
-from this side are marked at their label or header, which is the only prose in them. If the authors want those cells marked too,
-that is one pass with the same marker.
+**Not marked, and why.** Numbers that replaced numbers in cells that already existed -- Tables 5, 6 and 8 and Appendix Table 3.5
+-- are measurements put there on instruction, so they carry no authorship and are left unmarked. Whole rows and columns added from
+this side are marked at their label or header, which is the only prose in them.
 
-## Unmarked, and still wrong
+## Table 8 — the three rows that still carry no interval
 
-Two sentences lost their mark on 7 December without losing their defect; the teammate removed them, and putting a ♄ back on a
-sentence someone has just cleared is not this file's job. Both are wording, so neither is fixed from this side -- say the word and
-they get a ♄ again.
+The first row is bootstrapped; rows 2 to 4 are single fits, and the fork cannot give them an interval. The bootstrap resamples the
+test rows of a transfer the fork runs itself, on the 6,216 columns the two published matrices share -- and on the human side those
+shared columns carry no family A, which is why that arm is the only one the fork can resample. The three Family A rows come from
+the teammate's aligned-flank run, which builds family A on both sides and stores one ρ per arm rather than per-guide predictions,
+so there is nothing to resample without re-running their pipeline.
 
-| sentence | what is left |
-|---|---|
-| Methodology, reconstruction paragraph: <!-- quoted:begin -->"records the electron count of the nucleotide at each position, which can be used to reconstruct corresponds uniquely to each possible nucleotide"<!-- quoted:end --> | two sentences spliced together, still word for word. Intended: the electron count corresponds uniquely to each nucleotide, so the sequence can be reconstructed from it |
-| Results: <!-- quoted:begin -->"Reducing the published feature representation from 6,232 to 412 candidate features ... resulted in a negligible difference in predictive performance of Δρ = 0.00003"<!-- quoted:end --> | the duplicated wording is fixed and the figure is right, but it is quoted without its interval, 0.00003 [−0.0029, +0.0030], and it is a result about the published matrix under a 300-column budget that does not transfer to the curated cohort, which the sentence does not say |
+**Either** re-run that pipeline with a test-row bootstrap and fill all four rows, **or** leave the three rows as point estimates
+and let the caption say so, which is what it now says.
 
 ## One thing to decide
 
@@ -143,3 +180,10 @@ The lowest flank-GC decile is computed twice, with different answers. The paper 
 3.16 units, which is `signal_decile.csv` exactly; `PROGRESS_REPORT.md` quotes -3.09 and a gap of 3.10 [-3.37, -2.78] from a second
 module. Both are audited against their own file, so neither is stale -- the same quantity comes out slightly differently from two
 code paths, and the paper's figure is the one tied to the decile table it describes. Worth deciding which the project quotes, once.
+
+## Withdrawn, 8 December
+
+| what it said | why it is void |
+|---|---|
+| Methodology, the reconstruction paragraph reads as two sentences spliced together | it is one sentence with a pending suggestion inside it: the suggestion inserts "can be used to reconstruct " and deletes "corresponds uniquely to each possible nucleotide. Using this " and " was inferred and reconstructed". The connector returns both halves, which is what produced the apparent splice |
+| Appendix E.4's sentence is missing its offset, reading "shifted by  bp" | the offset is there, in an `equation` element that a text dump returns empty. Only the rest of entry 12 stands |

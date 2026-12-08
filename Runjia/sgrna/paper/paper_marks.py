@@ -23,6 +23,8 @@ and name the entry of Part 2 they belong to.
 An entry whose defect the paper has since fixed is taken out of `PAPER_EDITS.md` and becomes a row of its "Closed" table, which keeps the
 figures the entry rested on. Its checks stay here, marked `(closed)`, so those figures remain audited; entries 1, 4, 5, 6, 9, 10 and 13 are in
 that state since 7 December, the last three because the Doc now carries the numbers they were asking for.
+Entries 15 to 17 were added on 8 December; 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A`, 17 quotes the paper only,
+and 16's are below.
 
 The cohort and protocol behind each number, because the same value recurs for different quantities:
 
@@ -187,6 +189,12 @@ def run(chk) -> None:
     chk(P + "[7] kingdom, shared columns: human -> E. coli", float(kb.loc[h2e, "spearman"]), -0.0157, 4)
     chk(P + "[7]   lower end", float(kb.loc[h2e, "ci_lo"]), -0.0323, 4)
     chk(P + "[7]   upper end, above zero", float(kb.loc[h2e, "ci_hi"]), 0.0009, 4)
+
+    # Part 2, entry 16 (new, 8 December): Appendix F.3 prints a bootstrap interval for this run that the run does not hold. Its second
+    # figure is more negative than any arm of the file, and the direction it reports as excluding zero is the one that does not.
+    chk(P + "[16] kingdom: the most negative transfer in the file, over both directions and both settings", float(kb.spearman.min()), -0.0465, 4)
+    chk(P + "[16]   arms whose interval excludes zero (the two E. coli -> human rows)", float(kb.excludes_zero.sum()), 2, 0)
+    chk(P + "[16]   human -> E. coli at the champion's settings: the interval reaches above zero", float(kb.loc[h2e, "ci_hi"] > 0), 1, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
     # Part 2, entry 13 (closed: the table has an increment column now): the GC-strata table carries no increment column, and the increment is what varies across the strata.
