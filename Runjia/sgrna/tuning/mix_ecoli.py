@@ -31,6 +31,8 @@ Run:
     ./run_ext.sh sgrna.tuning.mix_ecoli --search lgb --draws 40     # step 1, once per family: lgb, cat, et, mlp, ridge
     ./run_ext.sh sgrna.tuning.mix_ecoli --finalize                  # step 2: out-of-fold predictions on DEV and predictions on CONFIRM for the finalists
     ./run_ext.sh sgrna.tuning.mix_ecoli --blend                     # step 3: blends scored on CONFIRM
+    ./run_ext.sh sgrna.tuning.mix_ecoli --stage2 lgb                # step 1b: the top 15 lgb draws on three more DEV partitions
+    ./run_ext.sh sgrna.tuning.mix_ecoli --plateau                   # what the next 100 draws of each family would be worth
 
 Flags:
     --search {lgb,cat,et,mlp,ridge}   step 1: random search of one model family. For each draw it samples a configuration (a fixed stream per family) and scores it
@@ -39,10 +41,19 @@ Flags:
                                       on all columns. Writes results/mix_configs_{kind}.json (the configurations) and results/mix_{kind}_stage1.csv (draw, seed,
                                       fold, k, rho per row).
     --draws N       number of configurations `--search` draws (default 20); has no other effect
+    --stage2 {lgb,cat}  step 1b: `tune_ecoli`'s stage 2 for that family -- the best `--top` stage-1 draws re-scored on the
+                    DEV folds of seeds 42, 43 and 44, a draw whose best tree count sat at its cap re-run under `name + "x"`
+                    with twice the cap. Matched to the XGBoost search so that an unequal budget cannot explain a library
+                    gap. Resumable per draw; writes results/mix_{kind}_stage2.csv
+    --top N         finalists `--stage2` re-scores (default 15, the number `tune_ecoli` stage 2 keeps)
     --finalize      step 2: takes the finalists (the 2 best lgb draws, 2 best cat, 1 each of et, mlp and ridge by mean stage-1 rho, plus the 5 best XGBoost finalists
                     of `tune_ecoli` stage 2; a family with no stage-1 file is skipped), saves their out-of-fold predictions on the DEV genes (the seed-42 folds, for
                     the blend weights) and their predictions on the CONFIRM genes after training on all of DEV (seeds 41, 42, 43; ridge seed 41 only). Existing
                     prediction files are reused. Writes results/mix_finalists.csv (kind, name, k, stage1_rho) and the prediction files named under Writes.
+    --plateau       prints the expected best of n draws for xgb (from `tune_ecoli`'s stage 1), lgb and cat, and writes
+                    results/search_plateau.csv. Needs no cohort and no fitting: it reads the stage-1 scores already stored,
+                    so it answers "is this family searched to a plateau?" without spending a draw. Runs before the three
+                    steps when given with them, and on its own exits without loading the cohort.
     --blend         step 3: scores on the CONFIRM genes the champion, the XGBoost average of five, each family alone (its best draw, and the average of its
                     finalists), the equal-weight blends xgb+lgb, xgb+cat, xgb+lgb+cat, xgb+lgb+cat+et, xgb+lgb+cat+et+mlp and all families, and a blend whose family
                     weights come from non-negative least squares on the DEV out-of-fold predictions. Intervals and differences from the champion and from the XGBoost
@@ -54,7 +65,8 @@ Reads:   data/interim/expanded_X.npy and expanded_meta.json (the base columns), 
          results/tune_stage2.csv (the XGBoost finalists), results/mix_configs_{kind}.json and results/mix_{kind}_stage1.csv (steps 2 and 3),
          results/mix_finalists.csv (step 3), data/interim/post_freeze/tune/rank_dev_s{seed}.npz and rank_devall_s{seed}.npy (column rankings from `tune_ecoli`),
          conf_champion_k400_s{seed}.npy (the champion's CONFIRM predictions)
-Writes:  results/mix_configs_{kind}.json, results/mix_{kind}_stage1.csv, results/mix_finalists.csv, results/mix_confirm.csv, results/mix_nnls_weights.csv,
+Writes:  results/mix_{kind}_stage2.csv (`--stage2`: draw, seed, fold, k, rho), results/search_plateau.csv (`--plateau`: family, n_draws_scored, n, expected_best, gain_from_half, observed_best,
+         n_within_0p001), results/mix_configs_{kind}.json, results/mix_{kind}_stage1.csv, results/mix_finalists.csv, results/mix_confirm.csv, results/mix_nnls_weights.csv,
          results/mix_residual_corr.csv, results/mix_pred_corr.csv, data/interim/post_freeze/tune/mixoof_{name}_s42.npy and mixconf_{name}_k{k}_s{seed}.npy (the
          predictions of step 2; `rank_dev_s{seed}.npz` is also written if it does not exist yet)
 """
@@ -77,6 +89,8 @@ from ..harness.metrics import zscore as _z
 
 THREADS = 6
 KG = {"lgb": (200, 400, 800, 1200, 1600, 2000, 3000), "cat": (200, 400, 800, 1200, 1600, 2000)}
+KG_EXT = {"lgb": KG["lgb"] + (4000, 6000), "cat": KG["cat"] + (2400, 3000, 4000)}   # for a draw whose best tree count sat at its cap
+S2_SEEDS = (42, 43, 44)                                                             # `tune_ecoli`'s stage-2 fold seeds, so the two searches are matched
 def CFGF(kind):
     return OUT / f"mix_configs_{kind}.json"
 
@@ -200,6 +214,113 @@ def best_of(kind, top=1):
     return [(r.draw, int(r.k), float(r.rho)) for r in m.head(top).itertuples()]
 
 
+def draw_k(kind, name):
+    """The tree count that scored best for one draw, for a draw that is not a finalist (`compare.vs_crisprhal.member_specs`).
+
+    From stage 2 if the draw was re-scored there, else from stage 1 -- the same precedence `tune_ecoli.selected` gives the
+    XGBoost finalists, so a tree count is never chosen on the protocol a model is then scored on.
+    """
+    for f in (OUT / f"mix_{kind}_stage2.csv", OUT / f"mix_{kind}_stage1.csv"):
+        if f.exists():
+            m = pd.read_csv(f).query("draw == @name").groupby("k").rho.mean()
+            if len(m):
+                return int(m.idxmax())
+    raise KeyError(f"{name} is in no mix_{kind}_stage*.csv")
+
+
+def stage2(co, kind, top=15, seeds=S2_SEEDS):
+    """`tune_ecoli`'s stage 2, for one of the other families: the top `top` stage-1 draws re-scored on three further DEV partitions.
+
+    Matched to the XGBoost search deliberately, because an unequal budget is the main alternative explanation for the
+    library gap: the same number of finalists (15), the same fold seeds (42, 43, 44), and the same escape from the tree cap
+    -- a draw whose stage-1 best tree count sat at its cap is re-run under `name + "x"` with twice the cap and the extended
+    grid, which is exactly how `d099x` came to exist. Stage 1 chose on seed 41 alone, so this is the step that separates a
+    configuration that is good from one that was lucky on five folds.
+
+    Resumes per draw; writes results/mix_{kind}_stage2.csv (draw, seed, fold, k, rho).
+    """
+    cfgf = CFGF(kind)
+    cfgs = json.loads(cfgf.read_text())
+    s1 = pd.read_csv(OUT / f"mix_{kind}_stage1.csv")
+    best = (s1.groupby(["draw", "k"]).rho.mean().reset_index().sort_values("rho", ascending=False)
+              .drop_duplicates("draw").set_index("draw"))
+    resf = OUT / f"mix_{kind}_stage2.csv"
+    res = pd.read_csv(resf) if resf.exists() else pd.DataFrame()
+    done = set(res.draw.unique()) if len(res) else set()
+    t0 = time.time()
+    for name in list(best.index[:top]):
+        cfg, ks, label = cfgs[name], KG[kind], name
+        if int(best.loc[name, "k"]) >= int(cfg["n_estimators"]):
+            label = name + "x"
+            cfg = dict(cfg, n_estimators=max(KG_EXT[kind]))
+            cfgs[label] = cfg
+            cfgf.write_text(json.dumps(cfgs, indent=1))
+            ks = KG_EXT[kind]
+        if label in done:
+            continue
+        rows = []
+        for sd in seeds:
+            for fold, (tr, va, topc) in enumerate(T.rankings(co, sd)):
+                A, B = columns(cfg, topc, co.X[tr], co.X[va], kind)
+                for k, pr in fit_predict(kind, cfg, A, co.y[tr], B, sd, ks).items():
+                    rows.append(dict(seed=sd, fold=fold, k=k, rho=float(spearmanr(co.y[va], pr).statistic)))
+        df = pd.DataFrame(rows); df.insert(0, "draw", label)
+        res = pd.concat([res, df], ignore_index=True); res.to_csv(resf, index=False)
+        k, r = T.best_k(rows)
+        print(f"  {label}  stage-1 rho {best.loc[name, 'rho']:.4f} -> stage-2 best k {k} rho {r:.4f} ({time.time() - t0:.0f}s)", flush=True)
+
+
+def _draw_scores(family):
+    """Per-draw stage-1 score (mean rho over the five DEV folds at the draw's own best tree count), random draws only."""
+    f = OUT / ("tune_stage1.csv" if family == "xgb" else f"mix_{family}_stage1.csv")
+    res = pd.read_csv(f)
+    res = res[~res.draw.isin(("champion", "depth6"))]                   # the two anchors are not random draws
+    return res.groupby(["draw", "k"]).rho.mean().groupby("draw").max().sort_values()
+
+
+def plateau(families=("xgb", "lgb", "cat"), grid=(10, 20, 40, 80, 120, 160, 200)) -> pd.DataFrame:
+    """Has the random search stopped paying? The exact expected best of n draws, from the draws already scored.
+
+    For N scored draws with sorted scores v, the best of a random subset of size n has P(max <= v_i) = C(i, n) / C(N, n),
+    so E[best of n] = sum_i v_i (C(i, n) - C(i-1, n)) / C(N, n) -- exact, no resampling and no RNG. `gain_from_half` is
+    E[best of n] - E[best of n/2]: the value of the doubling that got there, which is what decides whether another
+    doubling is worth buying. Compare it with the fold spread of the best draw (printed): a gain an order of magnitude
+    under it is a plateau in the only sense a random search can have one.
+    """
+    from math import comb
+    rows = []
+    for fam in families:
+        try:
+            v = _draw_scores(fam).values
+        except FileNotFoundError:
+            continue
+        N = len(v)
+
+        def E(n, v=v, N=N):
+            n = min(n, N)
+            return float(sum(v[i] * (comb(i + 1, n) - comb(i, n)) for i in range(N)) / comb(N, n))
+
+        ns = [g for g in grid if g <= N]
+        if N not in ns:
+            ns.append(N)
+        for n in ns:
+            rows.append(dict(family=fam, n_draws_scored=N, n=n, expected_best=E(n),
+                             gain_from_half=E(n) - E(max(1, n // 2)), observed_best=float(v[-1]),
+                             n_within_0p001=int((v >= v[-1] - 0.001).sum())))
+    out = pd.DataFrame(rows)
+    out.to_csv(OUT / "search_plateau.csv", index=False)
+    print(out.round(5).to_string(index=False))
+    for fam in out.family.unique():
+        f = OUT / ("tune_stage1.csv" if fam == "xgb" else f"mix_{fam}_stage1.csv")
+        res = pd.read_csv(f)
+        res = res[~res.draw.isin(("champion", "depth6"))]
+        best = res.groupby(["draw", "k"]).rho.mean().groupby("draw").max().idxmax()
+        g = res[res.draw == best].groupby("k")
+        print(f"  {fam}: best draw {best}, best k {g.rho.mean().idxmax()}, fold sd {g.rho.std(ddof=1).min():.4f}")
+    print(f"\n  wrote {OUT / 'search_plateau.csv'}")
+    return out
+
+
 # ------------------------------------------------------------------ finalize: OOF on DEV, CONFIRM predictions
 def finalists(top_per_kind=None):
     top_per_kind = top_per_kind or {"lgb": 2, "cat": 2, "et": 1, "mlp": 1, "ridge": 1}
@@ -308,10 +429,19 @@ def main():
     ap.add_argument("--draws", type=int, default=20)
     ap.add_argument("--finalize", action="store_true")
     ap.add_argument("--blend", action="store_true")
+    ap.add_argument("--plateau", action="store_true")
+    ap.add_argument("--stage2", choices=["lgb", "cat"])
+    ap.add_argument("--top", type=int, default=15)
     a = ap.parse_args()
+    if a.plateau:
+        plateau()
+        if not (a.search or a.stage2 or a.finalize or a.blend):
+            return
     co = T.Cohort()
     if a.search:
         search(co, a.search, a.draws)
+    if a.stage2:
+        stage2(co, a.stage2, a.top)
     if a.finalize:
         finalize(co)
     if a.blend:

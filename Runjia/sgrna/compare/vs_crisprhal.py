@@ -221,17 +221,23 @@ def member_specs(names):
             out.append(("xgb", n, int(sel.loc[n, "k"]), cfgs[n]))
         elif n in fin.index:
             out.append((fin.loc[n, "kind"], n, int(fin.loc[n, "k"]), cfgs[n]))
+        elif n[:3] in ("lgb", "cat") and n in cfgs:
+            out.append((n[:3], n, M.draw_k(n[:3], n), cfgs[n]))        # a search draw that is not a blend finalist
         else:
             out.append(("xgb", n, int(sel.loc[n, "k"]), cfgs[n]))
     return out
 
 
-def train_predict(specs, X_tr, y_tr, X_te, seed=41):
-    """Selection on the training rows, then every member; returns ({name: prediction}, {name: fit seconds})."""
+def train_predict(specs, X_tr, y_tr, X_te, seed=41, selector=None):
+    """Selection on the training rows, then every member; returns ({name: prediction}, {name: fit seconds}).
+
+    `selector` is the kind of throw-away ranker that picks the 900-column prefilter (`run_ablation.make_selector`);
+    `None`, the default every caller but `compare.lgb_vs_xgb --selector` uses, leaves it at `config.SELECTOR`.
+    """
     from sgrna.harness.run_ablation import _impute, make_selector
     from ..tuning import mix_ecoli as M
     A, _ = _impute(X_tr, X_te[:1])
-    s = make_selector(seed); s.fit(A, y_tr)
+    s = make_selector(seed, selector); s.fit(A, y_tr)
     top = np.argsort(s.feature_importances_)[::-1][:900]
     preds, secs = {}, {}
     for kind, name, k, cfg in specs:

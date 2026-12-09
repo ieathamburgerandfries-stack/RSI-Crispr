@@ -1,9 +1,11 @@
-"""Family A for any genome: a FASTA file in, the 348 flank columns of every NGG guide out.
+"""Family A for any genome: a FASTA file in, the 348 flank columns of every NGG guide out -- or, with `--columns all`, every one of the 6,517 columns the model is fitted on.
 
 Family A is the block of columns that describe the DNA around a guide's target: one-hot bases and quantum-chemical values at 26 positions (the 10 nt before the
 protospacer, the PAM's N, the 15 nt after the PAM), and summaries (GC, purine fraction, longest homopolymer run, mean and spread of four tensor series) of the 1,000 nt on each
 side in windows of 50, 250, 500 and 1,000 nt (`sgrna/features/a_flank.py` defines them). The released table of the 33,567 curated *E. coli* guides is one instance; this
-makes the same table for any genome, with the same column names and order.
+makes the same table for any genome, with the same column names and order. `--columns base` adds the 6,169 columns of the published representation, reconstructed from
+the 20-mer by `build.featurise` with `models/resources/v_column_mapping.json`, and `--columns all` writes both: the 6,517-column matrix the shipped model reads, from a FASTA
+alone. Checked against the stored curated matrix on the guides the two share: 388,647 values, largest absolute difference 0 (`design/check_family_a_table.py`).
 
     python -m sgrna.design.family_a_table --genome genome.fasta --out family_A_genome.csv.gz
     python -m sgrna.design.family_a_table --genome genome.fasta --contig NC_000913.2 --start 1000000 --end 1010000 --out locus.csv
@@ -25,6 +27,7 @@ same file). Only numpy and pandas are needed. The E. coli genome (4.6 Mb) has 54
 
 Run:
     ./run_ext.sh sgrna.design.family_a_table --genome genome.fasta --out family_A_genome.csv.gz          # every NGG guide of every record; more examples above
+    ./run_ext.sh sgrna.design.family_a_table --genome genome.fasta --guides guides.csv --columns all --out matrix.csv.gz   # the 6,517 columns the model reads
 
 Flags:
     --genome FILE       FASTA file, plain or gzip-compressed (required); every record of at least 2,023 nt is used, shorter ones are skipped with a note
@@ -40,18 +43,24 @@ Flags:
     --linear            treat the records as linear, as eukaryotic chromosomes are: a guide within about 1 kb of an end gets windows cut to the DNA that exists
                         (default: circular, as a bacterial chromosome, flanks wrap)
     --tables FILE       the quantum lookup tables (JSON) to use (default `models/resources/qct_lookup_tables.json`)
+    --columns {family_a,base,all}   which columns to write (default `family_a`): `family_a` the 348 flank columns, `base` the 6,169 reconstructed published
+                        columns, `all` both -- the 6,517 the model reads. `base` and `all` are for a guide list or a locus, not a whole genome: at 6,517 columns
+                        E. coli's 541,810 sites would be about 20 GB of CSV against 1.25 GB for family A alone, and the module prints the projected size and
+                        goes on. The baseline columns need the V-column mapping below; nothing else is downloaded and no third-party table is redistributed
+    --v-mapping FILE    the decoded V-column mapping (JSON) that `--columns base` and `all` need (default `models/resources/v_column_mapping.json`)
 
 The exit status is 2 after an error message (bad file, missing record or column, no record long enough).
 
 Imported by: design.check_family_a_table.
 
-Provides: `build_table(genome, out, contigs=None, start=None, end=None, guides=None, circular=True, tables_path=None, chunk=100000, verbose=True)` (the command;
+Provides: `build_table(genome, out, contigs=None, start=None, end=None, guides=None, circular=True, tables_path=None, chunk=100000, columns='family_a', v_mapping_path=None, verbose=True)` (the command;
     returns rows, columns, seconds and the records skipped); `scan(codes, circular=True)` and `sites(codes, circular=True)` (the NGG guides of one record:
     0-based starts, strands, and for `scan` the 20-mer keys); `normalise(seq)` (sequence with every non-ACGT character turned into N, and its base codes);
     `flank_matrix(seq, codes, left0, sign, tables, circular=True)` (the 348 columns for guides of one record); `copies_of(keys, counted)`; `pam_codes`,
     `to_strings`, `spacer_keys` (array helpers); constants ID_COLUMNS, MIN_LENGTH (2,023), CHUNK, TABLES.
 
-Reads:   --genome, --guides and the lookup tables (`models/resources/qct_lookup_tables.json` under `Runjia/`, or --tables)
+Reads:   --genome, --guides, the lookup tables (`models/resources/qct_lookup_tables.json` under `Runjia/`, or --tables) and, for --columns base and all, the
+         V-column mapping (`models/resources/v_column_mapping.json`, or --v-mapping)
 Writes:  --out only
 """
 from __future__ import annotations
@@ -74,6 +83,7 @@ from ..build import flank_locus as FL  # noqa: E402
 FLANK = D.FLANK
 MIN_LENGTH = 2 * FLANK + 23
 TABLES = D.MODELS / "resources" / "qct_lookup_tables.json"
+V_MAPPING = D.MODELS / "resources" / "v_column_mapping.json"
 CHUNK = 100_000
 ID_COLUMNS = ["contig", "left", "right", "strand", "protospacer", "pam", "n_genome_copies"]
 _LETTERS = np.frombuffer(b"ACGT", np.uint8)
@@ -190,12 +200,27 @@ def _read_guides(path, records: dict) -> pd.DataFrame:
 
 
 def build_table(genome, out, contigs=None, start=None, end=None, guides=None, circular: bool = True, tables_path=None, chunk: int = CHUNK,
-                verbose: bool = True) -> dict:
-    """Write the family A table of a FASTA's guides to `out` (.csv or .csv.gz) and return a summary (rows, columns, seconds, records skipped)."""
+                columns: str = "family_a", v_mapping_path=None, verbose: bool = True) -> dict:
+    """Write the table of a FASTA's guides to `out` (.csv or .csv.gz) and return a summary (rows, columns, seconds, records skipped).
+
+    `columns` chooses what goes in it: `family_a` (the default) the 348 flank columns, `base` the 6,169 columns of the
+    published representation that are a function of the protospacer alone, `all` both -- the representation FACER is fitted
+    on, 6,517 columns, for any genome. The default is the smaller table on purpose: at 6,517 columns a whole bacterial
+    genome is about 20 GB of CSV, so `base` and `all` are for a guide list or a locus.
+    """
     log = (lambda *a: print(*a, file=sys.stderr, flush=True)) if verbose else (lambda *a: None)
     t0 = time.perf_counter()
     tables = json.loads(Path(tables_path or TABLES).read_text())
-    names = AF._plan(tables)["names"]
+    names = AF._plan(tables)["names"] if columns in ("family_a", "all") else []
+    bnames, v_mapping = [], None
+    if columns in ("base", "all"):
+        # The published representation is reconstructed from the protospacer, not redistributed: 6,169 of Noshay et al.'s
+        # 6,232 columns are a deterministic function of the 20-mer (`build/featurise.py`, verified at 100% on 85.6 million
+        # rebuilt values), and the two resources that decode them travel with the release.
+        from ..build import featurise as FE
+        v_mapping = json.loads(Path(v_mapping_path or V_MAPPING).read_text())
+        bnames = sum(FE.feature_names(v_mapping, tables), [])
+        log(f"  base columns: {len(bnames):,} reconstructed from the protospacer")
     records = D.read_records(genome, only=contigs)
     skipped = [k for k, v in records.items() if len(v) < MIN_LENGTH]
     records = {k: v for k, v in records.items() if len(v) >= MIN_LENGTH}
@@ -242,6 +267,10 @@ def build_table(genome, out, contigs=None, start=None, end=None, guides=None, ci
             sel = np.ones(len(left0), bool) if start is None and end is None else (left0 + 1 >= (start or 1)) & (left0 + 1 <= (end or len(codes[k])))
             todo.append((k, left0[sel], sign[sel], keys[k][sel]))
 
+    if bnames and guides is None and start is None and end is None:
+        _n = sum(len(v[1]) for v in todo) if todo else 0
+        log(f"  note: {len(ID_COLUMNS) + len(bnames) + len(names)} columns x {_n:,} guides is about "
+            f"{(len(bnames) + len(names)) * _n * 9 / 1e9:.0f} GB of CSV; --guides or --start/--end writes a part of it")
     gz = str(out).endswith(".gz")
     fh = gzip.open(out, "wt", newline="", compresslevel=6) if gz else open(out, "w", newline="")
     rows, first = 0, True
@@ -255,16 +284,23 @@ def build_table(genome, out, contigs=None, start=None, end=None, guides=None, ci
                     "contig": k, "left": l0 + 1, "right": l0 + 20, "strand": np.where(plus, "+", "-"),
                     "protospacer": to_strings(FL.protospacer_codes(codes[k], l0, plus)), "pam": to_strings(pam_codes(codes[k], l0, plus)),
                     "n_genome_copies": copies_of(ky, counted)})
-                M = flank_matrix(records[k], codes[k], l0, sg, tables, circular)
-                pd.concat([ids, pd.DataFrame(M.astype(np.float32), columns=names)], axis=1).to_csv(fh, index=False, header=first)
+                parts = [ids]
+                if bnames:
+                    from ..build import featurise as FE
+                    B, _ = FE.matrix(ids.protospacer.values, v_mapping=v_mapping, tables=tables, verbose=False)
+                    parts.append(pd.DataFrame(B.astype(np.float32), columns=bnames))
+                if names:
+                    M = flank_matrix(records[k], codes[k], l0, sg, tables, circular)
+                    parts.append(pd.DataFrame(M.astype(np.float32), columns=names))
+                pd.concat(parts, axis=1).to_csv(fh, index=False, header=first)
                 first = False
                 rows += len(l0)
             log(f"  {k}: {len(left0):,} guides in {time.perf_counter() - t1:.1f} s")
     finally:
         fh.close()
     secs = time.perf_counter() - t0
-    log(f"wrote {rows:,} rows x {len(ID_COLUMNS) + len(names)} columns to {out} in {secs:.0f} s")
-    return dict(rows=rows, columns=len(ID_COLUMNS) + len(names), seconds=secs, skipped=skipped)
+    log(f"wrote {rows:,} rows x {len(ID_COLUMNS) + len(bnames) + len(names)} columns to {out} in {secs:.0f} s")
+    return dict(rows=rows, columns=len(ID_COLUMNS) + len(bnames) + len(names), seconds=secs, skipped=skipped)
 
 
 def main(argv=None) -> int:
@@ -277,9 +313,14 @@ def main(argv=None) -> int:
     ap.add_argument("--guides", help="CSV of the guides to featurise instead of every NGG site: columns left (1-based plus-strand start of the protospacer), strand (+ or -), contig")
     ap.add_argument("--linear", action="store_true", help="treat records as linear, as eukaryotic chromosomes are (default: circular, as a bacterial chromosome)")
     ap.add_argument("--tables", help=f"quantum lookup tables (JSON); default {TABLES}")
+    ap.add_argument("--columns", choices=["family_a", "base", "all"], default="family_a",
+                    help="which columns to write: family_a (default, the 348 flank columns), base (the 6,169 reconstructed published columns)"
+                         " or all (both, the 6,517 FACER is fitted on). base and all are for a guide list or a locus: a whole bacterial genome is ~20 GB")
+    ap.add_argument("--v-mapping", help=f"decoded V-column mapping (JSON), needed by --columns base and all; default {V_MAPPING}")
     a = ap.parse_args(argv)
     try:
-        build_table(a.genome, a.out, a.contig, a.start, a.end, a.guides, not a.linear, a.tables)
+        build_table(a.genome, a.out, a.contig, a.start, a.end, a.guides, not a.linear, a.tables,
+                    columns=a.columns, v_mapping_path=a.v_mapping)
     except (ValueError, KeyError, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

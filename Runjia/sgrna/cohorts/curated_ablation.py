@@ -152,13 +152,19 @@ Flags:
                         `ablation_curated.csv` for the base score
     --model-classes     the model-class design: seed 41, five random-row folds, base + family A, 300 columns selected inside each fold, each class fitted on
                         them; classes already in `curated_models.csv` are skipped
-    --models [NAME ...] --model-classes only: run only these classes (default all eight: xgboost, lightgbm, random_forest, extra_trees, ridge, elastic_net, knn,
-                        pls)
+    --models [NAME ...] --model-classes and --class-protocol only: run only these classes (default all ten: xgboost, lightgbm, random_forest, extra_trees,
+                        ridge, elastic_net, knn, pls, and the two additive classes gam_splines and boosted_stumps)
+    --class-protocol    the same classes on the project's standard three seeds (41 to 43), over two pools: the full representation (base + family A, 6,517
+                        columns) and the lossless one (mononucleotide and dinucleotide indicators + family A, 712 columns, the `mono_di+a_flank` arm of
+                        `curated_ladder.csv`). Both pools are cut to the same 300 columns inside each fold by the same selector, so they differ in
+                        redundancy and in nothing else; pairs already in `curated_models_protocol.csv` are skipped
+    --class-arms [NAME ...]    --class-protocol only: only these pools (`full`, `mono_di`; default both)
 
 Reads:   data/interim/expanded_X.npy and expanded_meta.json (the 33,567-guide base, through `harness.curated.load_base`);
          data/interim/features/<family>_curated.csv (the family blocks); data/interim/curated_guide_index.csv (groups, `--grouping`, `--paper-folds`);
          data/interim/v_column_mapping.json (--ladder); ablation_curated.csv (--joint, --interactions, --shape-audit); results/flank_scale.csv (--paper-folds)
-Writes:  ablation_curated.csv, ablation_curated_gene.csv, ablation_curated_block.csv, ablation_curated_shape.csv in `config.RESULTS` (the project root's
+Writes:  curated_models_protocol.csv (--class-protocol: arm, n_pool, model, n_seeds, spearman, spearman_sd, seconds) in `EXT_OUT`; and
+         ablation_curated.csv, ablation_curated_gene.csv, ablation_curated_block.csv, ablation_curated_shape.csv in `config.RESULTS` (the project root's
          results/ folder, not `EXT_OUT`), with the fold checkpoints `folds_curabl_<family>.csv`, `folds_curablgene_<family>.csv` and
          `folds_curablbloc_<family>.csv` (and `folds_joint_*`, `folds_ladder_*`, `folds_txnix_*` for the other designs) beside them, which `cross_validate`
          reads back to resume; in `EXT_OUT` (this fork's results/): ablation_paper_folds.csv (one row per arm, seed and fold), ablation_paper_folds_summary.csv,
@@ -629,6 +635,82 @@ def model_classes(models=CLASSES, seed: int = 41, n_splits: int = 5, verbose: bo
     return out
 
 
+PROTOCOL_OUT = OUT_PF / "curated_models_protocol.csv"
+PROTOCOL_ARMS = {"full": "base_full+a_flank (6,517 columns)", "mono_di": "mono_di+a_flank (712 columns)"}
+
+
+def class_protocol(models=CLASSES, arms=tuple(PROTOCOL_ARMS), seeds=LADDER_SEEDS, n_splits=None,
+                   n_features=None, verbose: bool = True):
+    """Does the ordering of the model classes survive three seeds and the removal of the redundant columns?
+
+    The folds here are the harness's **random-row** 5-fold, not the whole-gene folds that `compare/lgb_vs_xgb.py` and the
+    report call the standard protocol -- the phrase means the three-seed repeat standard in this module, nothing about the
+    grouping, so an absolute rho from here is not comparable with one from a gene-grouped design.
+
+    `model_classes` ran one seed on the full representation, which is below the project's three-seed standard and says
+    nothing about redundancy. This runs every class on three seeds over two pools: the full curated base plus
+    family A (6,517 columns, 6,169 of them a deterministic re-encoding of the 20-mer), and the lossless one -- the
+    mononucleotide and dinucleotide indicators plus family A, 712 columns, the `mono_di+a_flank` arm of `curated_ladder.csv`.
+    Both pools are cut to the same 300 columns inside each fold by the same selector, so the pools differ in redundancy and
+    in nothing else.
+
+    The prediction, if boosting wins because it handles redundancy: on the lossless pool the classes that rely on
+    decorrelated members (the bagged forests) and the one that measures distance (k-NN) close most of their gap, and the
+    additive classes stay where they are.
+    """
+    from ..harness.evaluate import _make, _standardise
+    from ..harness.run_ablation import _impute, make_selector
+
+    n_splits = n_splits or config.N_SPLITS
+    n_features = n_features or config.N_FEATURES
+    X, y, names, protos = load_base()
+    A, _ = load_block("a_flank", protos)
+    mono_di = _unit_columns(names, ("monomer", "dimer"))
+    pools = {"full": np.hstack([X, A]),
+             "mono_di": np.hstack([X[:, mono_di], A])}
+    if verbose:
+        for k in arms:
+            print(f"  {PROTOCOL_ARMS[k]}: {pools[k].shape[0]:,} x {pools[k].shape[1]:,}")
+
+    done = set()
+    rows = []
+    if PROTOCOL_OUT.exists() and PROTOCOL_OUT.stat().st_size:
+        rows = pd.read_csv(PROTOCOL_OUT).to_dict("records")
+        done = {(r["arm"], r["model"]) for r in rows}
+    for arm in arms:
+        XP = pools[arm]
+        for name in models:
+            if (PROTOCOL_ARMS[arm], name) in done:
+                continue
+            t0, rhos = time.time(), []
+            for seed in seeds:
+                for tr, va in KFold(n_splits, shuffle=True, random_state=seed).split(XP):
+                    X_tr, X_va = _impute(XP[tr], XP[va])
+                    sel = make_selector(seed)
+                    sel.fit(X_tr, y[tr])
+                    top = np.argsort(sel.feature_importances_)[::-1][:n_features]
+                    X_tr, X_va = X_tr[:, top], X_va[:, top]
+                    model, scale = _make(name, seed)
+                    if scale:
+                        X_tr, X_va = _standardise(X_tr, X_va)
+                    model.fit(X_tr, y[tr])
+                    rhos.append(float(spearmanr(y[va], model.predict(X_va)).statistic))
+            rows.append(dict(arm=PROTOCOL_ARMS[arm], n_pool=XP.shape[1], model=name, n_seeds=len(seeds),
+                             spearman=float(np.mean(rhos)), spearman_sd=float(np.std(rhos, ddof=1)),
+                             seconds=round(time.time() - t0, 1)))
+            if verbose:
+                print(f"  {arm:8s} {name:>15}: rho {rows[-1]['spearman']:.4f} +- {rows[-1]['spearman_sd']:.4f}"
+                      f"  ({rows[-1]['seconds']:.0f}s)", flush=True)
+            pd.DataFrame(rows).to_csv(PROTOCOL_OUT, index=False)
+    out = pd.DataFrame(rows).sort_values(["arm", "spearman"], ascending=[True, False])
+    out.to_csv(PROTOCOL_OUT, index=False)
+    if verbose:
+        print()
+        print(out.round(4).to_string(index=False))
+        print(f"written -> {PROTOCOL_OUT}")
+    return out
+
+
 IX = ".ix."
 
 
@@ -710,7 +792,12 @@ def main(argv=None) -> int:
     ap.add_argument("--ladder", action="store_true", help="the reduced-representation ladder without selection")
     ap.add_argument("--interactions", action="store_true", help="the transcription family: do its interaction columns pay?")
     ap.add_argument("--model-classes", action="store_true", help="model class with family A in the representation")
-    ap.add_argument("--models", nargs="*", default=None, help="--model-classes: only these classes")
+    ap.add_argument("--models", nargs="*", default=None, help="--model-classes and --class-protocol: only these classes")
+    ap.add_argument("--class-protocol", action="store_true",
+                    help="model class on the standard three seeds over two pools, the full representation and the lossless one"
+                         " (see the section above)")
+    ap.add_argument("--class-arms", nargs="*", default=None, choices=list(PROTOCOL_ARMS),
+                    help="--class-protocol: only these pools (default both: full, mono_di)")
     a = ap.parse_args(argv)
     if a.joint:
         joint(arms={k: v for k, v in JOINT_ARMS.items() if k in a.arms} if a.arms else None, seeds=a.seeds)
@@ -723,6 +810,12 @@ def main(argv=None) -> int:
         return 0
     if a.model_classes:
         model_classes(models=tuple(a.models) if a.models else CLASSES)
+        return 0
+    if a.class_protocol:
+        class_protocol(models=tuple(a.models) if a.models else CLASSES,
+                       arms=tuple(a.class_arms) if a.class_arms else tuple(PROTOCOL_ARMS),
+                       seeds=tuple(a.seeds) if a.seeds else LADDER_SEEDS,
+                       n_features=a.n_features)
         return 0
     if a.paper_folds:
         if not a.summary_only:

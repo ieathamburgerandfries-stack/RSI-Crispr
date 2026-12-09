@@ -424,8 +424,87 @@ def run(chk):
     mr = pd.read_csv(PF / "mix_residual_corr.csv", index_col=0)
     chk(P + "mixing: residual correlation XGBoost-LightGBM", float(mr.loc["xgb", "lgb"]), 0.973, 3)
     chk(P + "mixing: residual correlation XGBoost-CatBoost", float(mr.loc["xgb", "cat"]), 0.959, 3)
-    for f_, claimed in (("mix_lgb_stage1", 40), ("mix_cat_stage1", 30)):
+    for f_, claimed in (("mix_lgb_stage1", 200), ("mix_cat_stage1", 30)):
         chk(P + f"mixing: draws searched, {f_}", float(pd.read_csv(PF / f"{f_}.csv").draw.nunique()), claimed, 0)
+
+    # ------------------------------------------------------------------------------------------------ why this model class
+    print("report R7: Appendix B, why the winning class is a shrunk additive tree expansion")
+    from scipy.stats import spearmanr
+    A = pd.read_csv(RES / "lgb_vs_xgb.csv").set_index("model")
+    B = pd.read_csv(RES / "lgb_vs_xgb_confirm.csv").set_index("arm")
+    C = pd.read_csv(RES / "curated_models_protocol.csv").set_index("model").spearman
+    D = pd.read_csv(RES / "model_comparison.csv").groupby("model").spearman.mean()
+    E = pd.read_csv(RES / "selector_model.csv")
+    E1 = E[(E.stage == 1) & (E.seed == 41)].groupby("cell").rho.mean()
+    E2 = E[E.stage == 2].groupby("cell").rho.mean()
+    three = A.loc[["lgb045x", "FACER tuned", "cat015"], "mean"]
+    chk(P + "A: the three libraries at equal budget span", float(three.max() - three.min()), 0.0007, 4)
+    chk(P + "A: LightGBM over the shipped FACER", float(A.loc["lgb045x", "lead_mean_vs_facer"]), 0.0001, 4)
+    chk(P + "A: ... folds of 15 it leads in", float(A.loc["lgb045x", "folds_ahead_vs_facer"]), 8, 0)
+    chk(P + "A: ... paired t p", float(A.loc["lgb045x", "paired_t_p_vs_facer"]), 0.77, 2)
+    chk(P + "A: CatBoost against the shipped FACER", float(A.loc["cat015", "lead_mean_vs_facer"]), -0.0006, 4)
+    chk(P + "B: the three libraries on the held-out genes span", float(B.rho.max() - B.rho.min()), 0.0013, 4)
+    chk(P + "B: LightGBM over the shipped FACER", float(B.loc["lgb045x", "d_vs_first"]), 0.0005, 4)
+    chk(P + "B: ... low end of the interval", float(B.loc["lgb045x", "d_lo"]), -0.0009, 4)
+    chk(P + "B: ... high end of the interval", float(B.loc["lgb045x", "d_hi"]), 0.0021, 4)
+    chk(P + "B: the shipped FACER here equals its value in tune_confirm.csv",
+        float(B.loc["FACER tuned (refit)", "rho"] - pd.read_csv(RES / "tune_confirm.csv").set_index("arm").loc["d099x", "rho"]), 0.0, 9)
+    chk(P + "C: LightGBM over XGBoost at matched settings, curated", float(C["lightgbm"] - C["xgboost"]), 0.0003, 4)
+    chk(P + "D: LightGBM over XGBoost at matched settings, published", float(D["lightgbm"] - D["xgboost"]), 0.0010, 4)
+    gb = D[["lightgbm", "xgboost", "catboost", "hist_gbm"]]
+    chk(P + "D: the four squared-error implementations span", float(gb.max() - gb.min()), 0.0089, 4)
+    chk(P + "D: the loss alone (huber against the same LightGBM)", float(D["lgbm_huber"] - D["lightgbm"]), -0.1087, 4)
+    chk(P + "D: tree dropout alone (dart against the same LightGBM)", float(D["dart"] - D["lightgbm"]), -0.0403, 4)
+    chk(P + "D: random forest against ridge", float(D["random_forest"] - D["ridge"]), -0.0273, 4)
+    chk(P + "D: extra trees against ridge", float(D["extra_trees"] - D["ridge"]), -0.0207, 4)
+    chk(P + "D: boosting against ridge", float(D["lightgbm"] - D["ridge"]), 0.0316, 4)
+    chk(P + "C: random forest against ridge", float(C["random_forest"] - C["ridge"]), -0.0001, 4)
+    chk(P + "C: extra trees against ridge", float(C["extra_trees"] - C["ridge"]), 0.0060, 4)
+    chk(P + "C: boosting against ridge", float(C["xgboost"] - C["ridge"]), 0.0605, 4)
+    chk(P + "C: curvature inside columns (GAM against ridge)", float(C["gam_splines"] - C["ridge"]), 0.0456, 4)
+    chk(P + "C: ... the same with step functions (stumps against ridge)", float(C["boosted_stumps"] - C["ridge"]), 0.0407, 4)
+    chk(P + "C: ... the two additive models agree within", float(abs(C["gam_splines"] - C["boosted_stumps"])), 0.0048, 4)
+    chk(P + "C: interactions, over the GAM", float(C["xgboost"] - C["gam_splines"]), 0.0149, 4)
+    chk(P + "C: interactions, over the stumps", float(C["xgboost"] - C["boosted_stumps"]), 0.0197, 4)
+    chk(P + "A: the search, over the same model at baseline settings (paired, one design)", float(-A.loc["FACER default", "lead_mean_vs_facer"]), 0.0162, 4)
+    chk(P + "E: a random ranking of the columns", float(E1["random"] - E1["xgb-lr0.05-sub0.8"]), -0.0917, 4)
+    chk(P + "E: the label-free variance ranking", float(E1["variance"] - E1["xgb-lr0.05-sub0.8"]), -0.0049, 4)
+    chk(P + "E: a LightGBM gain ranker, 15 folds", float(E2["lightgbm-t300"] - E2["xgb-lr0.05-sub0.8"]), -0.0023, 4)
+    chk(P + "E: the variance prefilter, seed 41", float(E1["var2000-xgb"] - E1["xgb-lr0.05-sub0.8"]), 0.0018, 4)
+    chk(P + "E: ... the same over 15 folds", float(E2["var2000-xgb"] - E2["xgb-lr0.05-sub0.8"]), 0.0003, 4)
+    pl = pd.read_csv(RES / "search_plateau.csv")
+    for fam, n, claimed in (("xgb", 200, 0.00020), ("lgb", 200, 0.00008), ("cat", 30, 0.00011)):
+        r = pl[(pl.family == fam) & (pl.n == n)].iloc[0]
+        chk(P + f"plateau: {fam}, the last doubling to {n} draws", float(r.gain_from_half), claimed, 5)
+        chk(P + f"plateau: {fam}, draws within 0.001 of its best", float(r.n_within_0p001), {"xgb": 8, "lgb": 6, "cat": 5}[fam], 0)
+    for fam, f1, f2, sp1, sp2, rc, nn in (("xgb", "tune_stage1.csv", "tune_stage2.csv", 0.0015, 0.0035, 0.378, 12),
+                                          ("lgb", "mix_lgb_stage1.csv", "mix_lgb_stage2.csv", 0.0014, 0.0030, 0.129, 15)):
+        def _best(f):
+            d = pd.read_csv(RES / f)
+            d = d[~d.draw.isin(("champion", "depth6"))]
+            return d.groupby(["draw", "k"]).rho.mean().groupby("draw").max()
+        a_, b_ = _best(f1), _best(f2)
+        b_.index = [n_[:-1] if n_.endswith("x") and n_[:-1] in a_.index else n_ for n_ in b_.index]
+        j = pd.concat([a_.rename("s1"), b_.rename("s2")], axis=1).dropna().sort_values("s1", ascending=False)
+        chk(P + f"plateau: {fam}, finalists re-scored, n", float(len(j)), nn, 0)
+        chk(P + f"plateau: {fam}, their stage-1 spread", float(j.s1.max() - j.s1.min()), sp1, 4)
+        chk(P + f"plateau: {fam}, ... widens on fresh folds to", float(j.s2.max() - j.s2.min()), sp2, 4)
+        chk(P + f"plateau: {fam}, stage-1 against stage-2 rank correlation", float(spearmanr(j.s1, j.s2).statistic), rc, 3)
+        chk(P + f"plateau: {fam}, where the stage-1 best draw lands on fresh folds",
+            float((j.s2 > j.loc[j.index[0], "s2"]).sum() + 1), 5, 0)
+    for fam, f_, w_, claimed, cap_n in (("xgb", "tune_stage2.csv", "d099x", 0.0001, 2),
+                                        ("lgb", "mix_lgb_stage2.csv", "lgb045x", -0.0014, 3)):
+        d_ = pd.read_csv(RES / f_)
+        g_ = d_[d_.draw == w_].groupby("k").rho.mean()
+        ks_ = sorted(g_.index)
+        chk(P + f"plateau: {fam}, the winner's last step up the tree grid ({ks_[-2]} -> {ks_[-1]})",
+            float(g_[ks_[-1]] - g_[ks_[-2]]), claimed, 4)
+        m_ = d_[~d_.draw.isin(("champion", "depth6"))].groupby(["draw", "k"]).rho.mean()
+        bk = m_.groupby("draw").idxmax().apply(lambda t: t[1])
+        chk(P + f"plateau: {fam}, re-scored draws whose best tree count is the grid's top", float((bk == d_.k.max()).sum()), cap_n, 0)
+    jx = pd.read_csv(RES / "tune_stage1.csv")
+    jx = jx[~jx.draw.isin(("champion", "depth6"))].groupby(["draw", "k"]).rho.mean().groupby("draw").max()
+    chk(P + "plateau: xgb, where the eventual winner d099 stood in stage 1", float((jx > jx["d099"]).sum() + 1), 7, 0)
 
     print("report R7: Appendix B, the human baseline and the knob that leaked")
     ta = pd.read_csv(PF / "human_additivity_twin_summary.csv").set_index(["folds", "arm"])["mean"]

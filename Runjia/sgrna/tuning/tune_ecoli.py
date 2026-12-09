@@ -21,6 +21,7 @@ is a free dimension: each model is fitted with up to 2,000 trees and scored at a
     python -m sgrna.tuning.tune_ecoli --stage 2 --top 15
     python -m sgrna.tuning.tune_ecoli --confirm
     python -m sgrna.tuning.tune_ecoli --analyze            # what the 200 draws say about each knob (writes nothing; the stored copy is tune_stage1_effects.txt)
+    python -m sgrna.tuning.tune_ecoli --analyze lgb        # the same for LightGBM's search, for the knobs it has instead
 
 **The baseline's own search** (`--cohort base`, `BASE_PLAN`) gives the 20-mer the search its comparison arm had. Every ablation reads the flank
 gain as rho(base + family A) - rho(base), and both arms have always been scored at settings chosen WITH family A present, so a part of the gain
@@ -81,7 +82,9 @@ Flags:
                     (1,000 resamples) of rho and of the difference from the champion; prints the table and writes results/tune_confirm.csv (split 2
                     tune_split2_confirm.csv; columns arm, rho, rho_lo, rho_hi, d_vs_champion, d_lo, d_hi, per_seed). On split 2 the split-1 winner d099x is added as
                     a row flagged `contaminated`. The CONFIRM predictions are cached for the later modules.
-    --analyze       print the summary of the stored split-1 stage-1 draws (counts, means by level of each setting, a ridge regression of the score on the settings)
+    --analyze [FAMILY]  print the summary of one family's stored stage-1 draws (counts, means by level of each setting, a ridge regression of the score on the
+                    settings): `xgb` (the default, this module's split-1 search), or `lgb` or `cat`, which are `tuning.mix_ecoli`'s searches read through
+                    `stage1_table(files=...)`. Needs no data and no cohort
                     and write nothing; it reads only results/tune_configs.json and results/tune_stage1.csv, loads no cohort, and ends the command unless `--stage`,
                     `--confirm`, `--fullcv`, `--budget` or `--external` is also given (split 1 only)
     --fullcv        split 1 only: champion, depth-6, d099x and the average of five tuned models (d099x d077x d021x d080x d000x) in the project's gene-grouped
@@ -469,11 +472,15 @@ def budget_check(co, name="d077x", seed=42):
     return out
 
 
-def stage1_table(plan: Plan | None = None) -> pd.DataFrame:
-    """One row per stage-1 draw: its configuration, its best mean rho over the tree grid, and the tree count that gave it."""
+def stage1_table(plan: Plan | None = None, files=None) -> pd.DataFrame:
+    """One row per stage-1 draw: its configuration, its best mean rho over the tree grid, and the tree count that gave it.
+
+    `files` is an optional (configurations, stage-1 scores) pair of names in `results/`, which is how `analyze` reads the
+    other families' searches (`mix_configs_lgb.json`, `mix_lgb_stage1.csv`) through this same function.
+    """
     plan = plan or PLANS[1]
-    cfgs = json.loads((OUT / plan.configs).read_text())
-    s = pd.read_csv(OUT / plan.stage1)
+    cfgs = json.loads((OUT / (files[0] if files else plan.configs)).read_text())
+    s = pd.read_csv(OUT / (files[1] if files else plan.stage1))
     m = s.groupby(["draw", "k"]).rho.mean().reset_index().sort_values("rho", ascending=False).drop_duplicates("draw")
     m = m.set_index("draw")
     d = pd.DataFrame({n: cfgs[n] for n in m.index}).T
@@ -484,26 +491,57 @@ def stage1_table(plan: Plan | None = None) -> pd.DataFrame:
     return d
 
 
-def analyze() -> None:
-    """Print what the stage-1 draws say about each knob: marginal means, and a ridge regression of the score on the standardised settings."""
+KNOBS = {
+    "xgb": dict(files=None,
+                cat=("max_depth", "nf", "target", "max_bin", "gamma", "reg_alpha"),
+                qcut=("learning_rate", "subsample", "colsample_bytree", "min_child_weight", "reg_lambda"),
+                ridge=("max_depth", "learning_rate", "subsample", "colsample_bytree", "min_child_weight", "reg_lambda",
+                       "reg_alpha", "gamma", "nf", "best_k"),
+                log=("learning_rate", "min_child_weight", "reg_lambda", "nf", "best_k"),
+                dummies={"rankgauss": ("target", "rankgauss"), "bin64": ("max_bin", 64)}),
+    "lgb": dict(files=("mix_configs_lgb.json", "mix_lgb_stage1.csv"),
+                cat=("num_leaves", "max_depth", "nf", "min_child_samples", "lambda_l1"),
+                qcut=("learning_rate", "feature_fraction", "bagging_fraction", "lambda_l2"),
+                ridge=("num_leaves", "learning_rate", "feature_fraction", "bagging_fraction", "lambda_l2", "lambda_l1",
+                       "nf", "best_k"),
+                log=("learning_rate", "lambda_l2", "nf", "best_k", "num_leaves"),
+                dummies={"depth_free": ("max_depth", -1)}),
+    "cat": dict(files=("mix_configs_cat.json", "mix_cat_stage1.csv"),
+                cat=("depth", "nf", "border_count"),
+                qcut=("learning_rate", "l2_leaf_reg", "rsm", "subsample"),
+                ridge=("depth", "learning_rate", "l2_leaf_reg", "rsm", "subsample", "nf", "best_k"),
+                log=("learning_rate", "l2_leaf_reg", "nf", "best_k"),
+                dummies={}),
+}
+
+
+def analyze(family: str = "xgb") -> None:
+    """Print what one family's stage-1 draws say about each knob: marginal means, and a ridge regression of the score on the standardised settings.
+
+    `family` is a key of `KNOBS`: `xgb` is this module's own search, `lgb` and `cat` are `tuning.mix_ecoli`'s, read through
+    `stage1_table(files=...)`. The point of running it on more than one family is that the knobs differ but the *direction*
+    should not: if the data wants shallow trees, slow learning and many of them, every family's search should say so.
+    """
     from sklearn.linear_model import RidgeCV
     pd.set_option("display.width", 200)
-    d = stage1_table()
-    ref = d.loc["champion", "rho"]
-    draws = d.drop(index=list(ANCHORS))
-    print(f"{len(draws)} draws; champion {ref:.4f}, depth6 {d.loc['depth6', 'rho']:.4f}; best draw {draws.rho.max():.4f}; "
-          f"median draw {draws.rho.median():.4f}; draws above champion: {(draws.rho > ref).sum()}")
-    for c in ("max_depth", "nf", "target", "max_bin", "gamma", "reg_alpha"):
+    spec = KNOBS[family]
+    d = stage1_table(files=spec["files"])
+    draws = d.drop(index=[a for a in ANCHORS if a in d.index])
+    head = f"{family}: {len(draws)} draws; best draw {draws.rho.max():.4f}; median draw {draws.rho.median():.4f}"
+    if "champion" in d.index:
+        ref = d.loc["champion", "rho"]
+        head += (f"; champion {ref:.4f}, depth6 {d.loc['depth6', 'rho']:.4f}; draws above champion: {(draws.rho > ref).sum()}")
+    print(head)
+    for c in spec["cat"]:
         print(f"\nby {c}:"); print(draws.groupby(c).rho.agg(["mean", "max", "count"]).round(4).to_string())
-    for c in ("learning_rate", "subsample", "colsample_bytree", "min_child_weight", "reg_lambda"):
+    for c in spec["qcut"]:
         q = pd.qcut(draws[c], 4, duplicates="drop")
         print(f"\nby {c} (quartiles):"); print(draws.groupby(q, observed=True).rho.agg(["mean", "max", "count"]).round(4).to_string())
-    feats = ["max_depth", "learning_rate", "subsample", "colsample_bytree", "min_child_weight", "reg_lambda", "reg_alpha",
-             "gamma", "nf", "best_k"]
-    X = draws[feats].astype(float).copy()
-    for c in ("learning_rate", "min_child_weight", "reg_lambda", "nf", "best_k"):
+    X = draws[list(spec["ridge"])].astype(float).copy()
+    for c in spec["log"]:
         X[c] = np.log(X[c])
-    X["rankgauss"] = (draws.target == "rankgauss").astype(float); X["bin64"] = (draws.max_bin == 64).astype(float)
+    for name, (col, val) in spec["dummies"].items():
+        X[name] = (draws[col] == val).astype(float)
     Z = (X - X.mean()) / X.std()
     r = RidgeCV(alphas=np.logspace(-2, 2, 9)).fit(Z, draws.rho.astype(float))
     eff = pd.Series(r.coef_, index=Z.columns).sort_values(key=abs, ascending=False)
@@ -518,7 +556,8 @@ def main():
     ap.add_argument("--draws", type=int, default=None, help="stage 1: configurations to draw (default: 200 on split 1, 40 on split 2)")
     ap.add_argument("--top", type=int, default=None, help="stage 2: finalists kept (default: 15 on split 1, 3 on split 2)")
     ap.add_argument("--confirm", action="store_true")
-    ap.add_argument("--analyze", action="store_true", help="print what the split-1 stage-1 draws say about each knob (needs no data)")
+    ap.add_argument("--analyze", nargs="?", const="xgb", choices=list(KNOBS),
+                    help="print what one family's stage-1 draws say about each knob (needs no data; default xgb)")
     ap.add_argument("--fullcv", action="store_true", help="split 1 only")
     ap.add_argument("--budget", action="store_true", help="split 1 only")
     ap.add_argument("--external", nargs="*", default=None, help="split 1 only: draw names to run on the eSpCas9 screen")
@@ -530,7 +569,7 @@ def main():
     if a.cohort == "base" and (a.split != 1 or a.fullcv or a.budget or a.external is not None):
         ap.error("--cohort base runs on plan 1's genes and takes only --stage and --confirm")
     if a.analyze:
-        analyze()
+        analyze(a.analyze)
         if a.stage is None and not (a.confirm or a.fullcv or a.budget or a.external is not None):
             return
     plan = BASE_PLAN if a.cohort == "base" else PLANS[a.split]

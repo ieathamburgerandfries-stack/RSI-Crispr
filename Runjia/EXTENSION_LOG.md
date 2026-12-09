@@ -3263,3 +3263,57 @@ The first direction agrees to **0.0014**. The second differs by **0.0398**, and 
 Two facts narrow the question without settling it. Their **own** aligned-flank base arm gives −0.0101 for that direction, which is nearer the fork's figure than their own bootstrap is, so their two files disagree with each other too; and the script that writes `cross_kingdom_bootstrap.json` is **not in the shared repository** -- the file is named only by their documents and other results -- so what it fitted cannot be read off the tree. Nothing was marked in the Doc: the cell correctly quotes the file it names, the row was put there on instruction the day before, and which of two teammates' runs the paper quotes is a question for the authors, not a wording defect. It is written up in `PAPER_EDITS.md` under "Two bootstrapped pairs for Table 8's first row, and they disagree".
 
 **Ten checks pin it.** `paper_marks.py` now recomputes both points, both differences, the sign of each interval's upper end, their aligned-flank arm and the fact that it still has no interval column -- guarded by the clone's presence, like the other 65. `paper_marks` stands at **104 checks**. Finding this took reading a teammate's new files rather than only the fork: the audit has read their `family_a_kingdom_transfer.csv` since R5 was written, but nothing read the bootstrap beside it.
+
+## 87. The LightGBM search evened up to 200 draws: the library difference disappears, and what is left is the model class (10 Dec; the user: "even up the lgbm search budget to 200 draws. is is possible to tune both 'to plateau'? ... aim to come to an explanation for why the best model should be xgb or lgbm, justified rigorously with reasons and results ... collate all important figures into one table ... no need to write new code if a combination of old files does the same thing")
+
+**Verified — and it overturns the previous entry's reading.** LightGBM was given the same two stages XGBoost had: 200
+stage-1 draws on the DEV folds of seed 41 (`mix_ecoli --search lgb --draws 200`), then the top 15 re-scored on the DEV
+folds of seeds 42–44 with the same escape from the tree-count cap (`--stage2 lgb`, new; a capped draw is re-run as
+`name+"x"` with up to 6,000 trees, the way `d099x` came about). The winner is `lgb045x`.
+
+| where | LightGBM | shipped XGBoost | difference |
+|---|---:|---:|---:|
+| standard protocol, 15 whole-gene folds | 0.7237 | 0.7236 | **+0.0001**, ahead in 8 of 15, paired *p* 0.77 |
+| held-out CONFIRM genes, gene bootstrap | 0.7221 | 0.7215 | **+0.0005**, interval [−0.0009, +0.0021] |
+| 40-draw LightGBM (what was reported before) | 0.7223 | 0.7236 | −0.0013 |
+
+So the −0.0013 in entry 86's module was a **search-budget artifact**, not a library difference, and the honest statement
+is that the two libraries are indistinguishable at equal budget, with CatBoost 0.0006–0.0008 behind and also
+indistinguishable. The report section is rewritten accordingly: *Why the winning model is a shrunk additive tree
+expansion, and not XGBoost in particular*, with one collated table of every independent model-class measurement (designs
+A–E) and a single head-to-head column per design.
+
+Three properties, each measured by removal, carry the 0.07 between the boosting band and the next class down, and none of
+them is the library: the squared-error loss (swapping only `objective="huber"` in an otherwise identical LightGBM costs
+**−0.1087**), the shrunk sequential fit (bagged trees sit at or below ridge in both cohorts; tree dropout costs −0.0403),
+and basis functions allowed to bend before they interact (curvature inside single columns **+0.0456** over ridge,
+interactions a further **+0.0149**). Having a column ranker at all is worth **0.0917**; which ranker is worth about its
+own reseed noise.
+
+**"Tuned to plateau" cannot be shown as stated, and does not need to be.** A random search over a continuous space has no
+point where no better configuration exists. What is measurable, without extrapolating, is that more draws stop buying
+anything: the last doubling is worth +0.00020 (xgb), +0.00008 (lgb) and +0.00011 (cat) against fold standard deviations
+of 0.0042–0.0060; and — replicated independently in both families — re-scoring the top draws on fresh folds *widens*
+their spread (0.0015 → 0.0035 over 12 draws; 0.0014 → 0.0030 over 15), the two stages' rank correlation is +0.378 and
++0.129, and the stage-1 best draw lands **fifth** in both. Inside the plateau the winner is chosen by fold noise.
+
+Deliberately not done, and why:
+
+* **`--blend` was not re-run.** Re-selecting finalists from the enlarged search and re-scoring blends would be a second
+  use of the CONFIRM genes for a *new* selection. `mix_finalists.csv`, `mix_confirm.csv` and the blend story are left as
+  they were; the new winner was taken to the standard protocol instead, and to the CONFIRM genes once, as a
+  pre-specified single comparison that selects nothing.
+* **No new module.** All four new capabilities are flags on modules that already owned the job: `--plateau` and
+  `--stage2` on `tuning/mix_ecoli.py`, `--analyze {xgb,lgb,cat}` generalised on `tuning/tune_ecoli.py`, and `--selector`
+  and `--confirm` on `compare/lgb_vs_xgb.py`. One real overlap was found and declined (`compare/lgb_vs_xgb.py` into
+  `compare/gene_grouped3.prepare`: three modules read the latter's schema, so merging would risk it to save about fifteen
+  lines) and is recorded in `CODE_MAP.md`'s "What looks removable and is kept".
+* **A cross-check that the new path is the old one.** `--confirm` recomputes the shipped model's held-out ρ as
+  0.721523346273116, bit-identical to the value `tune_confirm.csv` already held by the other route; the refit of `d099x`
+  on the 15 protocol folds was likewise identical to the stored arm in all 15.
+
+Also corrected in this entry's own working: the stage-1 best XGBoost draw lands **fifth** of twelve in stage 2, not tenth
+as first written, and the one-seed curated table has XGBoost 0.70837 *ahead* of LightGBM 0.70819 while the three-seed
+table has them the other way round (0.7086 to 0.7083) — the sign flips between designs, which is the finding, so neither
+number may be quoted as the matched-settings result on its own. 48 new audit checks pin everything above
+(`report_checks_R7`, "why the winning class is a shrunk additive tree expansion"; 333 checks, 0 mismatches).

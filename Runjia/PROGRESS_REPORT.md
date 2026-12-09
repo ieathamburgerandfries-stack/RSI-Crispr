@@ -1420,11 +1420,171 @@ crisprHAL 2 published configuration 0.6971, 85 min (44×); its best configuratio
 headline in Part 5 is CPU-seconds per fold, 65.8 against 10,000 (`cost_panel.csv`, 152×; crisprHAL 2's 10,000 is an estimate entered by hand in `sgrna/cost/cost.py`, 1,266 s wall × 7.9); the two differ because the models
 multithread differently (4.8 CPU-seconds per wall-second for FACER, 7.9 for crisprHAL).
 
-* **Ridge, PLS, random forest and extra trees agree within 0.009** and LightGBM (0.7082) matches XGBoost, so the problem is
-  **bias-limited, not variance-limited**, at this sample size. k-NN is worst (0.6007), as a smooth global signal rather than
-  a clustered one predicts (Finding 2's gradient, not a motif).
-* **Boosting is worth +0.061 over ridge**, as a sum of many small, partly interacting effects requires (the margin was 0.03
-  on the published matrix, with family A and 300 selected columns); model class decides about a tenth of a correlation (Finding 1).
+The ten- and sixteen-class inventories behind that comparison, and what they say about *why* this class wins, are the
+next section; k-NN is worst in both of them, as a smooth global signal rather than a clustered one predicts (Finding 2's
+gradient, not a motif).
+
+### Why the winning model is a shrunk additive tree expansion, and not XGBoost in particular
+
+**The model class is load-bearing; the library is not.** Given an equal search budget the three gradient-boosting
+libraries land within 0.0007 ρ of one another over the standard 15 folds and within 0.0013 on genes no search ever saw,
+and every interval on those differences contains zero. What separates that 0.72 band from the 0.65 band below it is not
+"trees" — bagged trees land below a linear model on the published matrix and within 0.006 of one on the curated cohort —
+but three properties the three libraries share:
+the fit is **sequential and shrunk**, the basis functions are **axis-aligned and allowed to bend before they interact**,
+and the loss is **squared error**. Each one was measured by taking it away.
+
+Every independent measurement of a model class in this work, each listed once, each compared only with its own design's
+reference:
+
+| | Arm | ρ | Δ vs the design's reference | folds | s/fold |
+|:-:|---|---:|---:|---:|---:|
+| A | LightGBM, own 200-draw search (lgb045x) | 0.7237 | +0.0001 | 15 | 17 |
+| A | XGBoost, 202-draw search (d099x = FACER) | 0.7236 | ref | 15 | 13 |
+| A | CatBoost, 30-draw search (cat015) | 0.7230 | -0.0006 | 15 | 17 |
+| A | LightGBM, 40-draw search (lgb011) | 0.7223 | -0.0013 | 15 | 9.0 |
+| A | XGBoost, baseline settings, unsearched | 0.7074 | -0.0162 | 15 |  |
+| A | Neural net, own search (mlp006) | 0.6960 | -0.0276 | 15 | 6.0 |
+| A | crisprHAL 2 (published CNN+RNN) | 0.6933 | -0.0303 | 15 |  |
+| B | XGBoost (d099x = FACER) | 0.7215 | ref | 3 |  |
+| B | LightGBM (lgb045x) | 0.7221 | +0.0005 [-0.0009, +0.0021] | 3 |  |
+| B | CatBoost (cat015) | 0.7207 | -0.0008 [-0.0031, +0.0016] | 3 |  |
+| C | lightgbm | 0.7086 | +0.0003 | 15 | 39 |
+| C | xgboost | 0.7083 | ref | 15 | 39 |
+| C | gam_splines | 0.6934 | -0.0149 | 15 | 152 |
+| C | boosted_stumps | 0.6886 | -0.0197 | 15 | 90 |
+| C | extra_trees | 0.6539 | -0.0544 | 15 | 178 |
+| C | ridge | 0.6478 | -0.0605 | 15 | 152 |
+| C | random_forest | 0.6477 | -0.0606 | 15 | 45 |
+| C | pls | 0.6452 | -0.0630 | 15 | 104 |
+| C | elastic_net | 0.6365 | -0.0718 | 15 | 76 |
+| C | knn | 0.6016 | -0.1067 | 15 | 159 |
+| D | stack | 0.6108 | +0.0032 | 15 | 14 |
+| D | lightgbm | 0.6086 | +0.0010 | 15 | 0.3 |
+| D | xgboost | 0.6076 | ref | 15 | 0.4 |
+| D | catboost | 0.6010 | -0.0066 | 15 | 0.6 |
+| D | hist_gbm | 0.5997 | -0.0079 | 15 | 1.3 |
+| D | svr_rbf | 0.5864 | -0.0211 | 15 | 8.1 |
+| D | ridge | 0.5770 | -0.0306 | 15 | 0.0 |
+| D | elastic_net | 0.5761 | -0.0315 | 15 | 0.2 |
+| D | nystroem_ridge | 0.5749 | -0.0327 | 15 | 0.5 |
+| D | pls | 0.5747 | -0.0328 | 15 | 0.2 |
+| D | mlp | 0.5721 | -0.0355 | 15 | 0.8 |
+| D | dart | 0.5684 | -0.0392 | 15 | 0.9 |
+| D | extra_trees | 0.5562 | -0.0513 | 15 | 1.1 |
+| D | random_forest | 0.5497 | -0.0579 | 15 | 2.3 |
+| D | lgbm_huber | 0.5000 | -0.1076 | 15 | 0.4 |
+| D | knn | 0.4951 | -0.1125 | 15 | 0.2 |
+| E | XGBoost gain (the shipped ranker) (its own reseed spread is 0.0015) | 0.7248 | ref | 15 | 6.8 |
+| E | Top 2,000 by variance, then XGBoost gain | 0.7251 | +0.0003 | 15 | 2.4 |
+| E | LightGBM gain | 0.7225 | -0.0023 | 15 | 1.7 |
+| E | Extremely randomised trees (seed 41 only) | 0.7218 | -0.0015 | 5 | 14 |
+| E | Column variance (label-free) (seed 41 only) | 0.7184 | -0.0049 | 5 | 0.0 |
+| E | One decision tree (seed 41 only) | 0.7156 | -0.0078 | 5 | 1.6 |
+| E | Absolute Spearman of each column with the label (seed 41 only) | 0.7005 | -0.0229 | 5 | 1.8 |
+| E | Random ranking (the control) (seed 41 only) | 0.6316 | -0.0917 | 5 | 0.0 |
+
+**A** standard protocol: curated cohort, 33,567 guides, 5 whole-gene folds × seeds 41–43, reference the shipped FACER
+(`lgb_vs_xgb.csv`). **B** trained on every development row, scored on the held-out CONFIRM genes, gene-block bootstrap,
+3 seeds, reference the shipped FACER (`lgb_vs_xgb_confirm.csv`). **C** ten classes at matched settings — depth 4, 400
+trees, learning rate 0.05, the same 300-column selection inside each fold — on A's cohort and columns but **random-row**
+5-fold × seeds 41–43, reference XGBoost (`curated_models_protocol.csv`). **D** sixteen classes at those same matched
+settings on the published matrix, 13,880 guides, random-row 5-fold × 3 seeds, reference XGBoost
+(`model_comparison.csv`). **E** which throw-away ranker picks the shipped model's 450 columns, on gene-grouped
+development folds, reference the XGBoost gain ranker (`selector_model.csv`); in this block alone the seconds are the
+*ranking* cost, not the fit.
+
+**What each design can and cannot settle, and why no row is compared across designs.** The grouping differs: A is whole
+genes with intergenic guides in 100 kb blocks, B is genes held out of every search, E is whole-gene development folds,
+and **C and D are random-row**, so an absolute ρ from C is not comparable with one from A and nothing here subtracts
+across the two. Every head-to-head column is therefore within one design. A, B and E also score configurations that were
+*selected* on development genes, which A's and E's folds contain — so A is optimistic for `lgb045x`, `d099x`, `cat015`
+and `mlp006` alike, equally and by construction, since all four were chosen by the same procedure on the same genes. That
+makes A the right design for comparing them and the wrong one for stating an absolute. C's and D's classes were never
+tuned at all, so they carry no such overlap, and B is clean for every arm. A and B agree on the ordering, which is why
+the conclusion rests on both.
+
+* **The library is not load-bearing, and FACER is an XGBoost model for a historical reason rather than a measured one.**
+  At matched settings the four squared-error implementations span 0.0089 (D) and the two main libraries differ by 0.0010
+  there and 0.0003 on the curated cohort (C). Searched on equal budgets, LightGBM is nominally *ahead* — on the standard
+  protocol by +0.0001, ahead in 8 of the 15 folds, paired *p* 0.77 (A), and on the held-out genes by +0.0005, interval
+  [−0.0009, +0.0021] (B). The −0.0013 reported here earlier was a **search-budget artifact**: that LightGBM came from 40
+  draws against XGBoost's 202, and at 200 draws with the same two-stage selection the gap closes.
+* **The squared-error loss is load-bearing, and it is the largest effect in the table.** `lgbm_huber` differs from
+  `lightgbm` by one argument — `objective="huber"` — at the same 400 trees, depth 4, 16 leaves, learning rate 0.05 and
+  0.8 row and column subsampling: **−0.1087** (D). A robust loss discounts the tails of the label, and in this screen the
+  tails carry the signal.
+* **Sequential shrunk fitting is load-bearing; averaging trees is not.** Against ridge on the same folds, random forest
+  is −0.0273 and extra trees −0.0207 on the published matrix (D), and −0.0001 and +0.0060 on the curated cohort (C),
+  while boosting is +0.0316 and +0.0605. Replacing plain boosting with tree dropout costs −0.0403 (`dart`, which differs
+  from `lightgbm` by `boosting_type` and a 0.1 drop rate and carries no subsampling; D). What boosting adds is that each
+  tree is fitted to what the previous ones left and is shrunk before being added: a heavily regularised basis expansion,
+  not an average of independent trees.
+* **The basis functions must be allowed to bend before they interact, and bending is three times the interaction.** All
+  four arms here are C's, on C's own 15 folds: ridge, linear and additive, 0.6478. A GAM — one cubic spline basis per column, then ridge, additive
+  by construction — 0.6934, so **curvature inside single columns is worth +0.0456**. Boosted stumps, the same LightGBM
+  with its interaction order forced to one, reach 0.6886, within 0.005 of the GAM: the shape family does not matter, only
+  that a per-column response may bend. Releasing the order to 4 then adds **+0.0149** over the GAM and **+0.0197** over
+  the stumps. This is Finding 2 restated as model classes: an additive sum of per-column curves carries most of the
+  signal, with pairs worth a third as much again. What the hyperparameter search adds on top of a matched-settings
+  XGBoost is measured inside A, where both arms are paired fold by fold: **+0.0162** from the baseline settings to the
+  searched ones.
+* **Having a column ranker is worth more than every library and loss choice except the loss itself; which ranker is worth
+  about its own noise.** A random ranking of the 6,517 columns costs **−0.0917** (E). Any rule that uses the label
+  recovers nearly all of that, and so does one that does not: the gain rankers, extremely randomised trees and the
+  label-free column variance all sit within 0.0049 of the shipped ranker, whose own reseed spread is 0.0015. The
+  suspicion that an XGBoost model scores well because an XGBoost ranker chose its columns is well formed and small:
+  swapping in a LightGBM gain ranker costs 0.0023 on the same 15 folds (E), and giving LightGBM its own ranker end to end
+  makes it lose by 0.0016 rather than gain, so the shipped ranking is the better one for *both* libraries.
+
+#### Both searches are at a plateau, and inside the plateau the ranking is noise
+
+A random search over a continuous space has no point at which no better configuration exists, so "tuned to plateau"
+cannot be shown in that sense. What can be shown, without extrapolating, is that further draws no longer buy anything,
+and three independent measurements say so.
+
+1. **The expected best of *n* draws.** From the *N* draws actually scored, E[best of *n*] is exact for every *n* ≤ *N*.
+   The last doubling of each search is worth: XGBoost 100 → 200 draws **+0.00020**, LightGBM 100 → 200 **+0.00008**,
+   CatBoost 15 → 30 **+0.00011**, against fold standard deviations of 0.0042, 0.0048 and 0.0060 (`search_plateau.csv`).
+   Eight of XGBoost's 200 draws and six of LightGBM's lie within 0.001 of their own best. *Stated limitation:* an
+   expectation computed from *N* draws cannot see a heavier tail beyond them, so this bounds the observed rate of
+   improvement rather than predicting the next decade of draws.
+2. **Inside the plateau the ranking does not survive re-measurement — replicated in two families.** Re-scoring the top
+   draws on three fresh fold partitions *widens* their spread instead of narrowing it (XGBoost 0.0015 → 0.0035 over 12
+   draws, LightGBM 0.0014 → 0.0030 over 15), which is what noise does. The rank correlation between the two stages is
+   +0.378 (*n* = 12) and +0.129 (*n* = 15), and in **both** families the stage-1 best draw lands **fifth** when
+   re-measured; the eventual XGBoost winner `d099` was seventh of twelve in stage 1. Which configuration wins inside the
+   plateau is decided by fold noise, not by the configuration.
+3. **Neither winner is capacity-capped, so the tie is not an artifact of unequal ceilings.** The two searches had
+   different tree-count ceilings — 4,000 for XGBoost, 6,000 for LightGBM — which would matter if either optimum sat
+   against its own. Neither does. `d099x` gains **+0.0001** over its last thousand trees (0.7247 at 3,000, 0.7248 at
+   4,000), so its curve has gone flat; `lgb045x` has an interior optimum that is actually visible, 0.7255 at 4,000 and
+   **0.7241** at 6,000. Only 2 of XGBoost's 12 re-scored draws and 3 of LightGBM's 15 chose their grid's top value.
+4. **An independent search does not beat the configuration already in hand.** A fresh 40-draw search on a different
+   70/30 gene split won +0.0121 over the frozen champion on its own held-out genes, where the incumbent `d099x` scores
+   +0.0143 on those same genes (`tune_split2_confirm.csv`). The selector grid shows the same shrinkage on a different
+   axis: a variance prefilter worth +0.0018 on one seed is worth +0.0003 over 15 folds (E).
+
+#### The knobs the three searches chose say the same thing as the model classes
+
+Each family's 200-, 200- and 30-draw search was analysed on its own (`tune_ecoli --analyze {xgb,lgb,cat}`), and all three
+independently prefer shallow trees and slow learning with many of them. Mean ρ over draws falls monotonically with depth
+for XGBoost (0.7136 at depth 4 → 0.6982 at depth 10) and is best at depth 4 for LightGBM (0.7200, against 0.7170 with
+depth unrestricted) and at depth 4–6 for CatBoost (0.7209–0.7212, against 0.7150 at depth 8); the slowest learning-rate
+quartile beats the fastest in all three (0.7133 → 0.6955, 0.7204 → 0.7144, 0.7218 → 0.7152). In a ridge fit of ρ on the
+standardised knobs, the tree count is the largest positive term in every family and depth is negative in every family.
+Read off the searches rather than the model classes, that is the same statement: the signal wants many shrunk, shallow,
+low-order terms.
+
+**The explanation, then.** The label is a sum of many small per-column effects, most of them curved rather than linear,
+with a modest amount of pairwise interaction on top, and with informative tails. The class that matches that object is a
+shrunk, sequentially fitted, low-depth tree expansion fitted to squared error — and XGBoost, LightGBM and CatBoost are
+three implementations of it that these measurements cannot separate. The defensible claim is therefore not "XGBoost is
+the best model for this problem" but "**a shrunk additive tree expansion fitted to squared error is the best model class
+for this problem, and which library implements it is below the noise of the measurement**". What would overturn it: a
+class that beats 0.724 on design A while violating one of the three properties — for example a robust or ranking loss
+that wins, a deep model that wins at depth, or an interaction-free model that closes the +0.0149 — or a library
+difference that survives a budget larger than 200 draws with an interval excluding zero.
 
 ### Interpretability figures and the gain-ranked selector
 
@@ -1447,8 +1607,13 @@ not how well the model scores.**
   champion's 0.7084 — 97.7% and 97.2%, about two fold sd — against ridge's 0.6473, so curvature closes **73%** of the gap
   ridge leaves and interaction the remaining 27% (`curated_models.csv`, ten classes now). A model with one curve per column and
   no term in two columns is therefore within 0.016 ρ of the champion, which is what makes Finding 2's per-column reading a
-  statement about the model and not only about the data. Caveat: every arm of that design is fed the 300 columns an XGBoost
-  ranker chose, so the additive arms inherit a depth-4 model's column choice.
+  statement about the model and not only about the data. Caveat on the column budget: the published-matrix arms of this paragraph select nothing (every
+  one of the 427, 775, 6,232 and 6,580 columns is shown to every model), but **every arm of the curated ten-class design is
+  fed the 300 columns an XGBoost gain ranker picked inside the fold**, so the curated additive figures — and only those —
+  inherit a depth-4 tree model's column choice. The ranker's own settings are worth at most a few thousandths against the
+  0.0917 that having any ranking at all is worth (Appendix B), but what it changes is *which* columns an additive model is
+  allowed to curve, and gain over-weights binary columns by 14 points of composition, which is the direction that would
+  understate curvature.
   Positive control: the depth-4 arm of `additivity_gam.csv` reproduces the re-derived `additivity_reduced.csv` to seven
   decimals. **400 stumps instead of 4,000 score 0.4720 to 0.5265 (86.7–91.7%), below ridge in all four arms**, so the test needs the
   larger tree budget: at 400 it returns the opposite answer, from capacity rather than from structure.
