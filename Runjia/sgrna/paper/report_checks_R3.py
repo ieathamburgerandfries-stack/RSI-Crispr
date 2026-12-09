@@ -337,6 +337,45 @@ def _compare(chk, RES):
     chk(P + "427-column reduced set: LightGBM", float(r.lightgbm), 0.526, 3)
     chk(P + "427-column reduced set: ridge over LightGBM", float(r.ridge / r.lightgbm), 0.956, 3)
 
+    # The additive decomposition of that gap (`interpret/additivity_gam.py`): what ridge leaves out is curvature inside a column,
+    # not interaction between columns. Every arm is the same rows, folds and columns as `additivity_reduced.csv`, so the depth-4
+    # arm doubles as a positive control -- it has to reproduce the *re-derived* file, whose protocol it copies.
+    ag = pd.read_csv(OUT / "additivity_gam.csv")
+    red = pd.read_csv(OUT / "rederived" / "additivity_reduced.csv").set_index("arm")
+    def _g(arm, model):
+        return float(ag[(ag.arm == arm) & (ag.model == model)].spearman.iloc[0])
+    _full, _red4, _red7 = "full 6,232 (base only)", "reduced 427 (mono+di+hand)", "reduced 775 (+a_flank)"
+    chk(P + "positive control: the depth-4 arm against the re-derived file, 427 columns",
+        _g(_red4, "control_lgb") - float(red.loc[_red4, "lightgbm"]), 0.0, 7)
+    chk(P + "full 6,232: additive boosting (depth 1, 4,000 trees)", _g(_full, "stumps_long"), 0.5284, 4)
+    chk(P + "full 6,232: depth-4 boosting on the same folds", _g(_full, "control_lgb"), 0.5283, 4)
+    chk(P + "full 6,232: interaction, additive to depth 4", _g(_full, "control_lgb") - _g(_full, "stumps_long"), -0.0001, 4)
+    chk(P + "full 6,232: curvature, ridge to additive", _g(_full, "stumps_long") - float(red.loc[_full, "ridge"]), 0.0339, 4)
+    chk(P + "full 6,580: additive over depth 4 (share)",
+        _g("full 6,580 (+a_flank)", "stumps_long") / _g("full 6,580 (+a_flank)", "control_lgb"), 0.997, 3)
+    chk(P + "427 columns: additive over depth 4 (share)", _g(_red4, "stumps_long") / _g(_red4, "control_lgb"), 0.969, 3)
+    chk(P + "427 columns: curvature, ridge to additive", _g(_red4, "stumps_long") - float(red.loc[_red4, "ridge"]), 0.0029, 4)
+    chk(P + "427 columns: interaction, additive to depth 4", _g(_red4, "control_lgb") - _g(_red4, "stumps_long"), 0.0159, 4)
+    chk(P + "775 columns: curvature, ridge to additive", _g(_red7, "stumps_long") - float(red.loc[_red7, "ridge"]), 0.0155, 4)
+    chk(P + "775 columns: interaction, additive to depth 4", _g(_red7, "control_lgb") - _g(_red7, "stumps_long"), 0.0178, 4)
+    # the capacity control: 400 stumps instead of 4,000 answer the opposite way
+    _s400 = ag[ag.model == "stumps"].spearman
+    chk(P + "400 stumps: the lowest of the four arms", float(_s400.min()), 0.4720, 4)
+    chk(P + "400 stumps: the highest", float(_s400.max()), 0.5265, 4)
+    chk(P + "400 stumps: arms where they fall below ridge (all four)", float(sum(
+        float(ag[(ag.arm == a) & (ag.model == "stumps")].spearman.iloc[0]) < float(red.loc[a, "ridge"]) for a in red.index)), 4, 0)
+    # the curated cohort, where the model classes were ranked
+    cm = pd.read_csv(OUT / "curated_models.csv").set_index("model")
+    chk(P + "curated: model classes compared", float(len(cm)), 10, 0)
+    chk(P + "curated: the GAM (one spline per column)", float(cm.loc["gam_splines", "spearman"]), 0.6920, 4)
+    chk(P + "curated: additive boosting", float(cm.loc["boosted_stumps", "spearman"]), 0.6885, 4)
+    chk(P + "curated: the GAM's share of the champion", float(cm.loc["gam_splines", "spearman"] / cm.loc["xgboost", "spearman"]), 0.977, 3)
+    chk(P + "curated: additive boosting's share", float(cm.loc["boosted_stumps", "spearman"] / cm.loc["xgboost", "spearman"]), 0.972, 3)
+    _gap = float(cm.loc["xgboost", "spearman"] - cm.loc["ridge", "spearman"])
+    chk(P + "curated: the gap ridge leaves", _gap, 0.0611, 4)
+    chk(P + "curated: the share of it curvature closes", float(cm.loc["gam_splines", "spearman"] - cm.loc["ridge", "spearman"]) / _gap, 0.73, 2)
+    chk(P + "curated: the GAM's distance from the champion", float(cm.loc["xgboost", "spearman"] - cm.loc["gam_splines", "spearman"]), 0.0164, 4)
+
 
 def _ceiling(chk, RES):
     print("R3 the ceiling")

@@ -1336,7 +1336,7 @@ Five nulls (several with sub-arms), one small real gain and one robustness contr
 
 | what was tried | result | why |
 |---|---|---|
-| model class (16 classes on the published matrix, then 8 on the curated base, both with family A) | spans 0.116 ρ and 0.108 ρ | every class reads the same columns; the gain lies in the representation |
+| model class (16 classes on the published matrix, then 10 on the curated base, both with family A) | spans 0.116 ρ and 0.108 ρ | every class reads the same columns; the gain lies in the representation. The two classes added on 9 December are additive by construction and land second and third, so the span is unchanged |
 | the selector: budget (300 against every column), depth and trees, library, gain against SHAP, redundancy penalty | ±0.0005 for 300 columns against every column (curated cohort, with and without family A); on the published matrix 600 and 1,200 columns move the ρ with family A by +0.0011 and +0.0014 and family A's gain by +0.0013 and +0.0036 (the base arm falls at 1,200; 3 seeds × 5 folds); depth 2 to 8 and 100 to 2,000 trees (36 settings, scored through the tuned model on the development genes): from −0.0359 (depth 2, 100 trees, which gives 75 columns any gain for the 450 asked) to +0.0021 on one seed, and the best of them is −0.0002 over 15 fresh folds, inside a noise floor of ±0.0004; library 0.0008 at 3× the speed with the champion but **−0.0023** [−0.0032, −0.0014] through the tuned model on 15 whole-gene folds; learning rate and row subsample (16 settings, +0.0011 to −0.0017 on one seed, best −0.0007 on 15 fresh folds); a random 450 of 6,517 columns **−0.0917**; SHAP +0.0007; a redundancy-penalised rule **−0.0015**; a variance pre-filter to 2,000 columns +0.0003 [−0.0006, +0.0013] at 2.8× the speed (Appendix B) | selection binds by at most a few thousandths (selector control above), and the selector's own settings sit on a plateau: too weak a selector starves the budget, too strong a one costs up to 0.014; the redundant columns here are the informative ones, so penalising them leaves a more binary, less readable set |
 | descriptions beyond what the model already has: guide tetramers, flank DNA shape, helical periodicity and GC skew | tetramers −0.0018 on top of trimers (curated, no selection; −0.0028 on the published matrix, paired by fold); shape +0.0009 on top of family A (curated cohort) and periodicity/skew +0.0004 (published matrix) | 4,343 tetramer indicators are too sparse to carry anything; composition already holds the shape (Appendix B4); the signal is not helical phasing or curvature |
 | explicit interaction terms (family G's rationale) | +0.0004 over their parents (curated cohort) | Clarke et al.'s (2018) transcription×strand mechanism does not reproduce |
@@ -1433,8 +1433,25 @@ frozen configuration only and the gain concentration is the weakest; gain-ranked
 not how well the model scores.**
 
 * **Ridge reproduces 95.6% of boosting's ρ on a decorrelated basis** (427 columns, published matrix, no family A, no selection; 93.7% with family A on the 775-column basis; `additivity_reduced.csv`). With one coefficient per column and no term in two
-  columns, the gap measures how much accuracy needs interactions, about 4–6%, so Finding 2's account can be read off the model
-  as per-column effects.
+  columns, the gap is about 4–6%, so Finding 2's account can be read off the model as per-column effects.
+* **That gap is curvature inside single columns, not interaction between them** (`additivity_gam.csv`, same rows, folds and
+  columns). Ridge is additive *and linear*, so what it leaves out is both things at once. Two models that are additive by
+  construction separate them: a GAM (one cubic spline basis per column, then ridge over the expansion) and boosted stumps
+  (depth 1, 4,000 trees — the same algorithm as the depth-4 arm with its interaction order forced to one). On the **full
+  6,232-column** matrix the additive model reaches **ρ 0.5284 against depth 4's 0.5283** — 100.0%, interaction worth
+  **−0.0001** — and 99.7% with family A; on the **decorrelated 427** basis it reaches 96.9%, splitting the gap into
+  **+0.0029** of curvature and **+0.0159** of interaction, and on the 775-column basis (97.0%) +0.0155 and +0.0178. The pattern follows
+  the columns: the reduced basis is almost all binary mono- and dinucleotide indicators, where a spline has nothing to bend,
+  and curvature's share grows with every continuous column added (family A, then the QCT lookups).
+  **On the curated cohort, the cohort the model ships on**, the same two classes reach **0.6920** and **0.6885** against the
+  champion's 0.7084 — 97.7% and 97.2%, about two fold sd — against ridge's 0.6473, so curvature closes **73%** of the gap
+  ridge leaves and interaction the remaining 27% (`curated_models.csv`, ten classes now). A model with one curve per column and
+  no term in two columns is therefore within 0.016 ρ of the champion, which is what makes Finding 2's per-column reading a
+  statement about the model and not only about the data. Caveat: every arm of that design is fed the 300 columns an XGBoost
+  ranker chose, so the additive arms inherit a depth-4 model's column choice.
+  Positive control: the depth-4 arm of `additivity_gam.csv` reproduces the re-derived `additivity_reduced.csv` to seven
+  decimals. **400 stumps instead of 4,000 score 0.4720 to 0.5265 (86.7–91.7%), below ridge in all four arms**, so the test needs the
+  larger tree budget: at 400 it returns the opposite answer, from capacity rather than from structure.
 * **`max_depth = 4` caps the interaction order at four, for the frozen configuration only.** Depth 4, `learning_rate=0.05`,
   400 trees and the 300-column budget are inherited from `FINAL_baseline_ecoli_sgRNA_model_5seeds.py`, not selected; the
   post-freeze joint search (Finding 4, `EXTENSION_LOG.md` §11) prefers depth 5, learning rate 0.013, 4,000 trees

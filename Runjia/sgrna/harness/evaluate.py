@@ -49,7 +49,8 @@ Run:
 
 Flags:
     --models MODEL [MODEL ...]       the predictors to compare (choices: xgboost, lightgbm, catboost, random_forest, extra_trees, ridge, elastic_net, mlp;
-      default xgboost). The second-wave models of `MODELS_EXTRA` (hist_gbm, dart, lgbm_huber, svr_rbf, nystroem_ridge, knn, pls, stack) are not offered here;
+      default xgboost). The second-wave models of `MODELS_EXTRA` (hist_gbm, dart, lgbm_huber, svr_rbf, nystroem_ridge, knn, pls, stack,
+      and the two additive classes gam_splines and boosted_stumps) are not offered here;
       they are reachable through `compare()` in Python.
     --families [FAMILY ...]          the engineered feature families added to the published base columns (default a_flank); each is read from
       data/interim/features/<family>.csv. With no value the model sees the published base alone.
@@ -174,6 +175,27 @@ def _make(name: str, seed: int):
         from sklearn.svm import SVR
         return SVR(kernel="rbf", C=10.0, epsilon=0.5, gamma="scale",
                    cache_size=1000), True
+    if name == "gam_splines":
+        # A GAM: one cubic B-spline basis per column, then ridge over the expansion. Additive by construction -- no term is a
+        # function of two columns -- with curvature unrestricted inside a column. `VarianceThreshold` first, because a constant
+        # column has no spline basis and would come out of `_standardise` as NaN.
+        from sklearn.feature_selection import VarianceThreshold
+        from sklearn.linear_model import RidgeCV
+        from sklearn.pipeline import Pipeline
+        from sklearn.preprocessing import SplineTransformer
+        return Pipeline([("var", VarianceThreshold(0.0)),
+                         ("spline", SplineTransformer(n_knots=6, degree=3, include_bias=False)),
+                         ("ridge", RidgeCV(alphas=np.logspace(-2, 5, 29)))]), True
+    if name == "boosted_stumps":
+        # The same boosting as `lightgbm` above with the interaction order forced to one: every tree splits a single column once,
+        # so the sum is additive. Ten times the trees, because a depth-1 tree is a weaker learner and 400 of them are
+        # capacity-starved (on the published matrix 400 stumps reach 0.4845 where 4,000 reach 0.5284; `additivity_gam.csv`).
+        import lightgbm as lgb
+        return lgb.LGBMRegressor(
+            n_estimators=4000, learning_rate=0.05, num_leaves=2, max_depth=1,
+            subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
+            random_state=seed, n_jobs=-1, verbose=-1,
+        ), False
     if name == "knn":
         from sklearn.neighbors import KNeighborsRegressor
         return KNeighborsRegressor(n_neighbors=50, weights="distance",
@@ -204,7 +226,7 @@ MODELS = ("xgboost", "lightgbm", "catboost", "random_forest", "extra_trees",
 # variant, a robust loss, two kernel methods, a purely local learner, a latent-
 # factor linear model, and a blend of the three best families.
 MODELS_EXTRA = ("hist_gbm", "dart", "lgbm_huber", "svr_rbf",
-                "nystroem_ridge", "knn", "pls", "stack")
+                "nystroem_ridge", "knn", "pls", "stack", "gam_splines", "boosted_stumps")
 
 ALL_MODELS = MODELS + MODELS_EXTRA
 

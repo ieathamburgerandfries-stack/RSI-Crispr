@@ -119,7 +119,6 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `additivity_reduced.csv` | 0.5 | cited | `report_checks_R3`, `report_checks_R7` | arm, n_columns, ridge, lightgbm, xgboost, boosting_minus_ridge |
 | `attribution.csv` | 3.9 | receipt | `importance` | picked_by, column, kind, closest_in_other_set, abs_corr |
 | `attribution_summary.csv` | 0.3 | cited | `importance`, `report_checks_R3` | kind, xgboost_share, lightgbm_share, difference |
 | `attribution_summary_shap.csv` | 0.3 | cited | `report_checks_R3` | kind, xgboost_share, lightgbm_share, difference |
@@ -350,13 +349,14 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
+| `additivity_reduced.csv` | 0.5 | cited | `additivity_gam`, `report_checks_R3`, `report_checks_R7` | arm, n_columns, ridge, lightgbm, xgboost, boosting_minus_ridge |
 | `chi_sites.csv` | 1.3 | cited | `family_a_controls`, `report_checks_R7` | window, test, rho, beta_alone, se_alone, beta_gc_adjusted, se_gc_adjusted … |
 | `cohort_groups.csv` | 0.3 | cited | `cohort_groups`, `paper_numbers`, `paper_numbers_A`, `paper_numbers_D`, `report_checks_R7`, `report_checks_R8` | cohort, grouping, n, n_groups, guides_per_group, within_share |
 | `cost_gpu.csv` | 275.1 | cited | `paper_numbers_D` | model, device, placement, what, batch, rep, value … |
 | `crisprhal_matched_folds.csv` | 0.8 | cited | `rederive`, `paper_numbers_D`, `report_checks_R6`, `report_checks_R7` | stage, fold, draw, spearman, is_published_config |
 | `crisprhal_matched_search_v2_log.csv` | 1.8 | cited | `paper_numbers_D` | stage, fold, draw, spearman, minutes, is_published_config |
 | `crisprhal_tuned_folds.csv` | 0.9 | cited | `rederive`, `crisprhal_runs`, `report_checks_R6`, `report_checks_R7` | model, draw, fold, seed, n_train, n_val, learning_rate … |
-| `curated_models.csv` | 0.5 | cited | `curated_ablation`, `report_checks_R1`, `report_checks_R6`, `report_checks_R7` | model, spearman, spearman_sd, seconds |
+| `curated_models.csv` | 0.6 | cited | `curated_ablation`, `report_checks_R1`, `report_checks_R3`, `report_checks_R6`, `report_checks_R7` | model, spearman, spearman_sd, seconds |
 | `family_a_table_check.csv` | 3.9 | cited | `check_family_a_table`, `paper_numbers_D` | item, value |
 | `genome_build_contexts.csv` | 0.5 | cited | `genome_build`, `paper_numbers_D` | set, n, same_in_2, same_in_3, differ_in_3, absent_in_3 |
 | `genome_build_cv_seeds.csv` | 0.3 | receipt | `genome_build`, `paper_numbers_D` | seed, n_changed, mean_abs_prediction_difference, mean_abs_prediction_difference_changed, rank_corr_changed |
@@ -586,7 +586,7 @@ Within a group the order is alphabetical.
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
 | `rederived/abund_local_vs_mappability.csv` | 1.1 | cited | — | track, uniq.w100, gc.w100, uniq.w500, gc.w500, uniq.w2000, gc.w2000 … |
-| `rederived/additivity_reduced.csv` | 0.5 | cited | `report_checks_R3`, `report_checks_R7` | arm, n_columns, ridge, lightgbm, xgboost, boosting_minus_ridge |
+| `rederived/additivity_reduced.csv` | 0.5 | cited | `additivity_gam`, `report_checks_R3`, `report_checks_R7` | arm, n_columns, ridge, lightgbm, xgboost, boosting_minus_ridge |
 | `rederived/d_mechanics_reconstructibility.csv` | 0.2 | cited | `report_checks_R1`, `report_checks_R7` | oof_r2_from_mono_di |
 | `rederived/dissection_supercoiling.csv` | 0.5 | cited | `paper_numbers_A`, `report_checks_R5`, `report_checks_R7`, `report_checks_R8` | experiment, columns, spearman, d_spearman, note |
 | `rederived/final_eval_metric_bootstrap.csv` | 0.6 | cited | `report_checks_R7` | metric, diff, ci_lo, ci_hi, excludes_zero, favours |

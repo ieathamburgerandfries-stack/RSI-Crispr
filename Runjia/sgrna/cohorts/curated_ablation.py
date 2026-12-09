@@ -575,7 +575,7 @@ def ladder(seeds=LADDER_SEEDS, n_splits=None, verbose: bool = True):
 
 
 CLASSES = ("xgboost", "lightgbm", "random_forest", "extra_trees", "ridge",
-          "elastic_net", "knn", "pls")
+          "elastic_net", "knn", "pls", "gam_splines", "boosted_stumps")
 
 
 def model_classes(models=CLASSES, seed: int = 41, n_splits: int = 5, verbose: bool = True):

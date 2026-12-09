@@ -282,8 +282,8 @@ def run(chk):
     chk(P + "16 model classes, published matrix + family A, 3 x 5: spread", float(mc.max() - mc.min()), 0.116, 3)
     chk(P + "... number of classes", float(len(mc)), 16, 0)
     cm = pd.read_csv(RES / "curated_models.csv")
-    chk(P + "8 model classes, curated + family A: spread", float(cm.spearman.max() - cm.spearman.min()), 0.108, 3)
-    chk(P + "... number of classes", float(len(cm)), 8, 0)
+    chk(P + "10 model classes, curated + family A: spread", float(cm.spearman.max() - cm.spearman.min()), 0.108, 3)
+    chk(P + "... number of classes", float(len(cm)), 10, 0)
     am_a = float(am.loc["a_flank", "spearman"])
     for n, claimed_rho, claimed_gain in ((600, 0.0011, 0.0013), (1200, 0.0014, 0.0036)):
         f = MAIN / f"ablation_nfeat{n}.csv"
