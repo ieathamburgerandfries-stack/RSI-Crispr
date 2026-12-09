@@ -28,7 +28,7 @@ Every number here is recomputed from its stored file by `paper_marks.py`, and th
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## ♄ — the ten marks
+## ♄ — the eleven marks
 
 ### Part 1, entry 1 — Table 11's first row, and the sentence under the table (two marks)
 
@@ -219,10 +219,46 @@ so there is nothing to resample without re-running their pipeline.
 **Either** re-run that pipeline with a test-row bootstrap and fill all four rows, **or** leave the three rows as point estimates
 and say so in the caption.
 
+*Checked again on 9 December,* when the teammate published six uncertainty sidecars for the human work (fold SD and SE for the
+human ladder, Fisher intervals for the transfer autopsy and its GC deciles, a turning-point interval for the GC shape). **None of
+them covers these rows.** `family_a_kingdom_transfer.csv`, the aligned-flank run Table 8's three Family A rows come from, is
+unchanged: four arms, five columns, one ρ per direction and no interval of any kind. The blocker is where it was.
+
 As it stands the caption says neither. Table 5's new parenthetical cannot simply be copied across: in Table 8 only the first row
 carries intervals, so "(95% confidence intervals reported)" there would claim three rows have what they do not. What the caption
 needs, in the authors' words, is that the first row's interval is a 95% percentile interval over 2,000 resamples of the test rows
 and that the Family A rows are single fits.
+
+## Two bootstrapped pairs for Table 8's first row, and they disagree (new, 9 December)
+
+Table 8's first row carries the fork's bootstrap of the shared-column transfer, put there on 8 December (entry 17). On 9 December
+the teammate published a **second** bootstrap of the same two transfers -- same 6,216 shared columns, same row counts, also 2,000
+resamples -- in `Jacky/human-boundary/results/cross_kingdom_bootstrap.json`, and their `README.md` states it as item B1, DONE.
+The two agree in one direction and not in the other:
+
+| direction | the fork (`kingdom_transfer_boot.csv`, champion settings) | the teammate (`cross_kingdom_bootstrap.json`) | their aligned-flank run (`family_a_kingdom_transfer.csv`, base arm) |
+|---|---|---|---|
+| *E. coli* → human | **−0.0465** [−0.0612, −0.0311] | **−0.0479** [−0.0625, −0.0326] | −0.0489 (no interval) |
+| human → *E. coli* | **−0.0157** [−0.0323, **+0.0009**] | **−0.0555** [−0.0730, **−0.0380**] | −0.0101 (no interval) |
+
+*E. coli* → human agrees to **0.0014** and both intervals exclude zero. human → *E. coli* differs by **0.0398**, and that is the
+direction the paper's reading rests on: the fork's interval **reaches above zero**, the teammate's **excludes zero**. One says the
+reverse transfer cannot be distinguished from no relationship; the other says it is reliably negative. Entry 11's defect -- a
+cross-kingdom comparison stated more strongly than the data allow -- is argued from the fork's pair.
+
+Two things narrow it. Their own aligned-flank base arm gives **−0.0101** for the same direction, which is **nearer the fork's
+figure than their own bootstrap is**, so their two files disagree with each other as well. And the script that writes
+`cross_kingdom_bootstrap.json` **is not in the shared repository** -- the file is named only by their documents and other result
+files -- so what it fitted cannot be read off the tree.
+
+**Nothing is marked in the Doc for this.** The cell is a correct quotation of the file it names, the row was put there on
+instruction the day before, and which of two teammates' runs the paper should quote is not a wording defect: it is a question for
+the authors, and the answer needs the protocol behind the teammate's file. **Suggested:** ask which fit produced it before Table 8
+is finalised; if it is the champion settings on the same rows, one of the two runs has a bug, and if it is a different fit, the
+table should say which configuration each row is.
+
+All ten figures above are pinned by `paper_marks.py` and recomputed on every audit, so the disagreement cannot drift unnoticed;
+they skip when the teammates' clone is absent.
 
 ## One thing to decide
 

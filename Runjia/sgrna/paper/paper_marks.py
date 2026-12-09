@@ -205,6 +205,30 @@ def run(chk) -> None:
     chk(P + "[16]   arms whose interval excludes zero (the two E. coli -> human rows)", float(kb.excludes_zero.sum()), 2, 0)
     chk(P + "[16]   human -> E. coli at the champion's settings: the interval reaches above zero", float(kb.loc[h2e, "ci_hi"] > 0), 1, 0)
 
+    # The teammate published a second bootstrap of the same two transfers on 9 December (`Jacky/human-boundary/results/
+    # cross_kingdom_bootstrap.json`, which nothing else in the audit reads). It agrees with the fork on E. coli -> human and
+    # disagrees on human -> E. coli, where it excludes zero and the fork's interval does not -- the direction the paper's Table 8
+    # and its discussion rest on. Pinned here so the disagreement cannot drift unnoticed; see PAPER_EDITS.md, "Two bootstrapped
+    # pairs for Table 8's first row".
+    _jb = config.ROOT / "RSI-Crispr" / "Jacky" / "human-boundary" / "results"
+    if (_jb / "cross_kingdom_bootstrap.json").is_file():
+        import json
+
+        _ck = {t["name"]: t for t in json.loads((_jb / "cross_kingdom_bootstrap.json").read_text())["transfers"]}
+        chk(P + "[16] teammate's bootstrap, E. coli -> human: the point", float(_ck["ecoli_to_human"]["point"]), -0.0479, 4)
+        chk(P + "[16]   against the fork's, same direction and settings", float(kb.loc[kb.index[0], "spearman"]), -0.0465, 4)
+        chk(P + "[16]   they differ by", abs(float(_ck["ecoli_to_human"]["point"]) - float(kb.loc[kb.index[0], "spearman"])), 0.0014, 4)
+        chk(P + "[16] teammate's bootstrap, human -> E. coli: the point", float(_ck["human_to_ecoli"]["point"]), -0.0555, 4)
+        chk(P + "[16]   its interval excludes zero", float(_ck["human_to_ecoli"]["hi"] < 0), 1, 0)
+        chk(P + "[16]   the fork's point for the same direction", float(kb.loc[h2e, "spearman"]), -0.0157, 4)
+        chk(P + "[16]   they differ by", abs(float(_ck["human_to_ecoli"]["point"]) - float(kb.loc[h2e, "spearman"])), 0.0398, 4)
+        # the teammate's own aligned-flank run, which Table 8's three Family A rows come from, is the third figure for this quantity
+        _fa = pd.read_csv(_jb / "family_a_kingdom_transfer.csv").set_index("arm")
+        chk(P + "[16]   their aligned-flank base arm, human -> E. coli", float(_fa.loc["base", "human_to_ecoli"]), -0.0101, 4)
+        chk(P + "[16]   which is nearer the fork's figure than their own bootstrap is",
+            float(abs(_fa.loc["base", "human_to_ecoli"] - kb.loc[h2e, "spearman"]) < abs(_fa.loc["base", "human_to_ecoli"] - _ck["human_to_ecoli"]["point"])), 1, 0)
+        chk(P + "[16]   and that run still carries no interval of any kind (columns)", float(len(_fa.columns)), 5, 0)
+
     # ------------------------------------------------------------------------------------------------------------------------------
     # Part 2, entry 13 (closed: the table has an increment column now): the GC-strata table carries no increment column, and the increment is what varies across the strata.
     gs = pd.read_csv(OUT / "gc_strata_ablation.csv").pivot_table(index="stratum", columns="arm", values="spearman")
