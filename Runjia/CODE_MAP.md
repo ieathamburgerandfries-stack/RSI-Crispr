@@ -37,8 +37,6 @@ published matrix: 6,232 columns, no sequences
               10. an audit re-computes every number the report quotes
 ```
 
-The pipeline is drawn as a figure in `results/figures/pipeline.png`.
-
 ## The shape of the code
 
 Organised by what each module is *for* and not by when it was written; the exact totals are the first line of the generated section below. Results are the one place the date shows: `results/` is one flat folder, each file named after the module that writes it.
@@ -229,7 +227,7 @@ A module or result file stays if **any one** of four things holds, and goes only
 
 <!-- generated:begin -->
 
-**124 modules, 43,943 lines** of Python in 12 folders (not counting the `__init__.py` markers).
+**124 modules, 43,727 lines** of Python in 12 folders (not counting the `__init__.py` markers).
 
 #### By the report section each module supports
 
@@ -250,7 +248,7 @@ A module or result file stays if **any one** of four things holds, and goes only
 | Appendix B4 | The flank's shape and 3D structure add nothing that its composition does not already hold | 6 | 1,890 | 10 | build, cohorts, compare, features |
 | Appendix B5 | A boundary experiment, demoted: the dCas9 / CRISPRi screens | 4 | 2,223 | 57 | compare, paper |
 | Appendix C0 | Reproducibility: versions, seeds and protocol | 2 | 780 | 7 | (top), interpret |
-| tooling | the audit, the figures, the guards and this map | 7 | 3,007 | 0 | paper |
+| tooling | the audit, the figures, the guards and this map | 7 | 2,791 | 0 | paper |
 | library | shared code the experiments are built on | 8 | 1,388 | 1 | (top), build |
 | — | no section of the report points at it | 6 | 1,417 | 9 | compare, controls, design, paper |
 
@@ -439,15 +437,15 @@ The tool the project is for: give it a genome and a cut site and it returns the 
 | `family_a_table` | 291 | Family A for any genome: a FASTA file in, the 348 flank columns of every NGG guide out. | — | — |
 | `train_model` | 105 | Fit the two shipped FACER models on all 33,567 curated guides and save them with everything needed to score a new guide. | Part 5 | `tune_configs.json` |
 
-### `sgrna/paper/`  —  24 modules, 8,977 lines
+### `sgrna/paper/`  —  24 modules, 8,761 lines
 
 The tooling the paper rests on: the audit, the figures, the import and reference guards, and the code map.
 
 | module | lines | what it does | reported in | writes |
 |---|---:|---|---|---|
-| `code_map` | 458 | Generate the per-module tables of CODE_MAP.md from the code itself, so the map cannot drift from the files. | tooling | — |
+| `code_map` | 459 | Generate the per-module tables of CODE_MAP.md from the code itself, so the map cannot drift from the files. | tooling | — |
 | `doc_refs` | 187 | Every module, path and Colab script that a document or a docstring names still exists. | tooling | — |
-| `figures` | 699 | The paper's figures, every one drawn from a stored result file. | tooling | — |
+| `figures` | 482 | The paper's figures, every one drawn from a stored result file. | tooling | — |
 | `hooks` | 102 | The audit's whole coupling to experiment code, in one table: every module, function or constant of `sgrna/` that a check imports to recompute a number. | tooling | — |
 | `import_check` | 269 | Every module in the package imports, and importing it writes nothing. | tooling | — |
 | `paper_marks` | 238 | Audit of `PAPER_EDITS.md`: every number that file states about a marked (♄) sentence of the paper, recomputed from the stored file it came from. | Finding 3 | `ablation_main.csv`, `ablation_paper_folds_summary.csv` +14 |

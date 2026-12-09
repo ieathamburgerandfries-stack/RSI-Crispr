@@ -1,11 +1,28 @@
-"""The ACS-format figure set, retired on 9 December 2026 and kept for the record -- NOT part of the pipeline.
+"""Retired figures, kept for the record -- NOT part of the pipeline and imported by nothing.
 
-Seven figures drawn for a single-column ACS submission that the project no longer targets: three schematics (the representation, the
-flank windows, the pipeline flowchart) and four plots -- locality, what the signal is, design rules by kingdom, the attainable ceiling
--- each of which the paper figure set now draws from stored files instead, on three seeds and with intervals. Nothing imports this
-file and `sgrna.paper.figures` does not list it; it is here so the schematics are not lost if the paper ever wants one.
+Two sets, retired on 9 December 2026:
 
-To run it again, copy it back into `sgrna/paper/`, which is where its imports (`..common`, `.figures`) resolve.
+* **the ACS set** (`fig1` to `fig7`): seven figures drawn for a single-column ACS submission the project no longer targets --
+  three schematics (the representation, the flank windows, the pipeline flowchart) and four plots (locality, what the signal is,
+  design rules by kingdom, the attainable ceiling). The paper set draws the four plots from stored files instead, on three seeds
+  and with intervals.
+* **the figures whose point the paper does not carry**: `fig_transfer` (the eukaryotic tables and the transfer back),
+  `fig_rule` (the design rule that inverts between kingdoms), `fig_width` (input width against accuracy) and `fig_cost`
+  (where the fitting time goes) illustrate findings of `PROGRESS_REPORT.md` that the paper reports as tables or not at all; and
+  `fig_pipeline` is the workflow flowchart, which the paper's appendix carries as the authors' own drawing.
+
+Kept rather than deleted because each is a working drawing of a result that still stands, and redrawing one costs an hour.
+
+    PYTHONPATH=. RSI09_ROOT=<project> EXT_OUT=$PWD/results python archive/figures_retired.py --fig transfer
+
+Flags:
+    --fig KEYS    which to draw: comma-separated keys of `FIGS` (1 to 7, transfer, rule, width, cost, pipeline), or `all`
+
+Reads:   the same stored files as `sgrna/paper/figures.py`, plus `config.RESULTS` for the pre-freeze arms the ACS set used.
+Writes:  results/figures/<name>.pdf and .png for each figure drawn -- which is why these are not drawn by default: they would
+         add untracked files to a folder the audit counts. Nothing writes `results/figure_manifest.csv` from here.
+
+Provides: `FIGS` maps every key to its drawing function; the house style and the palette come from `sgrna.paper.figures`.
 """
 from __future__ import annotations
 
@@ -19,8 +36,9 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 
 from sgrna import config
 
-from ..common import OUT
-from .figures import BLUE, DIVERGING, DOUBLE, GRID, INK, INK2, ORANGE, SINGLE, _panel, _save, _style
+from sgrna.common import OUT
+from sgrna.paper.figures import (BLUE, DIVERGING, DOUBLE, GREEN, GRID, INK, INK2, LABEL, ORANGE,
+                                 PURPLE, SINGLE, R, _clean, _median_ci, _panel, _save, _style)
 
 FROZEN = config.RESULTS                      # pre-freeze result files
 
@@ -342,4 +360,236 @@ def fig7():
 
 
 
-FIGS = {"1": fig1, "2": fig2, "3": fig3, "4": fig4, "5": fig5, "6": fig6, "7": fig7}
+def fig_transfer():
+    _style()
+    t = pd.read_csv(R / "eukaryote_transfer.csv")
+    t = t[t.model.str.startswith("pipeline")]
+    t = pd.concat([t[["trained_on", "scored_on", "rho"]], pd.read_csv(R / "transfer_to_ecoli.csv")[["trained_on", "scored_on", "rho"]]], ignore_index=True)
+    cols = list(LABEL)
+    rows = ["E. coli"] + [k for k in LABEL if k != "E. coli"]
+    M = np.full((len(rows), len(cols)), np.nan)
+    for i, a in enumerate(rows):
+        for j, b in enumerate(cols):
+            q = t[(t.trained_on == a) & (t.scored_on == b)]
+            if len(q):
+                M[i, j] = q.rho.iloc[0]
+    k = pd.read_csv(R / "transfer_vs_crisprhal_kingdom.csv")
+    fig = plt.figure(figsize=(DOUBLE, 3.0))
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.55, 1], wspace=0.55)
+    ax = fig.add_subplot(gs[0])
+    im = ax.imshow(M, cmap=DIVERGING, norm=TwoSlopeNorm(vcenter=0, vmin=-0.3, vmax=0.8), aspect="auto")
+    for i in range(M.shape[0]):
+        for j in range(M.shape[1]):
+            if np.isfinite(M[i, j]):
+                ax.text(j, i, f"{M[i, j]:.2f}".replace("0.", ".").replace("-.", "−."), ha="center", va="center", fontsize=4.8, color=INK if abs(M[i, j]) < 0.55 else "white",
+                        fontweight="bold" if rows[i] == cols[j] else "normal")
+    ax.set_xticks(range(len(cols)))
+    ax.set_xticklabels([LABEL[c] for c in cols], rotation=60, ha="right", fontsize=5.6)
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([LABEL[r] for r in rows], fontsize=5.6)
+    ax.set_xlabel("scored on")
+    ax.set_ylabel("trained on")
+    ax.set_title("ρ of a model trained on the row, scored on the column\n(bold diagonal: five-fold CV on the dataset itself)", fontsize=6.2)
+    cb = fig.colorbar(im, ax=ax, fraction=0.035, pad=0.02)
+    cb.ax.tick_params(labelsize=5.5)
+    ax.axhline(0.5, color="white", lw=1.2)
+    ax.axvline(len(cols) - 1.5, color="white", lw=1.2)
+    bx = fig.add_subplot(gs[1])
+    k = k.sort_values("facer_base")
+    y = np.arange(len(k))
+    bx.hlines(y, k.crisprhal_core23, k.facer_base, color=GRID, lw=1.2)
+    bx.plot(k.facer_base, y, "o", color=BLUE, ms=3.6, label="FACER, 20-mer")
+    bx.plot(k.crisprhal_core23, y, "s", color=ORANGE, ms=3.4, label="crisprHAL 2, 23 nt")
+    bx.axvline(0, color=INK2, lw=0.5)
+    bx.set_yticks(y)
+    bx.set_yticklabels([LABEL[d] for d in k.dataset], fontsize=5.6)
+    bx.set_xlabel("ρ on the eukaryotic dataset,\ntrained on E. coli only", fontsize=6.6)
+    bx.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.45, 1.0), ncol=2, fontsize=5.8, handletextpad=0.2, columnspacing=1.0)
+    _clean(bx)
+    bx.grid(axis="x", color=GRID, lw=0.5)
+    bx.grid(axis="y", visible=False)
+    _panel(ax, "a", dx=-0.32)
+    _panel(bx, "b", dx=-0.62)
+    return _save(fig, "extra_transfer")
+
+
+def fig_rule():
+    _style()
+    c = pd.read_csv(R / "eukaryote_contrast_g_minus_t.csv")
+    c = c[~c.underpowered.astype(bool)].copy()
+    from .report_checks_R4 import _contrast_pos20
+    rng = np.random.default_rng(41)
+    extra = []
+    for grp, name in (("TevSpCas9", "C. rodentium"), ("eSpCas9", "E. coli, eSpCas9")):
+        e, lo, hi, n = _contrast_pos20(grp, rng)
+        extra.append(dict(group=name, g_minus_ac_pos20=e, g_minus_ac_lo=lo, g_minus_ac_hi=hi, underpowered=False))
+    c = pd.concat([c, pd.DataFrame(extra)], ignore_index=True)
+    c["lab"] = c.group.map(LABEL).fillna(c.group)
+    c = c.sort_values("g_minus_ac_pos20")
+    fig, ax = plt.subplots(figsize=(SINGLE, 2.5))
+    y = np.arange(len(c))
+    col = [ORANGE if g in ("E. coli", "C. rodentium", "E. coli, eSpCas9") else BLUE for g in c.group]
+    ax.hlines(y, c.g_minus_ac_lo, c.g_minus_ac_hi, color=col, lw=1.0)
+    ax.scatter(c.g_minus_ac_pos20, y, c=col, s=14, zorder=3)
+    ax.axvline(0, color=INK2, lw=0.5)
+    ax.set_yticks(y)
+    ax.set_yticklabels(c.lab, fontsize=5.8)
+    ax.set_xlabel("effect of G at guide position 20, against the mean of A and C\n(SD of the label, 95% bootstrap interval)")
+    _clean(ax)
+    ax.grid(axis="x", color=GRID, lw=0.5)
+    ax.grid(axis="y", visible=False)
+    fig.tight_layout()
+    return _save(fig, "extra_rule")
+
+
+def fig_width():
+    _style()
+    a = pd.read_csv(R / "crisprhal_wide_window_folds.csv")
+    h = pd.read_csv(R / "headtohead.csv")
+    h = h[h.seed == 41].pivot_table(index="fold", columns="arm", values="spearman")
+    order = [("core_23", 23, "curated_all"), ("native_378", 378, "curated_matched"), ("mid_1023", 1023, None), ("wide_2023", 2023, "curated_flank")]
+    fig, ax = plt.subplots(figsize=(SINGLE * 1.15, 2.4))
+    xs = np.array([o[1] for o in order], float)
+    hal = a.pivot_table(index="fold", columns="arm", values="spearman")
+    for f in hal.index:
+        ax.plot(xs, [hal.loc[f, o[0]] for o in order], color=ORANGE, lw=0.4, alpha=0.35)
+    ax.plot(xs, [hal[o[0]].mean() for o in order], color=ORANGE, marker="s", ms=3.6, lw=1.2, label="crisprHAL 2, published configuration")
+    sx = np.array([o[1] for o in order if o[2]], float)
+    for f in h.index:
+        ax.plot(sx, [h.loc[f, o[2]] for o in order if o[2]], color=BLUE, lw=0.4, alpha=0.35)
+    ax.plot(sx, [h[o[2]].mean() for o in order if o[2]], color=BLUE, marker="o", ms=3.6, lw=1.2, label="FACER")
+    ax.set_xscale("log")
+    ax.set_xticks(xs)
+    ax.set_xticklabels(["23\n(guide+PAM)", "378\n(crisprHAL 2's\ninput)", "1,023", "2,023"])
+    ax.set_xlabel("DNA both models are given (nt)")
+    ax.set_ylabel("ρ, five random-row folds (thin lines: folds)")
+    ax.legend(frameon=False, loc="lower right", fontsize=6)
+    _clean(ax)
+    fig.tight_layout()
+    return _save(fig, "extra_width")
+
+
+def _gpu_data():
+    """crisprHAL 2 on the Colab T4 from `cost_gpu.csv` (one row per repeat, written by `colab/cost_gpu.py`): ms per guide by (placement, batch), and the fit seconds."""
+    d = pd.read_csv(R / "cost_gpu.csv")
+    h = d[(d.model == "crisprHAL 2") & (d.unit == "ms/guide")]
+    score = {("host" if pl.startswith("raw") else "card", int(b)): g.value.to_numpy() for (pl, b), g in h.groupby(["placement", "batch"])}
+    return score, d[(d.model == "crisprHAL 2") & (d.what == "fit")].value.to_numpy(), "cost_gpu.csv"
+
+
+def _bar(ax, x, v, color, w):
+    med, lo, hi = _median_ci(v)
+    ax.bar(x, med, width=w, color=color, linewidth=0)
+    ax.errorbar([x], [med], yerr=[[med - lo], [hi - med]], color=INK, lw=0.7, capsize=1.6)
+
+
+def fig_cost():
+    _style()
+    inf = pd.read_csv(R / "cost_repeats_inference.csv")
+    fit = pd.read_csv(R / "cost_repeats_fit.csv")
+    gpu, gpu_fit, _ = _gpu_data()
+    cg = pd.read_csv(R / "cost_gpu.csv")
+    colab_trees = {int(b): g.value.to_numpy() for b, g in cg[(cg.model == "FACER default shape") & (cg.device == "Colab CPU") & (cg.what == "forward")].groupby("batch")}
+    fig, ax = plt.subplots(1, 3, figsize=(DOUBLE * 0.98, 2.8), gridspec_kw=dict(width_ratios=[1.5, 1.0, 1.15]))
+    models = ["FACER default", "FACER tuned", "BoostMEC", "crisprHAL 2"]
+    cols = {"FACER default": BLUE, "FACER tuned": GREEN, "BoostMEC": PURPLE, "crisprHAL 2": ORANGE}
+    batches = [1, 100, 10_000]
+    lo, hi = 10 ** -2.4, 10 ** 2.6
+    for bi, b in enumerate(batches):
+        for mi, m in enumerate(models):
+            _bar(ax[0], bi + (mi - 1.5) * 0.2, inf[(inf.model == m) & (inf.batch == b)].ms_per_guide.to_numpy(), cols[m], 0.18)
+        for mi, (v, c) in enumerate(((gpu.get(("host", b)), ORANGE), (gpu.get(("card", b)), "#f5b08f"), (colab_trees.get(b), BLUE))):
+            if v is not None:
+                _bar(ax[1], bi + (mi - 1) * 0.26, v, c, 0.23)
+    for a in ax[:2]:
+        a.set_yscale("log")
+        a.set_ylim(lo, hi)
+        a.set_xticks(range(3))
+        a.set_xticklabels([f"{b:,}" for b in batches])
+        a.set_xlabel("guides per call", fontsize=6.6)
+        _clean(a)
+    ax[0].set_ylabel("ms per guide (log scale)")
+    ax[0].set_title("Quiet laptop CPU, one thread, raw sequence in", fontsize=6.6, pad=3)
+    ax[1].set_title("Colab T4 session (one VM, not quiet)", fontsize=6.6, pad=3)
+    ax[1].set_yticklabels([])
+    from matplotlib.patches import Patch
+    ax[0].legend(handles=[Patch(color=cols[m], label=m) for m in models], frameon=False, loc="upper right", fontsize=5.8, ncol=2, columnspacing=0.8, handlelength=1.2)
+    ax[1].legend(handles=[Patch(color=ORANGE, label="crisprHAL 2, raw contexts, host to card"), Patch(color="#f5b08f", label="crisprHAL 2, forward pass, batch on the card"),
+                          Patch(color=BLUE, label="FACER's trees (default shape), forward pass, Colab CPU")],
+                 frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=5.4, handlelength=1.2)
+    groups = [("FACER default", fit[fit.model == "FACER default"].wall_seconds.to_numpy(), BLUE),
+              ("FACER tuned", fit[fit.model == "FACER tuned"].wall_seconds.to_numpy(), GREEN),
+              ("BoostMEC, final fit", fit[fit.model == "BoostMEC, final fit"].wall_seconds.to_numpy(), PURPLE),
+              ("BoostMEC, + tree count", fit[fit.model == "BoostMEC, with its tree count"].wall_seconds.to_numpy(), PURPLE),
+              ("crisprHAL 2, laptop CPU", fit[fit.model == "crisprHAL 2"].wall_seconds.to_numpy(), ORANGE), ("crisprHAL 2, T4", gpu_fit, ORANGE)]
+    for i, (lab, v, c) in enumerate(groups):
+        if len(v):
+            _bar(ax[2], i, v, c, 0.62)
+    ax[2].set_yscale("log")
+    ax[2].set_ylim(1, 3000)
+    ax[2].set_xticks(range(len(groups)))
+    ax[2].set_xticklabels([g[0] for g in groups], fontsize=5.6, rotation=40, ha="right", rotation_mode="anchor")
+    ax[2].set_ylabel("seconds for one fit (log scale)")
+    ax[2].set_title("Fitting (laptop: all ten cores)", fontsize=6.6, pad=3)
+    _clean(ax[2])
+    _panel(ax[0], "a", dx=-0.16)
+    _panel(ax[1], "b", dx=-0.1)
+    _panel(ax[2], "c", dx=-0.16)
+    fig.tight_layout()
+    return _save(fig, "extra_cost")
+
+
+def fig_pipeline():
+    """Flowchart: how a number in this paper is produced, including the two leakage controls."""
+    fig, ax = plt.subplots(figsize=(DOUBLE, 2.5))
+    ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
+    stages = [
+        (0.005, "33,567 curated\nguides\n(crisprHAL label)", "#ffffff"),
+        (0.175, "base 6,169 cols\n+ family A 348\n(from the genome)", "#eef4fd"),
+        (0.345, "fixed selector\ntop 450 of 6,517\n(fitted in-fold)", "#eef4fd"),
+        (0.515, "boosted trees\ndepth 5, 4,000\nsquared error", "#eef4fd"),
+        (0.685, "gene-grouped CV\n5 folds × 3 seeds\n+ 100 kb blocks", "#fdf0ea"),
+        (0.855, "audit\nevery number\nrecomputed", "#ffffff"),
+    ]
+    for x, label, fc in stages:
+        ax.add_patch(FancyBboxPatch((x, 0.47), 0.14, 0.33, boxstyle="round,pad=0.008",
+                                    linewidth=0.6, edgecolor=INK2, facecolor=fc))
+        ax.text(x + 0.07, 0.635, label, ha="center", va="center", fontsize=6)
+        if x > 0.01:
+            ax.add_patch(FancyArrowPatch((x - 0.025, 0.635), (x - 0.004, 0.635),
+                                         arrowstyle="-|>", mutation_scale=6, linewidth=0.6, color=INK2))
+    ax.add_patch(FancyBboxPatch((0.065, 0.07), 0.87, 0.29, boxstyle="round,pad=0.008",
+                                linewidth=0.5, edgecolor=ORANGE, facecolor="#fdf0ea", alpha=0.45))
+    ax.text(0.5, 0.295, "leakage controls, because both have bitten this project", ha="center",
+            fontsize=6.3, color=INK, fontweight="bold")
+    ax.text(0.5, 0.185, "whole genes and 100 kb blocks held out, so a positional column cannot score by "
+                        "locus recognition\n"
+                        "train/test Hamming distance reported: minimum 3, no identical guides across any split",
+            ha="center", va="center", fontsize=5.7, color=INK2)
+    ax.text(0.5, 0.90, "every ρ in this paper is produced this way; the sealed-gene experiment puts the "
+                       "adaptive component at +0.009 ρ",
+            ha="center", fontsize=6.3, color=INK2)
+    return _save(fig, "pipeline")
+
+
+FIGS = {"1": fig1, "2": fig2, "3": fig3, "4": fig4, "5": fig5, "6": fig6, "7": fig7,
+        "transfer": fig_transfer, "rule": fig_rule, "width": fig_width, "cost": fig_cost,
+        "pipeline": fig_pipeline}
+
+
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(description="Draw a retired figure. Not part of the pipeline.")
+    ap.add_argument("--fig", default="all", help="comma-separated keys of FIGS, or all")
+    a = ap.parse_args(argv)
+    want = list(FIGS) if a.fig == "all" else [k.strip() for k in a.fig.split(",") if k.strip()]
+    bad = [k for k in want if k not in FIGS]
+    if bad:
+        raise SystemExit(f"unknown figure key(s) {bad}; choose from {', '.join(FIGS)} or all")
+    for k in want:
+        FIGS[k]()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

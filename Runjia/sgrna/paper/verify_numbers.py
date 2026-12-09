@@ -593,8 +593,9 @@ def main():
     print("figures: ACS geometry and completeness")
     import os
     man = pd.read_csv(OUT / "figure_manifest.csv")
-    chk("figures produced", float(len(man)), 7, 0)
-    chk("widest figure within the 7.0 in double-column limit", float(man.width_in.max()), 7.0, 2)
+    chk("figures produced", float(len(man)), 6, 0)
+    # the widest width was pinned at 7.0 while the retired set held a figure drawn to the full double-column limit; the limit itself
+    # is what matters, and the line below checks it
     chk("no figure exceeds the 7.0 in limit", 0.0 if (man.width_in > 7.0 + 1e-6).any() else 1.0, 1, 0)
     chk("deepest figure within the 9.167 in limit", 1.0 if (man.height_in <= 9.167).all() else 0.0, 1, 0)
     # ACS takes a figure at a single column (<= 3.33 in) or across two (4.167 to 7.0 in), and nothing in between. Until 9 December
@@ -603,8 +604,8 @@ def main():
     _legal = ((man.width_in <= 3.33 + 1e-6) | ((man.width_in >= 4.167 - 1e-6) & (man.width_in <= 7.0 + 1e-6))).all()
     chk("every figure is a legal ACS column width (<= 3.33 single, 4.167 to 7.0 double)", 1.0 if _legal else 0.0, 1, 0)
     _fd = OUT / "figures"
-    chk("every figure has a vector PDF", float(sum((_fd / f"{n_}.pdf").exists() for n_ in man.figure)), 7, 0)
-    chk("every figure has a 600 dpi PNG", float(sum((_fd / f"{n_}.png").exists() for n_ in man.figure)), 7, 0)
+    chk("every figure has a vector PDF", float(sum((_fd / f"{n_}.pdf").exists() for n_ in man.figure)), 6, 0)
+    chk("every figure has a 600 dpi PNG", float(sum((_fd / f"{n_}.png").exists() for n_ in man.figure)), 6, 0)
 
     print("figure 2: the shift null, against a de-duplicated baseline")
     _sh = pd.read_csv(config.RESULTS / "shift_null.csv").sort_values("shift_bp")
@@ -1042,7 +1043,7 @@ def main():
 
     # Five modules read a teammate's files from the shared repository beside the fork, and every one of those checks is guarded by
     # `exists()`. The shared repository stopped being kept checked out on 7 December (EXTENSION_LOG.md section 75), so without this
-    # notice a green total would quietly stand for 64 fewer checks than the same command ran that morning.
+    # notice a green total would quietly stand for 65 fewer checks than the same command ran that morning.
     _teammates = config.ROOT / "RSI-Crispr"
     if not _teammates.exists():
         print(f"\n  NOTE  the teammates' files are not on this machine: {_teammates} is not checked out, so every check that")

@@ -8,7 +8,8 @@ section of `PROGRESS_REPORT.md` that cites them most (or, for a file the report 
 Within a group the order is alphabetical.
 
 * **`results/`** holds every tracked result file in one folder, a file named after the module that writes it, plus three subfolders.
-  `figures/` holds the six figures the paper can use and the pipeline flowchart `CODE_MAP.md` embeds, drawn by `sgrna/paper/figures.py`.
+  `figures/` holds the six figures the paper can use, drawn by `sgrna/paper/figures.py`; a figure whose point the paper does not
+  carry is not kept there, and its drawing code is in `archive/figures_retired.py`, which nothing imports.
   `interp_hal_cache/` holds the attribution readings the interpretability comparison loads: `hal_*.npz` can only be made in the
   TensorFlow environment (`sgrna/interpret/hal_readout.py`), `facer_*.npz` are made here, and `interpret/vs_crisprhal_interpret.py`
   reads both back, so the folder is a store and not a cache its name could be mistaken for. `rederived/` holds re-derivations of
@@ -21,7 +22,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**461 files** in 23 groups.
+**459 files** in 23 groups.
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
 
@@ -536,8 +537,6 @@ Within a group the order is alphabetical.
 | `figures/fig5_ceiling.png` | 388.4 | figure | — |  |
 | `figures/figA1_composition.pdf` | 26.0 | figure | — |  |
 | `figures/figA1_composition.png` | 287.7 | figure | — |  |
-| `figures/pipeline.pdf` | 27.8 | figure | — |  |
-| `figures/pipeline.png` | 238.7 | figure | — |  |
 
 ### not placed in a section (kept by decision; see CODE_MAP.md, "What looks removable and is kept")
 
