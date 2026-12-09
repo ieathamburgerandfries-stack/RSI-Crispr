@@ -15,7 +15,9 @@ Two markers are used in the Doc, and nothing else is ever written there from thi
 to be human written"). Numbers, cells, rows and columns have been corrected in the Doc when asked for; prose is marked and left
 for a person.
 
-Counted in the Doc at 12:10 on 8 December: **ten ♄**, five in the report tab and five in the appendix, and **no 🜸**. The
+Counted in the Doc at 12:10 on 8 December: **ten ♄**, five in the report tab and five in the appendix, and **no 🜸**. One more
+was placed at 12:24 on 9 December, on the appendix's own first line (entry 19), which makes **eleven**: both live tabs were read
+again that morning to confirm what the paper carries, and were byte-identical to the 8 December read apart from that mark. The
 marker has now done its work twice: the teammate rewrote all thirteen 🜸 passages of 7 December in their own words and took the
 marks off, and the one placed on Table 8's caption the next morning is gone too -- deleted rather than rewritten, with an interval
 statement of their own put on Table 5's caption instead, which is what entry 18 is about. Entry numbers below are the original
@@ -169,13 +171,40 @@ caption that makes them read as intervals.
 **Suggested:** say in the caption which column carries the intervals ("95% confidence intervals where a window length was
 selected; the purine and amino rows give the span of the fourteen window estimates"), or put the two cells back into words.
 
+### Part 2, entry 19 — Appendix, first line: the repository the paper sends readers to (new, 9 December)
+
+<!-- quoted:begin -->
+> Repo: https://github.com/mqj95962-max/RSI09-CRISPR
+<!-- quoted:end -->
+
+That repository exists and is public, and it holds **two things**: `FINAL_baseline_ecoli_sgRNA_model_5seeds.py` and a `Jacky/`
+folder. It has **no `Runjia/` folder at all**, and it was last pushed to on 22 November. So every file the appendix cites -- the
+`File:` and `Files:` lines of E.1 to F.6, and its own closing sentence, "Files are in `Runjia/results/` of the shared repository"
+-- points into a tree that is not there, and the code the "Codes used" lines name is not there either.
+
+The shared repository the appendix means is **`https://github.com/smal-boi/RSI-Crispr`** (public, pushed to on 9 December). It is
+where `Runjia/` lives, where every cited file sits under `Runjia/results/`, and where `Runjia/results/INDEX.md` lists all 459 of
+them with the module that writes each one and whether a claim, the audit or neither reads it. Jacky's folders, which the closing
+sentence also points to, are in the same repository.
+
+**Suggested:** replace the URL with the shared repository's, and, if the intention was to publish a smaller tree for readers, say
+which repository holds the code and which holds the files.
+
+*Not audited by `paper_marks.py`:* this entry rests on what two GitHub repositories contain, which was checked with the GitHub API
+on 9 December. The audit makes no network calls, so the check cannot live there; the local half of it -- that the code names the
+appendix gives resolve to files that exist -- is audited, and is what found the `.pyw` below.
+
 ## 🜸 — none
 
 Nothing in either live tab is written from this side. The sentence this file listed here at 00:40 -- the one on Table 8's caption
 giving the interval definition -- was deleted during the morning, so what it said is outstanding again and is in the Table 8
 section below.
 
-**Not marked, and why.** Numbers that replaced numbers in cells that already existed -- Tables 5, 6 and 8 and Appendix Table 3.5
+**Not marked, and why.** `a_flank_fast.pyw` in appendix A.2's "Codes used" line is a one-character slip for
+`sgrna/build/a_flank_fast.py`, the only one of the **26** code files the appendix names that does not resolve: the other 25 all
+exist, 23 in the fork and two (`run_human_boundary.py`, `run_human_strand_audit.py`) in `Jacky/human-boundary/scripts/`. A typo in
+a file name is not a wrong claim, so it is listed here rather than marked in the Doc. Numbers that replaced numbers in cells that
+already existed -- Tables 5, 6 and 8 and Appendix Table 3.5
 -- are measurements put there on instruction, so they carry no authorship and are left unmarked. Whole rows and columns added from
 this side are marked at their label or header, which is the only prose in them.
 

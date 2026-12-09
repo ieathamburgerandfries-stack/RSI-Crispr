@@ -2,7 +2,8 @@
 
 Six figures, every one drawn. A figure is here only when it does something the paper's tables cannot: show a shape (a decay, a
 plateau, a curve), or show a result the text states without evidence beside it. A figure whose point the paper does not carry is not
-kept here unused -- it is in `archive/figures_retired.py`, which nothing imports.
+kept here unused and not kept at all: the ACS set, the four extras and the workflow flowchart were deleted on 9 December 2026 (git
+history holds them; `EXTENSION_LOG.md` sections 83 to 85 say what each was).
 
   fig1_reach          replaces Table 4 and gives Table 5 its evidence: the gain left when the flank is read from DNA a given distance
                       away (1 bp to 1 Mb) and the window-length sweep, where the 150-500 nt plateau the text claims is visible
@@ -37,8 +38,8 @@ Writes:  results/figures/<name>.pdf and results/figures/<name>.png (600 dpi) for
          (one row per figure drawn: name, width and height in inches).
 
 Provides: `PAPER` lists the six keys; `FIGS` maps every key to its drawing function, each of which draws, saves and returns its
-  manifest row; `_style`, `_save`, `_panel`, `_clean`, `_median_ci` and the palette are the house style, imported only by
-  `archive/figures_retired.py`; `main(argv=None)` is the command above.
+  manifest row; `_style`, `_save`, `_panel`, `_clean`, `_median_ci` and the palette are the house style, imported by nothing else;
+  `main(argv=None)` is the command above.
 """
 from __future__ import annotations
 

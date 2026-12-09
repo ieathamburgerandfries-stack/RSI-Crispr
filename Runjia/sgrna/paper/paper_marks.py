@@ -56,9 +56,18 @@ from __future__ import annotations
 
 import pandas as pd
 
+from .. import config
 from ..common import OUT
 
 P = "paper marks: "
+
+# The code files the appendix's "Codes used:" lines name, in its own order, quoted from the Doc on 9 December 2026. Entry 19 rests on
+# these resolving: a reader who follows the appendix has to be able to find each one.
+CITED_CODE = ("build_guide_index.py", "genome.py", "qct.py", "config.py", "a_flank.py", "a_flank_fast.pyw", "__init__.py",
+              "build_features.py", "b_energy.py", "c_folding.py", "d_mechanics.py", "e_nucleoid.py", "f_methylation.py",
+              "g_transcription.py", "h_offtarget.py", "i_shape.py", "shape_build.py", "dnashape.py", "geom.py", "j_periodicity.py",
+              "d_supercoiling.py", "run_ablation.py", "curated_ablation.py", "family_a_controls.py", "run_human_boundary.py",
+              "run_human_strand_audit.py")
 
 
 def run(chk) -> None:
@@ -229,6 +238,22 @@ def run(chk) -> None:
     chk(P + "[12] published, shift null: the smallest non-zero offset the table holds (bp)",
         float(sn.loc[sn.shift_bp > 0, "shift_bp"].min()), 1000, 0)
     chk(P + "[12]   offsets below 1 kb", float((sn.shift_bp.between(1, 999)).sum()), 0, 0)
+
+
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # Part 2, entry 19: the code files the appendix names resolve -- the local half of the entry, whose other half (what the two
+    # GitHub repositories contain) needs a network call and so is not audited.
+    _fork = {p.name for p in (OUT.parent / "sgrna").rglob("*.py")}
+    chk(P + "[19] code files the appendix names", float(len(CITED_CODE)), 26, 0)
+    chk(P + "[19]   of them in the fork", float(sum(n in _fork for n in CITED_CODE)), 23, 0)
+    _out = [n for n in CITED_CODE if n not in _fork]
+    chk(P + "[19]   not in the fork", float(len(_out)), 3, 0)
+    chk(P + "[19]   while a_flank_fast.py does exist in the fork", float("a_flank_fast.py" in _fork), 1, 0)
+    _mates = config.ROOT / "RSI-Crispr"
+    if _mates.is_dir():
+        _theirs = {q.name for q in _mates.rglob("*.py") if "Runjia" not in q.parts}
+        chk(P + "[19]   of those three, in a teammate's folder", float(sum(n in _theirs for n in _out)), 2, 0)
+        chk(P + "[19]   so resolving nowhere (a_flank_fast.pyw)", float(sum(n not in _theirs for n in _out)), 1, 0)
 
 
 if __name__ == "__main__":

@@ -217,6 +217,27 @@ A module or result file stays if **any one** of four things holds, and goes only
 | `results/asymmetry_strand_audit.csv` (`interpret/flank_signal.py`) | completed work that no section of the report mentions | *Is the PAM-side flank's advantage a transcription effect?* On the published matrix family A gains +0.072 from the downstream flank and +0.027 from the upstream one. The orientation test cannot be run on that screen (all 13,879 guides joined to the gene table are on the template strand); the expression-conditioned test can, and the gap is flat across expression terciles. Kept at the user's decision of 22 November 2026 |
 | `results/memory_comparison.csv` (`cost/cost.py --what memory`) | no section of the report gives a memory figure | one fold's peak memory is about five times lower with the stored reduced matrix (0.65 GB) than with all 6,517 columns, at ρ 0.682 against 0.694; a dense network on the reduced columns trains more than four times faster at the same ρ. Kept at the user's decision of 22 November 2026 |
 
+### What the paper leaves out, and why its code stays
+
+The report is wider than the paper written from it, so a second question follows the four rules above: if the paper does not carry a
+finding, can its code go? Both live tabs of the paper were read on 9 December 2026 and searched for each candidate. **Two findings
+are genuinely absent and neither one's code can leave**, because in both cases the code is load-bearing for something the paper
+*does* carry:
+
+| absent from the paper | its code | why the code stays |
+|---|---|---|
+| the model blend -- no occurrence of *blend*, *ensemble*, *mixture*, *CatBoost* or *MLP* in either tab, and the one *CNN* is crisprHAL's own architecture | `tuning/mix_ecoli`, `tuning/mlp_worker` | `compare/vs_crisprhal` and `cost/latency` import `mix_ecoli` at four places: it is the champion machinery behind the paper's Tables 10 and 11, not only the blend finding |
+| the dCas9 / CRISPRi boundary experiment (Appendix B5 of the report). The paper's one surviving mention is the appendix F.5.1 sentence that states a CRISPRi result as an *E. coli* one, which `PAPER_EDITS.md` entry 4 marks | `compare/crispri_screens`, `compare/cui_screen`, `compare/strand` | `paper/reproduce.py` launches five `--reproduce` cases from these three, and `report_checks_R2`, `R6` and `R8` recompute report numbers from `cui_screen.csv` and ten more of their files |
+
+A third candidate turned out not to be absent at all: the **shape** work is in the paper three times -- appendix B.9 (Family I), E.3
+(the joint, shape and capacity stress test) and F.5.3 (shape, mechanics and folding rebuilt for human) -- and B.9's "Codes used"
+line names `i_shape.py`, `shape_build.py`, `dnashape.py` and `geom.py` outright. A guess about what a paper drops is worth
+checking against the paper before any file moves.
+
+The general shape of the answer: the paper is the report's external face, the report is audited against the code, and the audit's
+`--reproduce` mode runs the code. Code can leave the package only when all three agree it is unused, which is why the figures whose
+point the paper does not carry could be deleted on 9 December and no module could.
+
 ## What this code does not show
 
 - The lead over crisprHAL 2 is a statement about the two models **as shipped**, which is how both are used in practice. Whether boosted trees beat its architecture under equal tuning is a separate question that has not been tested (the Colab script `colab/crisprhal_retune_own_splits.py` is written, not run).
@@ -227,7 +248,7 @@ A module or result file stays if **any one** of four things holds, and goes only
 
 <!-- generated:begin -->
 
-**124 modules, 43,727 lines** of Python in 12 folders (not counting the `__init__.py` markers).
+**124 modules, 43,754 lines** of Python in 12 folders (not counting the `__init__.py` markers).
 
 #### By the report section each module supports
 
@@ -235,7 +256,7 @@ A module or result file stays if **any one** of four things holds, and goes only
 |---|---|---:|---:|---:|---|
 | Finding 1 | The published representation is a re-encoding of the guide, and holds about twenty variables | 4 | 2,030 | 37 | build, controls, interpret, paper |
 | Finding 2 | The DNA around the cut site predicts cutting — the one large effect, and it is local and compositional | 5 | 2,009 | 47 | controls, harness, interpret, paper |
-| Finding 3 | The effect belongs to the DNA, and transfers | 6 | 2,035 | 47 | build, compare, controls, paper |
+| Finding 3 | The effect belongs to the DNA, and transfers | 6 | 2,060 | 47 | build, compare, controls, paper |
 | Finding 4 | The model is out of *material*, and the tuning gain is evidence for it | 2 | 821 | 19 | cohorts, tuning |
 | Finding 5 | On a redundant matrix, per-column importance is unstable across fits, but SHAP at block level and edit tests are faithful; FACER is interpretable, more faithful than crisprHAL 2, and ties or splits with it on stability, truth and compressibility depending on the reading used | 6 | 3,020 | 47 | interpret, paper |
 | Finding 7 | What the signal is made of: GC over a few hundred bases, a seed region that inverts between kingdoms, and the two coupled | 3 | 1,547 | 37 | compare, interpret, paper |
@@ -248,7 +269,7 @@ A module or result file stays if **any one** of four things holds, and goes only
 | Appendix B4 | The flank's shape and 3D structure add nothing that its composition does not already hold | 6 | 1,890 | 10 | build, cohorts, compare, features |
 | Appendix B5 | A boundary experiment, demoted: the dCas9 / CRISPRi screens | 4 | 2,223 | 57 | compare, paper |
 | Appendix C0 | Reproducibility: versions, seeds and protocol | 2 | 780 | 7 | (top), interpret |
-| tooling | the audit, the figures, the guards and this map | 7 | 2,791 | 0 | paper |
+| tooling | the audit, the figures, the guards and this map | 7 | 2,793 | 0 | paper |
 | library | shared code the experiments are built on | 8 | 1,388 | 1 | (top), build |
 | — | no section of the report points at it | 6 | 1,417 | 9 | compare, controls, design, paper |
 
@@ -437,7 +458,7 @@ The tool the project is for: give it a genome and a cut site and it returns the 
 | `family_a_table` | 291 | Family A for any genome: a FASTA file in, the 348 flank columns of every NGG guide out. | — | — |
 | `train_model` | 105 | Fit the two shipped FACER models on all 33,567 curated guides and save them with everything needed to score a new guide. | Part 5 | `tune_configs.json` |
 
-### `sgrna/paper/`  —  24 modules, 8,761 lines
+### `sgrna/paper/`  —  24 modules, 8,788 lines
 
 The tooling the paper rests on: the audit, the figures, the import and reference guards, and the code map.
 
@@ -445,10 +466,10 @@ The tooling the paper rests on: the audit, the figures, the import and reference
 |---|---:|---|---|---|
 | `code_map` | 459 | Generate the per-module tables of CODE_MAP.md from the code itself, so the map cannot drift from the files. | tooling | — |
 | `doc_refs` | 187 | Every module, path and Colab script that a document or a docstring names still exists. | tooling | — |
-| `figures` | 482 | The paper's figures, every one drawn from a stored result file. | tooling | — |
+| `figures` | 483 | The paper's figures, every one drawn from a stored result file. | tooling | — |
 | `hooks` | 102 | The audit's whole coupling to experiment code, in one table: every module, function or constant of `sgrna/` that a check imports to recompute a number. | tooling | — |
 | `import_check` | 269 | Every module in the package imports, and importing it writes nothing. | tooling | — |
-| `paper_marks` | 238 | Audit of `PAPER_EDITS.md`: every number that file states about a marked (♄) sentence of the paper, recomputed from the stored file it came from. | Finding 3 | `ablation_main.csv`, `ablation_paper_folds_summary.csv` +14 |
+| `paper_marks` | 263 | Audit of `PAPER_EDITS.md`: every number that file states about a marked (♄) sentence of the paper, recomputed from the stored file it came from. | Finding 3 | `ablation_main.csv`, `ablation_paper_folds_summary.csv` +14 |
 | `paper_numbers` | 133 | Audit of every number in the paper (point form): each is recomputed from a stored result file, as `verify_numbers` does for the report. | Finding 2 | `blend_with_hal.csv`, `clean_vs_hal.csv` +7 |
 | `paper_numbers_A` | 444 | Audit of the numbers in the draft paper's claims [0]-[19], [35]-[45] (group A): data sets and methods, the flank effect, its mechanism and the appendix constraints. | Appendix A | `ablation_curated.csv`, `ablation_curated_gene.csv` +41 |
 | `paper_numbers_B` | 319 | Audit of the numbers in the draft paper's claims [20]-[28], [32]-[34] and [49] (group B): every number is recomputed from a stored result file and compared with the value the paper prints. | Finding 3 | `ablation_curated.csv`, `ceiling_parametric.csv` +21 |
@@ -466,7 +487,7 @@ The tooling the paper rests on: the audit, the figures, the import and reference
 | `report_numbers` | 44 | Audit of the numbers added to the report by the line-by-line review of 23 Nov 2026 (modules R1 to R8 and CIT). | — | — |
 | `reproduce` | 230 | Do the modules still write the files the audit reads? | tooling | — |
 | `standalone` | 38 | Run one audit module on its own, with the same pass rule as the whole audit. | Appendix B3 | — |
-| `verify_numbers` | 1062 | Audit: recompute every headline number of Appendix B4 and the Finding 3 addendum from the result files and compare with the value typed into the report. | tooling | — |
+| `verify_numbers` | 1063 | Audit: recompute every headline number of Appendix B4 and the Finding 3 addendum from the result files and compare with the value typed into the report. | tooling | — |
 
 #### Old paths, for documents written before the reorganisations
 
