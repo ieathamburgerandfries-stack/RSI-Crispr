@@ -597,7 +597,11 @@ def main():
     chk("widest figure within the 7.0 in double-column limit", float(man.width_in.max()), 7.0, 2)
     chk("no figure exceeds the 7.0 in limit", 0.0 if (man.width_in > 7.0 + 1e-6).any() else 1.0, 1, 0)
     chk("deepest figure within the 9.167 in limit", 1.0 if (man.height_in <= 9.167).all() else 0.0, 1, 0)
-    chk("single-column figure is within 3.33 in", float(man.width_in.min()), 3.33, 2)
+    # ACS takes a figure at a single column (<= 3.33 in) or across two (4.167 to 7.0 in), and nothing in between. Until 9 December
+    # the set held one single-column figure and this line pinned its width; the paper set is all double-column, so the rule is checked
+    # as a rule instead of as a number.
+    _legal = ((man.width_in <= 3.33 + 1e-6) | ((man.width_in >= 4.167 - 1e-6) & (man.width_in <= 7.0 + 1e-6))).all()
+    chk("every figure is a legal ACS column width (<= 3.33 single, 4.167 to 7.0 double)", 1.0 if _legal else 0.0, 1, 0)
     _fd = OUT / "figures"
     chk("every figure has a vector PDF", float(sum((_fd / f"{n_}.pdf").exists() for n_ in man.figure)), 7, 0)
     chk("every figure has a 600 dpi PNG", float(sum((_fd / f"{n_}.png").exists() for n_ in man.figure)), 7, 0)

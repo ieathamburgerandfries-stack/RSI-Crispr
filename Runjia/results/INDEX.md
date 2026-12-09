@@ -7,10 +7,13 @@ Files are grouped by the
 section of `PROGRESS_REPORT.md` that cites them most (or, for a file the report does not name, that cites the module that writes it).
 Within a group the order is alphabetical.
 
-* **`results/`** holds every tracked result file in one folder, a file named after the module that writes it, plus `figures/` (the seven
-  publication figures), `interp_hal_cache/` (the interpretability caches made in the TensorFlow environment) and `rederived/` (the
-  re-derivations of seven result files whose producing code had been lost, kept as evidence that they can be rebuilt,
-  `sgrna/controls/rederive.py`). Until 27 November 2026 the files made after the 11 October 2026 freeze lived in a `post_freeze/` subfolder;
+* **`results/`** holds every tracked result file in one folder, a file named after the module that writes it, plus three subfolders.
+  `figures/` holds the six figures the paper can use and the pipeline flowchart `CODE_MAP.md` embeds, drawn by `sgrna/paper/figures.py`.
+  `interp_hal_cache/` holds the attribution readings the interpretability comparison loads: `hal_*.npz` can only be made in the
+  TensorFlow environment (`sgrna/interpret/hal_readout.py`), `facer_*.npz` are made here, and `interpret/vs_crisprhal_interpret.py`
+  reads both back, so the folder is a store and not a cache its name could be mistaken for. `rederived/` holds re-derivations of
+  twelve result files whose producing code had been lost (`sgrna/controls/rederive.py`): every one of the twelve has the same name as
+  the file it checks, which is why they are kept in a folder of their own rather than merged into `results/`. Until 27 November 2026 the files made after the 11 October 2026 freeze lived in a `post_freeze/` subfolder;
   no file name occurred in both, and the move was made by a script and checked by the audit and `./run_audit.sh --reproduce`.
 * **Role.** *audited*: a number from the file is recomputed by `./run_audit.sh`. *cited*: a document names the file. *receipt*: the
   file is written by a module whose conclusion the report states, without naming the file; it is the evidence for that sentence and
@@ -18,7 +21,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**480 files** in 22 groups.
+**461 files** in 23 groups.
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
 
@@ -57,8 +60,8 @@ Within a group the order is alphabetical.
 | `seqnet_matched.csv` | 1.3 | cited | `seqnet`, `report_checks_R2` | model, flank, seed, fold, r2, spearman, seconds |
 | `shift_null.csv` | 0.5 | audited | `family_a_controls`, `paper_marks`, `paper_numbers_A`, `report_checks_R2`, `report_checks_R7` | shift_bp, n_flank_cols, spearman, spearman_sd, r2 |
 | `signal_corr.csv` | 6.2 | cited | `flank_signal`, `paper_numbers_D` | window_nt, side, statistic, marginal, partial_given_target_gc |
-| `signal_decile.csv` | 0.9 | cited | `flank_signal`, `figures_paper`, `paper_numbers_D` | decile, n, flank_gc, mean_label, lo, hi, gap_vs_rest |
-| `signal_slope.csv` | 2.1 | cited | `flank_signal`, `figures_paper`, `paper_numbers_D` | base, n, spearman, lo, hi, quintile, flank_gc … |
+| `signal_decile.csv` | 0.9 | cited | `flank_signal`, `paper_numbers_D` | decile, n, flank_gc, mean_label, lo, hi, gap_vs_rest |
+| `signal_slope.csv` | 2.1 | cited | `flank_signal`, `paper_numbers_D` | base, n, spearman, lo, hi, quintile, flank_gc … |
 | `signal_target_gc.csv` | 0.7 | cited | `flank_signal`, `paper_numbers_D` | quintile, target_gc_mean, n, rho_base, rho_with_flank, gain, gain_lo … |
 | `why_inflation.csv` | 0.5 | cited | `family_a_controls`, `paper_numbers_C`, `report_checks_R8` | sub_seed, n_rows, family, spearman, d_spearman |
 | `window_robustness.csv` | 0.2 | cited | `family_a_controls`, `report_checks_R7` | arm, n_cols, spearman, spearman_sd, d_spearman, d_published_windows, difference |
@@ -84,7 +87,7 @@ Within a group the order is alphabetical.
 | `transfer_esp_unseen_guides.csv` | 0.2 | cited | `transfer`, `paper_marks`, `report_checks_R2` | arm, scope, spearman |
 | `transfer_model.csv` | 4.8 | cited | `family_a_by_organism`, `transfer`, `paper_marks`, `paper_numbers_B`, `paper_numbers_C`, `report_checks_R2` | source, target, arm, model, seed, n_train, n_test … |
 | `transfer_retention.csv` | 20.6 | cited | `transfer`, `paper_marks`, `paper_numbers_B` | source, target, model, arm, seed, fold, rows … |
-| `transfer_vs_crisprhal_kingdom.csv` | 1.5 | cited | `transfer`, `vs_crisprhal`, `figures_paper`, `paper_numbers_D` | dataset, species, n, facer_base, crisprhal_core23, own_cv_rho, facer_retained … |
+| `transfer_vs_crisprhal_kingdom.csv` | 1.5 | cited | `transfer`, `vs_crisprhal`, `paper_numbers_D` | dataset, species, n, facer_base, crisprhal_core23, own_cv_rho, facer_retained … |
 | `transfer_vs_crisprhal_nuclease.csv` | 1.4 | cited | `transfer`, `vs_crisprhal`, `paper_numbers_D` | part, subset, n, model, rho, crisprhal, diff … |
 
 ### Finding 4 — The model is out of *material*, and the tuning gain is evidence for it
@@ -146,13 +149,6 @@ Within a group the order is alphabetical.
 | `interp_compare_validity.csv` | 2.9 | audited | `vs_crisprhal_interpret`, `report_checks_R3` | model, fit, readout, spearman, pearson, cells |
 | `interp_compare_validity_diff.csv` | 0.3 | audited | `vs_crisprhal_interpret`, `report_checks_R1`, `report_checks_R3` | model, readout, fit, spearman_minus_crisprhal, lo, hi |
 | `interp_counterfactual.csv` | 1.0 | cited | `interp_extra`, `report_checks_R3` | edit, mean_change, ci_lo, ci_hi, sd_across_guides, guides, label_sd |
-| `interp_hal_cache/facer_compact_sensitivity_n.csv` | 0.9 | receipt | `vs_crisprhal_interpret`, `check_design` | unit, n, n_blocks, attribution, pearson, se, subsets … |
-| `interp_hal_cache/facer_flank_edits.csv` | 1.1 | receipt | `vs_crisprhal_interpret`, `check_design` | model, edit, mean_change, ci_lo, ci_hi, sd_across_guides, guides … |
-| `interp_hal_cache/facer_full_sensitivity_n.csv` | 1.0 | receipt | `vs_crisprhal_interpret`, `check_design` | unit, n, n_blocks, attribution, pearson, se, subsets … |
-| `interp_hal_cache/guides_1500.csv` | 56.5 | receipt | `hal_readout`, `vs_crisprhal_interpret` | protospacer, y |
-| `interp_hal_cache/hal_eg_draws_control.csv` | 0.4 | audited | `hal_readout` | n_blocks_removed, draws, pearson, se |
-| `interp_hal_cache/hal_flank_edits.csv` | 1.0 | receipt | `hal_readout`, `vs_crisprhal_interpret` | edit, mean_change, ci_lo, ci_hi, sd_across_guides, guides, label_sd |
-| `interp_hal_cache/hal_sensitivity_n.csv` | 0.9 | receipt | `hal_readout`, `vs_crisprhal_interpret` | unit, n, attribution, pearson, se, subsets, rows |
 | `interp_interaction_blocks.csv` | 3.6 | cited | `interp_extra`, `report_checks_R3` | , flank: bases within 10 nt, flank: quantum within 10 nt, flank: window composition, flank: window quantum, protospacer indicators: pos 1-5 (PAM-distal), protospacer indicators: pos 16-20 (seed) … |
 | `interp_interaction_pairs.csv` | 1.1 | cited | `interp_extra`, `report_checks_R3` | col_i, col_j, mean_abs_interaction |
 | `interp_interactions.csv` | 0.3 | cited | `interp_extra`, `report_checks_R3` | rows, columns, var_total, var_main, var_interaction, share_variance_interaction, share_variance_main … |
@@ -163,15 +159,13 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `cost_gpu.csv` | 275.1 | cited | `figures_paper`, `paper_numbers_D` | model, device, placement, what, batch, rep, value … |
-| `eukaryote_contrast_g_minus_t.csv` | 5.9 | audited | `eukaryote_rules`, `figures_paper`, `paper_numbers_B`, `paper_numbers_D`, `report_checks_R4` | group, n, species, underpowered, g_minus_t_pos20, pos20_lo, pos20_hi … |
+| `eukaryote_contrast_g_minus_t.csv` | 5.9 | audited | `eukaryote_rules`, `paper_numbers_B`, `paper_numbers_D`, `report_checks_R4` | group, n, species, underpowered, g_minus_t_pos20, pos20_lo, pos20_hi … |
 | `eukaryote_flank_step.csv` | 2.3 | audited | `eukaryote_rules`, `report_checks_R4` | dataset, species, n, flank_gc_at_decile_edge, gap_sd, lo, hi … |
 | `eukaryote_map_pairs.csv` | 10.9 | audited | `eukaryote_rules`, `paper_numbers_B`, `report_checks_R4`, `report_checks_R5` | a, b, species_a, species_b, same_library, rho, lo … |
 | `eukaryote_maps.csv` | 61.9 | receipt | `eukaryote_rules` | dataset, position, base, effect_sd |
 | `eukaryote_orientation.csv` | 4.1 | audited | `eukaryote_rules`, `paper_numbers_A`, `paper_numbers_B`, `paper_numbers_D`, `report_checks_R4` | dataset, species, library, n, sign, median_tool_rho, tools_agreeing … |
-| `eukaryote_transfer.csv` | 29.9 | audited | `eukaryote_rules`, `vs_crisprhal`, `figures_paper`, `paper_numbers_C`, `paper_numbers_D`, `report_checks_R4` | model, trained_on, scored_on, rho, within, species_trained, species_scored … |
-| `figure_manifest_paper.csv` | 0.2 | receipt | `figures_paper` | figure, width_in, height_in |
-| `flank_scale.csv` | 48.9 | cited | `curated_ablation`, `flank_scale`, `family_a_by_organism`, `figures_paper`, `paper_marks`, `paper_numbers_D`, `report_checks_R8` | part, arm, seed, fold, rho |
+| `eukaryote_transfer.csv` | 29.9 | audited | `eukaryote_rules`, `vs_crisprhal`, `paper_numbers_C`, `paper_numbers_D`, `report_checks_R4` | model, trained_on, scored_on, rho, within, species_trained, species_scored … |
+| `flank_scale.csv` | 48.9 | cited | `curated_ablation`, `flank_scale`, `family_a_by_organism`, `paper_marks`, `paper_numbers_D`, `report_checks_R8` | part, arm, seed, fold, rho |
 | `flank_scale_summary.csv` | 10.5 | cited | `flank_scale`, `paper_marks`, `paper_numbers_D` | part, arm, base_rho, n_folds, rho, gain, gain_sd_over_folds … |
 | `hypotheses_audit_gate.csv` | 0.4 | audited | `mechanism` | base_at_20, n, label_sd, share_in_lowest_quartile, rho_all, rho_above_global_q25, n_above |
 | `hypotheses_audit_scale.csv` | 0.6 | audited | `mechanism`, `paper_numbers_A` | window_nt, flank_gc_at_decile_edge, deficit, deficit_in_sd, rho_below, rho_above, rho_full |
@@ -196,9 +190,9 @@ Within a group the order is alphabetical.
 | `mechanism_position_base_compare.csv` | 4.9 | audited | `mechanism`, `paper_numbers_A`, `paper_numbers_B`, `report_checks_R4` | position, base, ecoli, human, ecoli_clear, human_clear, inverts |
 | `mechanism_position_base_human.csv` | 6.1 | receipt | `mechanism` | position, base, n, effect_sd, lo, hi, clear_of_zero |
 | `novel_relative_composition.csv` | 0.2 | audited | `mechanism` | columns, crod_rho, home_cv_rho, n_crod, n_home |
-| `novel_resolution.csv` | 0.7 | audited | `mechanism`, `figures_paper`, `paper_numbers_A`, `report_checks_R4` | arm, n_cols, rho, sd, n_fits |
+| `novel_resolution.csv` | 0.7 | audited | `mechanism`, `paper_numbers_A`, `report_checks_R4` | arm, n_cols, rho, sd, n_fits |
 | `transfer_diagonal.csv` | 1.0 | cited | `eukaryote_rules`, `transfer`, `paper_numbers_D` | dataset, species, n, own_cv_rho, published_median, published_best, published_tools |
-| `transfer_to_ecoli.csv` | 0.7 | cited | `eukaryote_rules`, `transfer`, `figures_paper`, `paper_numbers_D` | trained_on, scored_on, rho, within, species_trained |
+| `transfer_to_ecoli.csv` | 0.7 | cited | `eukaryote_rules`, `transfer`, `paper_numbers_D` | trained_on, scored_on, rho, within, species_trained |
 
 ### Part 2 — Contributions
 
@@ -237,7 +231,7 @@ Within a group the order is alphabetical.
 |---|---:|---|---|---|
 | `ablation_main.csv` | 2.4 | cited | `notebook`, `paper_marks`, `paper_numbers_A`, `paper_numbers_C`, `report_checks_R1`, `report_checks_R2`, `report_checks_R6`, `report_checks_R7`, `report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
 | `boostmec_oracle.csv` | 0.2 | receipt | `boostmec`, `paper_numbers_D` | sequence, table, paper_prediction, reproduced_prediction, difference |
-| `boostmec_released.csv` | 1.1 | cited | `boostmec`, `figures_paper`, `paper_numbers_D` | seed, fold, rho, trees, leaves, seconds, features_ms_per_guide |
+| `boostmec_released.csv` | 1.1 | cited | `boostmec`, `paper_numbers_D` | seed, fold, rho, trees, leaves, seconds, features_ms_per_guide |
 | `boostmec_search_trace.csv` | 33.4 | cited | `boostmec`, `paper_numbers_D` | step, phase, cv_mse, mean_best_iteration, seconds, u_learning_rate, u_max_depth … |
 | `boostmec_searched.csv` | 0.8 | cited | `boostmec`, `paper_numbers_D` | seed, rho, trees, leaves, seconds, search_seconds, n_confirm … |
 | `boostmec_shipped_check.csv` | 0.9 | cited | `boostmec`, `paper_numbers_D` | item, value |
@@ -256,16 +250,16 @@ Within a group the order is alphabetical.
 | `cost_flops.csv` | 0.6 | cited | `cost` | model, forward_flops_per_guide, train_flops, note, vs_crisprHAL |
 | `cost_panel.csv` | 0.7 | cited | `cost`, `paper_numbers_C`, `report_checks_R1`, `report_checks_R6`, `report_checks_R7` | model, train_flops, bytes_moved, flops_per_byte, cpu_seconds, wall_seconds, peak_gb … |
 | `cost_repeats_featurisers.csv` | 21.0 | cited | `cost_repeats`, `paper_numbers_D` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
-| `cost_repeats_fit.csv` | 2.5 | cited | `cost_repeats`, `figures_paper`, `paper_numbers_D`, `report_checks_R6` | model, rep, cpu_seconds, wall_seconds, n_train, session, load1_start … |
-| `cost_repeats_inference.csv` | 85.0 | cited | `cost_repeats`, `figures_paper`, `paper_numbers_D` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
+| `cost_repeats_fit.csv` | 2.5 | cited | `cost_repeats`, `paper_numbers_D`, `report_checks_R6` | model, rep, cpu_seconds, wall_seconds, n_train, session, load1_start … |
+| `cost_repeats_inference.csv` | 85.0 | cited | `cost_repeats`, `paper_numbers_D` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
 | `cost_repeats_machine.json` | 1.7 | cited | `cost_repeats` |  |
-| `crisprhal_gene_grouped_3seeds.csv` | 1.5 | cited | `tune_cheap`, `gene_grouped3`, `figures_paper`, `paper_numbers_D` | model, seed, fold, spearman, r2, fit_minutes, n_train … |
+| `crisprhal_gene_grouped_3seeds.csv` | 1.5 | cited | `tune_cheap`, `gene_grouped3`, `paper_numbers_D` | model, seed, fold, spearman, r2, fit_minutes, n_train … |
 | `crisprhal_gene_grouped_fcolab_b1024.csv` | 0.5 | cited | `vs_crisprhal`, `paper_numbers_D` | model, fold, spearman, r2, fit_minutes, n_train, n_test … |
 | `crisprhal_gene_grouped_fcolab_b256.csv` | 0.5 | cited | `vs_crisprhal` | model, fold, spearman, r2, fit_minutes, n_train, n_test … |
 | `crisprhal_rerun.csv` | 0.6 | audited | `rederive`, `crisprhal_runs`, `paper_numbers_C`, `paper_numbers_D`, `report_checks_R2`, `report_checks_R6`, `report_checks_R7` | arm, model, seed, fold, epochs, n_train, n_val … |
 | `crisprhal_tuning.csv` | 1.2 | cited | `crisprhal_runs`, `paper_numbers_D` | draw, is_published_default, learning_rate, drop_rate, CNN_filters, window_size, CNN_drop … |
 | `crisprhal_wide_window.csv` | 0.7 | cited | `crisprhal_runs`, `paper_numbers_C`, `report_checks_R2`, `report_checks_R7` | model, arm, input_nt, batch, fold, spearman, fit_minutes … |
-| `crisprhal_wide_window_folds.csv` | 2.3 | cited | `crisprhal_runs`, `figures_paper`, `paper_numbers` | model, arm, input_nt, batch, fold, spearman, fit_minutes … |
+| `crisprhal_wide_window_folds.csv` | 2.3 | cited | `crisprhal_runs`, `paper_numbers` | model, arm, input_nt, batch, fold, spearman, fit_minutes … |
 | `cui_screen.csv` | 0.5 | cited | `cui_screen`, `report_checks_R2`, `report_checks_R6`, `report_checks_R8` | cv, arm, n_rows, n_cols, spearman, spearman_sd |
 | `curated_ceiling.json` | 0.8 | cited | `ceiling`, `paper_numbers_B`, `report_checks_R3`, `report_checks_R7` |  |
 | `data_ablation.csv` | 0.7 | cited | `data_ablation`, `report_checks_R6` | arm, training_data, n_train, n_cols, label, spearman, vs_crisprhal |
@@ -283,10 +277,10 @@ Within a group the order is alphabetical.
 | `fold_distance.csv` | 0.3 | audited | `fold_distance` | scheme, n_guides, guide_len, min, p1, median, frac_identical … |
 | `folds_ladder_base_full+a_flank.csv` | 1.6 | cited | `paper_numbers_C`, `report_checks_R6` | experiment, seed, fold, r2, spearman, pearson, mse … |
 | `gene_grouped_facer.csv` | 0.4 | receipt | `vs_crisprhal` | model, fold, n_test, spearman |
-| `gene_grouped_facer_3seeds.csv` | 1.3 | receipt | `tune_cheap`, `gene_grouped3`, `figures_paper`, `report_checks_R6` | model, seed, fold, n_test, spearman |
+| `gene_grouped_facer_3seeds.csv` | 1.3 | receipt | `tune_cheap`, `gene_grouped3`, `report_checks_R6` | model, seed, fold, n_test, spearman |
 | `gene_grouped_vs_crisprhal.csv` | 0.7 | cited | `vs_crisprhal`, `paper_numbers_D` | model, against, mean, sd, crisprhal_mean, crisprhal_sd, lead_mean … |
 | `gene_grouped_vs_crisprhal_3seeds.csv` | 0.4 | receipt | `tune_cheap`, `gene_grouped3`, `paper_numbers_D` | model, against, mean, sd, n_folds, crisprhal_mean, crisprhal_sd … |
-| `headtohead.csv` | 7.5 | cited | `crisprhal_runs`, `headtohead`, `figures_paper`, `paper_numbers`, `paper_numbers_C`, `report_checks_R2`, `report_checks_R6`, `report_checks_R8` | arm, model, seed, fold, n_rows, n_cols, spearman … |
+| `headtohead.csv` | 7.5 | cited | `crisprhal_runs`, `headtohead`, `paper_numbers`, `paper_numbers_C`, `report_checks_R2`, `report_checks_R6`, `report_checks_R8` | arm, model, seed, fold, n_rows, n_cols, spearman … |
 | `heldout_compare.csv` | 0.4 | cited | `vs_crisprhal`, `paper_numbers_C`, `report_checks_R6` | pairing, n, facer, crisprhal, difference, ci_lo, ci_hi … |
 | `inference_colab.csv` | 2.9 | cited | `report_checks_R6` | model, device, n_guides, latency_ms, guides_per_s, cold_start_s, source |
 | `inference_cost.csv` | 0.5 | cited | `latency`, `report_checks_R6` | model, n_guides, n_columns, n_trees, latency_s, guides_per_s, fit_seconds … |
@@ -357,6 +351,7 @@ Within a group the order is alphabetical.
 |---|---:|---|---|---|
 | `chi_sites.csv` | 1.3 | cited | `family_a_controls`, `report_checks_R7` | window, test, rho, beta_alone, se_alone, beta_gc_adjusted, se_gc_adjusted … |
 | `cohort_groups.csv` | 0.3 | cited | `cohort_groups`, `paper_numbers`, `paper_numbers_A`, `paper_numbers_D`, `report_checks_R7`, `report_checks_R8` | cohort, grouping, n, n_groups, guides_per_group, within_share |
+| `cost_gpu.csv` | 275.1 | cited | `paper_numbers_D` | model, device, placement, what, batch, rep, value … |
 | `crisprhal_matched_folds.csv` | 0.8 | cited | `rederive`, `paper_numbers_D`, `report_checks_R6`, `report_checks_R7` | stage, fold, draw, spearman, is_published_config |
 | `crisprhal_matched_search_v2_log.csv` | 1.8 | cited | `paper_numbers_D` | stage, fold, draw, spearman, minutes, is_published_config |
 | `crisprhal_tuned_folds.csv` | 0.9 | cited | `rederive`, `crisprhal_runs`, `report_checks_R6`, `report_checks_R7` | model, draw, fold, seed, n_train, n_val, learning_rate … |
@@ -472,11 +467,51 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `flank_reach_retention.csv` | 2.1 | cited | `flank_scale`, `figures_paper`, `paper_numbers_D` | offset_bp, method, n_folds, seeds, gain, gain_sd_over_folds, aligned_gain_same_folds … |
+| `flank_reach_retention.csv` | 2.1 | cited | `flank_scale`, `paper_numbers_D` | offset_bp, method, n_folds, seeds, gain, gain_sd_over_folds, aligned_gain_same_folds … |
 | `flank_seed_count.csv` | 3.7 | cited | `flank_scale`, `report_checks_R8` | part, arm, seed, fold, rho |
 | `flank_seed_count_summary.csv` | 1.9 | cited | `flank_scale`, `report_checks_R8` | seeds, n_folds, gain, fold_sd, seed_sd, fold_lo, fold_hi … |
-| `flank_window_tune.csv` | 11.5 | cited | `flank_scale`, `figures_paper`, `paper_numbers_D`, `report_checks_R8` | part, arm, up, down, seed, fold, rho |
+| `flank_window_tune.csv` | 11.5 | cited | `flank_scale`, `paper_numbers_D`, `report_checks_R8` | part, arm, up, down, seed, fold, rho |
 | `flank_window_tune_summary.csv` | 4.5 | cited | `flank_scale`, `paper_marks`, `paper_numbers_D` | arm, part, up, down, n_folds_41, gain_41, gain_sd_41 … |
+
+### interpretability readings (hal_* made in the TensorFlow environment, facer_* here; both read back by interpret/vs_crisprhal_interpret.py)
+
+| file | KB | role | written by | columns |
+|---|---:|---|---|---|
+| `interp_hal_cache/facer_compact_full1.npz` | 245.9 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/facer_compact_full2.npz` | 247.0 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/facer_compact_halfA1.npz` | 245.9 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/facer_compact_halfA2.npz` | 243.7 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/facer_compact_halfB1.npz` | 245.6 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/facer_compact_halfB2.npz` | 247.0 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/facer_compact_sensitivity_n.csv` | 0.9 | receipt | `vs_crisprhal_interpret`, `check_design` | unit, n, n_blocks, attribution, pearson, se, subsets … |
+| `interp_hal_cache/facer_compact_shipped.npz` | 244.8 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/facer_flank_edits.csv` | 1.1 | receipt | `vs_crisprhal_interpret`, `check_design` | model, edit, mean_change, ci_lo, ci_hi, sd_across_guides, guides … |
+| `interp_hal_cache/facer_full_full1.npz` | 277.7 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/facer_full_full2.npz` | 277.6 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/facer_full_halfA1.npz` | 277.6 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/facer_full_halfA2.npz` | 277.7 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/facer_full_halfB1.npz` | 277.4 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/facer_full_halfB2.npz` | 277.6 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/facer_full_sensitivity_n.csv` | 1.0 | receipt | `vs_crisprhal_interpret`, `check_design` | unit, n, n_blocks, attribution, pearson, se, subsets … |
+| `interp_hal_cache/facer_full_shipped.npz` | 277.6 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/facer_oof_folds.npz` | 143.2 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/guides_1500.csv` | 56.5 | receipt | `hal_readout`, `vs_crisprhal_interpret` | protospacer, y |
+| `interp_hal_cache/hal_eg_draws_control.csv` | 0.4 | audited | `hal_readout` | n_blocks_removed, draws, pearson, se |
+| `interp_hal_cache/hal_flank_edits.csv` | 1.0 | receipt | `hal_readout`, `vs_crisprhal_interpret` | edit, mean_change, ci_lo, ci_hi, sd_across_guides, guides, label_sd |
+| `interp_hal_cache/hal_full1.npz` | 348.8 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/hal_full1_fit.csv` | 0.1 | receipt | `hal_readout`, `vs_crisprhal_interpret` | tag, n_train, fit_seconds, test_rho, seed |
+| `interp_hal_cache/hal_full2.npz` | 349.0 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/hal_full2_fit.csv` | 0.1 | receipt | `hal_readout`, `vs_crisprhal_interpret` | tag, n_train, fit_seconds, test_rho, seed |
+| `interp_hal_cache/hal_halfA1.npz` | 348.5 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/hal_halfA1_fit.csv` | 0.1 | receipt | `hal_readout`, `vs_crisprhal_interpret` | tag, n_train, fit_seconds, test_rho, seed |
+| `interp_hal_cache/hal_halfA2.npz` | 348.9 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/hal_halfA2_fit.csv` | 0.1 | receipt | `hal_readout`, `vs_crisprhal_interpret` | tag, n_train, fit_seconds, test_rho, seed |
+| `interp_hal_cache/hal_halfB1.npz` | 349.0 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/hal_halfB1_fit.csv` | 0.1 | receipt | `hal_readout`, `vs_crisprhal_interpret` | tag, n_train, fit_seconds, test_rho, seed |
+| `interp_hal_cache/hal_halfB2.npz` | 349.0 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
+| `interp_hal_cache/hal_halfB2_fit.csv` | 0.1 | receipt | `hal_readout`, `vs_crisprhal_interpret` | tag, n_train, fit_seconds, test_rho, seed |
+| `interp_hal_cache/hal_sensitivity_n.csv` | 0.9 | receipt | `hal_readout`, `vs_crisprhal_interpret` | unit, n, attribution, pearson, se, subsets, rows |
+| `interp_hal_cache/hal_shipped.npz` | 354.8 | receipt | `hal_readout`, `vs_crisprhal_interpret` |  |
 
 ### documents
 
@@ -489,38 +524,20 @@ Within a group the order is alphabetical.
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
 | `figure_manifest.csv` | 0.2 | figure | — | figure, width_in, height_in |
-| `figures/fig1_representation.pdf` | 15.5 | figure | — |  |
-| `figures/fig1_representation.png` | 153.4 | figure | — |  |
-| `figures/fig2_locality.pdf` | 18.3 | figure | — |  |
-| `figures/fig2_locality.png` | 109.6 | figure | — |  |
-| `figures/fig3_what_the_signal_is.pdf` | 27.8 | figure | — |  |
-| `figures/fig3_what_the_signal_is.png` | 365.3 | figure | — |  |
-| `figures/fig4_design_rules_by_kingdom.pdf` | 30.2 | figure | — |  |
-| `figures/fig4_design_rules_by_kingdom.png` | 182.3 | figure | — |  |
-| `figures/fig5_attainable_ceiling.pdf` | 22.2 | figure | — |  |
-| `figures/fig5_attainable_ceiling.png` | 226.7 | figure | — |  |
-| `figures/fig6_flank_windows_schematic.pdf` | 27.7 | figure | — |  |
-| `figures/fig6_flank_windows_schematic.png` | 136.5 | figure | — |  |
-| `figures/fig7_pipeline.pdf` | 26.7 | figure | — |  |
-| `figures/fig7_pipeline.png` | 199.9 | figure | — |  |
-| `figures/p_fig1_reach.pdf` | 27.8 | figure | — |  |
-| `figures/p_fig1_reach.png` | 296.2 | figure | — |  |
-| `figures/p_fig2_signal.pdf` | 25.2 | figure | — |  |
-| `figures/p_fig2_signal.png` | 214.9 | figure | — |  |
-| `figures/p_fig3_transfer.pdf` | 34.2 | figure | — |  |
-| `figures/p_fig3_transfer.png` | 582.5 | figure | — |  |
-| `figures/p_fig4_rule.pdf` | 22.0 | figure | — |  |
-| `figures/p_fig4_rule.png` | 179.9 | figure | — |  |
-| `figures/p_fig5_ceiling.pdf` | 35.5 | figure | — |  |
-| `figures/p_fig5_ceiling.png` | 388.4 | figure | — |  |
-| `figures/p_fig6_width.pdf` | 21.5 | figure | — |  |
-| `figures/p_fig6_width.png` | 319.7 | figure | — |  |
-| `figures/p_fig7_cost.pdf` | 27.9 | figure | — |  |
-| `figures/p_fig7_cost.png` | 301.3 | figure | — |  |
-| `figures/p_figA1_signal.pdf` | 26.0 | figure | — |  |
-| `figures/p_figA1_signal.png` | 287.7 | figure | — |  |
-| `figures/p_fig_retention.pdf` | 19.0 | figure | — |  |
-| `figures/p_fig_retention.png` | 153.7 | figure | — |  |
+| `figures/fig1_reach.pdf` | 27.8 | figure | — |  |
+| `figures/fig1_reach.png` | 296.2 | figure | — |  |
+| `figures/fig2_signal.pdf` | 25.2 | figure | — |  |
+| `figures/fig2_signal.png` | 214.9 | figure | — |  |
+| `figures/fig3_accuracy_cost.pdf` | 25.2 | figure | — |  |
+| `figures/fig3_accuracy_cost.png` | 210.2 | figure | — |  |
+| `figures/fig4_labels.pdf` | 22.3 | figure | — |  |
+| `figures/fig4_labels.png` | 191.7 | figure | — |  |
+| `figures/fig5_ceiling.pdf` | 35.5 | figure | — |  |
+| `figures/fig5_ceiling.png` | 388.4 | figure | — |  |
+| `figures/figA1_composition.pdf` | 26.0 | figure | — |  |
+| `figures/figA1_composition.png` | 287.7 | figure | — |  |
+| `figures/pipeline.pdf` | 27.8 | figure | — |  |
+| `figures/pipeline.png` | 238.7 | figure | — |  |
 
 ### not placed in a section (kept by decision; see CODE_MAP.md, "What looks removable and is kept")
 
@@ -547,34 +564,6 @@ Within a group the order is alphabetical.
 | `human_transfer.csv` | 0.7 | cited | — | arm, rho, sd, n_train, n_test, seed |
 | `import_check.json` | 0.3 | audited | — |  |
 | `inference_t4.csv` | 0.8 | cited | — | model, device, n_guides, latency_ms, guides_per_s, cold_start_s, source |
-| `interp_hal_cache/facer_compact_full1.npz` | 245.9 | receipt | — |  |
-| `interp_hal_cache/facer_compact_full2.npz` | 247.0 | receipt | — |  |
-| `interp_hal_cache/facer_compact_halfA1.npz` | 245.9 | receipt | — |  |
-| `interp_hal_cache/facer_compact_halfA2.npz` | 243.7 | receipt | — |  |
-| `interp_hal_cache/facer_compact_halfB1.npz` | 245.6 | receipt | — |  |
-| `interp_hal_cache/facer_compact_halfB2.npz` | 247.0 | receipt | — |  |
-| `interp_hal_cache/facer_compact_shipped.npz` | 244.8 | receipt | — |  |
-| `interp_hal_cache/facer_full_full1.npz` | 277.7 | receipt | — |  |
-| `interp_hal_cache/facer_full_full2.npz` | 277.6 | receipt | — |  |
-| `interp_hal_cache/facer_full_halfA1.npz` | 277.6 | receipt | — |  |
-| `interp_hal_cache/facer_full_halfA2.npz` | 277.7 | receipt | — |  |
-| `interp_hal_cache/facer_full_halfB1.npz` | 277.4 | receipt | — |  |
-| `interp_hal_cache/facer_full_halfB2.npz` | 277.6 | receipt | — |  |
-| `interp_hal_cache/facer_full_shipped.npz` | 277.6 | receipt | — |  |
-| `interp_hal_cache/facer_oof_folds.npz` | 143.2 | receipt | — |  |
-| `interp_hal_cache/hal_full1.npz` | 348.8 | receipt | — |  |
-| `interp_hal_cache/hal_full1_fit.csv` | 0.1 | receipt | — | tag, n_train, fit_seconds, test_rho, seed |
-| `interp_hal_cache/hal_full2.npz` | 349.0 | receipt | — |  |
-| `interp_hal_cache/hal_full2_fit.csv` | 0.1 | receipt | — | tag, n_train, fit_seconds, test_rho, seed |
-| `interp_hal_cache/hal_halfA1.npz` | 348.5 | receipt | — |  |
-| `interp_hal_cache/hal_halfA1_fit.csv` | 0.1 | receipt | — | tag, n_train, fit_seconds, test_rho, seed |
-| `interp_hal_cache/hal_halfA2.npz` | 348.9 | receipt | — |  |
-| `interp_hal_cache/hal_halfA2_fit.csv` | 0.1 | receipt | — | tag, n_train, fit_seconds, test_rho, seed |
-| `interp_hal_cache/hal_halfB1.npz` | 349.0 | receipt | — |  |
-| `interp_hal_cache/hal_halfB1_fit.csv` | 0.1 | receipt | — | tag, n_train, fit_seconds, test_rho, seed |
-| `interp_hal_cache/hal_halfB2.npz` | 349.0 | receipt | — |  |
-| `interp_hal_cache/hal_halfB2_fit.csv` | 0.1 | receipt | — | tag, n_train, fit_seconds, test_rho, seed |
-| `interp_hal_cache/hal_shipped.npz` | 354.8 | receipt | — |  |
 | `kmer_order_noselect.csv` | 0.6 | cited | — | arm, n_columns, spearman, sd |
 | `mix_cat_stage1.csv` | 31.1 | receipt | — | draw, seed, fold, k, rho |
 | `mix_configs_cat.json` | 6.7 | receipt | — |  |

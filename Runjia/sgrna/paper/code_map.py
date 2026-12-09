@@ -319,10 +319,13 @@ Files are grouped by the
 section of `PROGRESS_REPORT.md` that cites them most (or, for a file the report does not name, that cites the module that writes it).
 Within a group the order is alphabetical.
 
-* **`results/`** holds every tracked result file in one folder, a file named after the module that writes it, plus `figures/` (the seven
-  publication figures), `interp_hal_cache/` (the interpretability caches made in the TensorFlow environment) and `rederived/` (the
-  re-derivations of seven result files whose producing code had been lost, kept as evidence that they can be rebuilt,
-  `sgrna/controls/rederive.py`). Until 27 November 2026 the files made after the 11 October 2026 freeze lived in a `post_freeze/` subfolder;
+* **`results/`** holds every tracked result file in one folder, a file named after the module that writes it, plus three subfolders.
+  `figures/` holds the six figures the paper can use and the pipeline flowchart `CODE_MAP.md` embeds, drawn by `sgrna/paper/figures.py`.
+  `interp_hal_cache/` holds the attribution readings the interpretability comparison loads: `hal_*.npz` can only be made in the
+  TensorFlow environment (`sgrna/interpret/hal_readout.py`), `facer_*.npz` are made here, and `interpret/vs_crisprhal_interpret.py`
+  reads both back, so the folder is a store and not a cache its name could be mistaken for. `rederived/` holds re-derivations of
+  twelve result files whose producing code had been lost (`sgrna/controls/rederive.py`): every one of the twelve has the same name as
+  the file it checks, which is why they are kept in a folder of their own rather than merged into `results/`. Until 27 November 2026 the files made after the 11 October 2026 freeze lived in a `post_freeze/` subfolder;
   no file name occurred in both, and the move was made by a script and checked by the audit and `./run_audit.sh --reproduce`.
 * **Role.** *audited*: a number from the file is recomputed by `./run_audit.sh`. *cited*: a document names the file. *receipt*: the
   file is written by a module whose conclusion the report states, without naming the file; it is the evidence for that sentence and
@@ -366,6 +369,11 @@ def results_index(data: dict[str, list[dict]]) -> str:
             sec = next((m["where"] for m in mods if m["where"] not in ("—", "library", "tooling")), "—")
         if f.startswith("results/rederived/"):
             role, sec = "audited" if name in audit else "cited", "re-derived result files (kept as evidence they can be rebuilt)"
+        elif f.startswith("results/interp_hal_cache/"):
+            # the readings are written under names built at run time (`hal_<tag>.npz`), so no module header declares them literally
+            role = "audited" if name in audit else "cited" if any(name in t for d, t in docs.items()) else "receipt"
+            sec = "interpretability readings (hal_* made in the TensorFlow environment, facer_* here; both read back by interpret/vs_crisprhal_interpret.py)"
+            mods = mods or [{"module": "hal_readout"}, {"module": "vs_crisprhal_interpret"}]
         elif "/figures/" in f or name == "figure_manifest.csv":
             role, sec = "figure", "figures"
         elif path.suffix == ".md":
