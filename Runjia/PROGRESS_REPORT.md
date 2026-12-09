@@ -1514,15 +1514,15 @@ the conclusion rests on both.
   `lightgbm` by one argument — `objective="huber"` — at the same 400 trees, depth 4, 16 leaves, learning rate 0.05 and
   0.8 row and column subsampling: **−0.1087** (D). A robust loss discounts the tails of the label, and in this screen the
   tails carry the signal.
-* **Sequential shrunk fitting is load-bearing; averaging trees is not.** Against ridge on the same folds, random forest
-  is −0.0273 and extra trees −0.0207 on the published matrix (D), and −0.0001 and +0.0060 on the curated cohort (C),
+* **Sequential shrunk fitting is load-bearing; averaging trees is not.** Against ridge inside each design, random
+  forest is −0.0273 and extra trees −0.0207 on the published matrix (D), and −0.0001 and +0.0060 on the curated cohort (C),
   while boosting is +0.0316 and +0.0605. Replacing plain boosting with tree dropout costs −0.0403 (`dart`, which differs
   from `lightgbm` by `boosting_type` and a 0.1 drop rate and carries no subsampling; D). What boosting adds is that each
   tree is fitted to what the previous ones left and is shrunk before being added: a heavily regularised basis expansion,
   not an average of independent trees.
 * **The basis functions must be allowed to bend before they interact, and bending is three times the interaction.** All
-  four arms here are C's, on C's own 15 folds: ridge, linear and additive, 0.6478. A GAM — one cubic spline basis per column, then ridge, additive
-  by construction — 0.6934, so **curvature inside single columns is worth +0.0456**. Boosted stumps, the same LightGBM
+  four arms here are C's, on C's own 15 folds: ridge, linear and additive, 0.6478. A GAM — one cubic spline basis per
+  column, then ridge, additive by construction — 0.6934, so **curvature inside single columns is worth +0.0456**. Boosted stumps, the same LightGBM
   with its interaction order forced to one, reach 0.6886, within 0.005 of the GAM: the shape family does not matter, only
   that a per-column response may bend. Releasing the order to 4 then adds **+0.0149** over the GAM and **+0.0197** over
   the stumps. This is Finding 2 restated as model classes: an additive sum of per-column curves carries most of the
@@ -1541,7 +1541,7 @@ the conclusion rests on both.
 
 A random search over a continuous space has no point at which no better configuration exists, so "tuned to plateau"
 cannot be shown in that sense. What can be shown, without extrapolating, is that further draws no longer buy anything,
-and three independent measurements say so.
+and four independent measurements say so.
 
 1. **The expected best of *n* draws.** From the *N* draws actually scored, E[best of *n*] is exact for every *n* ≤ *N*.
    The last doubling of each search is worth: XGBoost 100 → 200 draws **+0.00020**, LightGBM 100 → 200 **+0.00008**,
