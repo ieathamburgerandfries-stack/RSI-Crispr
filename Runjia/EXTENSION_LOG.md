@@ -3661,3 +3661,30 @@ is the whole case.** The sentence that stood here before had it backwards.
 importance-agreement tables are computed on the full redundant pool; `importance.py` has no pool option, so the
 measurement on design F's lossless 712-column pool does not exist and nothing about interpretability portability is
 claimed anywhere.
+
+## 96. Appendix D.5 restructured: one table, two columns, every cell paired (10 Dec; the user: "just do 1 table with a CONFIRM genes column and a transfer column, with error estimates. and the paragraph should be more interpretation, less re-presenting the same information")
+
+The teammate had already cut the table to the withheld-genes column and dropped the `cat015` row, so what was missing was the
+transfer column and the intervals. Table D.1 is now three columns, and every cell carries ρ with the paired difference against the
+shipped fit:
+
+| Model | Withheld CONFIRM genes | crisprHAL 2 eSpCas9 split |
+|---|---|---|
+| XGBoost (tuned, 202 draws) -- FACER as shipped | 0.7215 (reference) | 0.8107 (reference) |
+| LightGBM (tuned, 200 draws) | 0.7221 (+0.0005 [-0.0009, +0.0021]) | 0.8090 (**-0.0017 [-0.0028, -0.0006]**) |
+| CatBoost (tuned, 200 draws) | 0.7229 (+0.0013 [-0.0009, +0.0037]) | 0.8081 (**-0.0026 [-0.0043, -0.0010]**) |
+
+**Read down the columns: every interval on the left contains zero and neither on the right does.** The libraries tie on the cohort
+their searches ran on and the shipped fit wins on a change of nuclease. That is a stronger statement than the section used to
+make, and it is the one the paragraph now interprets instead of reciting.
+
+The paragraph it replaced began "FACER is kept as an XGBoost model because its interpretability, cost and transfer results were
+all measured on that fit" -- false, and the origin of §94 and §95. Its replacement says what the measurements settle (the tie, the
+resolved reversal, the +0.0021/-0.0026 budget asymmetry, the three cost ratios) and says plainly that interpretability portability
+has not been measured on the lossless representation, so nothing is claimed about it. It carries 🜸, because the prose is written
+from this side and the report has to read as human-written; the cells do not, because cells are corrected on instruction.
+
+Marks re-counted in both live tabs afterwards: **eleven ♄** (five in the report tab, six in the appendix) and **one 🜸**. The
+marker has done its work a third time -- the teammate rewrote all three 🜸 passages of that morning in their own words and took
+the marks off -- so `PAPER_EDITS.md` now carries one outstanding entry where it carried three, and `paper_marks.py` no longer pins
+the matched-folds statistics the Doc has stopped making. A pin for a claim a document no longer makes is a pin that cannot fail.

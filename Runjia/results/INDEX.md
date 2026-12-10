@@ -245,7 +245,7 @@ Within a group the order is alphabetical.
 | `complexity.json` | 1.6 | cited | `model_size`, `paper_numbers`, `paper_numbers_A`, `paper_numbers_C`, `report_checks_R6` |  |
 | `cost_cpu_seconds.csv` | 0.4 | cited | `cost` | config, columns, rho, cpu_s, wall_s, peak_gb, reps … |
 | `cost_crisprhal.csv` | 0.4 | audited | `latency`, `paper_numbers_C`, `report_checks_R6` | model, batch, latency_ms, per_guide_ms, n_members, total_trees |
-| `cost_facer.csv` | 1.3 | audited | `latency`, `paper_numbers_C`, `report_checks_R6`, `report_checks_R7` | model, batch, latency_ms, per_guide_ms, n_members, total_trees |
+| `cost_facer.csv` | 1.3 | audited | `latency`, `paper_marks`, `paper_numbers_C`, `report_checks_R6`, `report_checks_R7` | model, batch, latency_ms, per_guide_ms, n_members, total_trees |
 | `cost_featurise.csv` | 0.2 | audited | `latency` | part, n_guides, per_guide_ms |
 | `cost_flops.csv` | 0.6 | cited | `cost` | model, forward_flops_per_guide, train_flops, note, vs_crisprHAL |
 | `cost_panel.csv` | 0.7 | cited | `cost`, `paper_numbers_C`, `report_checks_R1`, `report_checks_R6`, `report_checks_R7` | model, train_flops, bytes_moved, flops_per_byte, cpu_seconds, wall_seconds, peak_gb … |
@@ -297,7 +297,7 @@ Within a group the order is alphabetical.
 | `mix_nnls_weights.csv` | 0.1 | audited | `mix_ecoli` | family, weight |
 | `mix_pred_corr.csv` | 0.2 | audited | `mix_ecoli` | , xgb, lgb, cat, et, mlp, ridge |
 | `mix_residual_corr.csv` | 0.2 | audited | `mix_ecoli`, `report_checks_R7` | , xgb, lgb, cat, et, mlp, ridge |
-| `model_size.csv` | 0.9 | cited | `boostmec`, `model_size`, `paper_numbers_D`, `report_checks_R7` | model, trees, nodes, leaves, inner_nodes, columns_used, columns_selected … |
+| `model_size.csv` | 0.9 | cited | `boostmec`, `model_size`, `paper_marks`, `paper_numbers_D`, `report_checks_R7` | model, trees, nodes, leaves, inner_nodes, columns_used, columns_selected … |
 | `net_cost.csv` | 0.1 | receipt | `cost` | config, columns, params, train_s, rho, peak_gb |
 | `noshay_original.csv` | 1.7 | cited | `noshay_replicate`, `report_checks_CIT`, `report_checks_R6` | model, node_size, fold, seed, n_train, n_test, n_features … |
 | `panel_espcas9.csv` | 2.5 | audited | `paper_numbers_C` | split, arm, n, spearman, kendall_tau, pearson, r2 … |
@@ -375,9 +375,9 @@ Within a group the order is alphabetical.
 | `inference_onecore.csv` | 3.0 | cited | `paper_numbers_D`, `report_checks_R6` | model, device, n_guides, latency_ms, guides_per_s, source |
 | `interpretability.csv` | 1.3 | receipt | `evaluate`, `report_checks_R3` | model, importance, stability_kuncheva, importance_rank_agreement, method_agreement, faithfulness, direction_consistency … |
 | `kingdom_transfer.csv` | 0.4 | cited | `human_baseline`, `report_checks_R2` | direction, settings, n_shared, n_train, n_test, spearman, spearman_sd … |
-| `lgb_vs_xgb.csv` | 2.7 | cited | `lgb_vs_xgb`, `paper_marks`, `report_checks_R7` | model, mean, sd, n_folds, lead_mean_vs_crisprhal, lead_sd_vs_crisprhal, folds_ahead_vs_crisprhal … |
+| `lgb_vs_xgb.csv` | 2.7 | cited | `lgb_vs_xgb`, `report_checks_R7` | model, mean, sd, n_folds, lead_mean_vs_crisprhal, lead_sd_vs_crisprhal, folds_ahead_vs_crisprhal … |
 | `lgb_vs_xgb_confirm.csv` | 0.5 | cited | `lgb_vs_xgb`, `paper_marks`, `report_checks_R7` | arm, rho, rho_lo, rho_hi, d_vs_first, d_lo, d_hi |
-| `lgb_vs_xgb_folds.csv` | 7.9 | cited | `lgb_vs_xgb`, `report_checks_R7` | model, seed, fold, n_test, spearman, fit_seconds |
+| `lgb_vs_xgb_folds.csv` | 7.9 | cited | `lgb_vs_xgb`, `paper_marks`, `report_checks_R7` | model, seed, fold, n_test, spearman, fit_seconds |
 | `matched_search_folds.csv` | 0.5 | cited | `paper_numbers_D`, `report_checks_R6` | fold, facer_tuned, facer_untuned, hal_default, hal_single_split, hal_matched, d_matched |
 | `mix_cat_stage2.csv` | 67.1 | receipt | `paper_marks` | draw, seed, fold, k, rho |
 | `mix_lgb_stage2.csv` | 71.1 | receipt | `paper_marks`, `report_checks_R7` | draw, seed, fold, k, rho |
@@ -408,7 +408,7 @@ Within a group the order is alphabetical.
 | `tune_esp_stage1.csv` | 55.7 | receipt | `tune_espcas9` | draw, seed, fold, k, rho |
 | `tune_esp_stage2.csv` | 7.8 | receipt | `tune_espcas9` | draw, seed, fold, k, rho |
 | `tune_split2_confirm.csv` | 1.1 | audited | `tune_ecoli` | arm, rho, rho_lo, rho_hi, d_vs_champion, d_lo, d_hi … |
-| `vs_crisprhal_espcas9.csv` | 1.7 | cited | `paper_numbers_A`, `report_checks_R7` | condition, arm, n_test, n_train, rho, crisprhal, diff … |
+| `vs_crisprhal_espcas9.csv` | 1.7 | cited | `paper_marks`, `paper_numbers_A`, `report_checks_R7` | condition, arm, n_test, n_train, rho, crisprhal, diff … |
 | `vs_crisprhal_espcas9_retuned.csv` | 0.5 | cited | `tune_espcas9`, `paper_numbers_D` | condition, arm, n_test, n_train, rho, crisprhal, diff … |
 | `xgb_knobs.csv` | 2.0 | cited | `xgb_knobs`, `report_checks_R7` | knob, value, spearman, spearman_sd, d_spearman, is_default |
 | `xgb_knobs_verify.csv` | 3.2 | cited | `xgb_knobs`, `report_checks_R7` | seed, fold, arm, rho, d_rho |

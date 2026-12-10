@@ -285,35 +285,42 @@ def run(chk) -> None:
         chk(P + "[19]   so resolving nowhere (a_flank_fast.pyw)", float(sum(n not in _theirs for n in _out)), 1, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # The 🜸 entry: the note and Table D.1 written into appendix D.4 on 10 December. Both columns, the three statistics the note
-    # quotes, and the search depth each row claims.
-    lx = pd.read_csv(OUT / "lgb_vs_xgb.csv").set_index("model")
-    for name, label, claimed in (("FACER tuned", "XGBoost (tuned, 202 draws)", 0.7236),
-                                 ("lgb045x", "LightGBM (tuned, 200 draws)", 0.7237),
-                                 ("cat167x", "CatBoost (tuned, 200 draws)", 0.7243)):
-        chk(P + f"[D.1] curated, 15 matched gene-grouped folds: {label}", float(lx.loc[name, "mean"]), claimed, 4)
-    chk(P + "[D.1]   folds behind that column", float(lx.loc["lgb045x", "n_folds"]), 15, 0)
-    chk(P + "[D.1] the note: LightGBM ahead of the shipped model over those folds",
-        float(lx.loc["lgb045x", "lead_mean_vs_facer"]), 0.0001, 4)
-    chk(P + "[D.1]   folds of the 15 it leads in", float(lx.loc["lgb045x", "folds_ahead_vs_facer"]), 8, 0)
-    chk(P + "[D.1]   paired p on that difference", float(lx.loc["lgb045x", "paired_t_p_vs_facer"]), 0.77, 2)
-    chk(P + "[D.1] the note: CatBoost ahead of it over those folds",
-        float(lx.loc["cat167x", "lead_mean_vs_facer"]), 0.0007, 4)
-    chk(P + "[D.1]   folds of the 15 CatBoost leads in", float(lx.loc["cat167x", "folds_ahead_vs_facer"]), 9, 0)
-    chk(P + "[D.1]   paired p on that difference", float(lx.loc["cat167x", "paired_t_p_vs_facer"]), 0.14, 2)
-    # the note also reports what the shorter search had looked like, so that figure stays pinned
-    chk(P + "[D.1]   what CatBoost looked like at 30 draws", float(-lx.loc["cat015", "lead_mean_vs_facer"]), 0.0006, 4)
+    # The 🜸 entry: Table D.1 and the note of appendix D.5, restructured on 10 December to one table with a withheld-genes
+    # column and a transfer column, each carrying the paired difference against the shipped fit. The matched-folds column
+    # and the cat015 row are gone from the Doc, so the statistics that belonged to them are no longer pinned here -- a
+    # pin for a number a document has stopped making is a pin that cannot fail, which is worse than none.
     lc = pd.read_csv(OUT / "lgb_vs_xgb_confirm.csv").set_index("arm")
     for name, label, claimed in (("FACER tuned (refit)", "XGBoost (tuned, 202 draws)", 0.7215),
                                  ("lgb045x", "LightGBM (tuned, 200 draws)", 0.7221),
                                  ("cat167x", "CatBoost (tuned, 200 draws)", 0.7229)):
-        chk(P + f"[D.1] curated, genes withheld from selection: {label}", float(lc.loc[name, "rho"]), claimed, 4)
-    chk(P + "[D.1] the note: LightGBM ahead on the withheld genes", float(lc.loc["lgb045x", "d_vs_first"]), 0.0005, 4)
-    chk(P + "[D.1]   low end of that bootstrap interval", float(lc.loc["lgb045x", "d_lo"]), -0.0009, 4)
-    chk(P + "[D.1]   high end, so the interval contains zero", float(lc.loc["lgb045x", "d_hi"]), 0.0021, 4)
-    chk(P + "[D.1] the note: CatBoost ahead on the withheld genes", float(lc.loc["cat167x", "d_vs_first"]), 0.0013, 4)
-    chk(P + "[D.1]   low end of that bootstrap interval", float(lc.loc["cat167x", "d_lo"]), -0.0009, 4)
-    chk(P + "[D.1]   high end, so that interval contains zero too", float(lc.loc["cat167x", "d_hi"]), 0.0037, 4)
+        chk(P + f"[D.1] withheld CONFIRM genes: {label}", float(lc.loc[name, "rho"]), claimed, 4)
+    for name, d_, lo_, hi_ in (("lgb045x", 0.0005, -0.0009, 0.0021), ("cat167x", 0.0013, -0.0009, 0.0037)):
+        chk(P + f"[D.1]   {name} against the shipped fit, paired", float(lc.loc[name, "d_vs_first"]), d_, 4)
+        chk(P + "[D.1]     low end", float(lc.loc[name, "d_lo"]), lo_, 4)
+        chk(P + "[D.1]     high end, so the interval contains zero", float(lc.loc[name, "d_hi"]), hi_, 4)
+    # the transfer column, new on 10 December: the same three models on crisprHAL 2's eSpCas9 split
+    le = pd.read_csv(OUT / "vs_crisprhal_espcas9.csv").set_index("arm")
+    for name, label, claimed in (("tuned XGBoost (d099x)", "XGBoost (tuned, 202 draws)", 0.8107),
+                                 ("LightGBM (lgb045x)", "LightGBM (tuned, 200 draws)", 0.8090),
+                                 ("CatBoost (cat167x)", "CatBoost (tuned, 200 draws)", 0.8081)):
+        chk(P + f"[D.1] crisprHAL 2 eSpCas9 split: {label}", float(le.loc[name, "rho"]), claimed, 4)
+    for name, d_, lo_, hi_ in (("LightGBM (lgb045x)", -0.0017, -0.0028, -0.0006),
+                               ("CatBoost (cat167x)", -0.0026, -0.0043, -0.0010)):
+        chk(P + f"[D.1]   {name} against the shipped fit, paired", float(le.loc[name, "d_vs_ref"]), d_, 4)
+        chk(P + "[D.1]     low end", float(le.loc[name, "ref_lo"]), lo_, 4)
+        chk(P + "[D.1]     high end, below zero, which is what the note turns on", float(le.loc[name, "ref_hi"]), hi_, 4)
+    # what the note says the deeper search bought, by the same construction report_checks_R7 uses
+    _cbk = pd.read_csv(OUT / "mix_cat_stage1.csv").groupby(["draw", "k"]).rho.mean().groupby("draw").max()
+    chk(P + "[D.1] the note: what the extra 170 draws were worth on the development folds",
+        float(_cbk.max() - _cbk[_cbk.index.isin([f"cat{i:03d}" for i in range(30)])].max()), 0.0021, 4)
+    # and the three cost ratios it quotes, each against the shipped fit
+    _l10 = (lambda c: c[c.batch == 10000].set_index("model").per_guide_ms)(pd.read_csv(OUT / "cost_facer.csv"))
+    _msz = pd.read_csv(OUT / "model_size.csv").set_index("model").bytes_file
+    _fs = pd.read_csv(OUT / "lgb_vs_xgb_folds.csv").groupby("model").fit_seconds.mean()
+    chk(P + "[D.1]   CatBoost fit time, as a share of the shipped fit's",
+        float(_fs["cat167x"] / _fs["FACER tuned (refit)"]), 0.61, 2)
+    chk(P + "[D.1]   ... its time to score a guide", float(_l10["CatBoost (cat167x)"] / _l10["tuned XGBoost (d099x)"]), 0.06, 2)
+    chk(P + "[D.1]   ... its bytes on disk", float(_msz["CatBoost (cat167x)"] / _msz["FACER tuned"]), 0.14, 2)
     for f_, claimed in (("tune_stage1.csv", 202), ("mix_lgb_stage1.csv", 200), ("mix_cat_stage1.csv", 200)):
         chk(P + f"[D.1] draws the row labels claim: {f_}", float(pd.read_csv(OUT / f_).draw.nunique()), claimed, 0)
     # All three rows now claim the same depth, so all three need a second stage: the finalist is the draw with the
