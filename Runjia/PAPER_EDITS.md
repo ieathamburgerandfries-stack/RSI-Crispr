@@ -24,6 +24,9 @@ statement of their own put on Table 5's caption instead, which is what entry 18 
 ones, because `EXTENSION_LOG.md`, `PROGRESS_REPORT.md` and `sgrna/paper/paper_marks.py` all cite them; 15 to 18 are new. The
 teammate edits the Doc between sessions, so every count here holds for the time it was taken.
 
+Read again at 09:20 on 10 December: still **eleven ♄**, five in the report tab and six in the appendix, and **two 🜸**,
+both placed that morning on one insertion made on instruction, which is the section below.
+
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
@@ -194,11 +197,43 @@ which repository holds the code and which holds the files.
 on 9 December. The audit makes no network calls, so the check cannot live there; the local half of it -- that the code names the
 appendix gives resolve to files that exist -- is audited, and is what found the `.pyw` below.
 
-## 🜸 — none
+## 🜸 — the library note and its table, written in on 10 December
 
-Nothing in either live tab is written from this side. The sentence this file listed here at 00:40 -- the one on Table 8's caption
-giving the interval definition -- was deleted during the morning, so what it said is outstanding again and is in the Table 8
-section below.
+Two marks, one insertion, both in the appendix. The user asked for the equal-budget result to be stated where the appendix compares
+the models -- "keep d099x, but mention in the part of the appendix where the model comparisons are that it ties with other gradient
+boosting methods ... just update the numbers to be LightGBM (tuned) against XGBoost (tuned)" -- so the note and the table below were
+written into the end of appendix D.4, ahead of the page break that starts section E. Both carry 🜸 because the prose is written
+from this side: **the note and the caption have to be rewritten in the authors' own voice.** The six measurements in the table are
+recomputed on every audit and can stay.
+
+<!-- quoted:begin -->
+> 🜸 The library is not load-bearing. Searched to equal depth — 200 random draws for LightGBM against XGBoost’s 202, each scored
+> on development folds with its best configurations re-scored on three further seeds — LightGBM ties the shipped XGBoost model:
+> nominally ahead by 0.0001 over the 15 matched folds, ahead in 8 of them, with a paired p of 0.77, and ahead by 0.0005 on the
+> withheld genes, where the bootstrap interval [-0.0009, +0.0021] contains zero. CatBoost, searched at 30 draws, is 0.0006 behind
+> over the same folds. FACER is kept as an XGBoost model because its interpretability, cost and transfer results were all measured
+> on that fit, not because the library was found to be better.
+>
+> 🜸 Table D.1. The three gradient-boosting libraries, each tuned by the same two-stage procedure. Left column, the 15 matched
+> gene-grouped folds of Table 10; right column, the genes withheld from hyperparameter selection.
+>
+> | Model | Mean Spearman’s ρ, 15 matched folds | Mean Spearman’s ρ, withheld genes |
+> |---|---|---|
+> | XGBoost (tuned, 202 draws) — FACER as shipped | 0.7236 | 0.7215 |
+> | LightGBM (tuned, 200 draws) | 0.7237 | 0.7221 |
+> | CatBoost (tuned, 30 draws) | 0.7230 | 0.7207 |
+<!-- quoted:end -->
+
+*Where each column comes from, and why the note says what it says.* The left column is `lgb_vs_xgb.csv`: five whole-gene folds on
+each of seeds 41 to 43, and its XGBoost cell is the figure the report tab already quotes in the paragraph under Table 10, which is
+why the caption points there rather than restating the protocol. The right column is `lgb_vs_xgb_confirm.csv`: one fit per seed on
+every development row, scored on the genes held out of every search, and its XGBoost cell is that same paragraph's withheld-gene
+figure. The draw counts are the distinct draws in `tune_stage1.csv`, `mix_lgb_stage1.csv` and `mix_cat_stage1.csv`; only the first
+two have a second stage, so the CatBoost row and the note both say how far that one was searched instead of implying parity.
+
+**Table D.1 is a label, not a number in the appendix's own series.** The appendix numbers its tables by section, and section D has
+none, so there is no free number in that series to take. The label was chosen so that it cannot collide with an existing one;
+renumbering it belongs with rewriting the passage.
 
 **Not marked, and why.** `a_flank_fast.pyw` in appendix A.2's "Codes used" line is a one-character slip for
 `sgrna/build/a_flank_fast.py`, the only one of the **26** code files the appendix names that does not resolve: the other 25 all

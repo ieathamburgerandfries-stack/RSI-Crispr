@@ -3317,3 +3317,39 @@ as first written, and the one-seed curated table has XGBoost 0.70837 *ahead* of 
 table has them the other way round (0.7086 to 0.7083) — the sign flips between designs, which is the finding, so neither
 number may be quoted as the matched-settings result on its own. 48 new audit checks pin everything above
 (`report_checks_R7`, "why the winning class is a shrunk additive tree expansion"; 333 checks, 0 mismatches).
+
+## 88. The shipped model stays XGBoost, and the tie is written into the appendix (10 Dec; the user: "keep d099x, but mention in the part of the appendix where the model comparisons are that it ties with other gradient boosting methods. there should be a table, just update the numbers to be LightGBM (tuned) against XGBoost (tuned), etc.")
+
+**Verified.** The open question at the end of §87 — whether to ship `lgb045x` instead — is answered: `d099x` stays. The
++0.0001 that LightGBM leads by is below the fold-to-fold noise of either arm, and every stored interpretability, cost,
+size and transfer result was measured on the XGBoost fit, so switching would retire all of them to buy a difference the
+same data cannot resolve. What changes is only what the paper claims: the library is no longer presented as a choice
+that was made on evidence.
+
+Written into the shared Doc, at the end of appendix D.4 and ahead of the page break that starts section E: a two-sentence
+note and a three-row table, both marked 🜸 because the prose came from this side. The table:
+
+| Model | ρ, 15 matched gene-grouped folds | ρ, genes withheld from selection |
+|---|---:|---:|
+| XGBoost (tuned, 202 draws) — FACER as shipped | 0.7236 | 0.7215 |
+| LightGBM (tuned, 200 draws) | 0.7237 | 0.7221 |
+| CatBoost (tuned, 30 draws) | 0.7230 | 0.7207 |
+
+Three decisions inside that insertion, each of which could have gone the other way:
+
+* **The CatBoost row says 30 draws.** A header reading "equal search budget" would have been wrong: `mix_cat_stage1.csv`
+  holds 30 distinct draws against 202 and 200, and CatBoost has no second stage at all. The depth each row was searched
+  to is in its label instead, so the row cannot be read as a like-for-like loss.
+* **The caption points at the paragraph under Table 10 rather than restating the protocol.** That paragraph already
+  quotes both of the XGBoost column's figures, so the new table adds two models to numbers the paper carries, and no
+  reader has to reconcile two descriptions of the same folds. Table 10's own *cell* is the seed-41 slice of the same arm
+  (`gene_grouped_vs_crisprhal.csv`, 0.7234085740685137 against the 0.723409 that file's seed-41 mean gives in
+  `lgb_vs_xgb_folds.csv`), which is why the cell reads 0.723 and the paragraph 0.7236; that is the paper's own
+  inconsistency and is left for the authors.
+* **"Table D.1" is a label, not a number in the appendix's series.** The appendix numbers tables by section and section D
+  has none, so there was no free number; renumbering belongs with the rewrite.
+
+Nothing else in either live tab was touched, and no wording was fixed. Both live tabs were counted again after the write:
+eleven ♄ as on 9 December, five in the report tab and six in the appendix, and the two new 🜸. 20 new audit checks pin the
+insertion (`paper_marks`, labels `[D.1]`: both columns, the three statistics the note quotes, the draw count each row
+claims, and that only two of the three searches have a second stage).

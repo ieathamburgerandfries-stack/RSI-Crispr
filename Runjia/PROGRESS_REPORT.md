@@ -1509,7 +1509,10 @@ the conclusion rests on both.
   there and 0.0003 on the curated cohort (C). Searched on equal budgets, LightGBM is nominally *ahead* — on the standard
   protocol by +0.0001, ahead in 8 of the 15 folds, paired *p* 0.77 (A), and on the held-out genes by +0.0005, interval
   [−0.0009, +0.0021] (B). The −0.0013 reported here earlier was a **search-budget artifact**: that LightGBM came from 40
-  draws against XGBoost's 202, and at 200 draws with the same two-stage selection the gap closes.
+  draws against XGBoost's 202, and at 200 draws with the same two-stage selection the gap closes. The shipped model is
+  nonetheless kept as the XGBoost fit, deliberately: a lead of +0.0001 at a paired *p* of 0.77 does not identify a better
+  library, and the stored interpretability, cost, size and transfer results were all measured on that fit, so switching
+  would retire them to buy a difference these data cannot resolve. What the result changes is the claim, not the model.
 * **The squared-error loss is load-bearing, and it is the largest effect in the table.** `lgbm_huber` differs from
   `lightgbm` by one argument — `objective="huber"` — at the same 400 trees, depth 4, 16 leaves, learning rate 0.05 and
   0.8 row and column subsampling: **−0.1087** (D). A robust loss discounts the tails of the label, and in this screen the

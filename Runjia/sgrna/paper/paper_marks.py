@@ -1,4 +1,4 @@
-"""Audit of `PAPER_EDITS.md`: every number that file states about a marked (♄) sentence of the paper, recomputed from the stored file it came from.
+"""Audit of `PAPER_EDITS.md`: every number that file states about a marked (♄) or written-in (🜸) sentence of the paper, recomputed from the stored file it came from.
 
 `PAPER_EDITS.md` says what is wrong with each marked sentence of the shared Doc, and the argument is carried by numbers read out of
 `results/`. Those numbers are not in the paper and several are in no other document, so without this module they would be the only
@@ -26,6 +26,11 @@ that state since 7 December, the last three because the Doc now carries the numb
 Entries 15 to 17 were added on 8 December; 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A`, 17 quotes the paper only,
 and 16's are below.
 
+The one 🜸 entry is the opposite case: its note and table were written into appendix D.4 from this side on 10 December, on instruction, so
+their figures *are* the paper's and are pinned here anyway -- the passage is to be rewritten by a person, and the rewrite must not change what
+the numbers say. The checks labelled `[D.1]` cover both of its columns, the three comparison statistics the note quotes, and the search depth
+each row claims.
+
 The cohort and protocol behind each number, because the same value recurs for different quantities:
 
     curated     crisprHAL 2's 33,567-guide release, base 6,169 columns, whole-gene folds, 3 seeds x 5 folds
@@ -48,8 +53,8 @@ Flags: none. `verify_numbers` calls `run(chk)`, so `./run_audit.sh` covers these
 
 Reads:   results/ (the fork's): ablation_main.csv, ablation_paper_folds_summary.csv, curated_joint.csv, flank_scale_summary.csv,
          flank_window_tune_summary.csv, folds_human_base_cv.csv, folds_human_base_plus_a_flank.csv, gc_strata_ablation.csv,
-         human_shape_ablation_twin.csv, kingdom_transfer_boot.csv, shift_null.csv, transfer.csv, transfer_esp_unseen_guides.csv,
-         transfer_model.csv
+         human_shape_ablation_twin.csv, kingdom_transfer_boot.csv, lgb_vs_xgb.csv, lgb_vs_xgb_confirm.csv, mix_cat_stage1.csv,
+         mix_lgb_stage1.csv, shift_null.csv, transfer.csv, transfer_esp_unseen_guides.csv, transfer_model.csv, tune_stage1.csv
 Writes:  nothing.
 """
 from __future__ import annotations
@@ -278,6 +283,33 @@ def run(chk) -> None:
         _theirs = {q.name for q in _mates.rglob("*.py") if "Runjia" not in q.parts}
         chk(P + "[19]   of those three, in a teammate's folder", float(sum(n in _theirs for n in _out)), 2, 0)
         chk(P + "[19]   so resolving nowhere (a_flank_fast.pyw)", float(sum(n not in _theirs for n in _out)), 1, 0)
+
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # The 🜸 entry: the note and Table D.1 written into appendix D.4 on 10 December. Both columns, the three statistics the note
+    # quotes, and the search depth each row claims.
+    lx = pd.read_csv(OUT / "lgb_vs_xgb.csv").set_index("model")
+    for name, label, claimed in (("FACER tuned", "XGBoost (tuned, 202 draws)", 0.7236),
+                                 ("lgb045x", "LightGBM (tuned, 200 draws)", 0.7237),
+                                 ("cat015", "CatBoost (tuned, 30 draws)", 0.7230)):
+        chk(P + f"[D.1] curated, 15 matched gene-grouped folds: {label}", float(lx.loc[name, "mean"]), claimed, 4)
+    chk(P + "[D.1]   folds behind that column", float(lx.loc["lgb045x", "n_folds"]), 15, 0)
+    chk(P + "[D.1] the note: LightGBM ahead of the shipped model over those folds",
+        float(lx.loc["lgb045x", "lead_mean_vs_facer"]), 0.0001, 4)
+    chk(P + "[D.1]   folds of the 15 it leads in", float(lx.loc["lgb045x", "folds_ahead_vs_facer"]), 8, 0)
+    chk(P + "[D.1]   paired p on that difference", float(lx.loc["lgb045x", "paired_t_p_vs_facer"]), 0.77, 2)
+    chk(P + "[D.1]   and CatBoost behind it", float(-lx.loc["cat015", "lead_mean_vs_facer"]), 0.0006, 4)
+    lc = pd.read_csv(OUT / "lgb_vs_xgb_confirm.csv").set_index("arm")
+    for name, label, claimed in (("FACER tuned (refit)", "XGBoost (tuned, 202 draws)", 0.7215),
+                                 ("lgb045x", "LightGBM (tuned, 200 draws)", 0.7221),
+                                 ("cat015", "CatBoost (tuned, 30 draws)", 0.7207)):
+        chk(P + f"[D.1] curated, genes withheld from selection: {label}", float(lc.loc[name, "rho"]), claimed, 4)
+    chk(P + "[D.1] the note: LightGBM ahead on the withheld genes", float(lc.loc["lgb045x", "d_vs_first"]), 0.0005, 4)
+    chk(P + "[D.1]   low end of that bootstrap interval", float(lc.loc["lgb045x", "d_lo"]), -0.0009, 4)
+    chk(P + "[D.1]   high end, so the interval contains zero", float(lc.loc["lgb045x", "d_hi"]), 0.0021, 4)
+    for f_, claimed in (("tune_stage1.csv", 202), ("mix_lgb_stage1.csv", 200), ("mix_cat_stage1.csv", 30)):
+        chk(P + f"[D.1] draws the row labels claim: {f_}", float(pd.read_csv(OUT / f_).draw.nunique()), claimed, 0)
+    chk(P + "[D.1]   searches with a second stage, which is why only two rows claim parity",
+        float(sum((OUT / f_).exists() for f_ in ("tune_stage2.csv", "mix_lgb_stage2.csv", "mix_cat_stage2.csv"))), 2, 0)
 
 
 if __name__ == "__main__":
