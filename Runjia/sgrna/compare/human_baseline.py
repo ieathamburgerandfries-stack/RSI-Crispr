@@ -88,7 +88,7 @@ from sklearn.model_selection import KFold
 from .. import config
 from ..common import OUT
 from ..harness import folds as fh
-from ..harness.run_ablation import _impute, grouped_folds
+from ..harness.run_ablation import _impute, grouped_folds, top_columns
 from .human_shape import decode
 
 MATRIX = config.DATA / "raw" / "human_feature_matrix.csv"
@@ -149,7 +149,7 @@ def _fold(X, y, tr, va, seed, arms, ridge=None) -> dict:
     """Held-out rho of every arm on one fold. The columns are ranked once and each arm takes its own top n (a shorter list is a prefix of a longer one), so arms share the selection that costs the most.
     `arms` maps a name to (number of columns, change to the champion's settings); `ridge` adds a ridge fitted on that many top columns."""
     X_tr, X_va = _impute(X[tr], X[va])
-    order = fh.rank_columns(X_tr, y[tr], seed, n_jobs=None)
+    order = top_columns(X_tr, y[tr], seed, None, n_jobs=None)
     out = {}
     for arm, (n, change) in arms.items():
         top = order[:n]
@@ -310,7 +310,7 @@ def kingdom_load(verbose: bool = True):
 def _transfer_predict(X_tr0, y_tr, X_te0, seed, change):
     """Train on one matrix, score the other: impute, rank the columns on the training rows, keep the champion's budget, fit with `change` on top of the champion's settings."""
     X_tr, X_te = _impute(X_tr0, X_te0)
-    top = fh.rank_columns(X_tr, y_tr, seed, n_jobs=None)[:config.N_FEATURES]
+    top = top_columns(X_tr, y_tr, seed, config.N_FEATURES, n_jobs=None)
     return fh.boost(X_tr[:, top], y_tr, X_te[:, top], seed, change, n_jobs=None)
 
 

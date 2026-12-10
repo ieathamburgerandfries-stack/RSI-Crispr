@@ -214,11 +214,11 @@ def _cv_trees(F, y, params, seed, parallel=True):
 
 def released(seeds=(41, 42, 43)) -> pd.DataFrame:
     from ..harness import folds as sg
-    from ..controls.mappability_stratum import _groups
+    from ..harness.curated import load_groups
 
     F, y, protos, ms = build()
     print(f"  149 features for {len(y):,} guides: {ms:.2f} ms per guide (one thread, two RNAfold calls included)", flush=True)
-    groups = _groups(protos)
+    groups = load_groups("gene_else_block100k", protos)[0]
     rows = []
     for seed in seeds:
         fold = sg.fold_ids(groups, 5, seed)

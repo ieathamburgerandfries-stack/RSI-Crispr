@@ -139,18 +139,9 @@ OOF = OUT / "mappability_stratum_oof.csv"
 ARMS = ("base", "base+U", "base+A", "base+U+A")
 
 
-def _groups(protos):
-    from ..build.build_features import load_curated_index
-
-    idx = load_curated_index(verbose=False).set_index(config.ID_COL)
-    gene = idx["gene_name"].reindex(protos)
-    left = idx["left"].reindex(protos).to_numpy(float)
-    return np.array([g if isinstance(g, str) and g else f"ig{int(l // 100_000)}" for g, l in zip(gene, left)], dtype=object)
-
-
 def oof(seeds=(41, 42, 43), threads: int = 6, verbose: bool = True) -> pd.DataFrame:
     """Out-of-fold predictions of the four arms, averaged over seeds (gene-grouped five-fold CV over all 33,567 guides)."""
-    from ..harness.curated import load_base, load_block
+    from ..harness.curated import load_base, load_block, load_groups
     from ..harness import folds as sg
 
     sg.N_JOBS = threads
@@ -160,7 +151,7 @@ def oof(seeds=(41, 42, 43), threads: int = 6, verbose: bool = True) -> pd.DataFr
     A, _ = load_block("a_flank", protos)
     f = features().set_index(config.ID_COL).reindex(protos)
     U = f[["u250", "u1000", "seed_dup", "copies"]].to_numpy(np.float32)
-    groups = _groups(protos)
+    groups = load_groups("gene_else_block100k", protos)[0]
     mats = {"base": (X, None), "base+U": (np.hstack([X, U]), None),
             "base+A": (np.hstack([X, A]), config.N_FEATURES), "base+U+A": (np.hstack([X, U, A]), config.N_FEATURES)}
     per_seed = []
@@ -191,7 +182,7 @@ def oof(seeds=(41, 42, 43), threads: int = 6, verbose: bool = True) -> pd.DataFr
 
 def oof_depth(seeds=(41, 42, 43), threads: int = 6, verbose: bool = True) -> pd.DataFrame:
     """Two more arms: base + the control depth, and base + control depth + family A (same folds and seeds as `oof`)."""
-    from ..harness.curated import load_base, load_block
+    from ..harness.curated import load_base, load_block, load_groups
     from ..harness import folds as sg
 
     sg.N_JOBS = threads
@@ -200,7 +191,7 @@ def oof_depth(seeds=(41, 42, 43), threads: int = 6, verbose: bool = True) -> pd.
     A, _ = load_block("a_flank", protos)
     f = features().set_index(config.ID_COL).reindex(protos)
     D = f[["ctl_depth"]].to_numpy(np.float32)
-    groups = _groups(protos)
+    groups = load_groups("gene_else_block100k", protos)[0]
     mats = {"base+D": (np.hstack([X, D]), None), "base+D+A": (np.hstack([X, D, A]), config.N_FEATURES)}
     per_seed = []
     for sd in seeds:

@@ -234,11 +234,10 @@ def train_predict(specs, X_tr, y_tr, X_te, seed=41, selector=None):
     `selector` is the kind of throw-away ranker that picks the 900-column prefilter (`run_ablation.make_selector`);
     `None`, the default every caller but `compare.lgb_vs_xgb --selector` uses, leaves it at `config.SELECTOR`.
     """
-    from sgrna.harness.run_ablation import _impute, make_selector
+    from sgrna.harness.run_ablation import _impute, top_columns
     from ..tuning import mix_ecoli as M
     A, _ = _impute(X_tr, X_te[:1])
-    s = make_selector(seed, selector); s.fit(A, y_tr)
-    top = np.argsort(s.feature_importances_)[::-1][:900]
+    top = top_columns(A, y_tr, seed, 900, kind=selector)
     preds, secs = {}, {}
     for kind, name, k, cfg in specs:
         cfg = dict(cfg)
@@ -476,14 +475,13 @@ GG_SEED = 41
 
 
 def gene_folds() -> None:
-    from ..controls.mappability_stratum import _groups
     from ..harness import folds as sg
-    from ..harness.curated import load_base, load_block
+    from ..harness.curated import load_base, load_block, load_groups
 
     X, y, names, protos = load_base()
     A, _ = load_block("a_flank", protos)
     X = np.hstack([X, A]).astype(np.float32)
-    fold = sg.fold_ids(_groups(protos), 5, GG_SEED)
+    fold = sg.fold_ids(load_groups("gene_else_block100k", protos)[0], 5, GG_SEED)
     src = pd.read_csv(config.INTERIM / "crisprhal_widewindow_input.csv.gz")
     fmap = pd.Series(fold, index=protos)
     assert src.protospacer.isin(fmap.index).all()
@@ -587,7 +585,7 @@ def final_facer(verbose: bool = True) -> dict:
     """Champion XGBoost, trained on their training rows only."""
     import xgboost as xgb
 
-    from ..harness.run_ablation import _impute, champion_params, make_selector
+    from ..harness.run_ablation import _impute, champion_params, top_columns
 
     tr, te, _ = _split_frames()
     X = np.asarray(np.load(CACHE / "X.npy", mmap_mode="r"), dtype=np.float32)
@@ -613,9 +611,7 @@ def final_facer(verbose: bool = True) -> dict:
     t0 = time.time()
     X_tr, X_te = _impute(X[i_tr], X[i_te])
     y_tr, y_te = y_all[i_tr], y_all[i_te]
-    sel = make_selector(41)
-    sel.fit(X_tr, y_tr)
-    top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+    top = top_columns(X_tr, y_tr, 41, config.N_FEATURES)
     m = xgb.XGBRegressor(**champion_params(41))
     m.fit(X_tr[:, top], y_tr)
     pred = m.predict(X_te[:, top])

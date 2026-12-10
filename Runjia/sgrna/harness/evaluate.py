@@ -95,7 +95,7 @@ from sklearn.metrics import r2_score
 from .. import config
 from ..build.build_matrix import load_dataset
 from .run_ablation import (_impute, _safe_pearson, _safe_spearman,
-                           champion_params, make_selector)
+                           champion_params, top_columns)
 
 RESULTS_PREDICTION = config.RESULTS / "model_comparison.csv"
 RESULTS_INTERPRET = config.RESULTS / "interpretability.csv"
@@ -497,9 +497,7 @@ def compare(families=("a_flank",), models=MODELS, seeds=(41, 42, 43),
             X_tr, X_va = _impute(X[tr], X[va])
             y_tr, y_va = y[tr], y[va]
 
-            sel = make_selector(seed)
-            sel.fit(X_tr, y_tr)
-            top = np.argsort(sel.feature_importances_)[::-1][:n_features]
+            top = top_columns(X_tr, y_tr, seed, n_features)
             A, B = X_tr[:, top], X_va[:, top]
 
             for name in todo:

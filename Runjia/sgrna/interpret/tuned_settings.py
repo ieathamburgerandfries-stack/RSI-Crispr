@@ -55,7 +55,7 @@ from scipy.stats import spearmanr
 
 from sgrna.harness.curated import load_base, load_block
 from sgrna.interpret.importance import block_of
-from sgrna.harness.run_ablation import _impute, make_selector
+from sgrna.harness.run_ablation import _impute, top_columns
 
 from ..tuning import tune_ecoli as T
 from ..common import OUT
@@ -94,7 +94,7 @@ def gain_groups(co):
     sel_gain = None
     top = np.load(T.DIR / "rank_devall_s41.npy")
     A, _ = _impute(co.X[co.dev], co.X[co.conf][:1])
-    s = make_selector(41); s.fit(A, co.y[co.dev]); sel_gain = s.feature_importances_
+    _, sel_gain = top_columns(A, co.y[co.dev], 41, None, with_gain=True)
     rows = []
     cfgs = json.loads((OUT / "tune_configs.json").read_text())
     sel = T.selected()
@@ -204,8 +204,8 @@ def data_scaling(co, fracs=(0.25, 0.5, 1.0), seeds=(41, 42, 43)):
             rng = np.random.default_rng(sd)
             gs = set(rng.choice(genes, size=int(round(fr * len(genes))), replace=False))
             idx = co.dev[np.array([x in gs for x in co.g[co.dev]])]
-            A0, _ = _impute(co.X[idx], co.X[co.conf][:1]); s = make_selector(sd); s.fit(A0, co.y[idx])
-            top = np.argsort(s.feature_importances_)[::-1][:900]
+            A0, _ = _impute(co.X[idx], co.X[co.conf][:1])
+            top = top_columns(A0, co.y[idx], sd, 900)
             for name in ("champion", "d099x"):
                 cfg = dict(cfgs[name], n_estimators=int(sel.loc[name, "k"])); cols = top[:int(cfg["nf"])]
                 A, B = _impute(co.X[idx][:, cols], co.X[co.conf][:, cols])

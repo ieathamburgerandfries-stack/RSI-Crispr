@@ -115,7 +115,7 @@ def facer(sizes=SIZES, seeds=(41, 42), folds=(1, 2, 3, 4, 5), verbose: bool = Tr
     import lightgbm as lgb
 
     from .headtohead import _assemble
-    from ..harness.run_ablation import _impute, make_selector
+    from ..harness.run_ablation import _impute, top_columns
     from ..tuning.tune import DEFAULT
 
     X, y, names = _assemble("curated_flank", verbose=verbose)
@@ -132,9 +132,7 @@ def facer(sizes=SIZES, seeds=(41, 42), folds=(1, 2, 3, 4, 5), verbose: bool = Tr
                 continue
             t0 = time.time()
             X_tr, X_va = _impute(X[idx], X[va])
-            sel = make_selector(seed)
-            sel.fit(X_tr, y[idx])
-            top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+            top = top_columns(X_tr, y[idx], seed, config.N_FEATURES)
             m = lgb.LGBMRegressor(random_state=seed, n_jobs=-1, verbose=-1,
                                   **DEFAULT)
             m.fit(X_tr[:, top], y[idx])
@@ -200,7 +198,7 @@ def tuned(sizes=SIZES, folds=(1, 2, 3, 4, 5), seed: int = 41):
     import xgboost as xgb
 
     from sgrna.harness.curated import load_base, load_block
-    from sgrna.harness.run_ablation import _impute, make_selector
+    from sgrna.harness.run_ablation import _impute, top_columns
 
     from ..common import OUT as EXT_OUT
     from ..tuning import tune_ecoli as T
@@ -219,9 +217,7 @@ def tuned(sizes=SIZES, folds=(1, 2, 3, 4, 5), seed: int = 41):
         for n in sizes:
             idx = order[:n]
             Xa, Xb = _impute(X[idx], X[va])
-            s = make_selector(seed)
-            s.fit(Xa, y[idx])
-            top = np.argsort(s.feature_importances_)[::-1][:900]
+            top = top_columns(Xa, y[idx], seed, 900)
             for arm, name, early in (("champion", "champion", False), ("tuned d099x", "d099x", False), ("tuned d099x, early-stopped", "d099x", True)):
                 cfg = dict(cfgs[name], n_estimators=int(sel.loc[name, "k"]))
                 cols = top[:int(cfg["nf"])]

@@ -161,7 +161,7 @@ def _strand_assoc(v, cod):
 # ---------------------------------------------------------------------------------------------------------------- families, families-within, recoverable
 def families(seeds=(41, 42, 43), n_splits=None, verbose: bool = True):
     """Three arms per family: with strand, without, and without its proxy columns."""
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     f, protos, _ = _frame()
     assert len(protos) == len(f["y"]), (len(protos), len(f["y"]))
@@ -207,7 +207,7 @@ def families_within(seeds=(41, 42, 43), verbose: bool = True):
     Removing columns whose |rho| with the strand call exceeds PROXY does not make an arm strand-free (the remaining columns still read the strand back, see `strand_families_recoverable.csv`). Here the strand
     cannot enter at all: the 2,5xx coding-strand and 2,9xx template-strand guides are modelled separately and the family increment is the family arm minus `base` within the same stratum.
     """
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     f, protos, _ = _frame()
     blocks = _blocks(protos)
@@ -297,7 +297,7 @@ def within_gene(label, arms, y, gene, groups, tagpref, out_name, seeds=SEEDS10, 
     Ten seeds, one cross-validation per seed so each seed has its own out-of-fold predictions. Two kinds of uncertainty, and they are different: seed-to-seed (mean and sd of the paired difference over
     seeds) and sampling (a bootstrap over genes of the within-gene residuals of the seed-averaged predictions, 2,000 resamples, for the difference arm - base).
     """
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     out_csv = OUT / out_name
     per_seed, preds = [], {a: [] for a in arms}
@@ -408,7 +408,7 @@ def cutting():
 # ---------------------------------------------------------------------------------------------------------------- the two controls on the strand result
 def rousset(name="Rousset", seeds=(41, 42, 43)):
     """Family A inside one strand at a time, on Rousset's essential-gene guides (the replication of `families-within`, which used Cui)."""
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     X, meta, names, nb = _rousset_frame(name)
     y = np.asarray(meta["y"], dtype=float)
@@ -449,7 +449,7 @@ def rousset(name="Rousset", seeds=(41, 42, 43)):
 
 def flip(seeds=(41, 42, 43)):
     """Train with the true strand; score held-out genes with the strand wrong."""
-    from ..harness.run_ablation import _impute, champion_params, grouped_folds, make_selector
+    from ..harness.run_ablation import _impute, champion_params, grouped_folds, top_columns
 
     f, _, _ = _frame()
     strand = f["coding"]
@@ -465,9 +465,7 @@ def flip(seeds=(41, 42, 43)):
         for seed in seeds:
             for tr, va in grouped_folds(grp, config.N_SPLITS, seed):
                 Xtr, Xva = _impute(X[tr], X[va])
-                sel = make_selector(seed)
-                sel.fit(Xtr, y[tr])
-                top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+                top = top_columns(Xtr, y[tr], seed, config.N_FEATURES)
                 used.append(bool(scol in top))
                 mdl = xgb.XGBRegressor(**champion_params(seed))
                 mdl.fit(Xtr[:, top], y[tr])

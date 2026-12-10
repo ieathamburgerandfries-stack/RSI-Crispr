@@ -123,7 +123,7 @@ from scipy.stats import norm, rankdata, spearmanr
 
 from sgrna import config
 from sgrna.harness.curated import load_base, load_block, load_groups
-from sgrna.harness.run_ablation import _impute, champion_params, grouped_folds, make_selector
+from sgrna.harness.run_ablation import _impute, champion_params, grouped_folds, top_columns
 
 from ..common import INTERIM, OUT
 from ..harness.metrics import zscore as _z
@@ -213,8 +213,7 @@ def rankings(co: Cohort, seed: int, n_splits=5):
     for i, (tr, va) in enumerate(grouped_folds(co.g[co.dev], n_splits, seed)):
         tr, va = co.dev[tr], co.dev[va]
         A, _ = _impute(co.X[tr], co.X[va][:1])
-        sel = make_selector(seed); sel.fit(A, co.y[tr])
-        top = np.argsort(sel.feature_importances_)[::-1][:900]
+        top = top_columns(A, co.y[tr], seed, 900)
         out.append((tr, va, top)); save.update({f"tr{i}": tr, f"va{i}": va, f"top{i}": top})
     np.savez(path, **save)
     return out
@@ -378,8 +377,7 @@ def confirm(co, seeds=(41, 42, 43), members=None, B=1000):
                 top = np.load(rk)
             else:
                 A, _ = _impute(co.X[co.dev], co.X[co.conf][:1])
-                selr = make_selector(sd); selr.fit(A, co.y[co.dev])
-                top = np.argsort(selr.feature_importances_)[::-1][:900]; np.save(rk, top)
+                top = top_columns(A, co.y[co.dev], sd, 900); np.save(rk, top)
             cols = top[:int(cfg["nf"])]
             A, B_ = _impute(co.X[co.dev][:, cols], co.X[co.conf][:, cols])
             p = fit_predict(cfg, A, co.y[co.dev], B_, sd)[k]
@@ -417,8 +415,8 @@ def external(names, seeds=(41, 42)):
             if rk.exists():
                 top = np.load(rk)
             else:
-                A, _ = _impute(X[tr], X[va][:1]); selr = make_selector(sd); selr.fit(A, y[tr])
-                top = np.argsort(selr.feature_importances_)[::-1][:900]; np.save(rk, top)
+                A, _ = _impute(X[tr], X[va][:1])
+                top = top_columns(A, y[tr], sd, 900); np.save(rk, top)
             for name in names:
                 k = int(sel.loc[name, "k"]); cfg = dict(cfgs[name], n_estimators=k)
                 cols = top[:int(cfg["nf"])]
@@ -441,8 +439,8 @@ def full_cv(co, seeds=(41, 42, 43), members=("d099x", "d077x", "d021x", "d080x",
     rows = []
     for sd in seeds:
         for fold, (tr, va) in enumerate(grouped_folds(co.g, 5, sd)):
-            A, _ = _impute(co.X[tr], co.X[va][:1]); sl = make_selector(sd); sl.fit(A, co.y[tr])
-            top = np.argsort(sl.feature_importances_)[::-1][:900]
+            A, _ = _impute(co.X[tr], co.X[va][:1])
+            top = top_columns(A, co.y[tr], sd, 900)
             preds = {}
             for name in {n for v in arms.values() for n in v}:
                 k = int(sel.loc[name, "k"]); cfg = dict(cfgs[name], n_estimators=k)
@@ -461,9 +459,9 @@ def budget_check(co, name="d077x", seed=42):
     """One DEV fold: does a wider column budget help at the tuned setting? Also counts the columns the selector uses."""
     cfg = dict(json.loads((OUT / "tune_configs.json").read_text())[name], n_estimators=4000)
     tr, va, _ = rankings(co, seed)[0]
-    A, _ = _impute(co.X[tr], co.X[va][:1]); sl = make_selector(seed); sl.fit(A, co.y[tr])
-    order = np.argsort(sl.feature_importances_)[::-1]
-    rows = [dict(nf=-1, k=0, rho=float("nan"), n_nonzero_gain=int((sl.feature_importances_ > 0).sum()))]
+    A, _ = _impute(co.X[tr], co.X[va][:1])
+    order, _gain = top_columns(A, co.y[tr], seed, None, with_gain=True)
+    rows = [dict(nf=-1, k=0, rho=float("nan"), n_nonzero_gain=int((_gain > 0).sum()))]
     for nf in (450, 900, 1500, 2500):
         cols = order[:nf]; A, B = _impute(co.X[tr][:, cols], co.X[va][:, cols])
         for k, p in fit_predict(cfg, A, co.y[tr], B, seed, (1200, 2000, 3000, 4000)).items():

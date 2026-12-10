@@ -219,9 +219,8 @@ def summarise() -> pd.DataFrame:
 def cv_part(seeds, threads: int) -> None:
     from scipy.stats import spearmanr
 
-    from ..controls.mappability_stratum import _groups
     from ..harness import folds as sg
-    from ..harness.curated import load_base, load_block
+    from ..harness.curated import load_base, load_block, load_groups
     from ..interpret import flank_scale as FS
 
     sg.N_JOBS = threads
@@ -237,7 +236,7 @@ def cv_part(seeds, threads: int) -> None:
         v_a3[rowpos[g], [pos[c] for c in use]] = A3.iloc[k][use].to_numpy(np.float32)
     changed = np.array([rowpos[g] for g in ids])
     M = {"20mer": X, "A on .2": np.hstack([X, v_a]), "A on .3": np.hstack([X, v_a3])}
-    groups = _groups(protos)
+    groups = load_groups("gene_else_block100k", protos)[0]
     rows = pd.read_csv(CV_ROWS).to_dict("records") if CV_ROWS.exists() and CV_ROWS.stat().st_size else []
     sd = pd.read_csv(CV_SEEDS).to_dict("records") if CV_SEEDS.exists() and CV_SEEDS.stat().st_size else []
     for seed in seeds:

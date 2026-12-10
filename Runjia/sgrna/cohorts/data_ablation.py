@@ -103,12 +103,10 @@ def _fit_score(X, y_train_target, train, test, y_test, seed=41,
                n_features=config.N_FEATURES):
     import xgboost as xgb
 
-    from ..harness.run_ablation import _impute, champion_params, make_selector
+    from ..harness.run_ablation import _impute, champion_params, top_columns
 
     X_tr, X_te = _impute(X[train], X[test])
-    sel = make_selector(seed)
-    sel.fit(X_tr, y_train_target)
-    top = np.argsort(sel.feature_importances_)[::-1][:n_features]
+    top = top_columns(X_tr, y_train_target, seed, n_features)
     m = xgb.XGBRegressor(**champion_params(seed))
     m.fit(X_tr[:, top], y_train_target)
     return float(spearmanr(y_test, m.predict(X_te[:, top])).statistic)

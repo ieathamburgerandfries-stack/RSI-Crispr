@@ -104,7 +104,7 @@ from sklearn.model_selection import GroupKFold
 from sgrna import config
 from sgrna.build import genome
 from sgrna.harness.curated import load_base, load_block, load_groups
-from sgrna.harness.run_ablation import _impute, champion_params, cross_validate, make_selector
+from sgrna.harness.run_ablation import _impute, champion_params, cross_validate, top_columns
 
 from ..features import geom, shape_build
 from ..harness.folds import append_arms, run_arm as _run_arm
@@ -191,7 +191,7 @@ def ridge(only=None):
     """The ridge comparison on the twelve arms (or just those named in `only`, which must include `base+A`: the paired differences are against it)."""
     from sklearn.linear_model import Ridge
 
-    from ..harness.run_ablation import grouped_folds
+    from ..harness.run_ablation import grouped_folds, top_columns
 
     co = Cohort()
     A, nA = co.A()
@@ -289,8 +289,7 @@ def geom_importance():
     C, D = np.nan_to_num(C), np.nan_to_num(D)
     X = np.hstack([co.X, G]); names = list(co.names) + nG
     Xi, _ = _impute(X, X[:10])
-    sel = make_selector(41); sel.fit(Xi, co.y)
-    top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+    top = top_columns(Xi, co.y, 41, config.N_FEATURES)
     m = xgb.XGBRegressor(**champion_params(41)).fit(Xi[:, top], co.y)
     imp = pd.Series(m.feature_importances_, index=[names[i] for i in top]).sort_values(ascending=False)
     geo = imp[[i.startswith("mc.real.geom") for i in imp.index]]

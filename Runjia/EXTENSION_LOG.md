@@ -3431,3 +3431,45 @@ the standard protocol CatBoost finishes **0.0006 behind** the shipped XGBoost mo
 would maximise has already been shown not to rank the arms, which is the same finding as the stage-1 best landing fifth
 in both of the other two families. So the honest state of the CatBoost claim is unchanged by stopping: it ties at the
 budget it has, its own search is flat, and the comparison that would settle it is not the one more draws improve.
+
+## 91. One ranker, one grouping, one fold builder: the step-level duplicates merged (10 Dec; the user: "make sure there's minimal overlap in function. not like 'this does this comparison and that does a different comparison, so they both need to stay', but like 'this does a comparison by doing steps A through C, that one does a different comparison by doing steps B though D with slightly different parameters, thus they can be combined into one' ... make it so that for any section of code i point to, there is nothing else doing the same, or a similiar function")
+
+**Verified.** Earlier sweeps asked which *modules* were removable and answered by purpose, which is the reasoning the user ruled
+out. This one asked which *step sequences* were written more than once, mechanically: every function of `sgrna/` was reduced to a
+sequence of normalised statement shapes and scored against every other by containment of its 4-gram shingles, so that a function
+which is a special case of another scores high however its locals are named. Five pairs came back, and chasing their call graphs
+found the rest. 45 files changed, **310 lines added against 423 removed**.
+
+| written more than once | now | call sites |
+|---|---|---|
+| `controls/mappability_stratum._groups` and `interpret/interp_extra.paper_groups` -- character-for-character the same body, in two packages, under two names, imported by ten modules in six | `harness.curated.load_groups("gene_else_block100k", protos)`, a third kind beside `gene` and `block100k`, which read the same index already | 12 |
+| `compare/gene_grouped3._folds` and `tuning/tune_cheap.standard_folds` -- the same five steps with the same parameters, differing only in which of four values they returned; the second's docstring said so | `harness.curated.standard_folds(seeds)` | 6 |
+| `interpret/importance._permutation_models` | `_permutation`, whose logic it repeated with the arguments renamed | 1 |
+| two `make(name)` closures in `cost/latency.py`, and the two identical prologues above them | `_surrogate(..., scatter=)` and `_registry()`; `scatter` is the one real difference, whether the scorer gathers its columns from all 6,517 with stored medians or reads a prefix | 4 |
+| `controls/rederive.kmer_order_noselect` and `portability_364` | `kmer_sets(order, seeds, sd_col)` and two `functools.partial` registrations, because the two differed only in the arm order, the seeds and one column name | 2 |
+| the three-line ranker idiom -- build the throw-away selector, fit it on the training rows, argsort its importances -- plus `harness.folds.rank_columns`, which was the same with a thread override and no budget | `harness.run_ablation.top_columns(A, y, seed, n, kind=, sample_weight=, n_jobs=, with_gain=)` | 58 in 36 files |
+
+After it, `grep -rn "argsort(.*feature_importances_" sgrna/` returns **one** line, inside `top_columns`. Three `make_selector`
+calls remain and all three are deliberate, each now a row of `CODE_MAP.md`'s "What looks removable and is kept": the one in
+`controls/selector_audit.py`, whose subject is that construction; the inline LightGBM settings in `tuning/selector_grid.py`, whose
+grid varies the tree count the helper fixes; and `interpret/tuned_settings.py`'s reads of `m.feature_importances_`, which are the
+fitted champion's own importances and not a ranker's.
+
+Each merge was proved before the original was cut, in one process, against the code it replaced: the new grouping is
+`np.array_equal` to both old copies on all 33,567 guides; `standard_folds` returns protospacers, label, matrix and fold ids equal
+to both builders' for seeds 41 to 43; the two permutation helpers agree for every seed and repeat count tried; the latency
+surrogates predict identically with the random-draw order preserved. The suite that proves it for the result files is
+`./run_audit.sh --reproduce`, which re-runs the resumable modules and fails if a tracked file changes.
+
+**A stale artefact the gate found, and it was mine from the night before.** `tune-analysis` failed against
+`results/tune_stage1_effects.txt`: generalising `--analyze` to take a family changed its head line from
+`200 draws; champion ...` to `xgb: 200 draws; ...`, and the stored copy dated from 20 November. `tune_ecoli.py` is untouched by
+this pass, and the diff is that line alone -- every number in the body, 200 draws, best 0.7226, median 0.7088, champion 0.7107,
+depth6 0.7121 and 87 draws above it, is unchanged. The file is regenerated. The lesson is the narrow one: the full audit cannot
+see a printed artefact, only `--reproduce` can, so a change to what a module *prints* has to run the reproduce suite and not only
+the audit.
+
+**Not done, and why.** The four feature-family `build` loops (`c_folding`, `d_mechanics`, `f_methylation`, `i_shape`) share the
+same row-collecting scaffolding around different per-family calls, and would collapse into one helper with a guard argument. It is
+left for a pass that can regenerate the family CSVs and compare them, which needs the ViennaRNA and quantum-descriptor builds
+rather than stored rows, so it cannot be proved by `--reproduce` the way everything above can.

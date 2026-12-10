@@ -83,6 +83,7 @@ Writes:  results/rederived/<name>.csv, one per name run, and results/rederivatio
 from __future__ import annotations
 
 import argparse
+import functools
 
 import numpy as np
 import pandas as pd
@@ -123,7 +124,7 @@ def _cv_rho(X, y, cols, n_features=None, seeds=(41,), n_splits=5,
     import xgboost as xgb
     from sklearn.model_selection import KFold
 
-    from ..harness.run_ablation import _impute, champion_params, make_selector
+    from ..harness.run_ablation import _impute, champion_params, top_columns
 
     rhos = []
     for seed in seeds:
@@ -131,9 +132,7 @@ def _cv_rho(X, y, cols, n_features=None, seeds=(41,), n_splits=5,
                             random_state=seed).split(X):
             A, B = _impute(X[np.ix_(tr, cols)], X[np.ix_(va, cols)])
             if n_features is not None and n_features < A.shape[1]:
-                sel = make_selector(seed)
-                sel.fit(A, y[tr])
-                top = np.argsort(sel.feature_importances_)[::-1][:n_features]
+                top = top_columns(A, y[tr], seed, n_features)
                 A, B = A[:, top], B[:, top]
             if model == "ridge":
                 from sklearn.linear_model import RidgeCV
@@ -192,31 +191,29 @@ def selector_control() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def kmer_order_noselect() -> pd.DataFrame:
-    """Reduced k-mer sets on the published matrix, no selection."""
+def kmer_sets(order=(("mono (1-mer)", "mono_74"), ("mono+di", "mono_di_364")),
+              seeds=config.SEEDS, sd_col="sd") -> pd.DataFrame:
+    """Reduced k-mer column sets on the published matrix, no selection.
+
+    Two checks used to hold a copy of this each -- `kmer_order_noselect` (both sets on `config.SEEDS`, the mono set
+    first) and `portability_364` (the same two sets on seeds 41 to 43, the 364 first, and the deviation column named
+    `spearman_sd`). They were the same five steps with different arguments, so they are those arguments now, and the two
+    names below are partials of this.
+    """
     from ..interpret.representation import column_sets
+
     X, y, names = _published()
     s = column_sets(names)
     rows = []
-    for arm, cols in (("mono (1-mer)", s["mono_74"]),
-                      ("mono+di", s["mono_di_364"])):
-        rho, sd = _cv_rho(X, y, cols, n_features=None, seeds=config.SEEDS)
-        rows.append(dict(arm=arm, n_columns=len(cols), spearman=rho, sd=sd))
+    for arm, key in order:
+        rho, sd = _cv_rho(X, y, s[key], n_features=None, seeds=seeds)
+        rows.append({"arm": arm, "n_columns": len(s[key]), "spearman": rho, sd_col: sd})
     return pd.DataFrame(rows)
 
 
-def portability_364() -> pd.DataFrame:
-    """The same two sets, reported the way the portability argument uses them."""
-    from ..interpret.representation import column_sets
-    X, y, names = _published()
-    s = column_sets(names)
-    rows = []
-    for arm, cols in (("mono_di_364", s["mono_di_364"]),
-                      ("mono_74", s["mono_74"])):
-        rho, sd = _cv_rho(X, y, cols, n_features=None, seeds=(41, 42, 43))
-        rows.append(dict(arm=arm, n_columns=len(cols), spearman=rho,
-                         spearman_sd=sd))
-    return pd.DataFrame(rows)
+kmer_order_noselect = functools.partial(kmer_sets)
+portability_364 = functools.partial(
+    kmer_sets, order=(("mono_di_364", "mono_di_364"), ("mono_74", "mono_74")), seeds=(41, 42, 43), sd_col="spearman_sd")
 
 
 def additivity_reduced() -> pd.DataFrame:
@@ -405,16 +402,14 @@ def their_split_facer() -> pd.DataFrame:
     from sklearn.metrics import r2_score
 
     from ..cohorts.data_ablation import load
-    from ..harness.run_ablation import _impute, champion_params, make_selector
+    from ..harness.run_ablation import _impute, champion_params, top_columns
 
     X, y, names, protos, in_test, is_noshay, nos, n_base = load(verbose=False)
     te = np.where(in_test)[0]
     tr = np.where(~in_test)[0]
     t0 = time.time()
     A, B = _impute(X[tr], X[te])
-    sel = make_selector(41)
-    sel.fit(A, y[tr])
-    top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+    top = top_columns(A, y[tr], 41, config.N_FEATURES)
     m = xgb.XGBRegressor(**champion_params(41))
     m.fit(A[:, top], y[tr])
     p = m.predict(B[:, top])

@@ -158,15 +158,14 @@ def _train_rows(D, tag):
 # --------------------------------------------------------------------------------------- FACER as shipped (d099x, full matrix)
 def fit_full(D, tr, seed):
     import xgboost as xgb
-    from sgrna.harness.run_ablation import _impute, make_selector
+    from sgrna.harness.run_ablation import _impute, top_columns
     from ..compare.vs_crisprhal import member_specs
     from ..tuning import tune_ecoli as T
     kind, _, k, cfg = member_specs(["d099x"])[0]
     cfg = dict(cfg); cfg["n_estimators"] = k
     X, y = D["X"], D["y"]
     A, _ = _impute(X[tr], X[tr][:1])
-    sel = make_selector(seed); sel.fit(A, y[tr]); del A
-    top = np.argsort(sel.feature_importances_)[::-1][:900]
+    top = top_columns(A, y[tr], seed, 900); del A
     cols = top[: int(cfg["nf"])]
     med = np.nanmedian(X[tr][:, cols], axis=0); med = np.where(np.isnan(med), 0.0, med)
 

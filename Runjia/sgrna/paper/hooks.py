@@ -50,7 +50,7 @@ HOOKS = {
     "BLOCK": ("harness.cohort_groups", 'BLOCK'),
     "evaluate": ("harness.evaluate", None),
     "_impute": ("harness.run_ablation", '_impute'),
-    "make_selector": ("harness.run_ablation", 'make_selector'),
+    "top_columns": ("harness.run_ablation", 'top_columns'),
     "reduced_columns": ("interpret.importance", 'reduced_columns'),
     "_frame_curated": ("interpret.flank_signal", '_frame_curated'),
     "_strata": ("interpret.flank_signal", '_strata'),

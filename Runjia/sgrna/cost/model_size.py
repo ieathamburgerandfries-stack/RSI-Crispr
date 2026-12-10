@@ -89,7 +89,7 @@ def facer() -> None:
 
     from sgrna.harness.curated import load_base, load_block
     from sgrna.compare.vs_crisprhal import member_specs
-    from sgrna.harness.run_ablation import _impute, make_selector
+    from sgrna.harness.run_ablation import _impute, top_columns
     from sgrna.tuning import tune_ecoli as T
 
     X, y, names, protos = load_base()
@@ -98,9 +98,7 @@ def facer() -> None:
     tr, va = next(iter(KFold(5, shuffle=True, random_state=41).split(np.arange(len(y)))))
     Xtr, ytr = X[tr], y[tr]
     Atr, _ = _impute(Xtr, Xtr[:1])
-    s = make_selector(41)
-    s.fit(Atr, ytr)
-    top = np.argsort(s.feature_importances_)[::-1][:900]
+    top = top_columns(Atr, ytr, 41, 900)
     rows = []
     for lab, member in (("FACER default", "champion"), ("FACER tuned", "d099x")):
         kind, name, k, cfg = member_specs([member])[0]
@@ -150,7 +148,7 @@ def complexity(seed: int = 41, verbose: bool = True):
     sys.path.insert(0, str(RUNJIA))
     from sgrna import config
     from sgrna.harness.curated import load_base, load_block
-    from sgrna.harness.run_ablation import _impute, champion_params, make_selector
+    from sgrna.harness.run_ablation import _impute, champion_params, top_columns
 
     X, y, names, protos = load_base()
     v, fnames = load_block("a_flank", protos)
@@ -158,9 +156,7 @@ def complexity(seed: int = 41, verbose: bool = True):
     names = list(names) + list(fnames)
     X, _ = _impute(X, X[:1])
 
-    sel = make_selector(seed)
-    sel.fit(X, y)
-    top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+    top = top_columns(X, y, seed, config.N_FEATURES)
     m = xgb.XGBRegressor(**champion_params(seed))
     m.fit(X[:, top], y)
 

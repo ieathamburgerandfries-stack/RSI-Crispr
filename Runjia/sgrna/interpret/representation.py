@@ -233,7 +233,7 @@ def column_sets(names: list[str]) -> dict[str, np.ndarray]:
 
 def run(seeds=None, n_splits=None, with_flank: bool = True, verbose: bool = True):
     from ..build.build_matrix import load_dataset
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     seeds = seeds or config.SEEDS
     n_splits = n_splits or config.N_SPLITS
@@ -302,7 +302,7 @@ def run_depth(seeds=None, n_splits=None, depths=(4, 6, 8, 12), verbose=True):
     proportion to the interaction order supplied.
     """
     from ..build.build_matrix import load_dataset
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     seeds = seeds or config.SEEDS
     n_splits = n_splits or config.N_SPLITS
@@ -382,7 +382,7 @@ def run_residual(seeds=None, n_splits=None, verbose=True):
     and ~6,095 columns of restatement.
     """
     from ..build.build_matrix import load_dataset
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     seeds = seeds or config.SEEDS
     n_splits = n_splits or config.N_SPLITS
@@ -444,7 +444,7 @@ def run_headroom(seeds=(41,), n_splits: int = 5, with_flank: bool = True,
     import xgboost as xgb
 
     from ..build.build_matrix import load_dataset
-    from ..harness.run_ablation import _impute, champion_params, make_selector
+    from ..harness.run_ablation import _impute, champion_params, top_columns
 
     families = ["a_flank"] if with_flank else []
     X, y, names, _, family_of = load_dataset(families, verbose=verbose)
@@ -470,10 +470,7 @@ def run_headroom(seeds=(41,), n_splits: int = 5, with_flank: bool = True,
         kf = KFold(n_splits=n_splits, shuffle=True, random_state=seed)
         for fold, (tr, va) in enumerate(kf.split(X), start=1):
             X_tr, X_va = _impute(X[tr][:, cols], X[va][:, cols])
-            sel = make_selector(seed)
-            sel.fit(X_tr, y[tr])
-            top = np.argsort(sel.feature_importances_)[::-1][:min(config.N_FEATURES,
-                                                                  len(cols))]
+            top = top_columns(X_tr, y[tr], seed, min(config.N_FEATURES, len(cols)))
             model = xgb.XGBRegressor(**champion_params(seed))
             model.fit(X_tr[:, top], y[tr])
             pred[va] = model.predict(X_va[:, top])
@@ -541,7 +538,7 @@ def _summary_block(protos):
 
 
 def enrichment(seeds=None, n_splits=None, n_features=300, verbose: bool = True):
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     seeds = list(seeds or config.SEEDS)
     n_splits = n_splits or config.N_SPLITS
@@ -610,7 +607,7 @@ def enrichment_published(seeds=None, n_splits=None, n_features=300, verbose: boo
     published/curated gap that belongs to the base rather than to the rows.
     """
     from ..build.build_matrix import load_dataset
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     seeds = list(seeds or config.SEEDS)
     n_splits = n_splits or config.N_SPLITS
@@ -732,7 +729,7 @@ def blockers() -> list[str]:
 def portability(seeds=None, n_splits=None, verbose: bool = True):
     """427 columns against 427 minus the non-portable ones."""
     from ..build.build_matrix import load_dataset
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     seeds = list(seeds or config.SEEDS)
     n_splits = n_splits or config.N_SPLITS
@@ -787,7 +784,7 @@ def scarce(sizes=SCARCE_SIZES, seeds=None, n_splits=None, verbose: bool = True):
     from scipy.stats import spearmanr
     from sklearn.model_selection import KFold
     from ..build.build_matrix import load_dataset
-    from ..harness.run_ablation import _impute, champion_params, make_selector
+    from ..harness.run_ablation import _impute, champion_params, top_columns
 
     seeds = list(seeds or config.SEEDS)
     n_splits = n_splits or config.N_SPLITS
@@ -815,9 +812,7 @@ def scarce(sizes=SCARCE_SIZES, seeds=None, n_splits=None, verbose: bool = True):
                     if (arm, int(n), seed, fold) in have:
                         continue
                     X_tr, X_va = _impute(X[np.ix_(idx, cols)], X[np.ix_(va, cols)])
-                    sel = make_selector(seed)
-                    sel.fit(X_tr, y[idx])
-                    top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+                    top = top_columns(X_tr, y[idx], seed, config.N_FEATURES)
                     model = xgb.XGBRegressor(**champion_params(seed))
                     model.fit(X_tr[:, top], y[idx])
                     rho = float(spearmanr(y[va], model.predict(X_va[:, top])).statistic)
@@ -871,7 +866,7 @@ def _handnamed_groups(names: list[str]):
 
 def handnamed(seeds=None, n_splits=None, verbose: bool = True):
     from ..build.build_matrix import load_dataset
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     seeds = list(seeds or config.SEEDS)
     n_splits = n_splits or config.N_SPLITS

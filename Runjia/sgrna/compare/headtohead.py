@@ -138,7 +138,7 @@ def run(arms=("published_rows", "curated_all", "curated_flank"),
     from sklearn.model_selection import KFold
 
     from ..harness import evaluate as ev
-    from ..harness.run_ablation import _impute, make_selector
+    from ..harness.run_ablation import _impute, top_columns
 
     n_features = n_features or config.N_FEATURES
     prev = pd.DataFrame()
@@ -163,9 +163,7 @@ def run(arms=("published_rows", "curated_all", "curated_flank"),
                     print("    time budget reached")
                 return pd.DataFrame(rows)
             X_tr, X_va = _impute(X[tr], X[va])
-            sel = make_selector(seed)
-            sel.fit(X_tr, y[tr])
-            top = np.argsort(sel.feature_importances_)[::-1][:n_features]
+            top = top_columns(X_tr, y[tr], seed, n_features)
             m, needs_scale = ev._make(model, seed)
             A, B = X_tr[:, top], X_va[:, top]
             if needs_scale:

@@ -57,7 +57,7 @@ import pandas as pd
 import xgboost as xgb
 from scipy.stats import spearmanr
 
-from sgrna.harness.run_ablation import _impute, make_selector
+from sgrna.harness.run_ablation import _impute, top_columns
 
 from ..tuning import tune_ecoli as T
 from ..common import OUT
@@ -75,9 +75,7 @@ def columns(co, cfg, seed):
         top = np.load(rk)
     else:
         A, _ = _impute(co.X[co.dev], co.X[co.conf][:1])
-        sel = make_selector(seed)
-        sel.fit(A, co.y[co.dev])
-        top = np.argsort(sel.feature_importances_)[::-1][:900]
+        top = top_columns(A, co.y[co.dev], seed, 900)
         np.save(rk, top)
     cols = top[: int(cfg["nf"])]
     return _impute(co.X[co.dev][:, cols], co.X[co.conf][:, cols])

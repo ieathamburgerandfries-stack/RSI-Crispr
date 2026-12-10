@@ -356,7 +356,7 @@ def run(name: str = "eSpCas9", seed: int = 41, n_splits: int = 5,
     from sklearn.model_selection import KFold
 
     from ..harness import evaluate as ev
-    from ..harness.run_ablation import _impute, make_selector
+    from ..harness.run_ablation import _impute, top_columns
 
     n_features = n_features or config.N_FEATURES
     X, y, names = build(name, genome_fasta=genome_fasta, verbose=verbose)
@@ -414,9 +414,7 @@ def run(name: str = "eSpCas9", seed: int = 41, n_splits: int = 5,
             t0 = time.time()
             Xc = np.asarray(X[:, cols], dtype=np.float32)
             X_tr, X_va = _impute(Xc[tr], Xc[va])
-            sel = make_selector(seed)
-            sel.fit(X_tr, y[tr])
-            top = np.argsort(sel.feature_importances_)[::-1][:n_features]
+            top = top_columns(X_tr, y[tr], seed, n_features)
             m, needs_scale = ev._make(model, seed)
             A, B = X_tr[:, top], X_va[:, top]
             if needs_scale:
@@ -518,7 +516,7 @@ def transfer_model(source: str, target: str, source_genome=None,
     import xgboost as xgb
 
     from ..harness import evaluate as ev
-    from ..harness.run_ablation import _impute, make_selector
+    from ..harness.run_ablation import _impute, top_columns
 
     n_features = n_features or config.N_FEATURES
     Xs, ys, names = build(source, genome_fasta=source_genome, verbose=verbose)
@@ -555,9 +553,7 @@ def transfer_model(source: str, target: str, source_genome=None,
         A = np.asarray(Xs[:, cols], dtype=np.float32)
         B = np.asarray(Xt[:, cols], dtype=np.float32)
         A, B = _impute(A, B)
-        sel = make_selector(seed)
-        sel.fit(A, ys)
-        top = np.argsort(sel.feature_importances_)[::-1][:n_features]
+        top = top_columns(A, ys, seed, n_features)
         m, needs_scale = ev._make(model, seed)
         A2, B2 = A[:, top], B[:, top]
         if needs_scale:
@@ -603,7 +599,7 @@ def retention(source: str, target: str, group_by: str, source_genome=None, targe
     from sklearn.model_selection import GroupKFold
 
     from ..harness import evaluate as ev
-    from ..harness.run_ablation import _impute, make_selector
+    from ..harness.run_ablation import _impute, top_columns
 
     n_features = n_features or config.N_FEATURES
     Xs, ys, names = build(source, genome_fasta=source_genome, verbose=verbose)
@@ -634,9 +630,7 @@ def retention(source: str, target: str, group_by: str, source_genome=None, targe
             A = np.asarray(Xs[:, cols], dtype=np.float32)
             B = np.asarray(Xt[:, cols], dtype=np.float32)
             A, B = _impute(A, B)
-            sel = make_selector(seed)
-            sel.fit(A, ys)
-            top = np.argsort(sel.feature_importances_)[::-1][:n_features]
+            top = top_columns(A, ys, seed, n_features)
             m, needs_scale = ev._make(model, seed)
             A2, B2 = A[:, top], B[:, top]
             if needs_scale:
@@ -647,9 +641,7 @@ def retention(source: str, target: str, group_by: str, source_genome=None, targe
             for fold, (tr, va) in enumerate(GroupKFold(n_splits=5).split(Xt, groups=groups), start=1):
                 t0 = time.time()
                 X_tr, X_va = _impute(C[tr], C[va])
-                sel2 = make_selector(seed)
-                sel2.fit(X_tr, yt[tr])
-                top2 = np.argsort(sel2.feature_importances_)[::-1][:n_features]
+                top2 = top_columns(X_tr, yt[tr], seed, n_features)
                 m2, ns2 = ev._make(model, seed)
                 P, Q = X_tr[:, top2], X_va[:, top2]
                 if ns2:
@@ -722,7 +714,7 @@ def hybrid(source: str, target: str, source_genome=None, target_genome=None,
     from sklearn.model_selection import GroupKFold
 
     from ..harness import evaluate as ev
-    from ..harness.run_ablation import _impute, make_selector
+    from ..harness.run_ablation import _impute, top_columns
 
     n_features = n_features or config.N_FEATURES
     Xs, ys, names = build(source, genome_fasta=source_genome, verbose=verbose)
@@ -761,9 +753,7 @@ def hybrid(source: str, target: str, source_genome=None, target_genome=None,
         for fold, (tr, va) in enumerate(
                 GroupKFold(n_splits=n_splits).split(X, groups=groups), start=1):
             X_tr, X_va = _impute(X[tr], X[va])
-            sel = make_selector(seed)
-            sel.fit(X_tr, yt[tr])
-            top = np.argsort(sel.feature_importances_)[::-1][:n_features]
+            top = top_columns(X_tr, yt[tr], seed, n_features)
             m, scale = ev._make(model, seed)
             P, Q = X_tr[:, top], X_va[:, top]
             if scale:

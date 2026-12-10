@@ -31,7 +31,7 @@ import pandas as pd
 from sgrna import config
 from sgrna.build import featurise, qct
 from sgrna.harness.curated import load_base, load_block
-from sgrna.harness.run_ablation import _impute, make_selector
+from sgrna.harness.run_ablation import _impute, top_columns
 
 from ..build import a_flank_fast as AF
 from ..build import base_fast as BF
@@ -58,7 +58,7 @@ def main():
     Xs, Xf = np.hstack([X, A]), np.hstack([Mb, Ma.astype(np.float32)])
     tr, te = np.arange(0, 24000), np.arange(24000, 27000)
     Xa, Xb = _impute(Xs[tr], Xs[te]); _, Xc = _impute(Xs[tr], Xf[te])
-    s = make_selector(41); s.fit(Xa, y[tr]); top = np.argsort(s.feature_importances_)[::-1]
+    top = top_columns(Xa, y[tr], 41, None)
     cfgs = json.loads((OUT / "tune_configs.json").read_text()); sel = T.selected()
     for name in ("champion", "d099x"):
         cfg = dict(cfgs[name], n_estimators=int(sel.loc[name, "k"])); cols = top[:int(cfg["nf"])]; k = cfg["n_estimators"]

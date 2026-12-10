@@ -50,23 +50,21 @@ def out_of_fold(threads: int = 8) -> dict[str, np.ndarray]:
 
     from ..harness.curated import load_base, load_block
     from ..harness.folds import fold_ids as _fold_ids
-    from ..harness.run_ablation import _impute, make_selector
-    from ..interpret.interp_extra import paper_groups
+    from ..harness.run_ablation import _impute, top_columns
+    from ..harness.curated import load_groups
     from ..tuning import tune_ecoli as T
 
     X, y, names, protos = load_base()
     A, an = load_block("a_flank", protos)
     XA = np.hstack([X, A])
-    fold = _fold_ids(paper_groups(protos), 5, SEED)
+    fold = _fold_ids(load_groups("gene_else_block100k", protos)[0], 5, SEED)
     cfgs = json.loads((OUT / "tune_configs.json").read_text())
     sel_table = T.selected()
     preds = {"tuned": np.zeros(len(y)), "frozen": np.zeros(len(y))}
     for k in range(5):
         tr, te = np.where(fold != k)[0], np.where(fold == k)[0]
         Xtr, Xte = _impute(XA[tr], XA[te])
-        sel = make_selector(SEED)
-        sel.fit(Xtr, y[tr])
-        rank = np.argsort(sel.feature_importances_)[::-1]
+        rank = top_columns(Xtr, y[tr], SEED, None)
         for which, nm in (("tuned", "d099x"), ("frozen", "champion")):
             cfg = dict(cfgs[nm], n_estimators=int(sel_table.loc[nm, "k"]))
             cols = rank[:int(cfg["nf"])]

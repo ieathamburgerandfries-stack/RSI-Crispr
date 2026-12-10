@@ -123,45 +123,68 @@ HAL_INFERENCE = {
 
 
 # ---------------------------------------------------------------------------------------------------------------- the model alone
-def model_side(mix_names):
-    import xgboost as xgb
+def _registry():
+    """(selected tree counts, configurations, blend finalists or None, a fresh default_rng(0)) -- the prologue both
+    `model_side` and `_make_models` opened with, line for line."""
     from ..common import OUT
     from ..tuning import mix_ecoli as M
     from ..tuning import tune_ecoli as T
-    sel = T.selected()
-    cfgs = {**json.loads((OUT / "tune_configs.json").read_text()), **M.all_cfgs()}
-    fin = pd.read_csv(OUT / "mix_finalists.csv").set_index("name") if (OUT / "mix_finalists.csv").exists() else None
-    rng = np.random.default_rng(0)
-    rows = []
 
-    def make(name):
-        kind = "xgb" if (fin is None or name not in fin.index) else fin.loc[name, "kind"]
-        k = int(sel.loc[name, "k"]) if kind == "xgb" else int(fin.loc[name, "k"])
-        cfg = dict(cfgs[name], n_estimators=k)
-        nf = int(cfg.get("nf", 0)) or 6517
-        Xf = rng.standard_normal((3000, nf)).astype(np.float32); yf = rng.standard_normal(3000)
-        if kind == "xgb":
-            m = xgb.XGBRegressor(**dict(T.xgb_params(cfg, 0), n_jobs=1)).fit(Xf, yf)
-            fn = lambda X: m.predict(X[:, :nf])
-        elif kind == "lgb":
-            import lightgbm as lgb
-            m = lgb.LGBMRegressor(n_estimators=k, learning_rate=cfg["learning_rate"], num_leaves=int(cfg["num_leaves"]), max_depth=int(cfg["max_depth"]),
-                                  n_jobs=1, verbose=-1).fit(Xf, yf)
-            fn = lambda X: m.predict(X[:, :nf])
-        elif kind == "cat":
-            from catboost import CatBoostRegressor
-            m = CatBoostRegressor(iterations=k, learning_rate=cfg["learning_rate"], depth=int(cfg["depth"]), thread_count=1, verbose=0).fit(Xf, yf)
-            fn = lambda X: m.predict(X[:, :nf])
-        else:
-            return None, nf, kind, k
-        return fn, nf, kind, k
+    f = OUT / "mix_finalists.csv"
+    return (T.selected(), {**json.loads((OUT / "tune_configs.json").read_text()), **M.all_cfgs()},
+            pd.read_csv(f).set_index("name") if f.exists() else None, np.random.default_rng(0))
+
+
+def _surrogate(name, sel, cfgs, fin, rng, scatter: bool):
+    """One model of the deployed kind, tree count and width, fitted on random data: (predict fn, nf, kind, k).
+
+    `model_side` and `_make_models` each held a `make(name)` closure doing exactly this. They differed in two things,
+    which are now the `scatter` argument: whether the scorer gathers its columns from the full 6,517 and fills NaNs with
+    stored medians (the deployed path) or reads a prefix of them, and whether the column positions and medians are drawn
+    at all. The draw order is unchanged, so the surrogates are the same models as before.
+    """
+    from ..tuning import tune_ecoli as T
+
+    kind = "xgb" if (fin is None or name not in fin.index) else fin.loc[name, "kind"]
+    k = int(sel.loc[name, "k"]) if kind == "xgb" else int(fin.loc[name, "k"])
+    cfg = dict(cfgs[name], n_estimators=k)
+    nf = int(cfg.get("nf", 0)) or 6517
+    cols = med = None
+    if scatter:
+        cols = np.sort(rng.choice(6517, nf, replace=False)); med = rng.standard_normal(nf).astype(np.float32)
+    Xf = rng.standard_normal((3000, nf)).astype(np.float32); yf = rng.standard_normal(3000)
+    if kind == "xgb":
+        import xgboost as xgb
+        m = xgb.XGBRegressor(**dict(T.xgb_params(cfg, 0), n_jobs=1)).fit(Xf, yf)
+    elif kind == "lgb":
+        import lightgbm as lgb
+        m = lgb.LGBMRegressor(n_estimators=k, learning_rate=cfg["learning_rate"], num_leaves=int(cfg["num_leaves"]), max_depth=int(cfg["max_depth"]),
+                              n_jobs=1, verbose=-1).fit(Xf, yf)
+    elif kind == "cat":
+        from catboost import CatBoostRegressor
+        m = CatBoostRegressor(iterations=k, learning_rate=cfg["learning_rate"], depth=int(cfg["depth"]), thread_count=1, verbose=0).fit(Xf, yf)
+    else:
+        return None, nf, kind, k
+    if scatter:
+        def fn(X):
+            B = X[:, cols]
+            return m.predict(np.where(np.isnan(B), med, B))
+    else:
+        def fn(X):
+            return m.predict(X[:, :nf])
+    return fn, nf, kind, k
+
+
+def model_side(mix_names):
+    sel, cfgs, fin, rng = _registry()
+    rows = []
 
     sets = {"original champion": ["champion"], "tuned XGBoost (d099x)": ["d099x"],
             "XGBoost average of 5": ["d099x", "d077x", "d021x", "d080x", "d000x"]}
     if mix_names:
         sets["mixed ensemble"] = mix_names
     for lab, names in sets.items():
-        fns = [make(n) for n in names]
+        fns = [_surrogate(n, sel, cfgs, fin, rng, scatter=False) for n in names]
         fns = [f for f in fns if f[0] is not None]
         for b in _batches():
             X = rng.standard_normal((b, 6517)).astype(np.float32)
@@ -195,37 +218,9 @@ def featurise_side(n=300):
 # ---------------------------------------------------------------------------------------------------------------- end to end
 def _make_models(sets):
     """One callable per model, fitted on random data of the real width and tree count (imported by `cost_repeats`)."""
-    import xgboost as xgb
-    from ..common import OUT
-    from ..tuning import mix_ecoli as M
-    from ..tuning import tune_ecoli as T
-    sel = T.selected()
-    cfgs = {**json.loads((OUT / "tune_configs.json").read_text()), **M.all_cfgs()}
-    fin = pd.read_csv(OUT / "mix_finalists.csv").set_index("name")
-    rng = np.random.default_rng(0)
+    sel, cfgs, fin, rng = _registry()
 
-    def make(name):
-        kind = "xgb" if name not in fin.index else fin.loc[name, "kind"]
-        k = int(sel.loc[name, "k"]) if kind == "xgb" else int(fin.loc[name, "k"])
-        cfg = dict(cfgs[name], n_estimators=k); nf = int(cfg["nf"])
-        cols = np.sort(rng.choice(6517, nf, replace=False)); med = rng.standard_normal(nf).astype(np.float32)
-        Xf = rng.standard_normal((3000, nf)).astype(np.float32); yf = rng.standard_normal(3000)
-        if kind == "xgb":
-            m = xgb.XGBRegressor(**dict(T.xgb_params(cfg, 0), n_jobs=1)).fit(Xf, yf)
-        elif kind == "lgb":
-            import lightgbm as lgb
-            m = lgb.LGBMRegressor(n_estimators=k, learning_rate=cfg["learning_rate"], num_leaves=int(cfg["num_leaves"]), max_depth=int(cfg["max_depth"]),
-                                  n_jobs=1, verbose=-1).fit(Xf, yf)
-        else:
-            from catboost import CatBoostRegressor
-            m = CatBoostRegressor(iterations=k, learning_rate=cfg["learning_rate"], depth=int(cfg["depth"]), thread_count=1, verbose=0).fit(Xf, yf)
-
-        def fn(X):
-            B = X[:, cols]
-            return m.predict(np.where(np.isnan(B), med, B))
-        return fn
-
-    return {lab: [make(n) for n in names] for lab, names in sets.items()}
+    return {lab: [_surrogate(n, sel, cfgs, fin, rng, scatter=True)[0] for n in names] for lab, names in sets.items()}
 
 
 def e2e_side(sets):
@@ -371,7 +366,7 @@ def inference_side(n_score=(1, 100, 10_000), reps: int = 5, seed: int = 41, verb
 
     from .. import config
     from ..harness.curated import load_base, load_block
-    from ..harness.run_ablation import _impute, champion_params, make_selector
+    from ..harness.run_ablation import _impute, champion_params, top_columns
 
     X, y, names, protos = load_base()
     A, _ = load_block("a_flank", protos)
@@ -379,9 +374,7 @@ def inference_side(n_score=(1, 100, 10_000), reps: int = 5, seed: int = 41, verb
 
     tr = np.arange(len(X))
     Xi, _ = _impute(X[tr], X[:1])
-    sel = make_selector(seed)
-    sel.fit(Xi, y)
-    top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+    top = top_columns(Xi, y, seed, config.N_FEATURES)
     m = xgb.XGBRegressor(**champion_params(seed))
     t0 = time.perf_counter()
     m.fit(Xi[:, top], y)

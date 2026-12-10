@@ -108,6 +108,32 @@ def selector_params(seed: int) -> dict:
     )
 
 
+def top_columns(A, y, seed: int, n: int | None, kind: str | None = None, sample_weight=None, n_jobs="keep",
+                with_gain: bool = False):
+    """Positions of the `n` highest-gain columns of `A`, ranked by a throw-away model fitted on it (all of them if `n` is None).
+
+    Thirty-five fold loops across nine packages wrote these three lines out -- build the selector, fit it on the
+    training rows, take the argsort of its importances -- with nothing varying but the local variable names and the
+    budget. One copy means the ranker's definition, and the gain-versus-weight question `controls/selector_audit.py`
+    raises about it, has exactly one place to be answered. `harness.folds.rank_columns` was a sixth copy, with a thread
+    override and no budget; it is this function called with `n=None` and `n_jobs`. `with_gain` returns (positions,
+    importances) for the two callers that report the gain values and not the order.
+    """
+    sel = make_selector(seed, kind)
+    if n_jobs != "keep":                        # `folds.rank_columns` existed for this one line
+        from .folds import N_JOBS
+        jobs = N_JOBS if n_jobs is ... else n_jobs
+        if jobs is not None:
+            sel.set_params(n_jobs=jobs)
+    if sample_weight is None:
+        sel.fit(A, y)
+    else:
+        sel.fit(A, y, sample_weight=sample_weight)
+    gain = sel.feature_importances_
+    top = np.argsort(gain)[::-1][:n]
+    return (top, gain) if with_gain else top
+
+
 def make_selector(seed: int, kind: str | None = None):
     """The throwaway model whose only job is to rank columns.
 
@@ -275,10 +301,7 @@ def cross_validate(X, y, feature_names, family_of, n_features=None,
             X_tr, X_va = _impute(X[tr], X[va])
             y_tr, y_va = y[tr], y[va]
 
-            selector = make_selector(seed)
-            selector.fit(X_tr, y_tr)
-            gains = selector.feature_importances_
-            top = np.argsort(gains)[::-1][:n_features]
+            top = top_columns(X_tr, y_tr, seed, n_features)
             n_engineered = int((family_of[top] != "base").sum())
 
             params = champion_params(seed)

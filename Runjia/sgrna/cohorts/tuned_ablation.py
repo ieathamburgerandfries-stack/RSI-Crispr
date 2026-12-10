@@ -59,7 +59,7 @@ from scipy.stats import spearmanr
 
 from sgrna import config
 from sgrna.harness.curated import load_base, load_block, load_groups
-from sgrna.harness.run_ablation import _impute, grouped_folds, make_selector
+from sgrna.harness.run_ablation import _impute, grouped_folds, top_columns
 
 from ..tuning import tune_ecoli as T
 from ..build.a_flank_fast import _codes
@@ -134,9 +134,7 @@ def _ranking(co: Cohort, tr, va, seed, matrix):
     """Top-900 column ranking fitted on the training rows of this fold, restricted to the matrix's own columns."""
     cand = co.columns(matrix)
     A, _ = _impute(co.X[tr][:, cand], co.X[va][:1, cand])
-    sel = make_selector(seed)
-    sel.fit(A, co.y[tr])
-    top = cand[np.argsort(sel.feature_importances_)[::-1][:900]]
+    top = cand[top_columns(A, co.y[tr], seed, 900)]
     if matrix == "base":
         assert top.max() < co.n_base, "the base-only ranking reached a family A column"
     return top

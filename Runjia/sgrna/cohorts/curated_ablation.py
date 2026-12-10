@@ -206,7 +206,7 @@ def _write(rows, out=None):
 def run(families=FAMILIES, seeds=None, n_splits=None, n_features=300,
         force_baseline: bool = False, grouping: str | None = None,
         verbose: bool = True):
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     seeds = list(seeds or config.SEEDS)
     n_splits = n_splits or config.N_SPLITS
@@ -353,12 +353,11 @@ PF_FLANK = ".flank."
 
 def run_paper_folds(seeds=(41, 42, 43), threads: int = 9, verbose: bool = True) -> None:
     from ..harness import folds as sg
-    from ..controls.mappability_stratum import _groups
     from ..interpret import flank_scale as FS
     
     sg.N_JOBS = threads
     X, y, names, protos = load_base()
-    groups = _groups(protos)
+    groups = load_groups("gene_else_block100k", protos)[0]
     done = pd.read_csv(PF_RESULT) if PF_RESULT.exists() and PF_RESULT.stat().st_size else pd.DataFrame(columns=["arm", "seed", "fold", "rho", "n_cols"])
     rows = done.to_dict("records")
     have = {(r["arm"], r["seed"]) for r in rows}
@@ -455,7 +454,7 @@ JOINT_ARMS = {
 
 def joint(arms=None, seeds=None, n_splits=None, n_features=300,
         verbose: bool = True):
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     arms = arms or JOINT_ARMS
     seeds = list(seeds or config.SEEDS)
@@ -519,7 +518,7 @@ def _unit_columns(names, units) -> np.ndarray:
 
 
 def ladder(seeds=LADDER_SEEDS, n_splits=None, verbose: bool = True):
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     n_splits = n_splits or config.N_SPLITS
     X, y, names, protos = load_base()
@@ -586,7 +585,7 @@ CLASSES = ("xgboost", "lightgbm", "random_forest", "extra_trees", "ridge",
 
 def model_classes(models=CLASSES, seed: int = 41, n_splits: int = 5, verbose: bool = True):
     from ..harness.evaluate import _make, _standardise
-    from ..harness.run_ablation import _impute, make_selector
+    from ..harness.run_ablation import _impute, top_columns
 
     X, y, names, protos = load_base()
     A, _ = load_block("a_flank", protos)
@@ -606,9 +605,7 @@ def model_classes(models=CLASSES, seed: int = 41, n_splits: int = 5, verbose: bo
         t0, rhos = time.time(), []
         for tr, va in folds:
             X_tr, X_va = _impute(X[tr], X[va])
-            sel = make_selector(seed)
-            sel.fit(X_tr, y[tr])
-            top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+            top = top_columns(X_tr, y[tr], seed, config.N_FEATURES)
             X_tr, X_va = X_tr[:, top], X_va[:, top]
             model, scale = _make(name, seed)
             if scale:
@@ -659,7 +656,7 @@ def class_protocol(models=CLASSES, arms=tuple(PROTOCOL_ARMS), seeds=LADDER_SEEDS
     additive classes stay where they are.
     """
     from ..harness.evaluate import _make, _standardise
-    from ..harness.run_ablation import _impute, make_selector
+    from ..harness.run_ablation import _impute, top_columns
 
     n_splits = n_splits or config.N_SPLITS
     n_features = n_features or config.N_FEATURES
@@ -686,9 +683,7 @@ def class_protocol(models=CLASSES, arms=tuple(PROTOCOL_ARMS), seeds=LADDER_SEEDS
             for seed in seeds:
                 for tr, va in KFold(n_splits, shuffle=True, random_state=seed).split(XP):
                     X_tr, X_va = _impute(XP[tr], XP[va])
-                    sel = make_selector(seed)
-                    sel.fit(X_tr, y[tr])
-                    top = np.argsort(sel.feature_importances_)[::-1][:n_features]
+                    top = top_columns(X_tr, y[tr], seed, n_features)
                     X_tr, X_va = X_tr[:, top], X_va[:, top]
                     model, scale = _make(name, seed)
                     if scale:
@@ -715,7 +710,7 @@ IX = ".ix."
 
 
 def interactions(seeds=None, n_splits=None, n_features=300, verbose: bool = True):
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     seeds = list(seeds or config.SEEDS)
     n_splits = n_splits or config.N_SPLITS

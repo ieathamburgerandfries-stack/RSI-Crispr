@@ -177,14 +177,13 @@ def _record(rows, part, arm, seed, fold, y, pred):
 def run(parts=("window", "resolution", "displacement"), seeds=(41,), threads: int = 6, verbose: bool = True) -> pd.DataFrame:
     from ..build import genome
     from ..build.build_features import load_curated_index
-    from ..harness.curated import load_base, load_block
+    from ..harness.curated import load_base, load_block, load_groups
     from ..harness import folds as sg
-    from ..controls.mappability_stratum import _groups
 
     sg.N_JOBS = threads
     X, y, names, protos = load_base()
     idx = load_curated_index(verbose=False).set_index(config.ID_COL).reindex(protos).reset_index()
-    groups = _groups(protos)
+    groups = load_groups("gene_else_block100k", protos)[0]
     comp = flank_composition(idx, PARTITION_WINDOWS)
     done = pd.read_csv(RESULT) if RESULT.exists() and RESULT.stat().st_size else pd.DataFrame(columns=["part", "arm", "seed", "fold", "rho"])
     rows = done.to_dict("records")
@@ -299,14 +298,13 @@ def run_seed_count(seeds=SEED_COUNT_SEEDS, threads: int = 8, verbose: bool = Tru
     whole table: extra seeds on two arms would move numbers the rest of the table does not have.
     """
     from ..build.build_features import load_curated_index
-    from ..harness.curated import load_base, load_block
+    from ..harness.curated import load_base, load_block, load_groups
     from ..harness import folds as sg
-    from ..controls.mappability_stratum import _groups
 
     sg.N_JOBS = threads
     X, y, names, protos = load_base()
     idx = load_curated_index(verbose=False).set_index(config.ID_COL).reindex(protos).reset_index()
-    groups = _groups(protos)
+    groups = load_groups("gene_else_block100k", protos)[0]
     A, _ = load_block("a_flank", protos)
     done = pd.read_csv(SEED_COUNT) if SEED_COUNT.exists() and SEED_COUNT.stat().st_size else pd.DataFrame(columns=["part", "arm", "seed", "fold", "rho"])
     rows = done.to_dict("records")
@@ -427,14 +425,13 @@ def _asym_cols(comp, u: int, d: int) -> np.ndarray:
 
 def run_asymmetric(threads: int = 9, verbose: bool = True) -> None:
     from ..build.build_features import load_curated_index
-    from ..harness.curated import load_base
+    from ..harness.curated import load_base, load_groups
     from ..harness import folds as sg
-    from ..controls.mappability_stratum import _groups
 
     sg.N_JOBS = threads
     X, y, names, protos = load_base()
     idx = load_curated_index(verbose=False).set_index(config.ID_COL).reindex(protos).reset_index()
-    groups = _groups(protos)
+    groups = load_groups("gene_else_block100k", protos)[0]
     comp = flank_composition(idx, TUNE_GRID)
     done = pd.read_csv(TUNE_RESULT) if TUNE_RESULT.exists() and TUNE_RESULT.stat().st_size else pd.DataFrame(columns=["part", "arm", "up", "down", "seed", "fold", "rho"])
     rows = done.to_dict("records")

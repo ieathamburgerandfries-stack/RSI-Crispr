@@ -69,7 +69,7 @@ Flags:
                       XGBoost ranker chose, so its loss could be the ranker's bias rather than the library's. Arms fitted
                       this way are labelled `... [lgb-ranked]` and share the fold file with the others.
 
-Reads:   the curated base and family A block (`harness.curated`), the fold grouping (`compare.gene_grouped3._folds`), the
+Reads:   the curated base and family A block (`harness.curated`), the cohort and its folds (`harness.curated.standard_folds`), the
          configurations through `compare.vs_crisprhal.member_specs` (results/tune_configs.json, mix_finalists.csv,
          mix_configs_*.json, mix_*_stage2.csv, tune_stage2.csv), and for the pairing
          results/gene_grouped_facer_3seeds.csv and results/crisprhal_gene_grouped_3seeds.csv. `--confirm` also reads the
@@ -104,7 +104,7 @@ CONFIRM_OUT = OUT / "lgb_vs_xgb_confirm.csv"
 
 
 def fit_folds(members=MEMBERS, seeds=SEEDS, selector=None) -> pd.DataFrame:
-    from .gene_grouped3 import _folds
+    from ..harness.curated import standard_folds
     from .vs_crisprhal import member_specs, train_predict
 
     def lab(n):
@@ -116,7 +116,7 @@ def fit_folds(members=MEMBERS, seeds=SEEDS, selector=None) -> pd.DataFrame:
     if not want:
         print("  every cell is already in the fold file", flush=True)
         return pd.DataFrame(rows)
-    _, y, X, folds = _folds(seeds)
+    _, y, X, folds = standard_folds(seeds)
     specs = member_specs(want)
     for s in seeds:
         for k in range(5):

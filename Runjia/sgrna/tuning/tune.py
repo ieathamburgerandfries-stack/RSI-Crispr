@@ -133,7 +133,7 @@ def run(arm: str = "curated_flank", seed: int = 41, n_splits: int = 5,
 
     from ..harness import evaluate as ev
     from ..compare.headtohead import _assemble
-    from ..harness.run_ablation import _impute, make_selector
+    from ..harness.run_ablation import _impute, top_columns
 
     X, y, _ = _assemble(arm, verbose=verbose)
 
@@ -156,9 +156,7 @@ def run(arm: str = "curated_flank", seed: int = 41, n_splits: int = 5,
 
         t0 = time.time()
         X_tr, X_va = _impute(X[tr], X[va])
-        sel = make_selector(seed)
-        sel.fit(X_tr, y[tr])
-        top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+        top = top_columns(X_tr, y[tr], seed, config.N_FEATURES)
         A, B = X_tr[:, top], X_va[:, top]
         y_tr, y_va = y[tr], y[va]
         select_s = time.time() - t0

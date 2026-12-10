@@ -24,8 +24,9 @@ has never seen. None refits the model.
     python -m sgrna.interpret.interp_extra --sens --inter --cf
 
 Each probe refits the model and then reads only its held-out fold, so `--sens --inter --cf` fits it three times. With none of the three flags the command does
-nothing. `paper_groups` (the gene of a guide, else its 100-kb block, as the fold groups of `harness.folds`) is imported by `design/design_benchmark`, and `_edit`
-(one flank edit) by `interpret/vs_crisprhal_interpret`.
+nothing. `_edit` (one flank edit) is imported by `interpret/vs_crisprhal_interpret`. The `paper_groups` helper this module used to
+export -- the gene of a guide, else its 100 kb block -- was a second copy of `controls.mappability_stratum._groups`; both are now
+`harness.curated.load_groups("gene_else_block100k", protos)`.
 
 Run:
     ./run_ext.sh sgrna.interpret.interp_extra --sens --inter --cf        # any one, two or all three
@@ -67,35 +68,24 @@ from .. import config
 SEED = 41
 
 
-def paper_groups(protos):
-    """The paper's fold groups: the gene a guide lies in, else its 100 kb block (as in `harness.folds`)."""
-    from ..build.build_features import load_curated_index
-
-    idx = load_curated_index(verbose=False).set_index(config.ID_COL)
-    gene = idx["gene_name"].reindex(protos)
-    left = idx["left"].reindex(protos).to_numpy(float)
-    return np.array([g if isinstance(g, str) and g else f"ig{int(l // 100_000)}" for g, l in zip(gene, left)], dtype=object)
-
-
 def _fit(verbose=True):
     """The production recipe on four whole-gene folds of five (the paper's design, seed 41); fold 0 is held out."""
     import xgboost as xgb
 
     from ..harness.curated import load_base, load_block
-    from ..harness.run_ablation import _impute, champion_params, make_selector
+    from ..harness.run_ablation import _impute, champion_params, top_columns
 
     X, y, names, protos = load_base()
     A, an = load_block("a_flank", protos)
     X = np.hstack([X, A])
     names = list(names) + list(an)
     from ..harness.folds import fold_ids as _fold_ids
+    from ..harness.curated import load_groups
 
-    fold = _fold_ids(paper_groups(protos), 5, SEED)
+    fold = _fold_ids(load_groups("gene_else_block100k", protos)[0], 5, SEED)
     tr, te = np.where(fold != 0)[0], np.where(fold == 0)[0]
     Xtr, Xte = _impute(X[tr], X[te])
-    sel = make_selector(SEED)
-    sel.fit(Xtr, y[tr])
-    top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+    top = top_columns(Xtr, y[tr], SEED, config.N_FEATURES)
     m = xgb.XGBRegressor(**champion_params(SEED))
     m.fit(Xtr[:, top], y[tr])
     from scipy.stats import spearmanr

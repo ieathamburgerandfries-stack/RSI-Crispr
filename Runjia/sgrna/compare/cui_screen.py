@@ -249,7 +249,7 @@ def build(force: bool = False, verbose: bool = True):
 
 
 def run(seeds=(41, 42, 43), n_splits=None, verbose: bool = True):
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     n_splits = n_splits or config.N_SPLITS
     X, meta = build(verbose=verbose)
@@ -317,7 +317,7 @@ def cas9_reference(seeds=(41, 42, 43), n_splits=None, verbose: bool = True):
     same seeds and folds, on the cutting screen where it does work.
     """
     from ..harness.curated import load_base, load_block, load_groups
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     n_splits = n_splits or config.N_SPLITS
     X, y, names, protos = load_base()
@@ -382,7 +382,7 @@ def _slug(label: str) -> str:
 
 
 def essentiality_split(seeds=(41, 42, 43), n_splits=None, verbose: bool = True):
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     n_splits = n_splits or config.N_SPLITS
     X, meta = build(verbose=verbose)
@@ -501,7 +501,7 @@ def _essential_frame():
 
 
 def _arm_sweep(arms, out, slug, seeds, n_splits, verbose):
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     f = _essential_frame()
     rows = []
@@ -718,7 +718,7 @@ def final_facer(verbose: bool = True) -> dict:
     import xgboost as xgb
 
     from ..harness.curated import load_base, load_block
-    from ..harness.run_ablation import _impute, champion_params, make_selector
+    from ..harness.run_ablation import _impute, champion_params, top_columns
 
     X, y, names, protos = load_base()
     A, anames = load_block("a_flank", protos)
@@ -740,9 +740,7 @@ def final_facer(verbose: bool = True) -> dict:
 
     t0 = time.time()
     Xtr, Xte = _impute(Xtr, Xte)
-    sel = make_selector(41)
-    sel.fit(Xtr, y)
-    top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+    top = top_columns(Xtr, y, 41, config.N_FEATURES)
     m = xgb.XGBRegressor(**champion_params(41))
     m.fit(Xtr[:, top], y)
     pred = m.predict(Xte[:, top])

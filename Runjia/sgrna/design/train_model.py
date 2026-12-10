@@ -62,7 +62,7 @@ def train(which: str, threads: int = 8, verbose: bool = True) -> Path:
     import xgboost as xgb
 
     from ..harness.curated import load_base, load_block
-    from ..harness.run_ablation import _impute, make_selector
+    from ..harness.run_ablation import _impute, top_columns
     from ..tuning import tune_ecoli as T
 
     cfg = settings(which)
@@ -72,9 +72,7 @@ def train(which: str, threads: int = 8, verbose: bool = True) -> Path:
     allnames = list(names) + list(an)
     t0 = time.time()
     Xi, _ = _impute(XA, XA[:1])
-    sel = make_selector(SEED)
-    sel.fit(Xi, y)
-    top = np.argsort(sel.feature_importances_)[::-1][:int(cfg["nf"])]
+    top = top_columns(Xi, y, SEED, int(cfg["nf"]))
     model = xgb.XGBRegressor(**dict(T.xgb_params(cfg, SEED), n_jobs=threads)).fit(Xi[:, top], y)
     med = np.nanmedian(XA[:, top], axis=0)
     med = np.where(np.isnan(med), 0.0, med)

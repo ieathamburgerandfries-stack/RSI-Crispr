@@ -159,7 +159,7 @@ def _facer_oof(tuned: bool, seed: int = 41, n_splits: int = 5, verbose: bool = T
     import lightgbm as lgb
     from sklearn.model_selection import KFold
 
-    from ..harness.run_ablation import _impute, make_selector
+    from ..harness.run_ablation import _impute, top_columns
     from ..tuning.tune import DEFAULT, RESULTS_PATH as TUNE_PATH
     from .headtohead import _assemble
 
@@ -173,9 +173,7 @@ def _facer_oof(tuned: bool, seed: int = 41, n_splits: int = 5, verbose: bool = T
     kf = KFold(n_splits=n_splits, shuffle=True, random_state=seed)
     for fold, (tr, va) in enumerate(kf.split(X), start=1):
         X_tr, X_va = _impute(X[tr], X[va])
-        sel = make_selector(seed)
-        sel.fit(X_tr, y[tr])
-        top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+        top = top_columns(X_tr, y[tr], seed, config.N_FEATURES)
         params = best[fold] if tuned else dict(DEFAULT)
         m = lgb.LGBMRegressor(random_state=seed, n_jobs=-1, verbose=-1, **params)
         m.fit(X_tr[:, top], y[tr])

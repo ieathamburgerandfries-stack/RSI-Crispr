@@ -120,7 +120,7 @@ from scipy.stats import spearmanr, ttest_rel
 from .. import config
 from ..common import OUT
 from ..build.build_matrix import load_dataset
-from ..harness.run_ablation import _impute, _safe_spearman, champion_params, make_selector
+from ..harness.run_ablation import _impute, _safe_spearman, champion_params, top_columns
 
 RESULTS_REDUNDANCY = OUT / "redundancy.csv"
 RESULTS_HEADROOM = OUT / "headroom.csv"
@@ -308,9 +308,7 @@ def headroom(families=("a_flank",), extra=("b_energy", "c_folding",
     kf = KFold(n_splits=n_splits, shuffle=True, random_state=seed)
     for fold, (tr, va) in enumerate(kf.split(X), start=1):
         X_tr, X_va = _impute(X[tr][:, usable], X[va][:, usable])
-        sel = make_selector(seed)
-        sel.fit(X_tr, y[tr])
-        top = np.argsort(sel.feature_importances_)[::-1][:n_features]
+        top = top_columns(X_tr, y[tr], seed, n_features)
         model = xgb.XGBRegressor(**champion_params(seed))
         model.fit(X_tr[:, top], y[tr])
         pred[va] = model.predict(X_va[:, top])
@@ -496,7 +494,7 @@ FLANK = ".flank."
 def no_information(seeds=None, n_splits=None, n_features=300, verbose: bool = True):
     """The three arms of the `d_mechanics` decomposition over the curated base: guide_only, flank_only, full."""
     from ..harness.curated import load_base, load_block
-    from ..harness.run_ablation import cross_validate
+    from ..harness.run_ablation import cross_validate, top_columns
 
     seeds = list(seeds or config.SEEDS)
     n_splits = n_splits or config.N_SPLITS

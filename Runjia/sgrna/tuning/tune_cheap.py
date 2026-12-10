@@ -100,7 +100,7 @@ Writes:  data/interim/post_freeze/tune_cheap/rank_standard_s<seed>_f<fold>.npy (
          results/tune_cheap_tuned_confirm.csv (step 4d: the chosen configuration per standard fold, beside crisprHAL 2, the frozen baseline and the tuned configuration)
 
 Provides: `FLOOR_LEAD` (0.01405); `calibrate()`; `ms_hat(trees, depth)`; `grid(quick=False)`; `frontier(s, floor)`; `dev_floor()`; `seed_rescore(...)`; `rescore_saved(...)`;
-          `dev_search(...)`; `standard_folds(seeds)`; `confirm(...)`; `sealed(...)`; `cost(...)`; and for step 4 `TUNED` ("d099x"), `LR_CAPS`, `LR_KS`, `LR_SEEDS`,
+          `dev_search(...)`; `confirm(...)`; `sealed(...)`; `cost(...)`; and for step 4 `TUNED` ("d099x"), `LR_CAPS`, `LR_KS`, `LR_SEEDS`,
           `LR_SLACK`, `LR_BATCHES`, `lr_sweep(...)`, `lr_frontier(...)`, `lr_shortlist(n)`, `lr_sealed(...)`, `lr_cost(...)`, `lr_confirm()`.
 """
 from __future__ import annotations
@@ -117,7 +117,7 @@ from scipy.stats import spearmanr, t as student_t
 from sgrna import config
 
 from ..common import INTERIM, OUT
-from ..harness.run_ablation import _impute, champion_params, make_selector
+from ..harness.run_ablation import _impute, champion_params, top_columns
 
 SEEDS = (41, 42, 43)
 FLOOR_LEAD = 0.01405            # the champion's measured paired lead over crisprHAL 2 on the standard protocol
@@ -205,12 +205,12 @@ def calibrate(n_batch: int = 10_000):
     Fitting it with two terms and no `k` is what produced the 'depth is nearly free' reading; the three-term fit is the honest one, and it
     is what step 1 ranks by. The intercept does not change the ordering, only the ratios the ordering is quoted as.
     """
-    X, y, fold_ids = standard_folds((41,))
+    from ..harness.curated import standard_folds
+
+    _, y, X, fold_ids = standard_folds((41,))
     va = fold_ids[41] == 0
     A, _ = _impute(X[~va], X[:1])
-    sel = make_selector(41)
-    sel.fit(A, y[~va])
-    cols = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+    cols = top_columns(A, y[~va], 41, config.N_FEATURES)
     A = np.ascontiguousarray(A[:, cols])
     b = np.ascontiguousarray(np.resize(A, (n_batch, A.shape[1])))
     rows = []
@@ -336,24 +336,9 @@ def _standard_ranking(seed: int, fold: int, A, y_tr):
     f = cache / f"rank_standard_s{seed}_f{fold}.npy"
     if f.exists():
         return np.load(f)
-    sel = make_selector(seed)
-    sel.fit(A, y_tr)
-    top = np.argsort(sel.feature_importances_)[::-1][:900]
+    top = top_columns(A, y_tr, seed, 900)
     np.save(f, top)
     return top
-
-
-def standard_folds(seeds=SEEDS):
-    """Exactly the folds `compare.gene_grouped3` scored both models on: all curated guides, gene and 100 kb block grouping."""
-    from ..controls.mappability_stratum import _groups
-    from ..harness import folds as sg
-    from ..harness.curated import load_base, load_block
-
-    X, y, _, protos = load_base()
-    A, _ = load_block("a_flank", protos)
-    X = np.hstack([X, A]).astype(np.float32)
-    g = _groups(protos)
-    return X, y, {s: sg.fold_ids(g, 5, s) for s in seeds}
 
 
 def confirm(n_confirm: int = 4):
@@ -367,7 +352,9 @@ def confirm(n_confirm: int = 4):
     half = pd.read_csv(HAL_IN).set_index(["seed", "fold"])
     hal = half.spearman
 
-    X, y, fold_ids = standard_folds()
+    from ..harness.curated import standard_folds
+
+    _, y, X, fold_ids = standard_folds()
     print(f"  standard protocol: {X.shape[0]:,} guides, {X.shape[1]:,} columns, 5 folds x {len(SEEDS)} seeds", flush=True)
 
     # the pairing is only meaningful if these are the same folds crisprHAL 2 was scored on: its file records each fold's test size, so check
@@ -420,9 +407,7 @@ def _devall_ranking(co, seed: int):
     if rk.exists():
         return np.load(rk)
     A, _ = _impute(co.X[co.dev], co.X[co.conf][:1])
-    selr = make_selector(seed)
-    selr.fit(A, co.y[co.dev])
-    top = np.argsort(selr.feature_importances_)[::-1][:900]
+    top = top_columns(A, co.y[co.dev], seed, 900)
     np.save(rk, top)
     return top
 
@@ -495,7 +480,9 @@ def cost():
         se = diff.std(ddof=1) / np.sqrt(len(diff))
         half = student_t.ppf(0.975, len(diff) - 1) * se
         passing.append((tag, int(g.comparisons.iloc[0]), float(diff.mean()), float(diff.mean() - half), bool(diff.mean() - half > 0)))
-    X, y, fold_ids = standard_folds((41,))
+    from ..harness.curated import standard_folds
+
+    _, y, X, fold_ids = standard_folds((41,))
     va = fold_ids[41] == 0
     A, _ = _impute(X[~va], X[:1])
     top = _standard_ranking(41, 0, A, y[~va])
@@ -764,7 +751,9 @@ def lr_confirm():
     mine_ref = pd.read_csv(OUT / "gene_grouped_facer_3seeds.csv")
     ref = mine_ref[mine_ref.model == "FACER tuned"].set_index(["seed", "fold"]).spearman
     ref0 = mine_ref[mine_ref.model == "FACER default"].set_index(["seed", "fold"]).spearman
-    X, y, fold_ids = standard_folds()
+    from ..harness.curated import standard_folds
+
+    _, y, X, fold_ids = standard_folds()
     rows = []
     for sd in SEEDS:
         for k in range(5):

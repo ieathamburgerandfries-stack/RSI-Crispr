@@ -527,21 +527,6 @@ def _shap(name, model, X_va, n_rows: int, seed: int) -> np.ndarray | None:
     return v / s if s > 0 else v
 
 
-def _permutation_models(model, X, y, cols, n_repeats: int, seed: int) -> np.ndarray:
-    rng = np.random.default_rng(seed)
-    base = spearmanr(y, model.predict(X)).statistic
-    out = np.zeros(len(cols))
-    for j, c in enumerate(cols):
-        drops = []
-        for _ in range(n_repeats):
-            saved = X[:, c].copy()
-            X[:, c] = rng.permutation(saved)
-            drops.append(base - spearmanr(y, model.predict(X)).statistic)
-            X[:, c] = saved
-        out[j] = float(np.mean(drops))
-    return out
-
-
 def _rho(a, b) -> float:
     r = spearmanr(a, b).statistic
     return float(r) if np.isfinite(r) else np.nan
@@ -586,8 +571,7 @@ def models(families=("a_flank",), seed: int = 41, n_splits: int = 3,
                 imp[(name, "shap")] = sv
 
             perm_full = np.zeros(X.shape[1])
-            perm_full[top] = _permutation_models(model, X_va.copy(), y_va, top,
-                                          perm_repeats, seed)
+            perm_full[top] = _permutation(model, X_va.copy(), y_va, top, perm_repeats, seed)
             imp[(name, "permutation")] = perm_full
             if verbose:
                 print(f"    fold {fold} {name:14s} rho {score[name]:.4f}  "

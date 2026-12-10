@@ -133,16 +133,14 @@ names = [names[i] for i in _keep]
 
 _FOLD = """
 from sklearn.model_selection import KFold
-from sgrna.harness.run_ablation import _impute, make_selector, champion_params
+from sgrna.harness.run_ablation import _impute, champion_params, make_selector, top_columns
 from scipy.stats import spearmanr
 tr, va = next(iter(KFold(5, shuffle=True, random_state=41).split(X)))
 X_tr, X_va = _impute(X[tr], X[va])
 """
 
 _SELECT = """
-sel = make_selector(41, kind={selector!r})
-sel.fit(X_tr, y[tr])
-top = np.argsort(sel.feature_importances_)[::-1][:300]
+top = top_columns(X_tr, y[tr], 41, 300, kind={selector!r})
 X_tr, X_va = X_tr[:, top], X_va[:, top]
 """
 
@@ -434,14 +432,12 @@ names = list(_m["feature_names"])
 
 _FIT_MEMORY = """
 from sklearn.model_selection import KFold
-from sgrna.harness.run_ablation import _impute, make_selector, champion_params
+from sgrna.harness.run_ablation import _impute, champion_params, make_selector, top_columns
 import xgboost as xgb
 tr, va = next(iter(KFold(n_splits=5, shuffle=True, random_state=41).split(X)))
 X_tr, X_va = _impute(X[tr], X[va])
 t0 = time.time()
-sel = make_selector(41, kind={selector!r})
-sel.fit(X_tr, y[tr])
-top = np.argsort(sel.feature_importances_)[::-1][:min(300, X.shape[1])]
+top = top_columns(X_tr, y[tr], 41, min(300, X.shape[1]), kind={selector!r})
 select_s = round(time.time() - t0, 1)
 m = xgb.XGBRegressor(**champion_params(41))
 m.fit(X_tr[:, top], y[tr])
@@ -525,7 +521,7 @@ from torch import nn
 torch.manual_seed(41)
 torch.set_num_threads(4)
 from sklearn.model_selection import KFold
-from sgrna.harness.run_ablation import _impute
+from sgrna.harness.run_ablation import _impute, top_columns
 from scipy.stats import spearmanr
 
 tr, va = next(iter(KFold(n_splits=5, shuffle=True, random_state=41).split(X)))

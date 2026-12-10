@@ -12,7 +12,7 @@ This module adds the two further seeds without touching the one-seed files. `gen
 left exactly as it is and the three-seed arm is written beside them under its own names.
 
 Grouping, as in `gene-folds`: whole genes, with guides outside every annotated gene grouped by their 100 kb block
-(`mappability_stratum._groups`), so all 33,567 curated guides are kept. Note that this is **not** the 30,203-guide genic
+(`harness.curated.load_groups("gene_else_block100k", ...)`, through `standard_folds`), so all 33,567 curated guides are kept. Note that this is **not** the 30,203-guide genic
 subset of `tune_fullcv.csv`, so 0.7151 there and 0.7070 here are different cohorts and are not interchangeable.
 
     prepare    FACER's default (champion) and tuned (d099x) models on 5 folds x 3 seeds, and the Colab input file with one
@@ -59,21 +59,10 @@ RESULT = OUT / "gene_grouped_vs_crisprhal_3seeds.csv"
 COLAB_IN = config.INTERIM / "crisprhal_widewindow_input_genefolds3.csv.gz"
 
 
-def _folds(seeds):
-    """(protospacers, labels, feature matrix, {seed: fold id per guide}) under the gene + 100 kb block grouping."""
-    from ..controls.mappability_stratum import _groups
-    from ..harness import folds as sg
-    from ..harness.curated import load_base, load_block
-
-    X, y, _, protos = load_base()
-    A, _ = load_block("a_flank", protos)
-    X = np.hstack([X, A]).astype(np.float32)
-    g = _groups(protos)
-    return protos, y, X, {s: sg.fold_ids(g, 5, s) for s in seeds}
-
-
 def prepare(seeds=SEEDS) -> pd.DataFrame:
-    protos, y, X, folds = _folds(seeds)
+    from ..harness.curated import standard_folds
+
+    protos, y, X, folds = standard_folds(seeds)
 
     src = pd.read_csv(config.INTERIM / "crisprhal_widewindow_input.csv.gz")
     for s in seeds:

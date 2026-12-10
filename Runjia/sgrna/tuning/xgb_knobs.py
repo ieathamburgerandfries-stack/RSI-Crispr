@@ -85,15 +85,13 @@ GROW = [dict(grow_policy="depthwise"),
 
 def _folds(X, y, seed=41, n_splits=5, n_features=None):
     """Select once per fold; every arm then sees the same columns."""
-    from ..harness.run_ablation import _impute, make_selector
+    from ..harness.run_ablation import _impute, top_columns
 
     nf = config.N_FEATURES if n_features is None else n_features
     out = []
     for tr, va in KFold(n_splits, shuffle=True, random_state=seed).split(X):
         A, B = _impute(X[tr], X[va])
-        sel = make_selector(seed)
-        sel.fit(A, y[tr])
-        top = np.argsort(sel.feature_importances_)[::-1][:nf]
+        top = top_columns(A, y[tr], seed, nf)
         out.append((A[:, top], y[tr], B[:, top], y[va]))
     return out
 
@@ -111,7 +109,7 @@ def _score(folds, params, seed=41):
 
 def run(with_flank: bool = True, seed: int = 41, verbose: bool = True):
     from ..harness.curated import load_base, load_block
-    from ..harness.run_ablation import champion_params
+    from ..harness.run_ablation import champion_params, top_columns
 
     X, y, names, protos = load_base()
     if with_flank:
@@ -204,7 +202,7 @@ def _per_fold(folds, params, seed=41):
 def verify(seeds=(41, 42, 43), with_flank: bool = True, verbose: bool = True):
     """Paired per-fold deltas against the champion, over several partitions."""
     from ..harness.curated import load_base, load_block
-    from ..harness.run_ablation import champion_params
+    from ..harness.run_ablation import champion_params, top_columns
 
     X, y, names, protos = load_base()
     if with_flank:

@@ -181,7 +181,7 @@ import pandas as pd
 from scipy.stats import rankdata, spearmanr
 
 from sgrna import config
-from sgrna.harness.run_ablation import _impute, grouped_folds, make_selector
+from sgrna.harness.run_ablation import _impute, grouped_folds, top_columns
 
 from ..common import OUT
 from ..tuning import tune_ecoli as T
@@ -334,7 +334,7 @@ def pairs(seed=41, top=20):
     """
     import json
     import xgboost as xgb
-    from sgrna.harness.run_ablation import _impute, make_selector
+    from sgrna.harness.run_ablation import _impute, top_columns
     from sgrna.interpret.importance import block_of
     from ..tuning import tune_ecoli as T
     from sgrna.harness.curated import load_base, load_block
@@ -784,8 +784,7 @@ def relative(seed: int = 41):
     rows = []
     for label, Xe, Xc in (("absolute (as shipped)", X_ec, X_cr), ("species-relative percentile", Xr_ec, Xr_cr)):
         A, _ = _impute(Xe, Xe[:1])
-        sel = make_selector(seed); sel.fit(A, y_ec)
-        top = np.argsort(sel.feature_importances_)[::-1][: int(cfg["nf"])]
+        top = top_columns(A, y_ec, seed, int(cfg["nf"]))
         Atr, Bte = _impute(Xe[:, top], Xc[:, top])
         p = T.fit_predict(cfg, Atr, y_ec, Bte, seed)[cfg["n_estimators"]]
         rho_cr = float(spearmanr(y_cr, p).statistic)
@@ -869,8 +868,7 @@ def resolution(seeds=(41, 42, 43)):
             for tr, va in grouped_folds(g[ok], 5, seed):
                 i = np.where(ok)[0]
                 a0, _ = _impute(Xa[i[tr]], Xa[i[va]][:1])
-                sel = make_selector(seed); sel.fit(a0, y[i[tr]])
-                top = np.argsort(sel.feature_importances_)[::-1][: int(cfg["nf"])]
+                top = top_columns(a0, y[i[tr]], seed, int(cfg["nf"]))
                 a, bb = _impute(Xa[i[tr]][:, top], Xa[i[va]][:, top])
                 p = T.fit_predict(cfg, a, y[i[tr]], bb, seed)[cfg["n_estimators"]]
                 per.append(float(spearmanr(y[i[va]], p).statistic))

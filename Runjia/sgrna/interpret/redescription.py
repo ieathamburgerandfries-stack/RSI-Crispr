@@ -140,7 +140,7 @@ def _cv(X, y, n_features=None, seeds=(41, 42, 43), n_splits=5):
     import xgboost as xgb
     from scipy.stats import spearmanr
 
-    from ..harness.run_ablation import _impute, champion_params, make_selector
+    from ..harness.run_ablation import _impute, champion_params, top_columns
 
     nf = config.N_FEATURES if n_features is None else n_features
     rhos = []
@@ -148,9 +148,7 @@ def _cv(X, y, n_features=None, seeds=(41, 42, 43), n_splits=5):
         for tr, va in KFold(n_splits, shuffle=True, random_state=seed).split(X):
             A, B = _impute(X[tr], X[va])
             if nf < A.shape[1]:
-                sel = make_selector(seed)
-                sel.fit(A, y[tr])
-                top = np.argsort(sel.feature_importances_)[::-1][:nf]
+                top = top_columns(A, y[tr], seed, nf)
                 A, B = A[:, top], B[:, top]
             m = xgb.XGBRegressor(**champion_params(seed))
             m.fit(A, y[tr])

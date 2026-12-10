@@ -151,7 +151,7 @@ def run(seeds=(41, 42, 43), n_splits=None, arms=ARMS, verbose: bool = True):
     from scipy.stats import spearmanr
     from sklearn.model_selection import KFold
 
-    from ..harness.run_ablation import _impute, champion_params, make_selector
+    from ..harness.run_ablation import _impute, champion_params, top_columns
 
     n_splits = n_splits or config.N_SPLITS
     X, y, names, protos = load_base()
@@ -175,9 +175,7 @@ def run(seeds=(41, 42, 43), n_splits=None, arms=ARMS, verbose: bool = True):
                 # is scored, and scored against the released label unweighted.
                 tr = tr[keep[tr]]
                 A_, B_ = _impute(X[tr], X[va])
-                sel = make_selector(seed)
-                sel.fit(A_, y[tr], sample_weight=w[tr])
-                top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+                top = top_columns(A_, y[tr], seed, config.N_FEATURES, sample_weight=w[tr])
                 m = xgb.XGBRegressor(**champion_params(seed))
                 m.fit(A_[:, top], y[tr], sample_weight=w[tr])
                 per_fold.append(float(spearmanr(y[va],
@@ -252,7 +250,7 @@ def raw_label(seeds=(41, 42, 43), n_splits=None,
     from scipy.stats import spearmanr
     from sklearn.model_selection import KFold
 
-    from ..harness.run_ablation import _impute, champion_params, make_selector
+    from ..harness.run_ablation import _impute, champion_params, top_columns
 
     n_splits = n_splits or config.N_SPLITS
     X, y_released, names, protos = load_base()
@@ -278,9 +276,7 @@ def raw_label(seeds=(41, 42, 43), n_splits=None,
                 tr = tr[keep[tr] & ok[tr]]
                 va = va[ok[va]]
                 A_, B_ = _impute(X[tr], X[va])
-                sel = make_selector(seed)
-                sel.fit(A_, y[tr], sample_weight=w[tr])
-                top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+                top = top_columns(A_, y[tr], seed, config.N_FEATURES, sample_weight=w[tr])
                 m = xgb.XGBRegressor(**champion_params(seed))
                 m.fit(A_[:, top], y[tr], sample_weight=w[tr])
                 per_fold.append(float(spearmanr(y[va],

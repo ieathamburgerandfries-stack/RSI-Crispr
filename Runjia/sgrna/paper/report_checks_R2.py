@@ -102,7 +102,7 @@ def _esp_unseen_guides(seed: int = 41):
 
     from .hooks import build
     from .hooks import evaluate as ev
-    from .hooks import _impute, make_selector
+    from .hooks import _impute, top_columns
 
     Xs, ys, _ = build("WT-SpCas9", verbose=False)
     Xt, yt, _ = build("eSpCas9", verbose=False)
@@ -113,9 +113,7 @@ def _esp_unseen_guides(seed: int = 41):
     out = {"n_unseen": int((~seen).sum())}
     for arm, cols in (("base", np.arange(ms["n_base"])), ("base+a_flank", np.arange(Xs.shape[1]))):
         A, B = _impute(np.asarray(Xs[:, cols], dtype=np.float32), np.asarray(Xt[:, cols], dtype=np.float32))
-        sel = make_selector(seed)
-        sel.fit(A, ys)
-        top = np.argsort(sel.feature_importances_)[::-1][:config.N_FEATURES]
+        top = top_columns(A, ys, seed, config.N_FEATURES)
         m, _ = ev._make("lightgbm", seed)
         m.fit(A[:, top], ys)
         pred = np.asarray(m.predict(B[:, top])).ravel()

@@ -16,7 +16,12 @@ Provides:
     load_block(fam, protos)   (values, names) of one feature family aligned to `protos` (a float32 array and its column names), with the columns that are
       empty on this cohort dropped; FileNotFoundError when the family's file is missing or has no populated column
     load_groups(kind, protos)   (group, has_group): the group label of each guide (an object array) and a boolean mask of the guides that have one, for `kind`
-      "gene" (the host gene; guides outside every gene have no group) or "block100k" (the 100 kb block of the chromosome); ValueError for any other kind
+      "gene" (the host gene; guides outside every gene have no group), "block100k" (the 100 kb block of the chromosome), or
+      "gene_else_block100k" (the standard protocol's grouping: the gene where there is one, else the block, so every guide has a group and the
+      mask is all true); ValueError for any other kind
+    standard_folds(seeds)   (protos, y, X, {seed: fold id per guide}) of the standard protocol: all 33,567 curated guides, the base columns with
+      family A appended, five folds per seed under the "gene_else_block100k" grouping. `compare.gene_grouped3` and `tuning.tune_cheap` each
+      built this themselves, with the same steps and parameters; `compare.lgb_vs_xgb` imported one of the two
 
 Reads:   data/interim/expanded_X.npy and expanded_meta.json (load_base); data/interim/features/<family>_curated.csv (load_block);
          data/interim/curated_guide_index.csv through `sgrna.build.build_features.load_curated_index` (load_groups)
@@ -56,6 +61,22 @@ def load_block(fam: str, protos: np.ndarray):
     return v[:, keep], [c for c, k in zip(b.columns, keep) if k]
 
 
+def standard_folds(seeds=(41, 42, 43)):
+    """The standard protocol's input: all 33,567 curated guides, base plus family A, grouped by gene or 100 kb block.
+
+    `compare/gene_grouped3.py::_folds` and `tuning/tune_cheap.py::standard_folds` each built this, with the same five
+    steps and the same parameters, and differed only in which of the four values they returned. Callers take what they
+    need from the tuple.
+    """
+    from . import folds as sg
+
+    X, y, _, protos = load_base()
+    A, _ = load_block("a_flank", protos)
+    X = np.hstack([X, A]).astype(np.float32)
+    g, _ = load_groups("gene_else_block100k", protos)
+    return protos, y, X, {s: sg.fold_ids(g, 5, s) for s in seeds}
+
+
 def load_groups(kind: str, protos: np.ndarray):
     """Group label per curated guide, and the rows that have one.
 
@@ -76,6 +97,14 @@ def load_groups(kind: str, protos: np.ndarray):
         g = idx["gene_name"].reindex(protos)
     elif kind == "block100k":
         g = (pd.to_numeric(idx["left"], errors="coerce") // 100_000).reindex(protos)
+    elif kind == "gene_else_block100k":
+        # The standard protocol's grouping: the host gene where there is one, and otherwise the guide's 100 kb block, so
+        # that no guide is dropped and none sits in a fold of its own. This was `controls.mappability_stratum._groups`,
+        # a private helper that ten modules in six packages imported; the body is unchanged.
+        gene = idx["gene_name"].reindex(protos)
+        left = pd.to_numeric(idx["left"], errors="coerce").reindex(protos).to_numpy(float)
+        return np.array([x if isinstance(x, str) and x else f"ig{int(l // 100_000)}"
+                         for x, l in zip(gene, left)], dtype=object), np.ones(len(protos), dtype=bool)
     else:
         raise ValueError(f"unknown grouping {kind!r}")
     ok = g.notna().to_numpy()
