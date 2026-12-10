@@ -1522,7 +1522,7 @@ makes A the right design for comparing them and the wrong one for stating an abs
 tuned at all, so they carry no such overlap, and B is clean for every arm. A and B agree on the ordering, which is why
 the conclusion rests on both.
 
-* **The library is not load-bearing, and FACER is an XGBoost model for a historical reason rather than a measured one.**
+* **The library is not load-bearing, and the shipped model's library is a measured choice once a second nuclease is asked.**
   At matched settings the four squared-error implementations span 0.0089 (D) and the two main libraries differ by 0.0010
   there and 0.0003 on the curated cohort (C). Searched on equal budgets, LightGBM is nominally *ahead* — on the standard
   protocol by +0.0001, ahead in 8 of the 15 folds, paired *p* 0.77 (A), and on the held-out genes by +0.0005, interval
@@ -1531,6 +1531,21 @@ the conclusion rests on both.
   nonetheless kept as the XGBoost fit, deliberately: a lead of +0.0001 at a paired *p* of 0.77 does not identify a better
   library, and the stored interpretability, cost, size and transfer results were all measured on that fit, so switching
   would retire them to buy a difference these data cannot resolve. What the result changes is the claim, not the model.
+  CatBoost, searched to the same depth on 10 December, goes the same way and then further: 200 draws with the same
+  two-stage selection put `cat167x` (2,400 trees) **ahead** of the shipped fit, by +0.0007 on the standard protocol at a
+  paired *p* of 0.14, ahead in 9 of the 15 folds (A), and by +0.0013 on the held-out genes, interval [−0.0009, +0.0037]
+  (B) — so its earlier −0.0006 was a search-budget artifact too, from 30 draws against 202. **The lead does not survive a
+  change of nuclease.** Trained and scored on crisprHAL 2's own eSpCas9 split, which no draw of any search has seen,
+  `cat167x` reaches **0.8081** against the shipped model's **0.8107** (`vs_crisprhal_espcas9.csv`): the ordering reverses
+  by 0.0026, about four times the lead it shows on the E. coli folds its search was run on. That split resolves models
+  that genuinely differ — the frozen baseline scores 0.7842 on it, 0.026 behind the tuned fit — so this is not a null
+  from a blunt instrument. Read together, the deeper search bought +0.0021 on the development folds it optimises,
+  +0.0007 against the shipped model on a protocol those folds feed, and −0.0026 where nothing could be tuned for: the
+  clearest demonstration in this project of selection pressure from search budget, and the reason the shipped model stays
+  an XGBoost fit on evidence rather than on inheritance. *Stated limitation:* the condition stores each arm's paired
+  interval against crisprHAL 2, not a paired bootstrap of the two FACER arms against each other, so the reversal is a
+  point estimate; what is interval-backed is that both beat crisprHAL 2 (+0.0286 [+0.0239, +0.0331] and +0.0260
+  [+0.0214, +0.0305]).
 * **The squared-error loss is load-bearing, and it is the largest effect in the table.** `lgbm_huber` differs from
   `lightgbm` by one argument — `objective="huber"` — at the same 400 trees, depth 4, 16 leaves, learning rate 0.05 and
   0.8 row and column subsampling: **−0.1087** (D). A robust loss discounts the tails of the label, and in this screen the

@@ -464,6 +464,22 @@ def run(chk):
     chk(P + "A: ... and its 30-draw finalist, which trailed", float(A.loc["cat015", "lead_mean_vs_facer"]), -0.0006, 4)
     _b3 = B.loc[["lgb045x", "FACER tuned (refit)", "cat167x"], "rho"]   # B also holds cat015, the 30-draw finalist
     chk(P + "B: the three libraries on the held-out genes span", float(_b3.max() - _b3.min()), 0.0013, 4)
+    # The out-of-sample test of the library difference: crisprHAL 2's own eSpCas9 split, seen by no draw of any search.
+    # CatBoost leads on the E. coli folds its 200 draws were searched on and loses here, which is what makes the lead
+    # selection pressure rather than a library effect. The frozen baseline's score is the evidence the split resolves.
+    _e = pd.read_csv(RES / "vs_crisprhal_espcas9.csv").set_index("arm")
+    chk(P + "A/B: eSpCas9, the shipped tuned XGBoost", float(_e.loc["tuned XGBoost (d099x)", "rho"]), 0.8107, 4)
+    chk(P + "A/B: ... the 200-draw CatBoost finalist", float(_e.loc["CatBoost (cat167x)", "rho"]), 0.8081, 4)
+    chk(P + "A/B: ... so the ordering reverses by",
+        float(_e.loc["CatBoost (cat167x)", "rho"] - _e.loc["tuned XGBoost (d099x)", "rho"]), -0.0026, 4)
+    chk(P + "A/B: ... against +0.0007 on the folds the search was run on", float(A.loc["cat167x", "lead_mean_vs_facer"]), 0.0007, 4)
+    chk(P + "A/B: ... and the frozen baseline there, which shows the split resolves", float(_e.loc["champion", "rho"]), 0.7842, 4)
+    for _arm, _d, _lo, _hi in (("tuned XGBoost (d099x)", 0.0286, 0.0239, 0.0331), ("CatBoost (cat167x)", 0.0260, 0.0214, 0.0305)):
+        chk(P + f"A/B: ... {_arm} over crisprHAL 2 on that split", float(_e.loc[_arm, "diff"]), _d, 4)
+        chk(P + f"A/B: ...   its interval, low", float(_e.loc[_arm, "lo"]), _lo, 4)
+        chk(P + f"A/B: ...   its interval, high", float(_e.loc[_arm, "hi"]), _hi, 4)
+    # the blend's row is untouched by adding the CatBoost arm: this is the faithfulness check of that refit
+    chk(P + "A/B: ... the nine-model blend row, unchanged by the new arm", float(_e.loc["mixed ensemble", "rho"]), 0.8095, 4)
     chk(P + "B: LightGBM over the shipped FACER", float(B.loc["lgb045x", "d_vs_first"]), 0.0005, 4)
     chk(P + "B: ... low end of the interval", float(B.loc["lgb045x", "d_lo"]), -0.0009, 4)
     chk(P + "B: ... high end of the interval", float(B.loc["lgb045x", "d_hi"]), 0.0021, 4)

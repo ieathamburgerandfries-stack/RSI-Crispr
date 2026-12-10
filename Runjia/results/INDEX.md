@@ -22,7 +22,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**466 files** in 23 groups.
+**467 files** in 23 groups.
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
 
@@ -84,6 +84,7 @@ Within a group the order is alphabetical.
 | `mappability_stratum.csv` | 2.2 | cited | `mappability_stratum`, `paper_numbers_D` | stratum, n, genes, rho_base, rho_base+U, rho_base+A, rho_base+U+A … |
 | `mappability_stratum_guides.csv` | 1796.8 | receipt | `mappability_stratum` | sgRNAID, u250, u1000, seed_dup, copies, ctl_depth |
 | `mappability_stratum_oof.csv` | 3459.1 | receipt | `mappability_stratum`, `flank_signal` | sgRNAID, y, group, base, base+U, base+A, base+U+A … |
+| `mix_cat_stage2.csv` | 67.1 | receipt | `paper_marks` | draw, seed, fold, k, rho |
 | `mix_lgb_stage2.csv` | 71.1 | receipt | `paper_marks`, `report_checks_R7` | draw, seed, fold, k, rho |
 | `transfer.csv` | 17.5 | audited | `family_a_by_organism`, `transfer`, `paper_marks`, `paper_numbers_B`, `paper_numbers_C`, `report_checks_R2` | dataset, arm, model, seed, fold, n_rows, n_cols … |
 | `transfer_esp_unseen_guides.csv` | 0.2 | cited | `transfer`, `paper_marks`, `report_checks_R2` | arm, scope, spearman |
@@ -346,7 +347,6 @@ Within a group the order is alphabetical.
 | `final_eval_metric_bootstrap.csv` | 0.6 | cited | `report_checks_R7` | metric, diff, ci_lo, ci_hi, excludes_zero, favours |
 | `folds_shift_baseline.csv` | 1.8 | audited | `paper_numbers_A`, `report_checks_R2`, `report_checks_R7` | experiment, seed, fold, r2, spearman, pearson, mse … |
 | `permutation_floors.csv` | 1.0 | cited | `diagnose`, `report_checks_R7` | family, real_folds, real_d_r2, real_d_rho, real_p, floor_folds, floor_d_r2 … |
-| `vs_crisprhal_espcas9.csv` | 0.8 | cited | `paper_numbers_A` | condition, arm, n_test, n_train, rho, crisprhal, diff … |
 | `vs_crisprhal_wt.csv` | 0.8 | cited | `paper_numbers_A`, `paper_numbers_D`, `report_checks_R6`, `report_checks_R7` | condition, arm, n_test, n_train, rho, crisprhal, diff … |
 
 ### Appendix B — The methods and controls behind the findings
@@ -408,6 +408,7 @@ Within a group the order is alphabetical.
 | `tune_esp_stage1.csv` | 55.7 | receipt | `tune_espcas9` | draw, seed, fold, k, rho |
 | `tune_esp_stage2.csv` | 7.8 | receipt | `tune_espcas9` | draw, seed, fold, k, rho |
 | `tune_split2_confirm.csv` | 1.1 | audited | `tune_ecoli` | arm, rho, rho_lo, rho_hi, d_vs_champion, d_lo, d_hi … |
+| `vs_crisprhal_espcas9.csv` | 1.0 | cited | `paper_numbers_A`, `report_checks_R7` | condition, arm, n_test, n_train, rho, crisprhal, diff … |
 | `vs_crisprhal_espcas9_retuned.csv` | 0.5 | cited | `tune_espcas9`, `paper_numbers_D` | condition, arm, n_test, n_train, rho, crisprhal, diff … |
 | `xgb_knobs.csv` | 2.0 | cited | `xgb_knobs`, `report_checks_R7` | knob, value, spearman, spearman_sd, d_spearman, is_default |
 | `xgb_knobs_verify.csv` | 3.2 | cited | `xgb_knobs`, `report_checks_R7` | seed, fold, arm, rho, d_rho |

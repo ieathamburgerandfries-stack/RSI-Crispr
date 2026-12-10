@@ -230,7 +230,11 @@ def main():
         tag = f"{c}{'/' + cond if cond else ''} {arm}"
         chk(f"{tag} rho", float(r.rho), rho, 4); chk(f"  crisprHAL", float(r.crisprhal), hal, 4); chk("  diff", float(r["diff"]), diff, 4)
         chk("  lo", float(r.lo), lo, 4); chk("  hi", float(r.hi), hi, 4)
-    for c, arm, v in (("espcas9", "champion", 1.9), ("espcas9", "tuned XGBoost (d099x)", 30.0), ("espcas9", "XGBoost average of 5", 131.6), ("espcas9", "mixed ensemble", 202.0)):
+    # Timings from the re-run of 10 December, which added the CatBoost arm: every arm's rho, crisprHAL comparison and
+    # interval reproduced exactly (the nine-model blend to six decimals), and only these seconds moved, because the
+    # machine was quieter than on the original run. They are receipts of the stored file, quoted in no document.
+    for c, arm, v in (("espcas9", "champion", 1.6), ("espcas9", "tuned XGBoost (d099x)", 19.0), ("espcas9", "XGBoost average of 5", 94.0),
+                      ("espcas9", "mixed ensemble", 144.0), ("espcas9", "CatBoost (cat167x)", 14.0)):
         chk(f"fit seconds {c} {arm}", float(vsrow(c, arm).fit_seconds), v, 1 if v < 10 else 0)
 
     print("Cost")

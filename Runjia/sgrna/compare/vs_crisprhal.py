@@ -139,7 +139,7 @@ Flags:
                         results/ (`OUT`); prediction files go to the main project's results/ (`config.RESULTS`, written under the name `preds_*`).
         espcas9         main interpreter. Reads crisprHAL's eSpCas9 training and test files, the eSpCas9 feature cache data/interim/transfer_eSpCas9 (built by
                         `sgrna.compare.transfer --build`) and the shipped model's predictions preds_final_espcas9_crisprhal.csv (run `hal-espcas9` first).
-                        FACER arms: champion, d099x, average of five XGBoost models, and the mixed ensemble when `--mix` is given. Writes
+                        FACER arms: champion, d099x, average of five XGBoost models, the mixed ensemble when `--mix` is given, and any `--arm` given. Writes
                         vs_crisprhal_espcas9.csv (one row per arm: rho, crisprHAL 2's rho, the paired difference and its 95% interval).
         wt              main interpreter. As `espcas9` on the WT-SpCas9 cohort (curated guides, crisprHAL's test flag, family A included); reads
                         preds_final_wt_crisprhal.csv (run `hal-wt` first). Writes vs_crisprhal_wt.csv.
@@ -178,6 +178,9 @@ Flags:
         transfer-report main interpreter. Joins the files of the two steps above and results/eukaryote_transfer.csv (each table's own cross-validated rho, for
                         the retained fraction); the nuclease table carries paired bootstrap intervals (2,000 resamples). Writes
                         transfer_vs_crisprhal_nuclease.csv and transfer_vs_crisprhal_kingdom.csv.
+    --arm LABEL=NAMES   `espcas9`, `wt` and `folds` only: one more arm, as a label and comma-separated member names, repeatable. Unlike `--mix` it names the
+                        arm, so several single-model arms can sit in one file beside the mixed ensemble instead of evicting it -- which is how the CatBoost
+                        finalist of the library comparison is scored on this nuclease without disturbing the blend's row.
     --mix GROUPS        `espcas9`, `wt` and `folds` only: the members of the extra arm "mixed ensemble", as groups of member names `g1a,g1b;g2a,g2b` (each group
                         averaged after z-scoring, then the groups averaged; default empty, which adds no such arm). Names are those of
                         results/tune_configs.json, results/mix_configs_*.json and results/mix_finalists.csv.
@@ -878,6 +881,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--condition", choices=CONDITIONS, required=True)
     ap.add_argument("--mix", default="", help="groups of member names: g1a,g1b;g2a,g2b (each group averaged, then the groups)")
+    ap.add_argument("--arm", action="append", default=[], help="one more named arm: LABEL=a,b (repeatable)")
     ap.add_argument("--margin", type=float, default=0.01, help="final-compare: the equivalence margin, declared before the interval was seen")
     a = ap.parse_args()
     if a.condition in ("paired", "confirm", "gene-folds", "gene-assemble"):
@@ -892,6 +896,11 @@ def main():
     families = {"champion": ["champion"], "tuned XGBoost (d099x)": ["d099x"], "XGBoost average of 5": xgb5}
     if mix:
         families["mixed ensemble"] = mix
+    for _spec in a.arm:                       # LABEL=a,b -- a named arm, so it does not evict the mixed ensemble
+        _label, _, _names = _spec.partition("=")
+        if not _label or not _names:
+            raise SystemExit(f"--arm wants LABEL=NAMES, got {_spec!r}")
+        families[_label] = [n for n in _names.split(",") if n]
     needed = sorted({n for v in families.values() for n in _flat(v)})
     specs = member_specs(needed)
     rows = {"espcas9": espcas9, "wt": wt, "folds": folds}[a.condition](families, specs)

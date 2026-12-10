@@ -3519,3 +3519,50 @@ a whole file that now holds four arms instead of three, which quietly widened wh
 
 **Not done, deliberately.** `--finalize` and `--blend` were not re-fitted, so the mixing result still uses the 30-draw
 CatBoost finalist. That is disclosed in the report where the blend numbers are given, and it makes them a lower bound.
+
+## 93. The library difference does not survive a change of nuclease (10 Dec; the user: "if catboost is really better than xgb, should we use it for facer instead?", then "run the espcas9 test", then "add it to the appendix, and keep cat167 for the blend")
+
+**Verified. The answer is no, and now for a measured reason rather than an inherited one.** Every number favouring CatBoost
+had been measured on the cohort its 200 draws were searched on: design A's folds contain development genes, and design B's
+withheld genes are the same screen and the same organism. The out-of-sample test is crisprHAL 2's own **eSpCas9** split --
+a different nuclease, its own training and test files, seen by no draw of any search.
+
+| arm on eSpCas9 | ρ | over crisprHAL 2 | fit s |
+|---|---|---|---|
+| tuned XGBoost (`d099x`), as shipped | **0.8107** | +0.0286 [+0.0239, +0.0331] | 19.0 |
+| `cat167x`, the 200-draw CatBoost finalist | **0.8081** | +0.0260 [+0.0214, +0.0305] | 13.7 |
+| nine-model blend | 0.8095 | +0.0273 | 143.7 |
+| frozen baseline | 0.7842 | +0.0021 [-0.0031, +0.0072] | 1.6 |
+
+The ordering **reverses by 0.0026**, about four times the +0.0007 CatBoost shows on the E. coli folds. The split resolves
+models that genuinely differ -- the frozen baseline is 0.026 behind the tuned fit there -- so this is not a null from a
+blunt instrument. Taken with section 92 the pattern is complete: the deeper search bought **+0.0021** on the development
+folds it optimises, **+0.0007** against the shipped model on a protocol those folds feed, and **-0.0026** where nothing
+could be tuned for. That is the clearest demonstration of search-budget selection pressure in the project, and it is the
+more interesting result than the library comparison it came out of. *Limitation:* the condition stores each arm's paired
+interval against crisprHAL 2, not a paired bootstrap of the two FACER arms against each other, so the reversal is a point
+estimate; what is interval-backed is that both beat crisprHAL 2.
+
+**One flag added, chosen to generalise rather than special-case.** `--mix` labels its arm "mixed ensemble", so scoring
+`cat167x` through it would have evicted the row the report's 0.8095 blend figure lives in -- the same clobber that cost
+`lgb_vs_xgb_confirm.csv` its other three arms earlier in the day. Rather than overwrite and restore, `vs_crisprhal.py`
+gained **`--arm LABEL=NAMES`** (repeatable): it names its arm, so any number of single-model arms sit beside the mixed
+ensemble. `--mix`'s group semantics are untouched and every recorded invocation still means what it did. The run that
+produced the table above carried both, and **the blend's row reproduced to six decimals** (0.809455), which is the
+evidence that adding the arm disturbed nothing.
+
+**Written up in the appendix, on instruction.** `PROGRESS_REPORT.md`'s library bullet carries the result, and its heading
+changed: it read "FACER is an XGBoost model for a historical reason rather than a measured one", which this test makes
+false. The Doc's appendix D.4 gained a third 🜸 paragraph after Table D.1, recorded with its provenance in
+`PAPER_EDITS.md`; as always the wording is marked for the authors to rewrite, not offered as final prose. Fifteen pins in
+`report_checks_R7.py`, including the blend row as a standing faithfulness check.
+
+**The blend keeps `cat167`, on instruction and on the evidence.** Its members come from `best_of` on stage 1, which picks
+`cat167` at 2,000 trees rather than the stage-2 `cat167x` at 2,400. After this result the deeper-searched variant has no
+claim to special treatment, and forcing it in would have selected the CatBoost member by a different rule than the
+LightGBM ones. The refit itself is still parked part-way: `--finalize` wrote the two LightGBM members and the 60 cached
+prediction files survive, so `mix_ecoli --finalize --blend` resumes at the CatBoost members.
+
+**A slip of mine, caught by reading the result back.** The inserted paragraph's marker came out as 🌸 (U+1F338) instead of
+the project's 🜸 (U+1F738) -- one wrong surrogate pair. `paper_marks.py` counts 🜸, so a silent miscount was one character
+away. Verify a marker by its code point, not by how it looks in a terminal.

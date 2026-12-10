@@ -25,7 +25,8 @@ ones, because `EXTENSION_LOG.md`, `PROGRESS_REPORT.md` and `sgrna/paper/paper_ma
 teammate edits the Doc between sessions, so every count here holds for the time it was taken.
 
 Read again at 09:20 on 10 December: still **eleven ♄**, five in the report tab and six in the appendix, and **two 🜸**,
-both placed that morning on one insertion made on instruction, which is the section below.
+both placed that morning on one insertion made on instruction. A third 🜸 was added to the appendix that evening, also on
+instruction, when the out-of-sample test of the same comparison came back; the section below covers all three.
 
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
@@ -197,14 +198,14 @@ which repository holds the code and which holds the files.
 on 9 December. The audit makes no network calls, so the check cannot live there; the local half of it -- that the code names the
 appendix gives resolve to files that exist -- is audited, and is what found the `.pyw` below.
 
-## 🜸 — the library note and its table, written in on 10 December
+## 🜸 — the library note, its table and the nuclease test, written in on 10 December
 
-Two marks, one insertion, both in the appendix. The user asked for the equal-budget result to be stated where the appendix compares
+Three marks, two insertions, all in the appendix. The user asked for the equal-budget result to be stated where the appendix compares
 the models -- "keep d099x, but mention in the part of the appendix where the model comparisons are that it ties with other gradient
 boosting methods ... just update the numbers to be LightGBM (tuned) against XGBoost (tuned)" -- so the note and the table below were
 written into the end of appendix D.4, ahead of the page break that starts section E. Both carry 🜸 because the prose is written
-from this side: **the note and the caption have to be rewritten in the authors' own voice.** The six measurements in the table are
-recomputed on every audit and can stay.
+from this side: **the note, the caption and the nuclease paragraph have to be rewritten in the authors' own voice.** The
+measurements in the table and in that paragraph are recomputed on every audit and can stay.
 
 <!-- quoted:begin -->
 > 🜸 The library is not load-bearing. Searched to equal depth — 200 random draws for LightGBM against XGBoost’s 202, each scored
@@ -224,6 +225,12 @@ recomputed on every audit and can stay.
 > | XGBoost (tuned, 202 draws) — FACER as shipped | 0.7236 | 0.7215 |
 > | LightGBM (tuned, 200 draws) | 0.7237 | 0.7221 |
 > | CatBoost (tuned, 200 draws) | 0.7243 | 0.7229 |
+>
+> 🜸 That lead does not survive a change of nuclease. Trained and scored on crisprHAL 2’s own eSpCas9 split, which no draw of any
+> search has seen, the 200-draw CatBoost finalist reaches 0.8081 against the shipped model’s 0.8107 — the ordering reverses by
+> 0.0026, about four times the +0.0007 it shows on the E. coli folds its own search was run on. The split does resolve models that
+> differ: the frozen baseline scores 0.7842 on it, 0.026 behind the tuned fit. The shipped model is therefore an XGBoost fit on
+> evidence here, and not only by inheritance.
 <!-- quoted:end -->
 
 *Where each column comes from, and why the note says what it says.* The left column is `lgb_vs_xgb.csv`: five whole-gene folds on
@@ -235,6 +242,14 @@ have a second stage, so the three rows do claim parity of search effort. The Cat
 it to 200 moved it from 0.7230 / 0.7207 to 0.7243 / 0.7229 and turned a 0.0006 deficit into a 0.0007 lead, which is why the note
 now reports what the shorter search had looked like rather than simply stating the depth. The finalist in each row is the draw
 with the highest mean ρ across seeds 42 to 44 at its own best tree count: `d099x`, `lgb045x` and `cat167x` (2,400 trees).
+
+*Where the nuclease paragraph's numbers come from.* All four are rows of `vs_crisprhal_espcas9.csv`, written by
+`compare/vs_crisprhal.py --condition espcas9`: each arm trains on crisprHAL 2's eSpCas9 training rows with its column selection
+fitted inside them, and is scored on their eSpCas9 test file. No draw of any search saw that cohort, which is the whole point of
+quoting it. The CatBoost arm was added with the `--arm "CatBoost (cat167x)=cat167x"` flag so that it sits beside the nine-model
+blend instead of evicting it; the blend's row reproduced to six decimals in the same run, which is the evidence that adding the arm
+disturbed nothing. The reversal is a point estimate: the condition stores each arm's paired interval against crisprHAL 2, not a
+paired bootstrap of the two FACER arms against each other.
 
 **Table D.1 is a label, not a number in the appendix's own series.** The appendix numbers its tables by section, and section D has
 none, so there is no free number in that series to take. The label was chosen so that it cannot collide with an existing one;
