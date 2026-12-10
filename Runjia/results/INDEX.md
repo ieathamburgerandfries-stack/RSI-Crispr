@@ -101,8 +101,8 @@ Within a group the order is alphabetical.
 | `kmer_order_paired.csv` | 1.8 | audited | `report_checks_R1`, `report_checks_R7` | seed, fold, arm, n_columns, spearman |
 | `local_sequence_bound.csv` | 5.4 | audited | `tuned_ablation` | matrix, arm, seed, fold, n_train, n_test, n_sel … |
 | `local_sequence_bound_summary.csv` | 0.7 | audited | `tuned_ablation` | arm, matrix, base_rho, rho, delta, lo, hi … |
-| `mix_cat_stage1.csv` | 31.1 | cited | `tune_ecoli`, `paper_marks` | draw, seed, fold, k, rho |
-| `mix_configs_cat.json` | 6.7 | receipt | `tune_ecoli` |  |
+| `mix_cat_stage1.csv` | 46.7 | cited | `tune_ecoli`, `paper_marks`, `report_checks_R7` | draw, seed, fold, k, rho |
+| `mix_configs_cat.json` | 10.3 | receipt | `tune_ecoli` |  |
 | `mix_configs_lgb.json` | 62.1 | receipt | `tune_ecoli` |  |
 | `mix_lgb_stage1.csv` | 242.4 | receipt | `tune_ecoli`, `paper_marks`, `report_checks_R7` | draw, seed, fold, k, rho |
 | `representation_depth.csv` | 1.1 | cited | `representation`, `report_checks_R2` | arm, n_columns, max_depth, spearman, spearman_sd, r2, complete |
@@ -362,7 +362,7 @@ Within a group the order is alphabetical.
 | `crisprhal_matched_search_v2_log.csv` | 1.8 | cited | `paper_numbers_D` | stage, fold, draw, spearman, minutes, is_published_config |
 | `crisprhal_tuned_folds.csv` | 0.9 | cited | `rederive`, `crisprhal_runs`, `report_checks_R6`, `report_checks_R7` | model, draw, fold, seed, n_train, n_val, learning_rate … |
 | `curated_models.csv` | 0.6 | cited | `curated_ablation`, `report_checks_R1`, `report_checks_R3`, `report_checks_R6`, `report_checks_R7` | model, spearman, spearman_sd, seconds |
-| `curated_models_protocol.csv` | 1.0 | cited | `curated_ablation`, `report_checks_R7` | arm, n_pool, model, n_seeds, spearman, spearman_sd, seconds |
+| `curated_models_protocol.csv` | 1.9 | cited | `curated_ablation`, `report_checks_R7` | arm, n_pool, model, n_seeds, spearman, spearman_sd, seconds |
 | `family_a_table_check.csv` | 3.9 | cited | `check_family_a_table`, `paper_numbers_D` | item, value |
 | `genome_build_contexts.csv` | 0.5 | cited | `genome_build`, `paper_numbers_D` | set, n, same_in_2, same_in_3, differ_in_3, absent_in_3 |
 | `genome_build_cv_seeds.csv` | 0.3 | receipt | `genome_build`, `paper_numbers_D` | seed, n_changed, mean_abs_prediction_difference, mean_abs_prediction_difference_changed, rank_corr_changed |
@@ -379,7 +379,7 @@ Within a group the order is alphabetical.
 | `kingdom_transfer.csv` | 0.4 | cited | `human_baseline`, `report_checks_R2` | direction, settings, n_shared, n_train, n_test, spearman, spearman_sd … |
 | `lgb_vs_xgb.csv` | 2.5 | cited | `lgb_vs_xgb`, `paper_marks`, `report_checks_R7` | model, mean, sd, n_folds, lead_mean_vs_crisprhal, lead_sd_vs_crisprhal, folds_ahead_vs_crisprhal … |
 | `lgb_vs_xgb_confirm.csv` | 0.4 | cited | `lgb_vs_xgb`, `paper_marks`, `report_checks_R7` | arm, rho, rho_lo, rho_hi, d_vs_first, d_lo, d_hi |
-| `lgb_vs_xgb_folds.csv` | 7.3 | cited | `lgb_vs_xgb` | model, seed, fold, n_test, spearman, fit_seconds |
+| `lgb_vs_xgb_folds.csv` | 7.3 | cited | `lgb_vs_xgb`, `report_checks_R7` | model, seed, fold, n_test, spearman, fit_seconds |
 | `matched_search_folds.csv` | 0.5 | cited | `paper_numbers_D`, `report_checks_R6` | fold, facer_tuned, facer_untuned, hal_default, hal_single_split, hal_matched, d_matched |
 | `model_comparison.csv` | 30.7 | cited | `evaluate`, `report_checks_R1`, `report_checks_R7` | model, seed, fold, r2, spearman, pearson, top_decile_precision … |
 | `recoverability_percolumn.csv` | 2.0 | cited | `redescription`, `report_checks_R7` | column, family, oof_r2, abs_rho, spearman, d_spearman |

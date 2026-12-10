@@ -306,8 +306,14 @@ def run(chk) -> None:
     chk(P + "[D.1] the note: LightGBM ahead on the withheld genes", float(lc.loc["lgb045x", "d_vs_first"]), 0.0005, 4)
     chk(P + "[D.1]   low end of that bootstrap interval", float(lc.loc["lgb045x", "d_lo"]), -0.0009, 4)
     chk(P + "[D.1]   high end, so the interval contains zero", float(lc.loc["lgb045x", "d_hi"]), 0.0021, 4)
-    for f_, claimed in (("tune_stage1.csv", 202), ("mix_lgb_stage1.csv", 200), ("mix_cat_stage1.csv", 30)):
+    for f_, claimed in (("tune_stage1.csv", 202), ("mix_lgb_stage1.csv", 200)):
         chk(P + f"[D.1] draws the row labels claim: {f_}", float(pd.read_csv(OUT / f_).draw.nunique()), claimed, 0)
+    # The CatBoost search is being extended past the 30 the Doc's row claims, so the file grows; what the row claims is
+    # about the stream's first 30 draws, which is what this pins.
+    _c = pd.read_csv(OUT / "mix_cat_stage1.csv")
+    _c30 = _c[_c.draw.isin([f"cat{i:03d}" for i in range(30)])]
+    chk(P + "[D.1] draws the CatBoost row claims: the stream's first 30, all scored", float(_c30.draw.nunique()), 30, 0)
+    chk(P + "[D.1]   and cat015 is the best of them", float(_c30.groupby("draw").rho.mean().idxmax() == "cat015"), 1, 0)
     chk(P + "[D.1]   searches with a second stage, which is why only two rows claim parity",
         float(sum((OUT / f_).exists() for f_ in ("tune_stage2.csv", "mix_lgb_stage2.csv", "mix_cat_stage2.csv"))), 2, 0)
 

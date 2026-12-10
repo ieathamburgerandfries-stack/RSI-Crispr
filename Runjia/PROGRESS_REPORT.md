@@ -1449,16 +1449,16 @@ reference:
 | B | XGBoost (d099x = FACER) | 0.7215 | ref | 3 |  |
 | B | LightGBM (lgb045x) | 0.7221 | +0.0005 [-0.0009, +0.0021] | 3 |  |
 | B | CatBoost (cat015) | 0.7207 | -0.0008 [-0.0031, +0.0016] | 3 |  |
-| C | lightgbm | 0.7086 | +0.0003 | 15 | 39 |
-| C | xgboost | 0.7083 | ref | 15 | 39 |
-| C | gam_splines | 0.6934 | -0.0149 | 15 | 152 |
-| C | boosted_stumps | 0.6886 | -0.0197 | 15 | 90 |
-| C | extra_trees | 0.6539 | -0.0544 | 15 | 178 |
-| C | ridge | 0.6478 | -0.0605 | 15 | 152 |
-| C | random_forest | 0.6477 | -0.0606 | 15 | 45 |
-| C | pls | 0.6452 | -0.0630 | 15 | 104 |
-| C | elastic_net | 0.6365 | -0.0718 | 15 | 76 |
-| C | knn | 0.6016 | -0.1067 | 15 | 159 |
+| C | lightgbm | 0.7086 | +0.0003 | 15 | 13 |
+| C | xgboost | 0.7083 | ref | 15 | 13 |
+| C | gam_splines | 0.6934 | -0.0149 | 15 | 51 |
+| C | boosted_stumps | 0.6886 | -0.0197 | 15 | 30 |
+| C | extra_trees | 0.6539 | -0.0544 | 15 | 59 |
+| C | ridge | 0.6478 | -0.0605 | 15 | 51 |
+| C | random_forest | 0.6477 | -0.0606 | 15 | 15 |
+| C | pls | 0.6452 | -0.0630 | 15 | 35 |
+| C | elastic_net | 0.6365 | -0.0718 | 15 | 25 |
+| C | knn | 0.6016 | -0.1067 | 15 | 53 |
 | D | stack | 0.6108 | +0.0032 | 15 | 14 |
 | D | lightgbm | 0.6086 | +0.0010 | 15 | 0.3 |
 | D | xgboost | 0.6076 | ref | 15 | 0.4 |
@@ -1483,6 +1483,16 @@ reference:
 | E | One decision tree (seed 41 only) | 0.7156 | -0.0078 | 5 | 1.6 |
 | E | Absolute Spearman of each column with the label (seed 41 only) | 0.7005 | -0.0229 | 5 | 1.8 |
 | E | Random ranking (the control) (seed 41 only) | 0.6316 | -0.0917 | 5 | 0.0 |
+| F | xgboost | 0.6933 | ref | 15 | 2.3 |
+| F | lightgbm | 0.6932 | -0.0001 | 15 | 2.4 |
+| F | gam_splines | 0.6597 | -0.0336 | 15 | 20 |
+| F | boosted_stumps | 0.6574 | -0.0359 | 15 | 4.2 |
+| F | extra_trees | 0.6507 | -0.0426 | 15 | 3.8 |
+| F | ridge | 0.6308 | -0.0625 | 15 | 1.5 |
+| F | random_forest | 0.6284 | -0.0649 | 15 | 5.0 |
+| F | pls | 0.6280 | -0.0653 | 15 | 1.8 |
+| F | elastic_net | 0.6187 | -0.0746 | 15 | 1.5 |
+| F | knn | 0.6063 | -0.0870 | 15 | 1.8 |
 
 **A** standard protocol: curated cohort, 33,567 guides, 5 whole-gene folds × seeds 41–43, reference the shipped FACER
 (`lgb_vs_xgb.csv`). **B** trained on every development row, scored on the held-out CONFIRM genes, gene-block bootstrap,
@@ -1492,12 +1502,18 @@ trees, learning rate 0.05, the same 300-column selection inside each fold — on
 settings on the published matrix, 13,880 guides, random-row 5-fold × 3 seeds, reference XGBoost
 (`model_comparison.csv`). **E** which throw-away ranker picks the shipped model's 450 columns, on gene-grouped
 development folds, reference the XGBoost gain ranker (`selector_model.csv`); in this block alone the seconds are the
-*ranking* cost, not the fit.
+*ranking* cost, not the fit. **F** C's ten classes, folds, seeds and selector again, on the lossless 712-column
+pool -- the mononucleotide and dinucleotide indicators plus family A -- in place of the full 6,517, reference XGBoost on
+that pool (`curated_models_protocol.csv`, its second arm). Seconds are per fold throughout, and in C and F the file
+stores one total for all 15, so the column is that total divided by 15.
 
 **What each design can and cannot settle, and why no row is compared across designs.** The grouping differs: A is whole
 genes with intergenic guides in 100 kb blocks, B is genes held out of every search, E is whole-gene development folds,
 and **C and D are random-row**, so an absolute ρ from C is not comparable with one from A and nothing here subtracts
-across the two. Every head-to-head column is therefore within one design. A, B and E also score configurations that were
+across the two. Every head-to-head column is therefore within one design. The single
+exception is **C against F**, which is deliberate: those two are the arms of one experiment, run in one command on the
+same folds, seeds, selector and column budget, and differing only in which pool the selector chose from, so a class's
+C-minus-F difference is the effect of the redundancy and nothing else. A, B and E also score configurations that were
 *selected* on development genes, which A's and E's folds contain — so A is optimistic for `lgb045x`, `d099x`, `cat015`
 and `mlp006` alike, equally and by construction, since all four were chosen by the same procedure on the same genes. That
 makes A the right design for comparing them and the wrong one for stating an absolute. C's and D's classes were never
@@ -1532,6 +1548,18 @@ the conclusion rests on both.
   signal, with pairs worth a third as much again. What the hyperparameter search adds on top of a matched-settings
   XGBoost is measured inside A, where both arms are paired fold by fold: **+0.0162** from the baseline settings to the
   searched ones.
+* **Redundancy-handling is not what this class is buying, and the prediction that said it was is refused.** The ten
+  classes were run again on the lossless pool, from which the 20-mer is still recoverable (C against F). The prediction,
+  written into the module before the run: if boosting wins by coping with redundancy, the classes that rely on
+  decorrelated members -- the two bagged forests -- and the one that measures distance should close most of their gap on
+  the lossless pool, while the additive classes stay put. Half of it holds. k-NN closes **+0.0196** of its 0.1067 gap and
+  extra trees **+0.0118** of its 0.0544, and ridge, PLS and elastic net move by at most 0.0029, as predicted -- but
+  random forest, the second bagged forest, *widens* by 0.0043, and all three of the classes the prediction named still
+  trail XGBoost on the lossless pool, by 0.0426 to 0.0870. What the second arm did show was not predicted: the two classes that can bend but not interact lose most from
+  dropping the redundant columns (GAM **-0.0336** and stumps **-0.0311**, against **-0.0150** and **-0.0154** for the two
+  boosters, and -0.0032 for extra trees). *Hypothesis, falsifiable:* the engineered k-mer columns are pre-computed
+  interaction, which a model that builds its own interactions needs least; it fails if a GAM given explicit pairwise
+  spline terms on the lossless pool recovers the 0.0336.
 * **Having a column ranker is worth more than every library and loss choice except the loss itself; which ranker is worth
   about its own noise.** A random ranking of the 6,517 columns costs **−0.0917** (E). Any rule that uses the label
   recovers nearly all of that, and so does one that does not: the gain rankers, extremely randomised trees and the

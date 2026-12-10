@@ -424,15 +424,34 @@ def run(chk):
     mr = pd.read_csv(PF / "mix_residual_corr.csv", index_col=0)
     chk(P + "mixing: residual correlation XGBoost-LightGBM", float(mr.loc["xgb", "lgb"]), 0.973, 3)
     chk(P + "mixing: residual correlation XGBoost-CatBoost", float(mr.loc["xgb", "cat"]), 0.959, 3)
-    for f_, claimed in (("mix_lgb_stage1", 200), ("mix_cat_stage1", 30)):
-        chk(P + f"mixing: draws searched, {f_}", float(pd.read_csv(PF / f"{f_}.csv").draw.nunique()), claimed, 0)
+    chk(P + "mixing: draws searched, mix_lgb_stage1", float(pd.read_csv(PF / "mix_lgb_stage1.csv").draw.nunique()), 200, 0)
+    # The CatBoost search is being extended to 200 draws, so its file grows. What the "30-draw search (cat015)" label
+    # claims is a fact about the stream's first 30 draws, and that is what is pinned -- a count of the whole file would
+    # go stale the moment another draw lands.
+    _cat = pd.read_csv(PF / "mix_cat_stage1.csv")
+    _c30 = _cat[_cat.draw.isin([f"cat{i:03d}" for i in range(30)])]
+    chk(P + "mixing: the CatBoost label's first-30 draws, all scored", float(_c30.draw.nunique()), 30, 0)
+    chk(P + "mixing: ... and the best of them by mean stage-1 rho is cat015",
+        float(_c30.groupby("draw").rho.mean().idxmax() == "cat015"), 1, 0)
+    # The search was stopped on instruction at 45 draws, 15 past the 30 the label claims. These three pins describe the
+    # file as it stands: every draw complete, and cat015 still the best of all of them. If the search is ever resumed and
+    # a later draw wins, the third fails -- which is the point, because the incumbent and the write-up would then differ.
+    _cn = _cat.groupby("draw").size()
+    chk(P + "mixing: CatBoost rows per draw (five DEV folds x six tree counts)", float(_cn.max()), 30, 0)
+    chk(P + "mixing: ... CatBoost draws left incomplete by the stop", float((_cn != _cn.max()).sum()), 0, 0)
+    chk(P + "mixing: ... and cat015 is still the best draw in the file",
+        float(_cat.groupby("draw").rho.mean().idxmax() == "cat015"), 1, 0)
 
     # ------------------------------------------------------------------------------------------------ why this model class
     print("report R7: Appendix B, why the winning class is a shrunk additive tree expansion")
     from scipy.stats import spearmanr
     A = pd.read_csv(RES / "lgb_vs_xgb.csv").set_index("model")
     B = pd.read_csv(RES / "lgb_vs_xgb_confirm.csv").set_index("arm")
-    C = pd.read_csv(RES / "curated_models_protocol.csv").set_index("model").spearman
+    _cp = pd.read_csv(RES / "curated_models_protocol.csv")
+    C = _cp[_cp.n_pool == 6517].set_index("model").spearman      # the full representation; F below is the lossless pool
+    F = _cp[_cp.n_pool == 712].set_index("model").spearman
+    _cs = _cp[_cp.n_pool == 6517].set_index("model").seconds
+    _fs = _cp[_cp.n_pool == 712].set_index("model").seconds
     D = pd.read_csv(RES / "model_comparison.csv").groupby("model").spearman.mean()
     E = pd.read_csv(RES / "selector_model.csv")
     E1 = E[(E.stage == 1) & (E.seed == 41)].groupby("cell").rho.mean()
@@ -466,6 +485,44 @@ def run(chk):
     chk(P + "C: ... the two additive models agree within", float(abs(C["gam_splines"] - C["boosted_stumps"])), 0.0048, 4)
     chk(P + "C: interactions, over the GAM", float(C["xgboost"] - C["gam_splines"]), 0.0149, 4)
     chk(P + "C: interactions, over the stumps", float(C["xgboost"] - C["boosted_stumps"]), 0.0197, 4)
+
+    # F: the same ten classes on the lossless 712-column pool, the second arm of the same command. C minus F is the
+    # redundancy and nothing else, which is why this is the one difference the table takes across its blocks.
+    for m, claimed in (("xgboost", 0.6933), ("lightgbm", 0.6932), ("gam_splines", 0.6597), ("boosted_stumps", 0.6574),
+                       ("extra_trees", 0.6507), ("ridge", 0.6308), ("random_forest", 0.6284), ("pls", 0.6280),
+                       ("elastic_net", 0.6187), ("knn", 0.6063)):
+        chk(P + f"F: lossless pool, {m}", float(F[m]), claimed, 4)
+    chk(P + "F: columns in the lossless pool", float(_cp[_cp.n_pool == 712].n_pool.iloc[0]), 712, 0)
+    chk(P + "F: columns in the full pool", float(_cp[_cp.n_pool == 6517].n_pool.iloc[0]), 6517, 0)
+    chk(P + "F: seeds behind both arms", float(_cp.n_seeds.min()), 3, 0)
+    _gf, _gl = C - C["xgboost"], F - F["xgboost"]
+    chk(P + "C: k-NN's gap to XGBoost on the full pool", float(_gf["knn"]), -0.1067, 4)
+    chk(P + "C: extra trees' gap on the full pool", float(_gf["extra_trees"]), -0.0544, 4)
+    chk(P + "F: k-NN closes", float(_gl["knn"] - _gf["knn"]), 0.0196, 4)
+    chk(P + "F: extra trees closes", float(_gl["extra_trees"] - _gf["extra_trees"]), 0.0118, 4)
+    chk(P + "F: random forest, the second bagged forest, widens by",
+        float(_gf["random_forest"] - _gl["random_forest"]), 0.0043, 4)
+    chk(P + "F: the three linear classes move by at most",
+        float(max(abs(_gl[m] - _gf[m]) for m in ("ridge", "pls", "elastic_net"))), 0.0029, 4)
+    _named = ("extra_trees", "random_forest", "knn")      # the three classes the prediction named
+    chk(P + "F: smallest gap still carried by a class the prediction named", float(-max(_gl[m] for m in _named)), 0.0426, 4)
+    chk(P + "F: ... and the largest", float(-min(_gl[m] for m in _named)), 0.0870, 4)
+    for m, claimed in (("gam_splines", -0.0336), ("boosted_stumps", -0.0311), ("xgboost", -0.0150),
+                       ("lightgbm", -0.0154), ("extra_trees", -0.0032)):
+        chk(P + f"F: dropping the redundant columns costs {m}", float(F[m] - C[m]), claimed, 4)
+
+    # the table's seconds column: per fold throughout, which in C and F means the stored total over 15 folds
+    chk(P + "C: seconds per fold, XGBoost (the file's total over 15 folds)", float(_cs["xgboost"] / 15), 13, 0)
+    chk(P + "C: ... extra trees, the slowest row", float(_cs["extra_trees"] / 15), 59, 0)
+    chk(P + "F: ... XGBoost on the lossless pool", float(_fs["xgboost"] / 15), 2.3, 1)
+    chk(P + "F: ... the GAM, the slowest row", float(_fs["gam_splines"] / 15), 20, 0)
+    _af = pd.read_csv(RES / "lgb_vs_xgb_folds.csv").groupby("model").fit_seconds.mean()
+    chk(P + "A: seconds per fold, the shipped FACER", float(_af["FACER tuned (refit)"]), 13, 0)
+    chk(P + "A: ... LightGBM", float(_af["lgb045x"]), 17, 0)
+    chk(P + "A: ... CatBoost", float(_af["cat015"]), 17, 0)
+    chk(P + "D: seconds per fold, XGBoost", float(pd.read_csv(RES / "model_comparison.csv").groupby("model").fit_seconds.mean()["xgboost"]), 0.4, 1)
+    chk(P + "E: seconds per fold, the shipped ranker (ranking not fitting, over all 15 of its folds)",
+        float(E[E.cell == "xgb-lr0.05-sub0.8"].select_s.mean()), 6.8, 1)
     chk(P + "A: the search, over the same model at baseline settings (paired, one design)", float(-A.loc["FACER default", "lead_mean_vs_facer"]), 0.0162, 4)
     chk(P + "E: a random ranking of the columns", float(E1["random"] - E1["xgb-lr0.05-sub0.8"]), -0.0917, 4)
     chk(P + "E: the label-free variance ranking", float(E1["variance"] - E1["xgb-lr0.05-sub0.8"]), -0.0049, 4)
@@ -477,6 +534,14 @@ def run(chk):
         r = pl[(pl.family == fam) & (pl.n == n)].iloc[0]
         chk(P + f"plateau: {fam}, the last doubling to {n} draws", float(r.gain_from_half), claimed, 5)
         chk(P + f"plateau: {fam}, draws within 0.001 of its best", float(r.n_within_0p001), {"xgb": 8, "lgb": 6, "cat": 5}[fam], 0)
+    # The level, not just the increment: on the development folds the search judges by, CatBoost's expected best of 30
+    # already beats XGBoost's expected best of 200, while on the standard protocol CatBoost finishes behind it. This is
+    # why stopping the CatBoost search costs little -- more draws maximise a scoreboard that does not rank the arms.
+    _lvl = pl.set_index(["family", "n"]).expected_best
+    chk(P + "plateau: CatBoost's expected best of 30, on the DEV folds of seed 41", float(_lvl[("cat", 30)]), 0.7237, 4)
+    chk(P + "plateau: XGBoost's expected best of 200, same folds", float(_lvl[("xgb", 200)]), 0.7226, 4)
+    chk(P + "plateau: ... so CatBoost leads that scoreboard by", float(_lvl[("cat", 30)] - _lvl[("xgb", 200)]), 0.0011, 4)
+    chk(P + "plateau: ... while on the standard protocol it trails by", float(A.loc["cat015", "lead_mean_vs_facer"]), -0.0006, 4)
     for fam, f1, f2, sp1, sp2, rc, nn in (("xgb", "tune_stage1.csv", "tune_stage2.csv", 0.0015, 0.0035, 0.378, 12),
                                           ("lgb", "mix_lgb_stage1.csv", "mix_lgb_stage2.csv", 0.0014, 0.0030, 0.129, 15)):
         def _best(f):

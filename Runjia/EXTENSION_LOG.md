@@ -3353,3 +3353,81 @@ Nothing else in either live tab was touched, and no wording was fixed. Both live
 eleven ♄ as on 9 December, five in the report tab and six in the appendix, and the two new 🜸. 20 new audit checks pin the
 insertion (`paper_marks`, labels `[D.1]`: both columns, the three statistics the note quotes, the draw count each row
 claims, and that only two of the three searches have a second stage).
+
+## 89. The redundancy explanation is refused by its own test, and the design-C cost column was three times too large (10 Dec; the user: "how about that no-redundant-columns comparison between models last time?")
+
+**Verified.** The answer to the question as asked is that the comparison had never been run. `cohorts/curated_ablation.py
+--class-protocol` defines two pools and its docstring states a prediction about both, but only the full
+representation had ever been scored; the ten rows written into the report the night before were all
+`base_full+a_flank`. The second arm was run here (`--class-arms mono_di`, ten classes x 3 seeds x 5 random-row folds,
+712 columns, ~10 minutes) and is now design **F** of the collated table.
+
+The prediction, in the module before the run: if boosting wins by coping with redundancy, the classes that rely on
+decorrelated members (random forest, extra trees) and the one that measures distance (k-NN) close most of their gap on
+the lossless pool, and the additive classes stay put.
+
+| | full 6,517 | lossless 712 | gap to XGBoost, full | gap, lossless | closed |
+|---|---:|---:|---:|---:|---:|
+| XGBoost | 0.7083 | 0.6933 | ref | ref | |
+| LightGBM | 0.7086 | 0.6932 | +0.0003 | -0.0001 | -0.0004 |
+| k-NN | 0.6016 | 0.6063 | -0.1067 | -0.0870 | **+0.0196** |
+| extra trees | 0.6539 | 0.6507 | -0.0544 | -0.0426 | **+0.0118** |
+| random forest | 0.6477 | 0.6284 | -0.0606 | -0.0649 | **-0.0043** |
+| ridge | 0.6478 | 0.6308 | -0.0605 | -0.0625 | -0.0020 |
+| PLS | 0.6452 | 0.6280 | -0.0630 | -0.0653 | -0.0023 |
+| elastic net | 0.6365 | 0.6187 | -0.0718 | -0.0746 | -0.0029 |
+| GAM | 0.6934 | 0.6597 | -0.0149 | -0.0336 | -0.0187 |
+| boosted stumps | 0.6886 | 0.6574 | -0.0197 | -0.0359 | -0.0162 |
+
+So the prediction is half right and half wrong, which is a refusal, not a confirmation: k-NN and extra trees do close
+some of their gap (+0.0196 of 0.1067, +0.0118 of 0.0544) and the three linear classes do stay put (at most 0.0029), but
+the second bagged forest moves the wrong way, and the three classes the prediction named still trail by 0.0426 to
+0.0870. Redundancy-handling is not what the class is buying. The explanation in the report therefore rests on the three
+legs that *are* measured by removal -- the squared-error loss, the shrunk sequential fit, and bending before interacting
+-- and the redundancy leg has been struck out rather than left as an untested assertion.
+
+What the arm did show was not predicted and is the more interesting half: **the two classes that can bend but not
+interact lose the most from dropping the redundant columns** (GAM -0.0336, stumps -0.0311) against -0.0150 and -0.0154
+for the two boosters and -0.0032 for extra trees. Recorded in the report as a falsifiable hypothesis -- that the
+engineered k-mer columns are pre-computed interaction, which a model that builds its own interactions needs least -- with
+the test named (a GAM given explicit pairwise spline terms on the lossless pool should recover the 0.0336).
+
+**Also corrected here, and it was my error from the night before: every `s/fold` figure in design C was three times too
+large.** `class_protocol` times the whole class -- all three seeds and five folds -- into one `seconds` field, and I
+divided it by 5 while the same row's own `folds` column said 15. The ten values are now 13, 13, 51, 30, 59, 51, 15, 35,
+25 and 53 where they read 39, 39, 152, 90, 178, 152, 45, 104, 76 and 159. The column had been written unaudited, which is
+why the audit did not catch it: `report_checks_R7` pinned the Spearman values of that file and not its timings. Eight new
+pins now cover the column in every block that has one (A, C, D, E, F) and state the convention in their labels, so the
+per-fold meaning is checked rather than assumed. A second consequence of the same reading: `C = ...set_index("model")`
+now had two rows per model, so the existing design-C pins had to be filtered to the full arm before F could be added.
+
+The CatBoost pins were also made stream-relative. The 200-draw CatBoost search is running, so a pin on the number of
+draws in `mix_cat_stage1.csv` goes stale with every draw that lands; what the "30-draw search (cat015)" label and the
+Doc's CatBoost row actually claim is that cat015 is the best of the stream's first 30, and that is what is pinned now, in
+both `report_checks_R7` and `paper_marks`.
+
+## 90. The CatBoost search stopped at 45 draws on instruction, and why that costs little (10 Dec; the user: "don't fit catboost now, 6h is a long time. just store whatever has been done and stop")
+
+**Stored, not finished.** `mix_ecoli --search cat --draws 200` ran for four minutes past the 30 draws it already had and
+was stopped. `mix_cat_stage1.csv` now holds **45 complete draws** (1,350 rows: five DEV folds of seed 41 by six tree
+counts, 200 to 2,000, per draw), no draw left half-written, and the search resumes from draw 45 with
+`./run_ext.sh sgrna.tuning.mix_ecoli --search cat --draws 200`, because draws already in the file are skipped and the
+draw stream is fixed per family. The count holds for the time it was taken.
+
+The cost estimate given before the run was wrong by more than three times: it scaled from cat015's own fit, which is an
+expensive draw (depth 6, 600 columns), where the measured rate over the first six new draws was about 40 seconds a draw,
+putting stage 1 at one and a half to two hours rather than six.
+
+**What the 15 extra draws found: nothing.** cat015 is still the best of all 45 by mean stage-1 rho, and the best of the
+new ones (cat037, 0.7151) is 0.0017 behind it. Two things make stopping cheap rather than a gap in the argument. First,
+the stored `search_plateau.csv` already says the family is flat: its last recorded doubling, 20 draws to 30, is worth
+**+0.00011**, against a fold-to-fold spread an order of magnitude larger, and that file carries the draw count it was
+computed from (`n_draws_scored`, 30 for the CatBoost rows), so it is stale rather than wrong -- re-running `--plateau`
+would fold the 15 new draws in and move the CatBoost rows, which is a few seconds of reading and no fitting.
+
+Second, and more to the point: on the development folds the search judges by, CatBoost's expected best of 30 is
+**0.7237** where XGBoost's expected best of 200 is **0.7226** -- CatBoost already *wins* that scoreboard -- and yet on
+the standard protocol CatBoost finishes **0.0006 behind** the shipped XGBoost model. The quantity more CatBoost draws
+would maximise has already been shown not to rank the arms, which is the same finding as the stage-1 best landing fifth
+in both of the other two families. So the honest state of the CatBoost claim is unchanged by stopping: it ties at the
+budget it has, its own search is flat, and the comparison that would settle it is not the one more draws improve.
