@@ -124,6 +124,10 @@ CASES = [
     dict(name="diagnose-redundancy-ceiling", cmd=["sgrna.controls.diagnose", "--what", "redundancy", "ceiling"], writes=["redundancy.csv", "ceiling.json"]),
     dict(name="genome-build-contexts", cmd=["sgrna.controls.genome_build", "--parts", "contexts"], writes=["genome_build_contexts.csv", "genome_build_family_a.csv"]),
     dict(name="genome-build-summary", cmd=["sgrna.controls.genome_build", "--parts", "cv", "--summarise-only"], writes=["genome_build_cv_summary.csv"], rtol=1e-9),
+    # The library comparison had no case until 10 December, so the numbers in Table D.1 and in designs A and B had no
+    # byte-level gate. Both of these read stored rows and fit nothing, so they are cheap and exactly reproducible.
+    dict(name="search-plateau", cmd=["sgrna.tuning.mix_ecoli", "--plateau"], writes=["search_plateau.csv"]),
+    dict(name="lgb-vs-xgb-summary", cmd=["sgrna.compare.lgb_vs_xgb", "--parts", "summary"], writes=["lgb_vs_xgb.csv"]),
 ]
 
 

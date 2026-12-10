@@ -425,22 +425,20 @@ def run(chk):
     chk(P + "mixing: residual correlation XGBoost-LightGBM", float(mr.loc["xgb", "lgb"]), 0.973, 3)
     chk(P + "mixing: residual correlation XGBoost-CatBoost", float(mr.loc["xgb", "cat"]), 0.959, 3)
     chk(P + "mixing: draws searched, mix_lgb_stage1", float(pd.read_csv(PF / "mix_lgb_stage1.csv").draw.nunique()), 200, 0)
-    # The CatBoost search is being extended to 200 draws, so its file grows. What the "30-draw search (cat015)" label
-    # claims is a fact about the stream's first 30 draws, and that is what is pinned -- a count of the whole file would
-    # go stale the moment another draw lands.
+    # The CatBoost search ran to 200 draws on 10 December, so all three families are now at the same depth and the
+    # report's "200-, 200- and 200-draw" claim is a count of three files. Rank a draw by its OWN BEST tree count, the
+    # rule at tuning/mix_ecoli.py:245 and :278 -- the mean across tree counts penalises a draw for its bad k and picks a
+    # different winner, which is how a +0.0003 "plateau" was once read off this file instead of the real +0.0021.
     _cat = pd.read_csv(PF / "mix_cat_stage1.csv")
-    _c30 = _cat[_cat.draw.isin([f"cat{i:03d}" for i in range(30)])]
-    chk(P + "mixing: the CatBoost label's first-30 draws, all scored", float(_c30.draw.nunique()), 30, 0)
-    chk(P + "mixing: ... and the best of them by mean stage-1 rho is cat015",
-        float(_c30.groupby("draw").rho.mean().idxmax() == "cat015"), 1, 0)
-    # The search was stopped on instruction at 45 draws, 15 past the 30 the label claims. These three pins describe the
-    # file as it stands: every draw complete, and cat015 still the best of all of them. If the search is ever resumed and
-    # a later draw wins, the third fails -- which is the point, because the incumbent and the write-up would then differ.
+    chk(P + "mixing: draws searched, mix_cat_stage1", float(_cat.draw.nunique()), 200, 0)
     _cn = _cat.groupby("draw").size()
     chk(P + "mixing: CatBoost rows per draw (five DEV folds x six tree counts)", float(_cn.max()), 30, 0)
-    chk(P + "mixing: ... CatBoost draws left incomplete by the stop", float((_cn != _cn.max()).sum()), 0, 0)
-    chk(P + "mixing: ... and cat015 is still the best draw in the file",
-        float(_cat.groupby("draw").rho.mean().idxmax() == "cat015"), 1, 0)
+    chk(P + "mixing: ... CatBoost draws left incomplete", float((_cn != _cn.max()).sum()), 0, 0)
+    _cbk = _cat.groupby(["draw", "k"]).rho.mean().groupby("draw").max()
+    chk(P + "mixing: ... the best draw of the 200, at its own best tree count, is cat167",
+        float(_cbk.idxmax() == "cat167"), 1, 0)
+    chk(P + "mixing: ... and what the extra 170 draws over the first 30 were worth",
+        float(_cbk.max() - _cbk[_cbk.index.isin([f"cat{i:03d}" for i in range(30)])].max()), 0.0021, 4)
 
     # ------------------------------------------------------------------------------------------------ why this model class
     print("report R7: Appendix B, why the winning class is a shrunk additive tree expansion")
@@ -456,13 +454,16 @@ def run(chk):
     E = pd.read_csv(RES / "selector_model.csv")
     E1 = E[(E.stage == 1) & (E.seed == 41)].groupby("cell").rho.mean()
     E2 = E[E.stage == 2].groupby("cell").rho.mean()
-    three = A.loc[["lgb045x", "FACER tuned", "cat015"], "mean"]
+    three = A.loc[["lgb045x", "FACER tuned", "cat167x"], "mean"]
     chk(P + "A: the three libraries at equal budget span", float(three.max() - three.min()), 0.0007, 4)
     chk(P + "A: LightGBM over the shipped FACER", float(A.loc["lgb045x", "lead_mean_vs_facer"]), 0.0001, 4)
     chk(P + "A: ... folds of 15 it leads in", float(A.loc["lgb045x", "folds_ahead_vs_facer"]), 8, 0)
     chk(P + "A: ... paired t p", float(A.loc["lgb045x", "paired_t_p_vs_facer"]), 0.77, 2)
-    chk(P + "A: CatBoost against the shipped FACER", float(A.loc["cat015", "lead_mean_vs_facer"]), -0.0006, 4)
-    chk(P + "B: the three libraries on the held-out genes span", float(B.rho.max() - B.rho.min()), 0.0013, 4)
+    chk(P + "A: CatBoost against the shipped FACER", float(A.loc["cat167x", "lead_mean_vs_facer"]), 0.0007, 4)
+    chk(P + "A: ... folds of 15 CatBoost leads in", float(A.loc["cat167x", "folds_ahead_vs_facer"]), 9, 0)
+    chk(P + "A: ... and its 30-draw finalist, which trailed", float(A.loc["cat015", "lead_mean_vs_facer"]), -0.0006, 4)
+    _b3 = B.loc[["lgb045x", "FACER tuned (refit)", "cat167x"], "rho"]   # B also holds cat015, the 30-draw finalist
+    chk(P + "B: the three libraries on the held-out genes span", float(_b3.max() - _b3.min()), 0.0013, 4)
     chk(P + "B: LightGBM over the shipped FACER", float(B.loc["lgb045x", "d_vs_first"]), 0.0005, 4)
     chk(P + "B: ... low end of the interval", float(B.loc["lgb045x", "d_lo"]), -0.0009, 4)
     chk(P + "B: ... high end of the interval", float(B.loc["lgb045x", "d_hi"]), 0.0021, 4)
@@ -530,18 +531,21 @@ def run(chk):
     chk(P + "E: the variance prefilter, seed 41", float(E1["var2000-xgb"] - E1["xgb-lr0.05-sub0.8"]), 0.0018, 4)
     chk(P + "E: ... the same over 15 folds", float(E2["var2000-xgb"] - E2["xgb-lr0.05-sub0.8"]), 0.0003, 4)
     pl = pd.read_csv(RES / "search_plateau.csv")
-    for fam, n, claimed in (("xgb", 200, 0.00020), ("lgb", 200, 0.00008), ("cat", 30, 0.00011)):
+    for fam, n, claimed in (("xgb", 200, 0.00020), ("lgb", 200, 0.00008), ("cat", 200, 0.00041)):
         r = pl[(pl.family == fam) & (pl.n == n)].iloc[0]
         chk(P + f"plateau: {fam}, the last doubling to {n} draws", float(r.gain_from_half), claimed, 5)
-        chk(P + f"plateau: {fam}, draws within 0.001 of its best", float(r.n_within_0p001), {"xgb": 8, "lgb": 6, "cat": 5}[fam], 0)
-    # The level, not just the increment: on the development folds the search judges by, CatBoost's expected best of 30
-    # already beats XGBoost's expected best of 200, while on the standard protocol CatBoost finishes behind it. This is
-    # why stopping the CatBoost search costs little -- more draws maximise a scoreboard that does not rank the arms.
+        chk(P + f"plateau: {fam}, draws within 0.001 of its best", float(r.n_within_0p001), {"xgb": 8, "lgb": 6, "cat": 2}[fam], 0)
+    # The level, not just the increment. This block used to argue that the DEV scoreboard "does not rank the arms",
+    # because CatBoost led it at 30 draws while trailing on the standard protocol, and that stopping its search therefore
+    # cost little. Running the search to 200 draws REFUTED that: the extra draws moved CatBoost from -0.0006 to +0.0007
+    # on the standard protocol, so the two measures now agree and the scoreboard was tracking something real.
     _lvl = pl.set_index(["family", "n"]).expected_best
-    chk(P + "plateau: CatBoost's expected best of 30, on the DEV folds of seed 41", float(_lvl[("cat", 30)]), 0.7237, 4)
+    chk(P + "plateau: CatBoost's expected best of 200, on the DEV folds of seed 41", float(_lvl[("cat", 200)]), 0.7258, 4)
     chk(P + "plateau: XGBoost's expected best of 200, same folds", float(_lvl[("xgb", 200)]), 0.7226, 4)
-    chk(P + "plateau: ... so CatBoost leads that scoreboard by", float(_lvl[("cat", 30)] - _lvl[("xgb", 200)]), 0.0011, 4)
-    chk(P + "plateau: ... while on the standard protocol it trails by", float(A.loc["cat015", "lead_mean_vs_facer"]), -0.0006, 4)
+    chk(P + "plateau: ... so CatBoost leads that scoreboard by", float(_lvl[("cat", 200)] - _lvl[("xgb", 200)]), 0.0032, 4)
+    chk(P + "plateau: ... and now leads on the standard protocol too, by",
+        float(A.loc["cat167x", "lead_mean_vs_facer"]), 0.0007, 4)
+    chk(P + "plateau: ... where its 30-draw finalist had trailed by", float(A.loc["cat015", "lead_mean_vs_facer"]), -0.0006, 4)
     for fam, f1, f2, sp1, sp2, rc, nn in (("xgb", "tune_stage1.csv", "tune_stage2.csv", 0.0015, 0.0035, 0.378, 12),
                                           ("lgb", "mix_lgb_stage1.csv", "mix_lgb_stage2.csv", 0.0014, 0.0030, 0.129, 15)):
         def _best(f):

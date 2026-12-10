@@ -101,8 +101,8 @@ Within a group the order is alphabetical.
 | `kmer_order_paired.csv` | 1.8 | audited | `report_checks_R1`, `report_checks_R7` | seed, fold, arm, n_columns, spearman |
 | `local_sequence_bound.csv` | 5.4 | audited | `tuned_ablation` | matrix, arm, seed, fold, n_train, n_test, n_sel … |
 | `local_sequence_bound_summary.csv` | 0.7 | audited | `tuned_ablation` | arm, matrix, base_rho, rho, delta, lo, hi … |
-| `mix_cat_stage1.csv` | 46.7 | cited | `tune_ecoli`, `paper_marks`, `report_checks_R7` | draw, seed, fold, k, rho |
-| `mix_configs_cat.json` | 10.3 | receipt | `tune_ecoli` |  |
+| `mix_cat_stage1.csv` | 207.3 | cited | `tune_ecoli`, `paper_marks`, `report_checks_R7` | draw, seed, fold, k, rho |
+| `mix_configs_cat.json` | 47.6 | receipt | `tune_ecoli` |  |
 | `mix_configs_lgb.json` | 62.1 | receipt | `tune_ecoli` |  |
 | `mix_lgb_stage1.csv` | 242.4 | receipt | `tune_ecoli`, `paper_marks`, `report_checks_R7` | draw, seed, fold, k, rho |
 | `representation_depth.csv` | 1.1 | cited | `representation`, `report_checks_R2` | arm, n_columns, max_depth, spearman, spearman_sd, r2, complete |
@@ -377,9 +377,9 @@ Within a group the order is alphabetical.
 | `inference_onecore.csv` | 3.0 | cited | `paper_numbers_D`, `report_checks_R6` | model, device, n_guides, latency_ms, guides_per_s, source |
 | `interpretability.csv` | 1.3 | receipt | `evaluate`, `report_checks_R3` | model, importance, stability_kuncheva, importance_rank_agreement, method_agreement, faithfulness, direction_consistency … |
 | `kingdom_transfer.csv` | 0.4 | cited | `human_baseline`, `report_checks_R2` | direction, settings, n_shared, n_train, n_test, spearman, spearman_sd … |
-| `lgb_vs_xgb.csv` | 2.5 | cited | `lgb_vs_xgb`, `paper_marks`, `report_checks_R7` | model, mean, sd, n_folds, lead_mean_vs_crisprhal, lead_sd_vs_crisprhal, folds_ahead_vs_crisprhal … |
-| `lgb_vs_xgb_confirm.csv` | 0.4 | cited | `lgb_vs_xgb`, `paper_marks`, `report_checks_R7` | arm, rho, rho_lo, rho_hi, d_vs_first, d_lo, d_hi |
-| `lgb_vs_xgb_folds.csv` | 7.3 | cited | `lgb_vs_xgb`, `report_checks_R7` | model, seed, fold, n_test, spearman, fit_seconds |
+| `lgb_vs_xgb.csv` | 2.7 | cited | `lgb_vs_xgb`, `paper_marks`, `report_checks_R7` | model, mean, sd, n_folds, lead_mean_vs_crisprhal, lead_sd_vs_crisprhal, folds_ahead_vs_crisprhal … |
+| `lgb_vs_xgb_confirm.csv` | 0.5 | cited | `lgb_vs_xgb`, `paper_marks`, `report_checks_R7` | arm, rho, rho_lo, rho_hi, d_vs_first, d_lo, d_hi |
+| `lgb_vs_xgb_folds.csv` | 7.9 | cited | `lgb_vs_xgb`, `report_checks_R7` | model, seed, fold, n_test, spearman, fit_seconds |
 | `matched_search_folds.csv` | 0.5 | cited | `paper_numbers_D`, `report_checks_R6` | fold, facer_tuned, facer_untuned, hal_default, hal_single_split, hal_matched, d_matched |
 | `model_comparison.csv` | 30.7 | cited | `evaluate`, `report_checks_R1`, `report_checks_R7` | model, seed, fold, r2, spearman, pearson, top_decile_precision … |
 | `recoverability_percolumn.csv` | 2.0 | cited | `redescription`, `report_checks_R7` | column, family, oof_r2, abs_rho, spearman, d_spearman |
@@ -395,7 +395,7 @@ Within a group the order is alphabetical.
 | `reference_genome_versions.csv` | 0.3 | cited | `paper_numbers_D` | accession_version, length_bp, status, replaced_by, record_updated, looked_up, source |
 | `replicate_weight.csv` | 0.6 | cited | `replicate_weight`, `report_checks_R5`, `report_checks_R7` | arm, n_fits, spearman, spearman_sd, train_rows, weight_ratio |
 | `replicate_weight_raw.csv` | 0.3 | cited | `replicate_weight`, `report_checks_R5`, `report_checks_R7` | arm, label, n_fits, spearman, spearman_sd |
-| `search_plateau.csv` | 1.3 | cited | `mix_ecoli`, `report_checks_R7` | family, n_draws_scored, n, expected_best, gain_from_half, observed_best, n_within_0p001 |
+| `search_plateau.csv` | 1.6 | cited | `mix_ecoli`, `report_checks_R7` | family, n_draws_scored, n, expected_best, gain_from_half, observed_best, n_within_0p001 |
 | `selector_audit.csv` | 0.2 | cited | `selector_audit`, `report_checks_R7` | metric, n_selected, binary_cols, binary_share, a_flank_cols, dense_cols, spearman … |
 | `selector_audit_ranks.csv` | 244.7 | cited | `selector_audit` | column, family, binary, gain, shap |
 | `selector_comparison.csv` | 2.0 | cited | `paper_numbers_D`, `report_checks_R5`, `report_checks_R7` | selector, fold, select_s, fit_s, spearman, r2 |

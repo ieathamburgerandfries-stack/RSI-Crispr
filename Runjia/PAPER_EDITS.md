@@ -210,8 +210,10 @@ recomputed on every audit and can stay.
 > 🜸 The library is not load-bearing. Searched to equal depth — 200 random draws for LightGBM against XGBoost’s 202, each scored
 > on development folds with its best configurations re-scored on three further seeds — LightGBM ties the shipped XGBoost model:
 > nominally ahead by 0.0001 over the 15 matched folds, ahead in 8 of them, with a paired p of 0.77, and ahead by 0.0005 on the
-> withheld genes, where the bootstrap interval [-0.0009, +0.0021] contains zero. CatBoost, searched at 30 draws, is 0.0006 behind
-> over the same folds. FACER is kept as an XGBoost model because its interpretability, cost and transfer results were all measured
+> withheld genes, where the bootstrap interval [-0.0009, +0.0021] contains zero. CatBoost, searched to the same depth at 200
+> draws, is nominally ahead by 0.0007 over those folds — ahead in 9 of the 15, with a paired p of 0.14 — and ahead by 0.0013 on
+> the withheld genes, where the bootstrap interval [-0.0009, +0.0037] also contains zero; at 30 draws it had looked 0.0006
+> behind, so that deficit was an artifact of the shorter search. FACER is kept as an XGBoost model because its interpretability, cost and transfer results were all measured
 > on that fit, not because the library was found to be better.
 >
 > 🜸 Table D.1. The three gradient-boosting libraries, each tuned by the same two-stage procedure. Left column, the 15 matched
@@ -221,15 +223,18 @@ recomputed on every audit and can stay.
 > |---|---|---|
 > | XGBoost (tuned, 202 draws) — FACER as shipped | 0.7236 | 0.7215 |
 > | LightGBM (tuned, 200 draws) | 0.7237 | 0.7221 |
-> | CatBoost (tuned, 30 draws) | 0.7230 | 0.7207 |
+> | CatBoost (tuned, 200 draws) | 0.7243 | 0.7229 |
 <!-- quoted:end -->
 
 *Where each column comes from, and why the note says what it says.* The left column is `lgb_vs_xgb.csv`: five whole-gene folds on
 each of seeds 41 to 43, and its XGBoost cell is the figure the report tab already quotes in the paragraph under Table 10, which is
 why the caption points there rather than restating the protocol. The right column is `lgb_vs_xgb_confirm.csv`: one fit per seed on
 every development row, scored on the genes held out of every search, and its XGBoost cell is that same paragraph's withheld-gene
-figure. The draw counts are the distinct draws in `tune_stage1.csv`, `mix_lgb_stage1.csv` and `mix_cat_stage1.csv`; only the first
-two have a second stage, so the CatBoost row and the note both say how far that one was searched instead of implying parity.
+figure. The draw counts are the distinct draws in `tune_stage1.csv`, `mix_lgb_stage1.csv` and `mix_cat_stage1.csv`, and all three now
+have a second stage, so the three rows do claim parity of search effort. The CatBoost row was 30 draws until 10 December; running
+it to 200 moved it from 0.7230 / 0.7207 to 0.7243 / 0.7229 and turned a 0.0006 deficit into a 0.0007 lead, which is why the note
+now reports what the shorter search had looked like rather than simply stating the depth. The finalist in each row is the draw
+with the highest mean ρ across seeds 42 to 44 at its own best tree count: `d099x`, `lgb045x` and `cat167x` (2,400 trees).
 
 **Table D.1 is a label, not a number in the appendix's own series.** The appendix numbers its tables by section, and section D has
 none, so there is no free number in that series to take. The label was chosen so that it cannot collide with an existing one;

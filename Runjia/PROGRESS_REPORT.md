@@ -1147,7 +1147,7 @@ Three readings of this table. (1) CPU time is a statement about the hardware, no
 
 **The lead over crisprHAL 2 can be spent on cost, and about 7× is the ceiling.** Scoring cost is not the comparison count `trees × depth`: fitted on a timed grid, a guide costs 205e-6 ms whatever the model is, plus 0.710e-6 per tree and 0.646e-6 per tree and level (maximum error 4.5% of the mean, against 23.5% for the comparison count alone; `tune_cheap_costmodel.csv`), so the fixed part is **14%** of the frozen model's 0.00144 ms per guide and no choice of model size beats **about 7×** (7.0 against that timing, 7.3 against the timing inside the calibration itself: the cap moves with a measurement that varies a few percent between runs). Inside that bound, a 480-configuration grid on the development genes alone, confirmed on the 15 standard folds against crisprHAL 2 and on the 1,204 sealed genes against the champion (`tune_cheap_confirm.csv`, `tune_cheap_sealed.csv`): 300 trees at depth 3 is **1.51× cheaper at the same accuracy** (sealed difference −0.0010 [−0.0029, +0.0010], the same +0.0140 lead, ahead in 15 of 15 folds), and **2.90× cheaper still leads crisprHAL 2** (+0.0053 [+0.0010, +0.0096]) for −0.0125 ρ. The settings were chosen on development genes, so the sealed difference is the quotable figure. **Under those settings — 300 trees at depth 3, learning rate 0.12, the same 300 columns and the same medians — the model reads ρ 0.7062 on the sealed genes against the frozen baseline's 0.7073, for 1.51× less scoring cost.** It shipped as `models/facer_light.*` on 6 December and was withdrawn on 7 December (§66, §67, §71 of `EXTENSION_LOG.md`): the saving is small, the point estimate is behind, and what a reader downloads beside the tuned configuration is again the frozen baseline, `models/facer_default.*`. The configuration stays on record as a measurement (`tune_cheap_sealed.csv`, `tune_cheap_cost.csv`), not as a file. **A learning rate costs nothing to score, and the tuned model was paying for one it did not need** (§68): its 0.0127 was found with the tree count free to reach a 4,000 cap, and at 0.016 two thousand trees reach **ρ 0.7205** on the sealed genes against the configuration's 0.7215 — a difference of **−0.0010 [−0.0023, +0.0003]** for **twice the throughput** (0.00933 against 0.01857 ms per guide at a batch of 10,000, timed in one run; 55,853 leaves against 112,697). That cut is on record and not deployed (§69: `models/facer.*` is the tuned configuration itself). It keeps the same 450 columns and medians with half the trees, and on the 15 standard folds reads 0.7212, ahead of crisprHAL 2 by **+0.0279 [+0.0239, +0.0318]** and of the frozen baseline by **+0.0138 [+0.0127, +0.0149]** in all 15, and behind the configuration by −0.0024 [−0.0030, −0.0018], which those folds resolve and the sealed genes cannot. **Retuning is what buys the saving, and only below the plateau:** at 400 trees the best learning rate reads 0.7128 against 0.6798 for truncating the same ensemble, and that gap closes to +0.0007 by 2,000 trees. The frozen baseline's own settings have not moved — every frozen-model number in this report is measured on them — and it is both a configuration on record (`champion` in `tune_configs.json`, `facer_frozen` in the result tables) and, since 7 December, the shipped `models/facer_default.*` again.
 
-**One tuned model is worth its cost; averaging or mixing models is not.** The tuned configuration has ten times the trees of the frozen baseline (0.018 ms against 0.002 ms per guide) and carries nearly all the gain, and it is what ships (§69 of `EXTENSION_LOG.md`). Averaging five XGBoost models adds +0.003 on the held-out genes and nothing on eSpCas9 (0.8104 against 0.8107); mixing nine models from three libraries adds +0.0014 [+0.0005, +0.0025] over that average and is lower than the single model on eSpCas9 (0.8095), for 24,800 trees across three libraries (five XGBoost, two LightGBM, two CatBoost).
+**One tuned model is worth its cost; averaging or mixing models is not.** The tuned configuration has ten times the trees of the frozen baseline (0.018 ms against 0.002 ms per guide) and carries nearly all the gain, and it is what ships (§69 of `EXTENSION_LOG.md`). Averaging five XGBoost models adds +0.003 on the held-out genes and nothing on eSpCas9 (0.8104 against 0.8107); mixing nine models from three libraries adds +0.0014 [+0.0005, +0.0025] over that average and is lower than the single model on eSpCas9 (0.8095), for 24,800 trees across three libraries (five XGBoost, two LightGBM, two CatBoost). *Disclosure:* those blend numbers were fitted with the 30-draw CatBoost finalist (`cat015`); the 200-draw search that produced `cat167x` came later and the blend was not re-fitted on it, so the blending result is a lower bound on what a CatBoost member could contribute.
 
 **Size is not capacity.** The 125× counts leaf values only (43× with split structure) for the frozen model, whose accuracy is indistinguishable from crisprHAL 2's on the two splits; a parameter count is a loose proxy for capacity in both model classes, FACER's count omits the choice of which 300 of 6,517 columns to offer, and depth 4 was inherited rather than chosen (Appendix B). It supports only that no part of the accuracy requires a model of the size the field has been fitting.
 
@@ -1439,6 +1439,7 @@ reference:
 
 | | Arm | ρ | Δ vs the design's reference | folds | s/fold |
 |:-:|---|---:|---:|---:|---:|
+| A | CatBoost, own 200-draw search (cat167x) | 0.7243 | +0.0007 | 15 | 7.8 |
 | A | LightGBM, own 200-draw search (lgb045x) | 0.7237 | +0.0001 | 15 | 17 |
 | A | XGBoost, 202-draw search (d099x = FACER) | 0.7236 | ref | 15 | 13 |
 | A | CatBoost, 30-draw search (cat015) | 0.7230 | -0.0006 | 15 | 17 |
@@ -1447,6 +1448,7 @@ reference:
 | A | Neural net, own search (mlp006) | 0.6960 | -0.0276 | 15 | 6.0 |
 | A | crisprHAL 2 (published CNN+RNN) | 0.6933 | -0.0303 | 15 |  |
 | B | XGBoost (d099x = FACER) | 0.7215 | ref | 3 |  |
+| B | CatBoost (cat167x) | 0.7229 | +0.0013 [-0.0009, +0.0037] | 3 |  |
 | B | LightGBM (lgb045x) | 0.7221 | +0.0005 [-0.0009, +0.0021] | 3 |  |
 | B | CatBoost (cat015) | 0.7207 | -0.0008 [-0.0031, +0.0016] | 3 |  |
 | C | lightgbm | 0.7086 | +0.0003 | 15 | 13 |
@@ -1514,7 +1516,7 @@ across the two. Every head-to-head column is therefore within one design. The si
 exception is **C against F**, which is deliberate: those two are the arms of one experiment, run in one command on the
 same folds, seeds, selector and column budget, and differing only in which pool the selector chose from, so a class's
 C-minus-F difference is the effect of the redundancy and nothing else. A, B and E also score configurations that were
-*selected* on development genes, which A's and E's folds contain — so A is optimistic for `lgb045x`, `d099x`, `cat015`
+*selected* on development genes, which A's and E's folds contain — so A is optimistic for `lgb045x`, `d099x`, `cat167x`, `cat015`
 and `mlp006` alike, equally and by construction, since all four were chosen by the same procedure on the same genes. That
 makes A the right design for comparing them and the wrong one for stating an absolute. C's and D's classes were never
 tuned at all, so they carry no such overlap, and B is clean for every arm. A and B agree on the ordering, which is why
@@ -1576,8 +1578,10 @@ and four independent measurements say so.
 
 1. **The expected best of *n* draws.** From the *N* draws actually scored, E[best of *n*] is exact for every *n* ≤ *N*.
    The last doubling of each search is worth: XGBoost 100 → 200 draws **+0.00020**, LightGBM 100 → 200 **+0.00008**,
-   CatBoost 15 → 30 **+0.00011**, against fold standard deviations of 0.0042, 0.0048 and 0.0060 (`search_plateau.csv`).
-   Eight of XGBoost's 200 draws and six of LightGBM's lie within 0.001 of their own best. *Stated limitation:* an
+   CatBoost 100 → 200 **+0.00041**, against fold standard deviations of 0.0042, 0.0048 and 0.0048 (`search_plateau.csv`).
+   Eight of XGBoost's 200 draws, six of LightGBM's and two of CatBoost's lie within 0.001 of their own best, so CatBoost's
+   is the least converged of the three searches and the one whose extra draws paid: taken to 200 it moves from 0.7230 to
+   0.7243 on design A and from 0.7207 to 0.7229 on B, which is why its 30-draw row was replaced rather than annotated. *Stated limitation:* an
    expectation computed from *N* draws cannot see a heavier tail beyond them, so this bounds the observed rate of
    improvement rather than predicting the next decade of draws.
 2. **Inside the plateau the ranking does not survive re-measurement — replicated in two families.** Re-scoring the top
@@ -1598,7 +1602,7 @@ and four independent measurements say so.
 
 #### The knobs the three searches chose say the same thing as the model classes
 
-Each family's 200-, 200- and 30-draw search was analysed on its own (`tune_ecoli --analyze {xgb,lgb,cat}`), and all three
+Each family's 200-, 200- and 200-draw search was analysed on its own (`tune_ecoli --analyze {xgb,lgb,cat}`), and all three
 independently prefer shallow trees and slow learning with many of them. Mean ρ over draws falls monotonically with depth
 for XGBoost (0.7136 at depth 4 → 0.6982 at depth 10) and is best at depth 4 for LightGBM (0.7200, against 0.7170 with
 depth unrestricted) and at depth 4–6 for CatBoost (0.7209–0.7212, against 0.7150 at depth 8); the slowest learning-rate

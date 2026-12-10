@@ -290,32 +290,42 @@ def run(chk) -> None:
     lx = pd.read_csv(OUT / "lgb_vs_xgb.csv").set_index("model")
     for name, label, claimed in (("FACER tuned", "XGBoost (tuned, 202 draws)", 0.7236),
                                  ("lgb045x", "LightGBM (tuned, 200 draws)", 0.7237),
-                                 ("cat015", "CatBoost (tuned, 30 draws)", 0.7230)):
+                                 ("cat167x", "CatBoost (tuned, 200 draws)", 0.7243)):
         chk(P + f"[D.1] curated, 15 matched gene-grouped folds: {label}", float(lx.loc[name, "mean"]), claimed, 4)
     chk(P + "[D.1]   folds behind that column", float(lx.loc["lgb045x", "n_folds"]), 15, 0)
     chk(P + "[D.1] the note: LightGBM ahead of the shipped model over those folds",
         float(lx.loc["lgb045x", "lead_mean_vs_facer"]), 0.0001, 4)
     chk(P + "[D.1]   folds of the 15 it leads in", float(lx.loc["lgb045x", "folds_ahead_vs_facer"]), 8, 0)
     chk(P + "[D.1]   paired p on that difference", float(lx.loc["lgb045x", "paired_t_p_vs_facer"]), 0.77, 2)
-    chk(P + "[D.1]   and CatBoost behind it", float(-lx.loc["cat015", "lead_mean_vs_facer"]), 0.0006, 4)
+    chk(P + "[D.1] the note: CatBoost ahead of it over those folds",
+        float(lx.loc["cat167x", "lead_mean_vs_facer"]), 0.0007, 4)
+    chk(P + "[D.1]   folds of the 15 CatBoost leads in", float(lx.loc["cat167x", "folds_ahead_vs_facer"]), 9, 0)
+    chk(P + "[D.1]   paired p on that difference", float(lx.loc["cat167x", "paired_t_p_vs_facer"]), 0.14, 2)
+    # the note also reports what the shorter search had looked like, so that figure stays pinned
+    chk(P + "[D.1]   what CatBoost looked like at 30 draws", float(-lx.loc["cat015", "lead_mean_vs_facer"]), 0.0006, 4)
     lc = pd.read_csv(OUT / "lgb_vs_xgb_confirm.csv").set_index("arm")
     for name, label, claimed in (("FACER tuned (refit)", "XGBoost (tuned, 202 draws)", 0.7215),
                                  ("lgb045x", "LightGBM (tuned, 200 draws)", 0.7221),
-                                 ("cat015", "CatBoost (tuned, 30 draws)", 0.7207)):
+                                 ("cat167x", "CatBoost (tuned, 200 draws)", 0.7229)):
         chk(P + f"[D.1] curated, genes withheld from selection: {label}", float(lc.loc[name, "rho"]), claimed, 4)
     chk(P + "[D.1] the note: LightGBM ahead on the withheld genes", float(lc.loc["lgb045x", "d_vs_first"]), 0.0005, 4)
     chk(P + "[D.1]   low end of that bootstrap interval", float(lc.loc["lgb045x", "d_lo"]), -0.0009, 4)
     chk(P + "[D.1]   high end, so the interval contains zero", float(lc.loc["lgb045x", "d_hi"]), 0.0021, 4)
-    for f_, claimed in (("tune_stage1.csv", 202), ("mix_lgb_stage1.csv", 200)):
+    chk(P + "[D.1] the note: CatBoost ahead on the withheld genes", float(lc.loc["cat167x", "d_vs_first"]), 0.0013, 4)
+    chk(P + "[D.1]   low end of that bootstrap interval", float(lc.loc["cat167x", "d_lo"]), -0.0009, 4)
+    chk(P + "[D.1]   high end, so that interval contains zero too", float(lc.loc["cat167x", "d_hi"]), 0.0037, 4)
+    for f_, claimed in (("tune_stage1.csv", 202), ("mix_lgb_stage1.csv", 200), ("mix_cat_stage1.csv", 200)):
         chk(P + f"[D.1] draws the row labels claim: {f_}", float(pd.read_csv(OUT / f_).draw.nunique()), claimed, 0)
-    # The CatBoost search is being extended past the 30 the Doc's row claims, so the file grows; what the row claims is
-    # about the stream's first 30 draws, which is what this pins.
-    _c = pd.read_csv(OUT / "mix_cat_stage1.csv")
-    _c30 = _c[_c.draw.isin([f"cat{i:03d}" for i in range(30)])]
-    chk(P + "[D.1] draws the CatBoost row claims: the stream's first 30, all scored", float(_c30.draw.nunique()), 30, 0)
-    chk(P + "[D.1]   and cat015 is the best of them", float(_c30.groupby("draw").rho.mean().idxmax() == "cat015"), 1, 0)
-    chk(P + "[D.1]   searches with a second stage, which is why only two rows claim parity",
-        float(sum((OUT / f_).exists() for f_ in ("tune_stage2.csv", "mix_lgb_stage2.csv", "mix_cat_stage2.csv"))), 2, 0)
+    # All three rows now claim the same depth, so all three need a second stage: the finalist is the draw with the
+    # highest mean rho across seeds 42-44 at its own best tree count, the rule that reproduces lgb045x from LightGBM's file.
+    chk(P + "[D.1]   searches with a second stage, one per row",
+        float(sum((OUT / f_).exists() for f_ in ("tune_stage2.csv", "mix_lgb_stage2.csv", "mix_cat_stage2.csv"))), 3, 0)
+    for f_, name in (("mix_lgb_stage2.csv", "lgb045x"), ("mix_cat_stage2.csv", "cat167x")):
+        _s2 = pd.read_csv(OUT / f_)
+        chk(P + f"[D.1]   and the finalist that rule picks from {f_}: {name}",
+            float(_s2.groupby(["draw", "k"]).rho.mean().groupby("draw").max().idxmax() == name), 1, 0)
+    chk(P + "[D.1]   the tree count behind the CatBoost row",
+        float(pd.read_csv(OUT / "mix_cat_stage2.csv").query("draw == 'cat167x'").groupby("k").rho.mean().idxmax()), 2400, 0)
 
 
 if __name__ == "__main__":

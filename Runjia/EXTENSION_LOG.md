@@ -3473,3 +3473,49 @@ the audit.
 same row-collecting scaffolding around different per-family calls, and would collapse into one helper with a guard argument. It is
 left for a pass that can regenerate the family CSVs and compare them, which needs the ViennaRNA and quantum-descriptor builds
 rather than stored rows, so it cannot be proved by `--reproduce` the way everything above can.
+
+## 92. The CatBoost search run to 200 draws: the tie holds, the deficit was a budget artifact, and one of my own arguments is refuted (10 Dec; the user: "i have found access to a power source. run the catboost search", then "update the row and the sentence once stage 2 finishes")
+
+**Verified.** Stage 1 went from 45 stored draws to **200**, stage 2 re-scored the top 15 on the DEV folds of seeds 42 to 44,
+and the finalist was put on the same 15 matched folds and the same withheld genes as the other two libraries. Total about
+2.5 h of fitting. The finalist is **`cat167x`**, 2,400 trees.
+
+| design | arm | ρ | vs the shipped FACER | folds ahead | paired p / interval |
+|---|---|---|---|---|---|
+| A, 15 matched folds | `cat167x`, 200 draws | **0.7243** | +0.0007 | 9 of 15 | p 0.14 |
+| A | `cat015`, 30 draws (what the paper had) | 0.7230 | -0.0006 | 7 of 15 | p 0.32 |
+| B, withheld genes | `cat167x` | **0.7229** | +0.0013 | | [-0.0009, +0.0037] |
+| B | `cat015` | 0.7207 | -0.0008 | | [-0.0031, +0.0016] |
+
+So the three libraries still tie -- neither CatBoost difference is significant -- but CatBoost is now nominally *ahead* of
+XGBoost on both columns rather than behind, and **the 0.0006 deficit the paper reported was an artifact of the shorter
+search**, the same lesson LightGBM taught when its 0.0013 lead turned out to be one. Table D.1's CatBoost row and the
+sentence above it are updated in the Doc; every other arm's pinned numbers were re-checked and are unchanged
+(`lgb045x` still 0.7221 with [-0.0009, +0.0021]), so adding a fourth arm did not disturb the gene-block bootstrap.
+
+**An argument of mine, refuted by the experiment.** `report_checks_R7.py` carried a block arguing that the development-fold
+scoreboard "does not rank the arms" -- CatBoost led it at 30 draws while trailing on the standard protocol -- and that
+stopping the search therefore cost little. Running it to 200 draws moved CatBoost from -0.0006 to +0.0007 on the standard
+protocol, so the two measures now agree and the scoreboard was tracking something real. The block states the refutation.
+
+**The plateau, re-measured rather than extrapolated.** On 200 real draws CatBoost's last doubling is worth **+0.00041**,
+the largest of the three (XGBoost +0.00020, LightGBM +0.00008), and only **2** of its draws sit within 0.001 of its best
+against 8 and 6: its search is the *least* converged of the three, not the most. `--plateau` had been right all along --
+it ranks by best tree count, the rule at `mix_ecoli.py:245` and `:278`.
+
+**The trap that nearly put a wrong number in the paper.** Ranking a draw by the mean across its six tree counts instead of
+by its own best count gives a spurious +0.0003 for the extra 170 draws and the false reading "already at its plateau"; the
+correct rule gives **+0.0021**. I stated the wrong figure before catching it. The pins now compute the gain the correct way
+and say so in a comment, and `verify_numbers.py:204` independently pins `cat015` at 0.7237, the best-of-first-30 under that
+rule. A second slip, also mine: the Doc edit's sentence range was computed with Python string offsets, but Docs indices are
+UTF-16 code units and the paragraph opens with a non-BMP 🜸, so the replacement ate a space and doubled a period. Take
+ranges from the API's own `startIndex`/`endIndex`, or convert with `len(s[:k].encode("utf-16-le")) // 2`.
+
+**Also corrected.** `cat167x` fits in **7.8 s per fold** against the shipped model's 12.9 and `cat015`'s 16.8, so the claim
+that the tuned XGBoost is both the cheapest to fit and tied on accuracy no longer holds; design A's seconds column carries
+the new figure. Two pre-existing defects fell out of the re-run: R7's plateau loop read an `n == 30` row that the refreshed
+file no longer has, so the module was crashing rather than failing a check, and two "span" checks took a max and a min over
+a whole file that now holds four arms instead of three, which quietly widened what they measured -- both now name their arms.
+
+**Not done, deliberately.** `--finalize` and `--blend` were not re-fitted, so the mixing result still uses the 30-draw
+CatBoost finalist. That is disclosed in the report where the blend numbers are given, and it makes them a lower bound.
