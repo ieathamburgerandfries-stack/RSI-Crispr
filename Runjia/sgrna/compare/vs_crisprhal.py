@@ -140,7 +140,8 @@ Flags:
         espcas9         main interpreter. Reads crisprHAL's eSpCas9 training and test files, the eSpCas9 feature cache data/interim/transfer_eSpCas9 (built by
                         `sgrna.compare.transfer --build`) and the shipped model's predictions preds_final_espcas9_crisprhal.csv (run `hal-espcas9` first).
                         FACER arms: champion, d099x, average of five XGBoost models, the mixed ensemble when `--mix` is given, and any `--arm` given. Writes
-                        vs_crisprhal_espcas9.csv (one row per arm: rho, crisprHAL 2's rho, the paired difference and its 95% interval).
+                        vs_crisprhal_espcas9.csv (one row per arm: rho, crisprHAL 2's rho, the paired difference and its 95% interval,
+                        and the same difference against the shipped tuned XGBoost as the reference arm: d_vs_ref, ref_lo, ref_hi, ref_arm).
         wt              main interpreter. As `espcas9` on the WT-SpCas9 cohort (curated guides, crisprHAL's test flag, family A included); reads
                         preds_final_wt_crisprhal.csv (run `hal-wt` first). Writes vs_crisprhal_wt.csv.
         folds           main interpreter. Five-fold out-of-fold predictions of the FACER arms on the 33,567 curated guides (KFold, seed 41, family A included),
@@ -307,7 +308,8 @@ def espcas9(families, specs):
     pos = order.get_indexer(both.index); y = yte[pos]
     assert np.allclose(y, both["y"].to_numpy(), atol=1e-9), "label alignment with crisprHAL's predictions failed"
     arms = arms_from({k: v[pos] for k, v in preds.items()}, families)
-    return _rows("espcas9", y, arms, both["pred"].to_numpy(), "crisprHAL 2 (shipped ESPCAS9)", secs, len(ytr), families)
+    return _rows("espcas9", y, arms, both["pred"].to_numpy(), "crisprHAL 2 (shipped ESPCAS9)", secs, len(ytr), families,
+                 ref="tuned XGBoost (d099x)")
 
 
 def wt(families, specs):
@@ -346,14 +348,23 @@ def folds(families, specs, seed=41):
     return rows
 
 
-def _rows(cond, y, arms, ph, hal_label, secs, n_train, families=None):
+def _rows(cond, y, arms, ph, hal_label, secs, n_train, families=None, ref=None):
+    """One row per arm: its rho, crisprHAL 2's, and the paired bootstrap of the difference.
+
+    `ref` names one arm to compare the others against as well, paired on the same guides, which is what makes two FACER
+    arms comparable to each other instead of only to crisprHAL 2 (columns d_vs_ref, ref_lo, ref_hi, ref_arm).
+    """
     out = []
     rho_h = float(spearmanr(y, ph).statistic)
     for lab, p in arms.items():
         d, lo, hi = paired_boot(y, p, ph)
-        out.append(dict(condition=cond, arm=lab, n_test=len(y), n_train=n_train, rho=float(spearmanr(y, p).statistic),
-                        crisprhal=rho_h, diff=d, lo=lo, hi=hi, crisprhal_model=hal_label,
-                        fit_seconds=float(sum(secs[n] for n in _flat(families[lab]))) if families else float('nan')))
+        row = dict(condition=cond, arm=lab, n_test=len(y), n_train=n_train, rho=float(spearmanr(y, p).statistic),
+                   crisprhal=rho_h, diff=d, lo=lo, hi=hi, crisprhal_model=hal_label,
+                   fit_seconds=float(sum(secs[n] for n in _flat(families[lab]))) if families else float('nan'))
+        if ref is not None and ref in arms:
+            dr, rlo, rhi = (0.0, 0.0, 0.0) if lab == ref else paired_boot(y, p, arms[ref])
+            row.update(d_vs_ref=dr, ref_lo=rlo, ref_hi=rhi, ref_arm=ref)
+        out.append(row)
         print(f"  {cond:34s} {lab:28s} rho {out[-1]['rho']:.4f}  {hal_label} {rho_h:.4f}  diff {d:+.4f} [{lo:+.4f}, {hi:+.4f}]", flush=True)
     return out
 

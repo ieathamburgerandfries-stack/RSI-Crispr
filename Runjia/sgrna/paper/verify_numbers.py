@@ -188,26 +188,29 @@ def main():
 
     print("Section 12: mixing model families (held-out genes)")
     mc = pd.read_csv(OUT / "mix_confirm.csv").set_index("arm")
-    for arm, v in (("champion", 0.7073), ("xgb ensemble (5)", 0.7246), ("lgb (best)", 0.7206), ("lgb ensemble (2)", 0.7235), ("cat (best)", 0.7207),
-                   ("cat ensemble (2)", 0.7242), ("et (best)", 0.6657), ("mlp (best)", 0.6920), ("ridge (best)", 0.6470),
-                   ("equal blend: xgb+lgb", 0.7250), ("equal blend: xgb+cat", 0.7262), ("equal blend: xgb+lgb+cat", 0.7261),
-                   ("equal blend: xgb+lgb+cat+et", 0.7224), ("equal blend: xgb+lgb+cat+et+mlp", 0.7234),
-                   ("equal blend: xgb+lgb+cat+et+mlp+ridge", 0.7226), ("NNLS blend (weights from DEV OOF)", 0.7264)):
+    for arm, v in (("champion", 0.7073), ("xgb ensemble (5)", 0.7246), ("lgb (best)", 0.7220), ("lgb ensemble (2)", 0.7225), ("cat (best)", 0.7223),
+                   ("cat ensemble (2)", 0.7246), ("et (best)", 0.6657), ("mlp (best)", 0.6920), ("ridge (best)", 0.6470),
+                   ("equal blend: xgb+lgb", 0.7242), ("equal blend: xgb+cat", 0.7264), ("equal blend: xgb+lgb+cat", 0.7257),
+                   ("equal blend: xgb+lgb+cat+et", 0.7222), ("equal blend: xgb+lgb+cat+et+mlp", 0.7232),
+                   ("equal blend: xgb+lgb+cat+et+mlp+ridge", 0.7226), ("NNLS blend (weights from DEV OOF)", 0.7266)):
         chk(f"confirm {arm}", float(mc.loc[arm, "rho"]), v, 4)
-    for arm, d_, lo_, hi_ in (("equal blend: xgb+cat", 0.0016, 0.0006, 0.0026), ("equal blend: xgb+lgb+cat", 0.0014, 0.0005, 0.0025),
-                              ("NNLS blend (weights from DEV OOF)", 0.0017, 0.0005, 0.0030), ("equal blend: xgb+lgb", 0.0004, -0.0003, 0.0010)):
+    for arm, d_, lo_, hi_ in (("equal blend: xgb+cat", 0.0018, 0.0007, 0.0028), ("equal blend: xgb+lgb+cat", 0.0011, 0.0002, 0.0020),
+                              ("NNLS blend (weights from DEV OOF)", 0.0019, 0.0007, 0.0033), ("equal blend: xgb+lgb", -0.0004, -0.0009, 0.0002)):
         chk(f"{arm} - xgb ensemble", float(mc.loc[arm, "d_vs_xgb_ens"]), d_, 4); chk("  lo", float(mc.loc[arm, "dx_lo"]), lo_, 4)
         chk("  hi", float(mc.loc[arm, "dx_hi"]), hi_, 4)
-    chk("equal blend xgb+cat vs champion", float(mc.loc["equal blend: xgb+cat", "d_vs_champion"]), 0.0190, 4)
-    chk("NNLS blend vs champion", float(mc.loc["NNLS blend (weights from DEV OOF)", "d_vs_champion"]), 0.0191, 4)
+    chk("equal blend xgb+cat vs champion", float(mc.loc["equal blend: xgb+cat", "d_vs_champion"]), 0.0191, 4)
+    chk("NNLS blend vs champion", float(mc.loc["NNLS blend (weights from DEV OOF)", "d_vs_champion"]), 0.0193, 4)
     mf = pd.read_csv(OUT / "mix_finalists.csv").set_index("name")
-    for nm, v in (("lgb011", 0.7233), ("cat015", 0.7237), ("mlp006", 0.6988), ("ridge000", 0.6458), ("et001", 0.6642)):
+    for nm, v in (("lgb133", 0.7243), ("lgb045", 0.7243), ("cat167", 0.7258), ("cat143", 0.7254),
+                  ("mlp006", 0.6988), ("ridge000", 0.6458), ("et001", 0.6642)):
         chk(f"stage-1 {nm}", float(mf.loc[nm, "stage1_rho"]), v, 4)
     pc = pd.read_csv(OUT / "mix_pred_corr.csv", index_col=0); rc = pd.read_csv(OUT / "mix_residual_corr.csv", index_col=0)
-    chk("prediction corr xgb-lgb", float(pc.loc["xgb", "lgb"]), 0.985, 3); chk("prediction corr xgb-cat", float(pc.loc["xgb", "cat"]), 0.977, 3)
-    chk("residual corr xgb-cat", float(rc.loc["xgb", "cat"]), 0.959, 3); chk("residual corr xgb-mlp", float(rc.loc["xgb", "mlp"]), 0.882, 3)
+    chk("prediction corr xgb-lgb", float(pc.loc["xgb", "lgb"]), 0.989, 3); chk("prediction corr xgb-cat", float(pc.loc["xgb", "cat"]), 0.982, 3)
+    chk("residual corr xgb-lgb", float(rc.loc["xgb", "lgb"]), 0.981, 3); chk("residual corr xgb-cat", float(rc.loc["xgb", "cat"]), 0.967, 3)
+    chk("residual corr xgb-mlp", float(rc.loc["xgb", "mlp"]), 0.882, 3)
     nw = pd.read_csv(OUT / "mix_nnls_weights.csv").set_index("family").weight
-    for fam_, v in (("xgb", 0.416), ("cat", 0.215), ("mlp", 0.180), ("lgb", 0.153)):
+    # LightGBM's fitted weight is exactly zero once CatBoost's 200-draw members are in the pool
+    for fam_, v in (("xgb", 0.457), ("cat", 0.333), ("mlp", 0.167), ("lgb", 0.0), ("et", 0.023), ("ridge", 0.021)):
         chk(f"NNLS weight {fam_}", float(nw[fam_]), v, 3)
 
     print("Section 13: against crisprHAL 2 again")
@@ -219,7 +222,7 @@ def main():
         return d[d.arm == arm].iloc[0]
     for c, arm, cond, rho, hal, diff, lo, hi in (
             ("espcas9", "champion", None, 0.7842, 0.7821, 0.0021, -0.0031, 0.0072), ("espcas9", "tuned XGBoost (d099x)", None, 0.8107, 0.7821, 0.0286, 0.0239, 0.0331),
-            ("espcas9", "XGBoost average of 5", None, 0.8104, 0.7821, 0.0283, 0.0237, 0.0328), ("espcas9", "mixed ensemble", None, 0.8095, 0.7821, 0.0273, 0.0227, 0.0318),
+            ("espcas9", "XGBoost average of 5", None, 0.8104, 0.7821, 0.0283, 0.0237, 0.0328), ("espcas9", "mixed ensemble", None, 0.8099, 0.7821, 0.0278, 0.0231, 0.0323),
             ("wt", "champion", None, 0.6985, 0.6945, 0.0039, -0.0047, 0.0124), ("wt", "tuned XGBoost (d099x)", None, 0.7172, 0.6945, 0.0226, 0.0139, 0.0314),
             ("wt", "XGBoost average of 5", None, 0.7193, 0.6945, 0.0248, 0.0162, 0.0333), ("wt", "mixed ensemble", None, 0.7210, 0.6945, 0.0264, 0.0180, 0.0348),
             ("folds", "champion", "default", 0.7084, 0.6968, 0.0115, 0.0076, 0.0156), ("folds", "tuned XGBoost (d099x)", "default", 0.7256, 0.6968, 0.0288, 0.0251, 0.0326),
@@ -233,8 +236,8 @@ def main():
     # Timings from the re-run of 10 December, which added the CatBoost arm: every arm's rho, crisprHAL comparison and
     # interval reproduced exactly (the nine-model blend to six decimals), and only these seconds moved, because the
     # machine was quieter than on the original run. They are receipts of the stored file, quoted in no document.
-    for c, arm, v in (("espcas9", "champion", 1.6), ("espcas9", "tuned XGBoost (d099x)", 19.0), ("espcas9", "XGBoost average of 5", 94.0),
-                      ("espcas9", "mixed ensemble", 144.0), ("espcas9", "CatBoost (cat167x)", 14.0)):
+    for c, arm, v in (("espcas9", "champion", 1.5), ("espcas9", "tuned XGBoost (d099x)", 19.0), ("espcas9", "XGBoost average of 5", 94.0),
+                      ("espcas9", "mixed ensemble", 149.0), ("espcas9", "LightGBM (lgb045x)", 13.0), ("espcas9", "CatBoost (cat167x)", 14.0)):
         chk(f"fit seconds {c} {arm}", float(vsrow(c, arm).fit_seconds), v, 1 if v < 10 else 0)
 
     print("Cost")
@@ -1040,6 +1043,10 @@ def main():
     for _u in _unresolved:
         print("  unresolved hook:", _u)
     chk("audit hooks (sgrna/paper/hooks.py) that no longer resolve", float(len(_unresolved)), 0, 0)
+    # the numbers above are all right even when the sentence around them names the wrong model, which happened twice on
+    # 10 December; `provenance` is the check for that class and it belongs to the audit, not beside it
+    from . import provenance
+    provenance.check(chk)
 
     import os
     if os.environ.get("AUDIT_RAW"):

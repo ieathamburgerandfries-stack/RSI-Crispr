@@ -422,8 +422,8 @@ def run(chk):
     dd = pd.read_csv(PF / "interpret_depth.csv").set_index("max_depth").confirm_rho
     chk(P + "interaction order: depth 4 minus depth 3 on the held-out genes", float(dd.loc[4] - dd.loc[3]), 0.0003, 4)
     mr = pd.read_csv(PF / "mix_residual_corr.csv", index_col=0)
-    chk(P + "mixing: residual correlation XGBoost-LightGBM", float(mr.loc["xgb", "lgb"]), 0.973, 3)
-    chk(P + "mixing: residual correlation XGBoost-CatBoost", float(mr.loc["xgb", "cat"]), 0.959, 3)
+    chk(P + "mixing: residual correlation XGBoost-LightGBM", float(mr.loc["xgb", "lgb"]), 0.981, 3)
+    chk(P + "mixing: residual correlation XGBoost-CatBoost", float(mr.loc["xgb", "cat"]), 0.967, 3)
     chk(P + "mixing: draws searched, mix_lgb_stage1", float(pd.read_csv(PF / "mix_lgb_stage1.csv").draw.nunique()), 200, 0)
     # The CatBoost search ran to 200 draws on 10 December, so all three families are now at the same depth and the
     # report's "200-, 200- and 200-draw" claim is a count of three files. Rank a draw by its OWN BEST tree count, the
@@ -479,7 +479,40 @@ def run(chk):
         chk(P + f"A/B: ...   its interval, low", float(_e.loc[_arm, "lo"]), _lo, 4)
         chk(P + f"A/B: ...   its interval, high", float(_e.loc[_arm, "hi"]), _hi, 4)
     # the blend's row is untouched by adding the CatBoost arm: this is the faithfulness check of that refit
-    chk(P + "A/B: ... the nine-model blend row, unchanged by the new arm", float(_e.loc["mixed ensemble", "rho"]), 0.8095, 4)
+    chk(P + "A/B: ... the LightGBM finalist", float(_e.loc["LightGBM (lgb045x)", "rho"]), 0.8090, 4)
+    # Both alternatives are behind the shipped fit with intervals that exclude zero, which is what the reference-arm
+    # bootstrap added: on the E. coli cohort all three libraries tie, and on a change of nuclease they do not.
+    for _arm, _d, _lo, _hi in (("LightGBM (lgb045x)", -0.0017, -0.0028, -0.0006), ("CatBoost (cat167x)", -0.0026, -0.0043, -0.0010)):
+        chk(P + f"A/B: ... {_arm} against the shipped fit, paired", float(_e.loc[_arm, "d_vs_ref"]), _d, 4)
+        chk(P + "A/B: ...   interval low", float(_e.loc[_arm, "ref_lo"]), _lo, 4)
+        chk(P + "A/B: ...   interval high, below zero", float(_e.loc[_arm, "ref_hi"]), _hi, 4)
+    # The blend arm is 0.8099, not the 0.8095 published before 10 December, and the cause is a dependency worth naming:
+    # `member_specs` takes a member's tree count from mix_finalists.csv when the name is listed there and from draw_k
+    # otherwise, so refitting the blend moved cat015 off the finalist list and its tree count from 1200 to 1600.
+    chk(P + "A/B: ... the nine-model blend row", float(_e.loc["mixed ensemble", "rho"]), 0.8099, 4)
+    # What a library switch would cost, pinned to provenance rather than to prose. A claim about WHICH MODEL produced a
+    # file is exactly the kind the number checks cannot see, and one wrong claim plus one wrong correction to it were
+    # written here on 10 December before these existed.
+    chk(P + "provenance: transfer_retention.csv rows that are not xgboost",
+        float((pd.read_csv(RES / "transfer_retention.csv").model != "xgboost").sum()), 0, 0)
+    chk(P + "provenance: ... and how many rows back the headline transfer table",
+        float(len(pd.read_csv(RES / "transfer_retention.csv"))), 180, 0)
+    for _f in ("transfer.csv", "transfer_model.csv", "headtohead.csv"):
+        _t = pd.read_csv(RES / _f)
+        chk(P + f"provenance: {_f} rows that are not lightgbm", float((_t.model != "lightgbm").sum()), 0, 0)
+    chk(P + "provenance: the FACER-vs-crisprHAL ladder is the XGBoost fit",
+        float(pd.read_csv(RES / "transfer_vs_crisprhal_nuclease.csv").model.str.startswith("facer").all()), 1, 0)
+    # the "not measured, so not claimed" sentence: these four files must stay free of CatBoost and LightGBM arms, and if
+    # one ever gains such an arm this fails, which is the signal to revisit the sentence rather than to relax the pin.
+    for _f in ("model_size.csv", "cost_repeats_fit.csv", "cost_repeats_inference.csv", "cost_panel.csv"):
+        _c = pd.read_csv(RES / _f)
+        _txt = (" ".join(_c[_c.columns[0]].astype(str)) + " " + " ".join(_c.get("model", pd.Series(dtype=str)).astype(str))).lower()
+        chk(P + f"provenance: CatBoost or LightGBM arms in {_f}", float(sum(w in _txt for w in ("catboost", "lightgbm"))), 0, 0)
+    _ff = pd.read_csv(RES / "lgb_vs_xgb_folds.csv")
+    chk(P + "libraries: the one cross-library cost there is, CatBoost seconds per fold",
+        float(_ff.query("model == 'cat167x'").fit_seconds.mean()), 7.8, 1)
+    chk(P + "libraries: ... against the shipped fit's",
+        float(_ff.query("model == 'FACER tuned (refit)'").fit_seconds.mean()), 12.9, 1)
     chk(P + "B: LightGBM over the shipped FACER", float(B.loc["lgb045x", "d_vs_first"]), 0.0005, 4)
     chk(P + "B: ... low end of the interval", float(B.loc["lgb045x", "d_lo"]), -0.0009, 4)
     chk(P + "B: ... high end of the interval", float(B.loc["lgb045x", "d_hi"]), 0.0021, 4)

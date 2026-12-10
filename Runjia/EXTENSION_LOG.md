@@ -3566,3 +3566,56 @@ prediction files survive, so `mix_ecoli --finalize --blend` resumes at the CatBo
 **A slip of mine, caught by reading the result back.** The inserted paragraph's marker came out as 🌸 (U+1F338) instead of
 the project's 🜸 (U+1F738) -- one wrong surrogate pair. `paper_marks.py` counts 🜸, so a silent miscount was one character
 away. Verify a marker by its code point, not by how it looks in a terminal.
+
+## 94. Two wrong claims in one hour, and the check that would have caught both (10 Dec; the user: "the transfer being all lgbm is a major issue, you have to check through results to see if this is legit ... i've asked you to check the report so many times, how could a blatantly wrong statement be written in? what about the things i didn't point out ... you should check all the claims in the report just in case")
+
+**The failure.** The library bullet of Appendix B said the interpretability, cost, size and transfer results were **all**
+measured on the shipped XGBoost fit. That was written as a justification, without reading the files. Two of them --
+`transfer.csv` and `transfer_model.csv` -- are LightGBM throughout. Every *number* in the sentence was right, so the
+audit passed: 4,500 checks verify numbers against files and **nothing checked attributions**. Asked about it, I then
+wrote a correction saying the transfer results are "LightGBM throughout", which was wrong in the same way -- it
+generalised from two files without reading `transfer_retention.csv`, which backs the report's transfer table and is
+`model = xgboost` in all 180 rows. Two unverified provenance claims in one hour, neither visible to any check.
+
+**What is actually true**, file by file:
+
+| result | model | was it disclosed? |
+|---|---|---|
+| headline paired transfer table (`transfer_retention.csv`, since 7 Dec) | xgboost, 180/180 rows | yes, explicitly |
+| superseded unpaired ladder (`transfer.csv`, `transfer_model.csv`) | lightgbm | no -- now states it |
+| FACER vs crisprHAL nuclease/kingdom | xgboost (`facer_*` arms) | yes |
+| `headtohead.csv` -> +6.28 pick percentile | lightgbm | **no** -- now states it |
+| `headtohead.csv` -> flank layer increments | lightgbm | yes, already did |
+
+**The new guard: `sgrna/paper/provenance.py`, called by `verify_numbers` so `./run_audit.sh` covers it.** For every
+`` `name.csv` `` cited in a document it compares the libraries named in the citing paragraph with the libraries present in
+that file's model column, and fails on either a **contradiction** (the paragraph names one library, the file has no row
+from it) or a **silent non-default** (the file is one non-XGBoost library and the paragraph names no model, so it reads
+as the shipped fit). Paragraph granularity, because the documents hard-wrap; table rows judged individually, because the
+first run flagged seven findings of which five were one Markdown table being treated as a single paragraph. Scoped to
+the documents that make claims -- `CODE_MAP.md` and `results/INDEX.md` are inventories whose rows imply no model.
+
+**It immediately found three more, in two documents I had not looked at**, which is the answer to "what about the
+things I didn't point out": `results/RESULTS.md`'s transfer row quoted the superseded LightGBM figures with no model
+named, and the +6.28 figure in `PROGRESS_REPORT.md` named none either. All three now name their model. The same sweep
+over **cohort** (curated vs published) and **protocol** (random-row vs gene-grouped) attributions found **zero**
+contradictions, so the defect was confined to the model class.
+
+**Claims removed rather than repaired.** On instruction, two passages are gone instead of corrected, because the work
+behind them has not been done: no cost table holds a CatBoost or LightGBM arm, so nothing is known about their inference
+time, size or memory and the report now says so; and the importance-agreement tables are computed on the **full
+redundant pool**, not on the lossless pool of design F, so no claim about whether a gain-based reading of the model
+survives a library change is made at all. `importance.py` has no pool option, which is why that measurement does not
+exist yet.
+
+**A coupling worth naming, found while checking the above.** `vs_crisprhal.member_specs` takes a member's tree count
+from `mix_finalists.csv` when the name is listed there and from `draw_k` otherwise. Refitting the blend moved `cat015`
+off the finalist list, so its tree count went from 1,200 to 1,600 and the published eSpCas9 blend figure moved from
+0.8095 to 0.8099. The new basis is the better one (`draw_k` prefers the stage-2 count, not chosen on the protocol the
+model is then scored on), but refitting the blend silently changes an eSpCas9 number, and that is now written down.
+
+**One measurement added, which resolves a limitation I had been restating.** `_rows` gained a reference arm, so each
+eSpCas9 arm is bootstrapped paired against the shipped fit and not only against crisprHAL 2. With LightGBM's finalist
+scored there for the first time: shipped 0.8107, `lgb045x` **0.8090** (−0.0017 [−0.0028, −0.0006]), `cat167x` **0.8081**
+(−0.0026 [−0.0043, −0.0010]). **Both intervals exclude zero**, where every interval on the E. coli cohort contains it:
+the libraries tie on the cohort they were searched on and the shipped fit wins on a change of nuclease.
