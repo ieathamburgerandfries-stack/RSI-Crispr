@@ -188,8 +188,8 @@ def run(chk):
     # the forward pass alone is the case a user of the published feature matrix gets, so the tuned model's own ratio is quoted too
     _cf = pd.read_csv(RES / "cost_facer.csv").set_index(["model", "batch"]).per_guide_ms
     _ch = pd.read_csv(RES / "cost_crisprhal.csv").set_index("batch").per_guide_ms
-    chk(P + "forward pass, batch 100, crisprHAL 2 / FACER tuned", float(_ch[100]) / float(_cf[("tuned XGBoost (d099x)", 100)]), 73, 0)
-    chk(P + "forward pass, batch 100, crisprHAL 2 / FACER frozen", float(_ch[100]) / float(_cf[("original champion", 100)]), 633, 0)
+    chk(P + "forward pass, batch 100, crisprHAL 2 / FACER tuned", float(_ch[100]) / float(_cf[("tuned XGBoost (d099x)", 100)]), 77, 0)
+    chk(P + "forward pass, batch 100, crisprHAL 2 / FACER frozen", float(_ch[100]) / float(_cf[("original champion", 100)]), 641, 0)
     chk(P + "exact CPU-seconds ratio", float(cp.loc["FACER, as published", "ratio_cpu_seconds"]), 152, 0)
     cm = pd.read_csv(RES / "curated_models.csv").set_index("model")
     w_facer = float(cm.loc["xgboost", "seconds"])                       # five folds, champion

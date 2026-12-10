@@ -502,12 +502,28 @@ def run(chk):
         chk(P + f"provenance: {_f} rows that are not lightgbm", float((_t.model != "lightgbm").sum()), 0, 0)
     chk(P + "provenance: the FACER-vs-crisprHAL ladder is the XGBoost fit",
         float(pd.read_csv(RES / "transfer_vs_crisprhal_nuclease.csv").model.str.startswith("facer").all()), 1, 0)
-    # the "not measured, so not claimed" sentence: these four files must stay free of CatBoost and LightGBM arms, and if
-    # one ever gains such an arm this fails, which is the signal to revisit the sentence rather than to relax the pin.
-    for _f in ("model_size.csv", "cost_repeats_fit.csv", "cost_repeats_inference.csv", "cost_panel.csv"):
-        _c = pd.read_csv(RES / _f)
-        _txt = (" ".join(_c[_c.columns[0]].astype(str)) + " " + " ".join(_c.get("model", pd.Series(dtype=str)).astype(str))).lower()
-        chk(P + f"provenance: CatBoost or LightGBM arms in {_f}", float(sum(w in _txt for w in ("catboost", "lightgbm"))), 0, 0)
+    # The measured cross-library cost table. These pins replace four that asserted no cost table held a CatBoost or
+    # LightGBM arm, which was true until the arms were measured on 10 December and is the opposite of what is claimed
+    # now; a pin that guards an absence has to be retired when the absence is filled, not relaxed.
+    _cf = pd.read_csv(RES / "cost_facer.csv")
+    _l10 = _cf[_cf.batch == 10000].set_index("model").per_guide_ms
+    _ms = pd.read_csv(RES / "model_size.csv").set_index("model")
+    for _lat_arm, _sz_arm, _ms_per_guide, _mb, _mbgz, _trees in (
+            ("tuned XGBoost (d099x)", "FACER tuned", 0.01433, 10.23, 2.71, 4000),
+            ("LightGBM (lgb045x)", "LightGBM (lgb045x)", 0.04847, 5.78, 1.88, 4000),
+            ("CatBoost (cat167x)", "CatBoost (cat167x)", 0.00082, 1.45, 0.73, 2400)):
+        chk(P + f"cost: {_lat_arm}, ms per guide at 10,000", float(_l10[_lat_arm]), _ms_per_guide, 5)
+        chk(P + f"cost: ... {_sz_arm} MB on disk", float(_ms.loc[_sz_arm, "bytes_file"]) / 1e6, _mb, 2)
+        chk(P + f"cost: ... {_sz_arm} MB gzipped", float(_ms.loc[_sz_arm, "bytes_gzip"]) / 1e6, _mbgz, 2)
+        chk(P + f"cost: ... {_sz_arm} trees", float(_ms.loc[_sz_arm, "trees"]), _trees, 0)
+    # the three widths are equal, which is what makes the comparison fair, and the claim says so
+    chk(P + "cost: distinct column widths among the three arms",
+        float(_ms.loc[["FACER tuned", "LightGBM (lgb045x)", "CatBoost (cat167x)"], "columns_selected"].nunique()), 1, 0)
+    chk(P + "cost: ... the width itself", float(_ms.loc["FACER tuned", "columns_selected"]), 450, 0)
+    # CatBoost's speed is its tree shape: oblivious trees, so depth conditions and 2**depth leaves per tree
+    chk(P + "cost: CatBoost split conditions", float(_ms.loc["CatBoost (cat167x)", "inner_nodes"]), 12000, 0)
+    chk(P + "cost: ... its leaves", float(_ms.loc["CatBoost (cat167x)", "leaves"]), 76800, 0)
+    chk(P + "cost: ... against the shipped fit's inner nodes", float(_ms.loc["FACER tuned", "inner_nodes"]), 109540, 0)
     _ff = pd.read_csv(RES / "lgb_vs_xgb_folds.csv")
     chk(P + "libraries: the one cross-library cost there is, CatBoost seconds per fold",
         float(_ff.query("model == 'cat167x'").fit_seconds.mean()), 7.8, 1)

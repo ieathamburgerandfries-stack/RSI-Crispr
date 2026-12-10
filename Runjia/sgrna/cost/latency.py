@@ -36,6 +36,10 @@ Flags:
     --parts PART [PART ...]   which measurements to run (required; choices model, featurise, e2e, locus, design, inference, hal-model, hal-e2e); what each computes and
                         which file it writes is in the table above; the parts run in the order given; the `hal-*` parts need the TensorFlow interpreter and
                         import nothing else of the package
+    --arm LABEL=NAMES   one more named model for the model, e2e and locus parts, as a label and comma-separated member names, repeatable. Unlike `--members` it
+                        names the arm, so a single-library model can be measured beside the others instead of being labelled "mixed ensemble" -- which is how
+                        the LightGBM and CatBoost finalists get their own cost rows. The library comes from `mix_finalists.csv`'s `kind`, so a LightGBM member
+                        is timed as LightGBM, at its own tree count and column width.
     --members NAMES     comma-separated finalists of the mixed ensemble, configuration names from `results/tune_configs.json` or `results/mix_finalists.csv`
                         (default none); adds a fourth model, "mixed ensemble", to the model, e2e and locus parts, next to "original champion" (champion), "tuned
                         XGBoost (d099x)" and "XGBoost average of 5" (d099x, d077x, d021x, d080x, d000x)
@@ -123,6 +127,9 @@ HAL_INFERENCE = {
 
 
 # ---------------------------------------------------------------------------------------------------------------- the model alone
+EXTRA_ARMS: list[str] = []          # filled from --arm before the parts run
+
+
 def _registry():
     """(selected tree counts, configurations, blend finalists or None, a fresh default_rng(0)) -- the prologue both
     `model_side` and `_make_models` opened with, line for line."""
@@ -145,9 +152,14 @@ def _surrogate(name, sel, cfgs, fin, rng, scatter: bool):
     """
     from ..tuning import tune_ecoli as T
 
-    kind = "xgb" if (fin is None or name not in fin.index) else fin.loc[name, "kind"]
-    k = int(sel.loc[name, "k"]) if kind == "xgb" else int(fin.loc[name, "k"])
-    cfg = dict(cfgs[name], n_estimators=k)
+    # `member_specs` is the one place that resolves a name to (library, tree count): the blend finalists from
+    # mix_finalists.csv, the XGBoost draws from tune_ecoli.selected, and any other search draw through draw_k. This
+    # function used to re-derive it and got it wrong -- it called every non-finalist name XGBoost, so a search draw
+    # that is not a blend member raised KeyError instead of being timed as its own library. Going through member_specs
+    # also means a cost number and an accuracy number for the same name describe the same model.
+    from ..compare.vs_crisprhal import member_specs
+    kind, _, k, cfg = member_specs([name])[0]
+    cfg = dict(cfg, n_estimators=k)
     nf = int(cfg.get("nf", 0)) or 6517
     cols = med = None
     if scatter:
@@ -175,14 +187,29 @@ def _surrogate(name, sel, cfgs, fin, rng, scatter: bool):
     return fn, nf, kind, k
 
 
+def _arm_sets(mix_names):
+    """{label: member names} for the model, e2e and locus parts: the three standing arms, then `--arm`, then the blend.
+
+    `model_side` and `main` each held this dict as a literal, so a new arm had to be added twice and `--arm` would have
+    reached the model part and silently not the other two.
+    """
+    sets = {"original champion": ["champion"], "tuned XGBoost (d099x)": ["d099x"],
+            "XGBoost average of 5": ["d099x", "d077x", "d021x", "d080x", "d000x"]}
+    for spec in EXTRA_ARMS:                      # LABEL=a,b -- a named arm, so it is not labelled "mixed ensemble"
+        label, _, names = spec.partition("=")
+        if not label or not names:
+            raise SystemExit(f"--arm wants LABEL=NAMES, got {spec!r}")
+        sets[label] = [n for n in names.split(",") if n]
+    if mix_names:
+        sets["mixed ensemble"] = list(mix_names)
+    return sets
+
+
 def model_side(mix_names):
     sel, cfgs, fin, rng = _registry()
     rows = []
 
-    sets = {"original champion": ["champion"], "tuned XGBoost (d099x)": ["d099x"],
-            "XGBoost average of 5": ["d099x", "d077x", "d021x", "d080x", "d000x"]}
-    if mix_names:
-        sets["mixed ensemble"] = mix_names
+    sets = _arm_sets(mix_names)
     for lab, names in sets.items():
         fns = [_surrogate(n, sel, cfgs, fin, rng, scatter=False) for n in names]
         fns = [f for f in fns if f[0] is not None]
@@ -464,15 +491,15 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("--parts", nargs="+", choices=PARTS, required=True)
     ap.add_argument("--members", default="", help="the finalists of the mixed ensemble, comma-separated (model, e2e, locus)")
+    ap.add_argument("--arm", action="append", default=[], help="one more named arm: LABEL=a,b (repeatable; model, e2e, locus)")
     ap.add_argument("--hal", default="", help="the project root, for the hal-* parts (TensorFlow environment)")
     ap.add_argument("--reps", type=int, default=5, help="repeats of the inference part")
     ap.add_argument("--quick", action="store_true", help="one repeat, batches 1 and 100, narrower loci: a smoke test that writes the same columns")
     a = ap.parse_args(argv)
+    EXTRA_ARMS[:] = a.arm                    # --arm LABEL=a,b, read by model_side and the e2e/locus parts
     QUICK = a.quick
     mix = [m for m in a.members.split(",") if m]
-    sets = {"original champion": ["champion"], "tuned XGBoost (d099x)": ["d099x"], "XGBoost average of 5": ["d099x", "d077x", "d021x", "d080x", "d000x"]}
-    if mix:
-        sets["mixed ensemble"] = mix
+    sets = _arm_sets(mix)
     for part in a.parts:
         if part.startswith("hal-"):
             if not a.hal:

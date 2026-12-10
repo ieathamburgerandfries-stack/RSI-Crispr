@@ -100,22 +100,46 @@ def facer() -> None:
     Atr, _ = _impute(Xtr, Xtr[:1])
     top = top_columns(Atr, ytr, 41, 900)
     rows = []
-    for lab, member in (("FACER default", "champion"), ("FACER tuned", "d099x")):
+    for lab, member in (("FACER default", "champion"), ("FACER tuned", "d099x"),
+                        ("LightGBM (lgb045x)", "lgb045x"), ("CatBoost (cat167x)", "cat167x")):
         kind, name, k, cfg = member_specs([member])[0]
         cfg = dict(cfg, n_estimators=k)
         cols = top[:int(cfg["nf"])]
         Xa, _ = _impute(Xtr[:, cols], Xtr[:1, cols])
-        m = xgb.XGBRegressor(**T.xgb_params(cfg, 41)).fit(Xa, T._target(ytr, cfg["target"]))
-        df = m.get_booster().trees_to_dataframe()
-        leaves = int((df.Feature == "Leaf").sum())
         with tempfile.TemporaryDirectory() as d:
-            m.save_model(f"{d}/m.ubj")
-            ubj = Path(f"{d}/m.ubj").stat().st_size
-            ubj_gz = len(gzip.compress(Path(f"{d}/m.ubj").read_bytes(), 9))
-            m.save_model(f"{d}/m.json")
-            js = Path(f"{d}/m.json").stat().st_size
-        rows.append(dict(model=lab, trees=int(df.Tree.nunique()), nodes=int(len(df)), leaves=leaves, inner_nodes=int(len(df) - leaves), columns_used=int(len(set(df.Feature) - {"Leaf"})),
-                         columns_selected=int(cfg["nf"]), max_depth=int(cfg["max_depth"]), bytes_file=ubj, bytes_json=js, bytes_gzip=ubj_gz, parameters=np.nan, n_train=len(tr)))
+            if kind == "xgb":
+                m = xgb.XGBRegressor(**T.xgb_params(cfg, 41)).fit(Xa, T._target(ytr, cfg["target"]))
+                df = m.get_booster().trees_to_dataframe()
+                leaves = int((df.Feature == "Leaf").sum())
+                trees, nodes, inner = int(df.Tree.nunique()), int(len(df)), int(len(df) - leaves)
+                used, depth = int(len(set(df.Feature) - {"Leaf"})), int(cfg["max_depth"])
+                m.save_model(f"{d}/m.ubj"); native = Path(f"{d}/m.ubj")
+                m.save_model(f"{d}/m.json"); js = Path(f"{d}/m.json").stat().st_size
+            elif kind == "lgb":
+                # constructed as cost.latency._surrogate does, so the size and the latency describe one model
+                import lightgbm as lgb
+                m = lgb.LGBMRegressor(n_estimators=k, learning_rate=cfg["learning_rate"], num_leaves=int(cfg["num_leaves"]),
+                                      max_depth=int(cfg["max_depth"]), n_jobs=1, verbose=-1).fit(Xa, ytr)
+                df = m.booster_.trees_to_dataframe()
+                leaves = int(df.split_feature.isna().sum())
+                trees, nodes, inner = int(m.booster_.num_trees()), int(len(df)), int(len(df) - leaves)
+                used = int(df.split_feature.dropna().nunique()); depth = int(cfg["max_depth"])
+                m.booster_.save_model(f"{d}/m.txt"); native = Path(f"{d}/m.txt")
+                js = float("nan")
+            else:
+                from catboost import CatBoostRegressor
+                m = CatBoostRegressor(iterations=k, learning_rate=cfg["learning_rate"], depth=int(cfg["depth"]),
+                                      thread_count=1, verbose=0).fit(Xa, ytr)
+                # oblivious trees: every tree is `depth` split conditions and 2**depth leaves, so the counts are exact
+                depth = int(cfg["depth"]); trees = int(m.tree_count_)
+                leaves = trees * 2 ** depth; inner = trees * depth; nodes = leaves + inner
+                used = int(np.count_nonzero(m.get_feature_importance()))
+                m.save_model(f"{d}/m.cbm"); native = Path(f"{d}/m.cbm")
+                js = float("nan")
+            size, size_gz = native.stat().st_size, len(gzip.compress(native.read_bytes(), 9))
+        rows.append(dict(model=lab, trees=trees, nodes=nodes, leaves=leaves, inner_nodes=inner, columns_used=used,
+                         columns_selected=int(cfg["nf"]), max_depth=depth, bytes_file=size, bytes_json=js,
+                         bytes_gzip=size_gz, parameters=np.nan, n_train=len(tr)))
         print(f"  {lab}: {rows[-1]}", flush=True)
     old = pd.read_csv(OUTF) if OUTF.exists() else pd.DataFrame()
     pd.concat([old[~old.model.isin([r['model'] for r in rows])] if len(old) else old, pd.DataFrame(rows)]).to_csv(OUTF, index=False)

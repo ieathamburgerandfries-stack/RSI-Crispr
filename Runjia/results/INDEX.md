@@ -245,10 +245,14 @@ Within a group the order is alphabetical.
 | `complexity.json` | 1.6 | cited | `model_size`, `paper_numbers`, `paper_numbers_A`, `paper_numbers_C`, `report_checks_R6` |  |
 | `cost_cpu_seconds.csv` | 0.4 | cited | `cost` | config, columns, rho, cpu_s, wall_s, peak_gb, reps … |
 | `cost_crisprhal.csv` | 0.4 | audited | `latency`, `paper_numbers_C`, `report_checks_R6` | model, batch, latency_ms, per_guide_ms, n_members, total_trees |
-| `cost_facer.csv` | 0.9 | audited | `latency`, `paper_numbers_C`, `report_checks_R6` | model, batch, latency_ms, per_guide_ms, n_members, total_trees |
+| `cost_facer.csv` | 1.3 | audited | `latency`, `paper_numbers_C`, `report_checks_R6`, `report_checks_R7` | model, batch, latency_ms, per_guide_ms, n_members, total_trees |
 | `cost_featurise.csv` | 0.2 | audited | `latency` | part, n_guides, per_guide_ms |
 | `cost_flops.csv` | 0.6 | cited | `cost` | model, forward_flops_per_guide, train_flops, note, vs_crisprHAL |
-| `cost_repeats_fit.csv` | 2.5 | cited | `cost_repeats`, `paper_numbers_D`, `report_checks_R6`, `report_checks_R7` | model, rep, cpu_seconds, wall_seconds, n_train, session, load1_start … |
+| `cost_panel.csv` | 0.7 | cited | `cost`, `paper_numbers_C`, `report_checks_R1`, `report_checks_R6`, `report_checks_R7` | model, train_flops, bytes_moved, flops_per_byte, cpu_seconds, wall_seconds, peak_gb … |
+| `cost_repeats_featurisers.csv` | 21.0 | cited | `cost_repeats`, `paper_numbers_D` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
+| `cost_repeats_fit.csv` | 2.5 | cited | `cost_repeats`, `paper_numbers_D`, `report_checks_R6` | model, rep, cpu_seconds, wall_seconds, n_train, session, load1_start … |
+| `cost_repeats_inference.csv` | 85.0 | cited | `cost_repeats`, `paper_numbers_D` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
+| `cost_repeats_machine.json` | 1.7 | cited | `cost_repeats` |  |
 | `crisprhal_gene_grouped_3seeds.csv` | 1.5 | cited | `tune_cheap`, `gene_grouped3`, `lgb_vs_xgb`, `paper_numbers_D` | model, seed, fold, spearman, r2, fit_minutes, n_train … |
 | `crisprhal_gene_grouped_fcolab_b1024.csv` | 0.5 | cited | `vs_crisprhal`, `paper_numbers_D` | model, fold, spearman, r2, fit_minutes, n_train, n_test … |
 | `crisprhal_gene_grouped_fcolab_b256.csv` | 0.5 | cited | `vs_crisprhal` | model, fold, spearman, r2, fit_minutes, n_train, n_test … |
@@ -293,7 +297,7 @@ Within a group the order is alphabetical.
 | `mix_nnls_weights.csv` | 0.1 | audited | `mix_ecoli` | family, weight |
 | `mix_pred_corr.csv` | 0.2 | audited | `mix_ecoli` | , xgb, lgb, cat, et, mlp, ridge |
 | `mix_residual_corr.csv` | 0.2 | audited | `mix_ecoli`, `report_checks_R7` | , xgb, lgb, cat, et, mlp, ridge |
-| `model_size.csv` | 0.6 | cited | `boostmec`, `model_size`, `paper_numbers_D`, `report_checks_R7` | model, trees, nodes, leaves, inner_nodes, columns_used, columns_selected … |
+| `model_size.csv` | 0.9 | cited | `boostmec`, `model_size`, `paper_numbers_D`, `report_checks_R7` | model, trees, nodes, leaves, inner_nodes, columns_used, columns_selected … |
 | `net_cost.csv` | 0.1 | receipt | `cost` | config, columns, params, train_s, rho, peak_gb |
 | `noshay_original.csv` | 1.7 | cited | `noshay_replicate`, `report_checks_CIT`, `report_checks_R6` | model, node_size, fold, seed, n_train, n_test, n_features … |
 | `panel_espcas9.csv` | 2.5 | audited | `paper_numbers_C` | split, arm, n, spearman, kendall_tau, pearson, r2 … |
@@ -347,10 +351,6 @@ Within a group the order is alphabetical.
 | `chi_sites.csv` | 1.3 | cited | `family_a_controls`, `report_checks_R7` | window, test, rho, beta_alone, se_alone, beta_gc_adjusted, se_gc_adjusted … |
 | `cohort_groups.csv` | 0.3 | cited | `cohort_groups`, `paper_numbers`, `paper_numbers_A`, `paper_numbers_D`, `report_checks_R7`, `report_checks_R8` | cohort, grouping, n, n_groups, guides_per_group, within_share |
 | `cost_gpu.csv` | 275.1 | cited | `paper_numbers_D` | model, device, placement, what, batch, rep, value … |
-| `cost_panel.csv` | 0.7 | cited | `cost`, `paper_numbers_C`, `report_checks_R1`, `report_checks_R6`, `report_checks_R7` | model, train_flops, bytes_moved, flops_per_byte, cpu_seconds, wall_seconds, peak_gb … |
-| `cost_repeats_featurisers.csv` | 21.0 | cited | `cost_repeats`, `paper_numbers_D` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
-| `cost_repeats_inference.csv` | 85.0 | cited | `cost_repeats`, `paper_numbers_D`, `report_checks_R7` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
-| `cost_repeats_machine.json` | 1.7 | cited | `cost_repeats` |  |
 | `crisprhal_matched_folds.csv` | 0.8 | cited | `rederive`, `paper_numbers_D`, `report_checks_R6`, `report_checks_R7` | stage, fold, draw, spearman, is_published_config |
 | `crisprhal_matched_search_v2_log.csv` | 1.8 | cited | `paper_numbers_D` | stage, fold, draw, spearman, minutes, is_published_config |
 | `crisprhal_tuned_folds.csv` | 0.9 | cited | `rederive`, `crisprhal_runs`, `report_checks_R6`, `report_checks_R7` | model, draw, fold, seed, n_train, n_val, learning_rate … |

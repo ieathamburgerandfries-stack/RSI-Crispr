@@ -316,7 +316,7 @@ def run(chk):
     ch = pd.read_csv(OUT / "cost_crisprhal.csv")
     fwd = lambda m: float(cs[(cs.model == m) & (cs.batch == 100)].per_guide_ms.iloc[0])
     chk(P + "[54] forward pass per guide, default model (batch 100)", fwd("original champion"), 0.002, 3)
-    chk(P + "[54] forward pass per guide, tuned model (batch 100)", fwd("tuned XGBoost (d099x)"), 0.018, 3)
+    chk(P + "[54] forward pass per guide, tuned model (batch 100)", fwd("tuned XGBoost (d099x)"), 0.017, 3)
     chk(P + "[54] forward pass per guide, crisprHAL 2 (batch 100)", float(ch[ch.batch == 100].per_guide_ms.iloc[0]), 1.32, 2)
     for b, t_, h_ in ((1, 0.72, 15.29), (100, 0.089, 1.365), (10000, 0.093, 1.214)):
         chk(P + f"[54] end to end per guide, tuned model, {b:,} guides (ms)", tuned(b), t_, 2 if b == 1 else 3)

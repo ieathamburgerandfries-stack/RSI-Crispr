@@ -243,15 +243,21 @@ def main():
     print("Cost")
     cs = pd.read_csv(OUT / "cost_facer.csv"); ch = pd.read_csv(OUT / "cost_crisprhal.csv"); cf = pd.read_csv(OUT / "cost_featurise.csv").set_index("part")
     cl = lambda m, b: float(cs[(cs.model == m) & (cs.batch == b)].latency_ms.iloc[0])
-    for m, vals in (("original champion", (0.04, 0.21, 16.21)), ("tuned XGBoost (d099x)", (0.13, 1.81, 149.4)),
-                    ("XGBoost average of 5", (0.54, 6.28, 535.0)), ("mixed ensemble", (1.56, 16.74, 1398.7))):
+    # Wall clock, re-measured 10 December when the LightGBM and CatBoost arms were added: levels move a few percent
+    # between runs on a busy machine, which the report says explicitly, so these pins follow the file rather than
+    # standing as constants of nature.
+    for m, vals in (("original champion", (0.04, 0.21, 15.06)), ("tuned XGBoost (d099x)", (0.13, 1.72, 143.3)),
+                    ("XGBoost average of 5", (0.52, 6.22, 536.5)), ("mixed ensemble", (1.46, 15.14, 1297.9))):
         for b, v in zip((1, 100, 10000), vals):
             chk(f"{m} batch {b} ms", cl(m, b), v, 2 if v < 20 else 1)
     for b, v in zip((1, 100, 10000), (15.59, 132.13, 11705.2)):
         chk(f"crisprHAL 2 batch {b} ms", float(ch[ch.batch == b].latency_ms.iloc[0]), v, 2 if v < 200 else 1)
     chk("featurisation total ms/guide", float(cf.loc["total", "per_guide_ms"]), 1.41, 2)
     chk("featurisation family A ms/guide", float(cf.loc["family A (348 columns from the 1,000-nt flank windows)", "per_guide_ms"]), 1.33, 2)
-    chk("mixed ensemble total trees", float(cs[cs.model == "mixed ensemble"].total_trees.iloc[0]), 24800, 0)
+    # 26,000 since the 10 December refit: the blend's members are cat167/cat143 and lgb133/lgb045, where they were
+    # cat015/cat023 and lgb011/lgb018. The old 24,800 stayed right against a file that had itself gone stale, which no
+    # number check can see -- the pin matched, the sentence beside it named the new members.
+    chk("mixed ensemble total trees", float(cs[cs.model == "mixed ensemble"].total_trees.iloc[0]), 26000, 0)
 
     print("Section 14: what the settings say")
     dc = pd.read_csv(OUT / "interpret_depth.csv").set_index("max_depth")

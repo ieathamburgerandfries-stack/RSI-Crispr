@@ -3619,3 +3619,45 @@ eSpCas9 arm is bootstrapped paired against the shipped fit and not only against 
 scored there for the first time: shipped 0.8107, `lgb045x` **0.8090** (−0.0017 [−0.0028, −0.0006]), `cat167x` **0.8081**
 (−0.0026 [−0.0043, −0.0010]). **Both intervals exclude zero**, where every interval on the E. coli cohort contains it:
 the libraries tie on the cohort they were searched on and the shipped fit wins on a change of nuclease.
+
+## 95. Cost, measured for all three libraries, and it reverses the argument I had been making (10 Dec; the user: "measure actual cost for everything before comparing them")
+
+Two cost claims stood on nothing: that switching library would retire the stored cost results, and -- in chat -- that the
+shipped fit is the cheapest. No cost table had ever held a CatBoost or LightGBM arm. Three flags and one bug later it
+does, on the same arms the accuracy comparison uses, at the same 450-column width:
+
+| model | trees | fit s/fold | ms per guide, batches of 10,000 | MB on disk | MB gzipped |
+|---|---:|---:|---:|---:|---:|
+| shipped tuned XGBoost (`d099x`) | 4,000 | 12.89 | 0.01433 | 10.23 | 2.71 |
+| LightGBM (`lgb045x`) | 4,000 | 16.85 | 0.04847 | 5.78 | 1.88 |
+| CatBoost (`cat167x`) | 2,400 | **7.83** | **0.00082** | **1.45** | **0.73** |
+
+**CatBoost is cheaper on every axis measured** -- 0.61x to fit, **0.06x** to score a guide, 0.14x to store. Its speed is
+its tree shape, not its size: oblivious trees apply the same `depth` comparisons to every row, so 2,400 trees of depth 5
+are 12,000 split conditions and 76,800 leaves against the shipped fit's 109,540 inner nodes. LightGBM is cheaper to
+store (0.56x) and dearer to run (3.4x) and to fit (1.3x). **So cost is not a reason to keep XGBoost; the transfer result
+is the whole case.** The sentence that stood here before had it backwards.
+
+**What it took, and what it found.**
+* `--arm LABEL=NAMES` in `cost.latency`, as in `compare.vs_crisprhal`: `--members` labels whatever it is given "mixed
+  ensemble", so a single-library model could not be measured beside the others.
+* `_arm_sets`, because `model_side` and `main` each held the arm dict as a literal -- so `--arm` reached the model part
+  and silently not e2e or locus.
+* The two libraries in `cost.model_size`, each with its own serialisation and node accounting, constructed exactly as
+  `latency._surrogate` constructs them so a size and a latency describe one model.
+* **A bug in `_surrogate`:** it called every name absent from `mix_finalists.csv` XGBoost, a third copy of the
+  name -> (library, tree count) rule, and it was wrong. It now goes through `member_specs`, the one place that owns that
+  rule, which also guarantees a cost number and an accuracy number for the same name describe the same model.
+
+**Two stale numbers found on the way, both of a kind the audit cannot see.**
+* `cost_facer.csv`'s blend row said **24,800** trees. It had been measured on the pre-refit members while the sentence
+  beside it already named the new ones; the pin matched the file, and the file had gone stale. Now **26,000**.
+* Re-timing moved every wall-clock level a few percent, so the published forward-pass ratios went from 73x and 633x to
+  **77x** and **641x**, and the tuned configuration's 0.018 ms per guide to **0.017**. The report already said levels do
+  not carry between sessions and that these rows rest on ratios measured inside one run; the pins now follow the file
+  instead of standing as constants.
+
+**Still not measured, so still not claimed:** whether a gain-based reading survives a library change. The
+importance-agreement tables are computed on the full redundant pool; `importance.py` has no pool option, so the
+measurement on design F's lossless 712-column pool does not exist and nothing about interpretability portability is
+claimed anywhere.
