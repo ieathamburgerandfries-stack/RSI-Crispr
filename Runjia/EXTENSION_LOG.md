@@ -3755,3 +3755,45 @@ by block, where SHAP reaches 0.496 and 0.572 by column and 0.800 and 0.914 by bl
 across libraries on either pool; the per-column gain reading ports on neither, and taking the restatement out does not
 change that. The claim in the Doc is confined to the *Draft material not in the main text* tab -- the live report and
 appendix tabs do not carry it -- so nothing was marked.
+
+## 98. The libraries separate only where the labels were never optimised against, and the eSpCas9 split is not the clean holdout the appendix called it (11 Dec; the user: "do a few more transfer measurements for catboost and lgbm", then "is there leakage for the transfer measurements?")
+
+**Two protocols added, no code written.** `vs_crisprhal.py --arm LABEL=NAMES` already existed for exactly this, so the two
+finalists were scored on crisprHAL 2's WT-SpCas9 split and on our own five folds without touching the module.
+
+| protocol | the nuclease the searches used? | shipped XGBoost | LightGBM (lgb045x) | CatBoost (cat167x) |
+|---|:-:|---:|---:|---:|
+| crisprHAL 2's eSpCas9 split (already stored) | no | 0.8107 | 0.8090, paired −0.0017 [−0.0028, −0.0006] | 0.8081, paired −0.0026 [−0.0043, −0.0010] |
+| crisprHAL 2's WT-SpCas9 split (new) | yes | 0.7172 | 0.7166 | **0.7177** |
+| our five folds (new) | yes | 0.7256 | 0.7263 | **0.7271** |
+
+On both new protocols CatBoost comes out nominally **ahead** of the shipped fit, as it already does by +0.0007 on the
+CONFIRM genes; on the eSpCas9 split it is behind with an interval that excludes zero. The libraries separate on one
+protocol out of four, and it is the one whose labels no search optimised against. Neither new condition computes a paired
+interval against the shipped fit -- `_rows` is given a reference arm only for `espcas9` -- so those four new figures are
+point estimates and no reversal is claimed to be resolved.
+
+**The leakage question, asked and answered.** No protocol leaks across its own train/test boundary: 0 shared protospacers
+in the eSpCas9 split (the loader subtracts the test rows from the training indices), 0 in the WT split, and 0 in all five
+folds, whose 33,567 cohort rows are 33,567 distinct protospacers. The overlap is in the **search**: 6,778 of the eSpCas9
+test file's 11,898 guides are curated-cohort guides, scored by every draw under their WT labels. Those two counts were
+already in the report's eSpCas9 tuning section, together with its locus-proximity paragraph, so nothing here is new
+except the three disjointness checks -- and the finding that **the appendix asserts what the report contradicts**:
+D.5 called the split "unseen by every draw of every search". Marked ♄ (entry 21), not rewritten.
+
+The overlap does not explain the separation. The three finalists had near-equal exposure to it (202, 200 and 200 draws on
+one cohort), so neither alternative is differentially leaked; and a deeper search over overlapping guides predicts
+CatBoost should score *better* on that file, not worse, which is the opposite of −0.0026.
+
+**A stale number found and re-baselined.** Re-running both conditions reproduced every arm to the last bit **except the
+blend**, which moved +0.0002 in each (wt 0.720971 → 0.721182, folds 0.729255 → 0.729490). Two consecutive runs of `wt`
+agree bit-for-bit, so the blend is deterministic and the stored rows were simply stale -- written before the current
+blend definition, in files untouched since the flatten commit, while `vs_crisprhal_espcas9.csv` reproduces exactly. Only
+`verify_numbers.py` quoted the old values; no document did. The pins now carry the reproducible ones, with the reason
+recorded beside them.
+
+**Also in D.5, on instruction:** a roster paragraph naming the eleven classes that were run and never searched. Of 18
+distinct classes across the two inventories, six were ever searched -- three with the full two-stage search, three
+(extra trees, a neural network, ridge) with a stage-1 search of their own -- and a search of their own did not close the
+gap for those three (0.666, 0.692, 0.647 against 0.725). The three searched libraries were already the top three untuned
+classes, so the budget did not create the ordering it was spent on.

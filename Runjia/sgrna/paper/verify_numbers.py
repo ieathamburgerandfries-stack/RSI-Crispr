@@ -224,11 +224,25 @@ def main():
             ("espcas9", "champion", None, 0.7842, 0.7821, 0.0021, -0.0031, 0.0072), ("espcas9", "tuned XGBoost (d099x)", None, 0.8107, 0.7821, 0.0286, 0.0239, 0.0331),
             ("espcas9", "XGBoost average of 5", None, 0.8104, 0.7821, 0.0283, 0.0237, 0.0328), ("espcas9", "mixed ensemble", None, 0.8099, 0.7821, 0.0278, 0.0231, 0.0323),
             ("wt", "champion", None, 0.6985, 0.6945, 0.0039, -0.0047, 0.0124), ("wt", "tuned XGBoost (d099x)", None, 0.7172, 0.6945, 0.0226, 0.0139, 0.0314),
-            ("wt", "XGBoost average of 5", None, 0.7193, 0.6945, 0.0248, 0.0162, 0.0333), ("wt", "mixed ensemble", None, 0.7210, 0.6945, 0.0264, 0.0180, 0.0348),
+            ("wt", "XGBoost average of 5", None, 0.7193, 0.6945, 0.0248, 0.0162, 0.0333),
+            # re-baselined 11 December: the stored blend row (0.7210, diff 0.0264 [0.0180, 0.0348]) was written before the
+            # current blend definition and today's code does not reproduce it, while every other arm of the same run
+            # reproduces to the last bit and two consecutive runs agree bit-for-bit. No document quoted the old value.
+            ("wt", "mixed ensemble", None, 0.7212, 0.6945, 0.0266, 0.0182, 0.0350),
+            ("wt", "LightGBM (lgb045x)", None, 0.7166, 0.6945, 0.0220, 0.0132, 0.0306),
+            ("wt", "CatBoost (cat167x)", None, 0.7177, 0.6945, 0.0231, 0.0146, 0.0317),
             ("folds", "champion", "default", 0.7084, 0.6968, 0.0115, 0.0076, 0.0156), ("folds", "tuned XGBoost (d099x)", "default", 0.7256, 0.6968, 0.0288, 0.0251, 0.0326),
-            ("folds", "XGBoost average of 5", "default", 0.7280, 0.6968, 0.0312, 0.0275, 0.0349), ("folds", "mixed ensemble", "default", 0.7293, 0.6968, 0.0324, 0.0287, 0.0362),
+            ("folds", "XGBoost average of 5", "default", 0.7280, 0.6968, 0.0312, 0.0275, 0.0349),
+            # re-baselined with wt, same reason: the stored blend row (0.7293, diff 0.0324 [0.0287, 0.0362]) is not
+            # reproducible under the current blend definition; every other arm reproduced to the last bit, twice.
+            ("folds", "mixed ensemble", "default", 0.7295, 0.6968, 0.0326, 0.0289, 0.0364),
+            ("folds", "LightGBM (lgb045x)", "default", 0.7263, 0.6968, 0.0294, 0.0256, 0.0333),
+            ("folds", "CatBoost (cat167x)", "default", 0.7271, 0.6968, 0.0302, 0.0265, 0.0340),
             ("folds", "champion", "tuned", 0.7084, 0.7040, 0.0044, 0.0005, 0.0082), ("folds", "tuned XGBoost (d099x)", "tuned", 0.7256, 0.7040, 0.0216, 0.0180, 0.0252),
-            ("folds", "XGBoost average of 5", "tuned", 0.7280, 0.7040, 0.0240, 0.0204, 0.0276), ("folds", "mixed ensemble", "tuned", 0.7293, 0.7040, 0.0252, 0.0217, 0.0288)):
+            ("folds", "XGBoost average of 5", "tuned", 0.7280, 0.7040, 0.0240, 0.0204, 0.0276),
+            ("folds", "mixed ensemble", "tuned", 0.7295, 0.7040, 0.0255, 0.0219, 0.0290),
+            ("folds", "LightGBM (lgb045x)", "tuned", 0.7263, 0.7040, 0.0222, 0.0186, 0.0260),
+            ("folds", "CatBoost (cat167x)", "tuned", 0.7271, 0.7040, 0.0231, 0.0194, 0.0267)):
         r = vsrow(c, arm, cond)
         tag = f"{c}{'/' + cond if cond else ''} {arm}"
         chk(f"{tag} rho", float(r.rho), rho, 4); chk(f"  crisprHAL", float(r.crisprhal), hal, 4); chk("  diff", float(r["diff"]), diff, 4)
@@ -831,6 +845,48 @@ def main():
         chk(f"5. {pool}: gain by block", _arm(pool, "native", "rho_block"), nat_blk, 3)
         chk(f"5. {pool}: SHAP by column", _arm(pool, "shap", "rho_column"), sh_col, 3)
         chk(f"5. {pool}: SHAP by block", _arm(pool, "shap", "rho_block"), sh_blk, 3)
+
+    # the three-library subset of the same ladder: a change of library, not a change of model family. The report
+    # reads the two side by side, so both supports are pinned here and the pair count that defines each.
+    _LIB3 = ("xgboost", "lightgbm", "catboost")
+    _TREE5 = _LIB3 + ("random_forest", "extra_trees")
+    _mp = pd.read_csv(OUT / "importance_model_pairs_lossless.csv")
+    def _mean(names, col):
+        q = _mp[_mp.model_a.isin(names) & _mp.model_b.isin(names) & (_mp.method == "native")]
+        return float(q[col].mean())
+    for label, names, pairs, pool_, blk, colwise in (("three libraries", _LIB3, 3, 0.64, 0.62, 0.31),
+                                                     ("ten tree-family pairs", _TREE5, 10, 0.586, 0.576, 0.183)):
+        q = _mp[_mp.model_a.isin(names) & _mp.model_b.isin(names) & (_mp.method == "native")]
+        chk(f"5. {label}: pairs behind the means", float(q.groupby(["model_a", "model_b"]).ngroups), pairs, 0)
+        chk(f"5. {label}: gain over the whole pool", _mean(names, "rho_column_all"), pool_, 2 if pairs == 3 else 3)
+        chk(f"5. {label}: gain over blocks", _mean(names, "rho_block"), blk, 2 if pairs == 3 else 3)
+        chk(f"5. {label}: gain column by column", _mean(names, "rho_column"), colwise, 2 if pairs == 3 else 3)
+    # "like for like the libraries agree more than tree families on all three statistics"
+    chk("5. statistics on which the libraries agree more than tree families, of three",
+        float(sum(_mean(_LIB3, c) > _mean(_TREE5, c) for c in ("rho_column_all", "rho_block", "rho_column"))), 3, 0)
+    # "the width-matched control agrees more than they do in all three draws (0.73-0.75 over the pool)"
+    _ctl = []
+    for _s in (41, 42, 43):
+        _m = pd.read_csv(OUT / f"importance_model_pairs_matched{_s}.csv")
+        _q = _m[_m.model_a.isin(_LIB3) & _m.model_b.isin(_LIB3) & (_m.method == "native")]
+        _ctl.append(float(_q.rho_column_all.mean()))
+    chk("5. control draws agreeing more than the three libraries do, of three",
+        float(sum(c > _mean(_LIB3, "rho_column_all") for c in _ctl)), 3, 0)
+    chk("5.   lowest of those draws", min(_ctl), 0.73, 2)
+    chk("5.   highest of those draws", max(_ctl), 0.75, 2)
+
+    # the roster sentence of the model-class section, added on instruction on 11 December
+    _pub = set(pd.read_csv(OUT / "model_comparison.csv").model.unique())
+    _cur = set(pd.read_csv(OUT / "curated_models_protocol.csv").model.unique())
+    chk("5. classes in the published inventory", float(len(_pub)), 16, 0)
+    chk("5. classes in the curated inventory", float(len(_cur)), 10, 0)
+    chk("5. distinct classes across the two", float(len(_pub | _cur)), 18, 0)
+    chk("5.   of which in both", float(len(_pub & _cur)), 8, 0)
+    chk("5.   never searched at any point",
+        float(len((_pub | _cur) - {"xgboost", "lightgbm", "catboost", "extra_trees", "mlp", "ridge", "stack"})), 11, 0)
+    _ut = pd.read_csv(OUT / "model_comparison.csv").groupby("model").spearman.mean().drop(index=["stack"])
+    chk("5.   and the three searched are the top three untuned classes, the stack aside",
+        float(sorted(_ut.sort_values(ascending=False).index[:3]) == ["catboost", "lightgbm", "xgboost"]), 1, 0)
 
     print("5. design F's pool is lossless and still restates itself (importance_restatement.csv)")
     rs = pd.read_csv(OUT / "importance_restatement.csv").iloc[0]

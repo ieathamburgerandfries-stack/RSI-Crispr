@@ -39,11 +39,20 @@ table caption and both of its paragraphs). The user asked for that section to be
 mark as well although captions elsewhere do not: the table is this side's work too, and an unmarked caption would read as
 the authors'.
 
+Read again at 20:05 on 11 December, after D.5's closing sentence was corrected on instruction: **twelve ♄**, five in the report
+tab and seven in the appendix, and **five 🜸**. That twelfth mark is the one case so far where the wording was changed from this
+side rather than only marked -- the user asked for the fix and said the appendix will be rewritten later -- so it is recorded
+below as done, not as suggested.
+
+Read once more at 21:10 on 11 December, after the leakage check: **thirteen ♄**, five in the report tab and eight in the
+appendix, and **six 🜸** -- a mark on D.5's "unseen by every draw of every search", and a sixth 🜸 on the roster paragraph
+added to D.5 on instruction. This thirteenth mark is only marked, not fixed: the rule stands unless the fix is asked for.
+
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## ♄ — the eleven marks
+## ♄ — the thirteen marks
 
 ### Part 1, entry 1 — Table 11's first row, and the sentence under the table (two marks)
 
@@ -205,6 +214,31 @@ sentence also points to, are in the same repository.
 **Suggested:** replace the URL with the shared repository's, and, if the intention was to publish a smaller tree for readers, say
 which repository holds the code and which holds the files.
 
+### Part 2, entry 20 — Appendix D.5, last sentence: a measurement declared absent that exists (new, 11 December; **fixed**)
+
+What it said, inside the 🜸 paragraph of D.5:
+
+<!-- quoted:begin -->
+> ... whether a gain-based reading of the model survives the change has not been measured on the lossless representation, and so
+> is not claimed.
+<!-- quoted:end -->
+
+It had been measured, the day the sentence was still standing. The 11 December pool ladder ran gain, SHAP and permutation
+importance across model pairs on the lossless 712-column pool, so the one thing this sentence said was absent is in
+`importance_model_pairs_lossless.csv`. A disclaimer is as much a claim as a number, and this one was false.
+
+"The change" in that sentence is a **change of library**, since the clause before it is about what keeps FACER an XGBoost model.
+So the subset that answers it is the three libraries -- three pairs -- not the five tree families the report's own ladder table
+quotes, and not all seven classes the file holds. Those three disagree with each other more than the tree families do by column
+(0.31 against 0.18) and less over the pool (0.64 against 0.59), which is why the subset had to be chosen before the numbers were
+written rather than after.
+
+**Fixed, on instruction:** the clause now reads that a gain-based reading only partly survives the change -- agreeing at 0.64
+over the pool, 0.62 over blocks and 0.31 column by column -- and that a width-matched control which leaves the restatement in
+agrees more still, so the agreement is not owed to the representation. All five figures are pinned, the last as a count: every
+one of the three control draws has to beat the rung, or "agrees more still" is wrong. **The words are this side's and the
+paragraph's 🜸 still stands over them.**
+
 *Not audited by `paper_marks.py`:* this entry rests on what two GitHub repositories contain, which was checked with the GitHub API
 on 9 December. The audit makes no network calls, so the check cannot live there; the local half of it -- that the code names the
 appendix gives resolve to files that exist -- is audited, and is what found the `.pyw` below.
@@ -219,6 +253,36 @@ information" -- and, separately, that nothing be claimed that has not been measu
 paired interval in every cell (cells and a header, which are corrected on instruction and carry no authorship), and the paragraph
 under it was replaced. **Only the paragraph carries 🜸: it has to be rewritten in the authors' own voice.** Its measurements are
 recomputed on every audit and can stay.
+
+### Part 2, entry 21 — Appendix D.5: "unseen by every draw of every search" (new, 11 December)
+
+<!-- quoted:begin -->
+> Where nothing could be tuned for — a different nuclease, unseen by every draw of every search — the difference is
+> resolved rather than merely reversed: both intervals exclude zero.
+<!-- quoted:end -->
+
+True of the eSpCas9 **labels**, false of its **guides**. **6,778 of the 11,898 guides in crisprHAL 2's eSpCas9 test file
+(57.0%) are curated-cohort guides**, and every draw of every search scored them under their WT-SpCas9 labels; 26,789 more
+are in its training file. The report has carried those two counts since the eSpCas9 tuning section was written, so the
+appendix states something the report already contradicts.
+
+It does not overturn the sentence's conclusion, and the mark should not be read as doing so. No protocol leaks across its
+own train/test boundary (0 shared protospacers in the eSpCas9 split, the WT split and all five of our folds, checked 11
+December); the three finalists had near-equal exposure to the overlap (202, 200 and 200 draws on one cohort), so neither
+alternative is differentially leaked; and a deeper search over overlapping guides should make CatBoost *better* on that
+file, not worse, so the −0.0026 is not an artifact of it.
+
+**Suggested:** say that the split's *labels* were never optimised against, rather than that its guides were never seen --
+and, if the phrase "nothing could be tuned for" is kept, qualify it the way the report's own leakage paragraph does.
+
+### D.5, a second mark: the roster paragraph (new, 11 December)
+
+Asked for on 11 December: "could you also include in D5 the other model types we tried but didn't tune?" The paragraph
+names all eleven classes that were run and never searched, and makes the point the roster is for: the gap is not a tuning
+gap. The three classes that *did* get a search of their own (extra trees, a neural network, ridge) did not close theirs.
+**It carries 🜸 and is to be rewritten in the authors' voice.** Its sixteen figures and both counts are pinned, including
+two claims that are not single numbers -- that eleven classes were never searched, and that the three searched libraries
+were already the top three untuned classes.
 
 ### D.6, four marks: the whole section
 

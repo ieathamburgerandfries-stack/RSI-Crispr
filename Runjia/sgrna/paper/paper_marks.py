@@ -395,6 +395,49 @@ def run(chk) -> None:
     chk(P + "[D.6] on the eSpCas9 split the blend scores below the single model",
         1.0 if _e6["mixed ensemble"] < _e6["tuned XGBoost (d099x)"] else 0.0, 1, 0)
 
+    # The sentence D.5 ends on, corrected on instruction on 11 December and marked ♄: it used to say a gain-based
+    # reading had not been measured on the lossless representation, which the 11 December ladder had made false.
+    # "The change" there is a change of library, so the three libraries are the subset that answers it -- not the
+    # five tree families the report's own ladder quotes, and not all seven classes in the file.
+    _LIBS = ("xgboost", "lightgbm", "catboost")
+    def _pairs(_f):
+        _d = pd.read_csv(OUT / _f)
+        return _d[_d.model_a.isin(_LIBS) & _d.model_b.isin(_LIBS) & (_d.method == "native")]
+    _l6 = _pairs("importance_model_pairs_lossless.csv")
+    chk(P + "[D.5] the three libraries' gain rankings, over the pool", float(_l6.rho_column_all.mean()), 0.64, 2)
+    chk(P + "[D.5]   ... over blocks", float(_l6.rho_block.mean()), 0.62, 2)
+    chk(P + "[D.5]   ... column by column, on the union support", float(_l6.rho_column.mean()), 0.31, 2)
+    chk(P + "[D.5]   ... and the three pairs behind those means", float(_l6.groupby(["model_a", "model_b"]).ngroups), 3, 0)
+    # "a width-matched control ... agrees more still": every draw has to beat the rung, or the sentence is wrong
+    chk(P + "[D.5] width-matched draws that agree more than the rung they control",
+        float(sum(_pairs(f"importance_model_pairs_matched{_s}.csv").rho_column_all.mean() > _l6.rho_column_all.mean()
+                  for _s in (41, 42, 43))), 3, 0)
+
+    # D.5's roster paragraph, added on instruction on 11 December: every class that was run and what tuning it got.
+    # The counts are claims in their own right, so they are recomputed from the two files rather than written down.
+    _SEARCHED = {"xgboost", "lightgbm", "catboost"}                 # the full two-stage search
+    _STAGE1 = {"extra_trees", "mlp", "ridge"}                       # a stage-1 search of their own, in the blending work
+    _BOOST = _SEARCHED | {"hist_gbm", "dart", "lgbm_huber"}
+    _BLEND = {"stack"}                                              # a blend of the others, not a class
+    _Dp = pd.read_csv(OUT / "model_comparison.csv").groupby("model").spearman.mean()
+    _Cc = pd.read_csv(OUT / "curated_models_protocol.csv").query("n_pool == 6517").set_index("model").spearman
+    _all = set(_Dp.index) | set(_Cc.index)
+    chk(P + "[D.5] model classes run in all", float(len(_all)), 18, 0)
+    chk(P + "[D.5]   ... of which searched at all (two-stage plus stage-1)", float(len(_SEARCHED | _STAGE1)), 6, 0)
+    chk(P + "[D.5]   ... and never searched at any point",
+        float(len(_all - _SEARCHED - _STAGE1 - _BLEND)), 11, 0)
+    for _lab, _srs, _best, _ref in (("published", _Dp, 0.586, 0.609), ("curated", _Cc, 0.693, 0.709)):
+        _cand = [m for m in set(_srs.index) - _BOOST - _BLEND - _STAGE1]
+        chk(P + f"[D.5] {_lab} matrix: best never-searched non-booster", float(_srs[max(_cand, key=_srs.get)]), _best, 3)
+        chk(P + f"[D.5]   ... against LightGBM on the same matrix", float(_srs["lightgbm"]), _ref, 3)
+    _mcf = pd.read_csv(OUT / "mix_confirm.csv").set_index("arm").rho
+    for _a, _v in (("et (best)", 0.666), ("mlp (best)", 0.692), ("ridge (best)", 0.647), ("xgb ensemble (5)", 0.725)):
+        chk(P + f"[D.5] a search of its own did not close the gap: {_a}", float(_mcf[_a]), _v, 3)
+    # "the three that were searched already led the untuned table of classes", the blend of them aside
+    _untuned = _Dp.drop(index=list(_BLEND)).sort_values(ascending=False)
+    chk(P + "[D.5] the three searched libraries are the top three untuned classes",
+        float(sorted(_untuned.index[:3]) == sorted(_SEARCHED)), 1, 0)
+
 
 if __name__ == "__main__":
     from .standalone import run_alone

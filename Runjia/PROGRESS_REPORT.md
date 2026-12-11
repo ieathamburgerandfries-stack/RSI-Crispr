@@ -442,6 +442,7 @@ Predicted in advance: the compact model keeps at least 90% of the full ρ (**fai
 * **The redundant control agrees more about columns than the pool it controls, on gain and on SHAP, at both widths and in every one of the six draws** -- by 0.08 on SHAP at both widths, and by 0.12 and 0.23 on gain. Removing the restatement does not stabilise a per-column reading; on these two methods it costs a little.
 * **The 0.496-against-0.872 gap is two artifacts of the statistic and the pool, and nothing is left for the redundancy.** 0.496 is a correlation over the union of the two models' top-300 sets, 446 of 6,580 columns (600 less the 154.1 they select in common); 0.872 is over an entire 104-column pool, because `compact_model.py` correlates the two full importance vectors and has no selection step at all; the `compact` rung reaches the same place by a different route, its 98 columns being fewer than the 300-column budget, so the union of the two top sets *is* every column. Widening the support of one unchanged fit from its top 404 columns to all 712 moves SHAP agreement 0.572 → **0.700**, and narrowing the pool 712 → 98 at that same whole-pool statistic moves it 0.700 → **0.849**: +0.128 then +0.149, which is the whole gap.
 * **Design F's pool is lossless but not non-redundant**, which is why it sits at the bottom of the ladder. 252 of its 290 dinucleotide indicators are exactly the elementwise product of two of its 74 mononucleotide indicators, on every non-missing row, so it spends 364 columns on 74 columns of information. The other 38 cannot be checked, one of their mononucleotide columns being absent from the published matrix.
+* **A change of library is the mildest change of model the pool sees, and even that one a per-column gain reading only partly survives.** Restricted to the three gradient-boosting libraries -- the three pairs among XGBoost, LightGBM and CatBoost, the subset that answers what a change of library costs rather than what a change of model family costs -- gain agrees at **0.64** over the whole pool, **0.62** over blocks and **0.31** column by column on the union support, against 0.586, 0.576 and 0.183 for all ten tree-family pairs. Like for like the libraries agree more than tree families on all three statistics, which is what two near-identical fits should do -- and column by column that still only reaches 0.31, while the width-matched control agrees more than they do in all three draws (0.73-0.75 over the pool). Neither the narrowing nor the choice of a near-identical library buys a stable per-column reading.
 * The one method that **does** reward a non-redundant pool is **permutation importance**, the only one of the three defined against held-out accuracy: +0.12 at 712 columns and +0.23 at 98, with all six control draws below their rung. Where a column has a near-copy, permuting it removes no information and the measurement is suppressed; where it does not, the measurement means something.
 
 *Limits, and the one that nearly undoes this:* a width-matched control is also a less predictive pool, and a weaker signal would push gain and SHAP up and permutation down, which is exactly the pattern above -- so predictive power has to be checked before any of the six differences is read as the redundancy's doing. At 712 columns it survives the check. Two of the three control draws come within 0.09 and 0.10 ρ of their rung on the five-family mean (0.470 and 0.454 against 0.558) and within 0.05 and 0.06 on XGBoost alone (0.542 and 0.529 against 0.592, one fold, `importance_pool_accuracy.csv`), and **those two draws still agree more than the rung** -- 0.710 and 0.701 on gain, 0.772 and 0.773 on SHAP, against 0.586 and 0.700. Only the third draw is much weaker (0.335). At 98 columns no such check is available: all three controls there score 0.164 to 0.384 against 0.497, so that half of the table is the confounded half and the 712-column half is the one the conclusion rests on. A deliberately *more* informative redundant pool was tried and is worse, not better -- 364 random trimer indicators with family A reach ρ 0.391 to 0.408, below the random-base draws, because a sparse trimer subset stops encoding the 20-mer. The nearest redundancy-only pairing among the rungs is `lossless` against `mono` -- ρ 0.558 and 0.509, 290 product columns removed -- where SHAP agreement moves 0.700 to 0.684, that is to say not at all, when the narrowing that comes with it should have raised it. Block-level agreement is not compared down the ladder: the pools carry 14, 7 and 4 blocks, so that statistic has a different support at every rung.
@@ -1439,7 +1440,11 @@ multithread differently (4.8 CPU-seconds per wall-second for FACER, 7.9 for cris
 
 The ten- and sixteen-class inventories behind that comparison, and what they say about *why* this class wins, are the
 next section; k-NN is worst in both of them, as a smooth global signal rather than a clustered one predicts (Finding 2's
-gradient, not a motif).
+gradient, not a motif). **Eighteen** distinct classes appear across the two inventories, eight of them in both, and only
+six were ever searched: the full two-stage search went to three (XGBoost, LightGBM, CatBoost), a stage-1 search of its own
+to three more in the blending work (extra trees, a neural network, ridge), and the remaining **eleven** were run only at
+the matched baseline settings. The three that got the full search were already the top three classes of the untuned
+sixteen, the stack of them aside, so the budget did not create the ordering it was spent on.
 
 ### Why the winning model is a shrunk additive tree expansion, and not XGBoost in particular
 
@@ -1578,7 +1583,8 @@ the conclusion rests on both.
   two-stage selection put `cat167x` (2,400 trees) **ahead** of the shipped fit, by +0.0007 on the standard protocol at a
   paired *p* of 0.14, ahead in 9 of the 15 folds (A), and by +0.0013 on the held-out genes, interval [−0.0009, +0.0037]
   (B) — so its earlier −0.0006 was a search-budget artifact too, from 30 draws against 202. **Neither alternative survives a change of nuclease, and there the
-  difference is resolved.** Trained and scored on crisprHAL 2's own eSpCas9 split, which no draw of any search has seen,
+  difference is resolved.** Trained and scored on crisprHAL 2's own eSpCas9 split, whose *labels* no draw of any search
+  has seen (57% of its test guides have been, under their WT labels -- see the two sections above),
   the shipped fit reaches **0.8107**, LightGBM's finalist **0.8090** and CatBoost's **0.8081**
   (`vs_crisprhal_espcas9.csv`). Paired on the same guides against the shipped fit as the reference arm, that is
   **−0.0017 [−0.0028, −0.0006]** for LightGBM and **−0.0026 [−0.0043, −0.0010]** for CatBoost: both intervals exclude
@@ -1590,6 +1596,27 @@ the conclusion rests on both.
   stays an XGBoost fit on evidence rather than on inheritance. These intervals are paired against the shipped fit
   because `_rows` was given a reference arm on 10 December; before that the file held only each arm's interval against
   crisprHAL 2 and the reversal could be stated only as a point estimate.
+* **And the separation shows on one protocol of four, the one whose labels nothing was optimised against** (11 December,
+  `vs_crisprhal_wt.csv` and `vs_crisprhal_folds.csv`, the same two finalists added with `--arm`). On crisprHAL 2's
+  WT-SpCas9 split the shipped fit reaches 0.7172, LightGBM **0.7166** and CatBoost **0.7177**; on our own five folds,
+  0.7256 against **0.7263** and **0.7271**. On both, CatBoost is nominally *ahead* of the shipped fit, as it is by
+  +0.0007 on the CONFIRM genes, and only on the eSpCas9 split is it behind. Neither condition computes a paired interval
+  against the shipped fit -- `_rows` is given a reference arm only for `espcas9` -- so these four figures are point
+  estimates and no reversal is claimed to be resolved. What they add is the negative control the paragraph above needed:
+  the libraries separate where the labels were never optimised against and nowhere else. Both files also had their blend
+  row re-baselined, the stored value having been written before the current blend definition and not reproducible under
+  it; every other arm reproduced to the last bit, twice (§98).
+* **No protocol leaks across its own train/test boundary (checked 11 December).** crisprHAL's eSpCas9 split shares **0**
+  protospacers between train and test, the WT split shares **0**, and so do all five of our folds, whose 33,567 cohort
+  rows are 33,567 distinct protospacers. The overlap that does exist is between the *search* cohort and the eSpCas9 test
+  file -- 6,778 of 11,898 -- and it is already set out two sections above, with the locus-proximity inflation it comes
+  with; what matters for the library comparison here is that it cannot be what produces the separation. The three
+  finalists had near-equal exposure to it (202, 200 and 200 draws on the same cohort), so neither alternative is
+  differentially leaked against the shipped fit; and the direction is wrong for an artifact, since a deeper search over
+  guides that overlap the test file should make CatBoost **better** on it, not worse. The overlap does rule out calling
+  the eSpCas9 split a clean holdout: its labels are new, its guides are more than half familiar, and the honest
+  description of what makes it the one protocol that separates the libraries is that its *labels* were never optimised
+  against, not that its guides were never seen.
 * **The squared-error loss is load-bearing, and it is the largest effect in the table.** `lgbm_huber` differs from
   `lightgbm` by one argument — `objective="huber"` — at the same 400 trees, depth 4, 16 leaves, learning rate 0.05 and
   0.8 row and column subsampling: **−0.1087** (D). A robust loss discounts the tails of the label, and in this screen the
