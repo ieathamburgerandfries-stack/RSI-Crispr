@@ -1,0 +1,229 @@
+fold,pool,pool_seed,model,method,block,n_cols,share
+1,compact,41,xgboost,native,flank: window composition,24,0.17202536052903025
+1,compact,41,xgboost,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.10407207003371757
+1,compact,41,xgboost,native,protospacer indicators: pos 16-20 (seed),19,0.3946335364012109
+1,compact,41,xgboost,native,protospacer indicators: pos 6-15 (middle),38,0.3292690330360413
+1,compact,41,xgboost,shap,flank: window composition,24,0.17240153977376688
+1,compact,41,xgboost,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.0664796311259894
+1,compact,41,xgboost,shap,protospacer indicators: pos 16-20 (seed),19,0.45197996266357426
+1,compact,41,xgboost,shap,protospacer indicators: pos 6-15 (middle),38,0.3091388664366695
+1,compact,41,xgboost,permutation,flank: window composition,24,0.055306097992567325
+1,compact,41,xgboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.019285601394595002
+1,compact,41,xgboost,permutation,protospacer indicators: pos 16-20 (seed),19,0.7605110599083356
+1,compact,41,xgboost,permutation,protospacer indicators: pos 6-15 (middle),38,0.16489724070450218
+1,compact,41,lightgbm,native,flank: window composition,24,0.5618546658873953
+1,compact,41,lightgbm,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.06487434248977206
+1,compact,41,lightgbm,native,protospacer indicators: pos 16-20 (seed),19,0.19579193454120397
+1,compact,41,lightgbm,native,protospacer indicators: pos 6-15 (middle),38,0.17747905708162867
+1,compact,41,lightgbm,shap,flank: window composition,24,0.1768202647316179
+1,compact,41,lightgbm,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.0669805987159491
+1,compact,41,lightgbm,shap,protospacer indicators: pos 16-20 (seed),19,0.45076640543056146
+1,compact,41,lightgbm,shap,protospacer indicators: pos 6-15 (middle),38,0.3054327311218716
+1,compact,41,lightgbm,permutation,flank: window composition,24,0.056334306139691696
+1,compact,41,lightgbm,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.02661265836666401
+1,compact,41,lightgbm,permutation,protospacer indicators: pos 16-20 (seed),19,0.7739892028172995
+1,compact,41,lightgbm,permutation,protospacer indicators: pos 6-15 (middle),38,0.1430638326763447
+1,compact,41,random_forest,native,flank: window composition,24,0.5179434720992652
+1,compact,41,random_forest,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.06508678651786991
+1,compact,41,random_forest,native,protospacer indicators: pos 16-20 (seed),19,0.23703294667599428
+1,compact,41,random_forest,native,protospacer indicators: pos 6-15 (middle),38,0.1799367947068706
+1,compact,41,random_forest,shap,flank: window composition,24,0.1679150483366949
+1,compact,41,random_forest,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.03615353964596433
+1,compact,41,random_forest,shap,protospacer indicators: pos 16-20 (seed),19,0.5453109981086377
+1,compact,41,random_forest,shap,protospacer indicators: pos 6-15 (middle),38,0.25062041390870315
+1,compact,41,random_forest,permutation,flank: window composition,24,0.0035253806174162343
+1,compact,41,random_forest,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.00894843506722375
+1,compact,41,random_forest,permutation,protospacer indicators: pos 16-20 (seed),19,0.8608386088086275
+1,compact,41,random_forest,permutation,protospacer indicators: pos 6-15 (middle),38,0.12668757550673249
+1,compact,41,extra_trees,native,flank: window composition,24,0.16028891186033448
+1,compact,41,extra_trees,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.12804763351542478
+1,compact,41,extra_trees,native,protospacer indicators: pos 16-20 (seed),19,0.38014007520700716
+1,compact,41,extra_trees,native,protospacer indicators: pos 6-15 (middle),38,0.3315233794172336
+1,compact,41,extra_trees,shap,flank: window composition,24,0.06051758512938786
+1,compact,41,extra_trees,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.04943654796473956
+1,compact,41,extra_trees,shap,protospacer indicators: pos 16-20 (seed),19,0.5773049742531857
+1,compact,41,extra_trees,shap,protospacer indicators: pos 6-15 (middle),38,0.31274089265268684
+1,compact,41,extra_trees,permutation,flank: window composition,24,0.03663622756547133
+1,compact,41,extra_trees,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.008443769535899565
+1,compact,41,extra_trees,permutation,protospacer indicators: pos 16-20 (seed),19,0.824435880921598
+1,compact,41,extra_trees,permutation,protospacer indicators: pos 6-15 (middle),38,0.13048412197703105
+1,compact,41,ridge,native,flank: window composition,24,0.07545169247454629
+1,compact,41,ridge,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.08502436275574164
+1,compact,41,ridge,native,protospacer indicators: pos 16-20 (seed),19,0.48062333629469267
+1,compact,41,ridge,native,protospacer indicators: pos 6-15 (middle),38,0.3589006084750194
+1,compact,41,ridge,permutation,flank: window composition,24,0.019504062141100377
+1,compact,41,ridge,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.012305808844664612
+1,compact,41,ridge,permutation,protospacer indicators: pos 16-20 (seed),19,0.7965441819465121
+1,compact,41,ridge,permutation,protospacer indicators: pos 6-15 (middle),38,0.171645947067723
+1,compact,41,elastic_net,native,flank: window composition,24,0.08282025204394058
+1,compact,41,elastic_net,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.08698933562844392
+1,compact,41,elastic_net,native,protospacer indicators: pos 16-20 (seed),19,0.4831424351595318
+1,compact,41,elastic_net,native,protospacer indicators: pos 6-15 (middle),38,0.3470479771680838
+1,compact,41,elastic_net,permutation,flank: window composition,24,0.023950175788619823
+1,compact,41,elastic_net,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.01542942386855047
+1,compact,41,elastic_net,permutation,protospacer indicators: pos 16-20 (seed),19,0.7880400897645031
+1,compact,41,elastic_net,permutation,protospacer indicators: pos 6-15 (middle),38,0.1725803105783267
+1,compact,41,catboost,native,flank: window composition,24,0.17541547763715323
+1,compact,41,catboost,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.027846553800153922
+1,compact,41,catboost,native,protospacer indicators: pos 16-20 (seed),19,0.611411749852196
+1,compact,41,catboost,native,protospacer indicators: pos 6-15 (middle),38,0.18532621871049682
+1,compact,41,catboost,shap,flank: window composition,24,0.10516399713176555
+1,compact,41,catboost,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.03873430038861247
+1,compact,41,catboost,shap,protospacer indicators: pos 16-20 (seed),19,0.5439545811662807
+1,compact,41,catboost,shap,protospacer indicators: pos 6-15 (middle),38,0.31214712131334127
+1,compact,41,catboost,permutation,flank: window composition,24,0.03588946235042764
+1,compact,41,catboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.015894837669712114
+1,compact,41,catboost,permutation,protospacer indicators: pos 16-20 (seed),19,0.7995593751663173
+1,compact,41,catboost,permutation,protospacer indicators: pos 6-15 (middle),38,0.14865632481354285
+2,compact,41,xgboost,native,flank: window composition,24,0.17498544171694166
+2,compact,41,xgboost,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.09483431641345559
+2,compact,41,xgboost,native,protospacer indicators: pos 16-20 (seed),19,0.4071787282389945
+2,compact,41,xgboost,native,protospacer indicators: pos 6-15 (middle),38,0.32300151363060825
+2,compact,41,xgboost,shap,flank: window composition,24,0.1764254651391382
+2,compact,41,xgboost,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.06281040785918833
+2,compact,41,xgboost,shap,protospacer indicators: pos 16-20 (seed),19,0.462345638305321
+2,compact,41,xgboost,shap,protospacer indicators: pos 6-15 (middle),38,0.2984184886963525
+2,compact,41,xgboost,permutation,flank: window composition,24,0.016006623489077904
+2,compact,41,xgboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.014846509422912857
+2,compact,41,xgboost,permutation,protospacer indicators: pos 16-20 (seed),19,0.8178860859674051
+2,compact,41,xgboost,permutation,protospacer indicators: pos 6-15 (middle),38,0.15126078112060418
+2,compact,41,lightgbm,native,flank: window composition,24,0.5786792083088379
+2,compact,41,lightgbm,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.059376837154614934
+2,compact,41,lightgbm,native,protospacer indicators: pos 16-20 (seed),19,0.19126004311189496
+2,compact,41,lightgbm,native,protospacer indicators: pos 6-15 (middle),38,0.17068391142465217
+2,compact,41,lightgbm,shap,flank: window composition,24,0.17765461282471653
+2,compact,41,lightgbm,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.06031974116959426
+2,compact,41,lightgbm,shap,protospacer indicators: pos 16-20 (seed),19,0.46568327367610185
+2,compact,41,lightgbm,shap,protospacer indicators: pos 6-15 (middle),38,0.2963423723295874
+2,compact,41,lightgbm,permutation,flank: window composition,24,0.03750789051549041
+2,compact,41,lightgbm,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.013652613030784312
+2,compact,41,lightgbm,permutation,protospacer indicators: pos 16-20 (seed),19,0.7933285758924861
+2,compact,41,lightgbm,permutation,protospacer indicators: pos 6-15 (middle),38,0.1555109205612392
+2,compact,41,random_forest,native,flank: window composition,24,0.5199869482995946
+2,compact,41,random_forest,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.06550599232989499
+2,compact,41,random_forest,native,protospacer indicators: pos 16-20 (seed),19,0.2394765382098031
+2,compact,41,random_forest,native,protospacer indicators: pos 6-15 (middle),38,0.17503052116070736
+2,compact,41,random_forest,shap,flank: window composition,24,0.1744631514409952
+2,compact,41,random_forest,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.036144153041557416
+2,compact,41,random_forest,shap,protospacer indicators: pos 16-20 (seed),19,0.5544819635861935
+2,compact,41,random_forest,shap,protospacer indicators: pos 6-15 (middle),38,0.234910731931254
+2,compact,41,random_forest,permutation,flank: window composition,24,-0.015982375557244757
+2,compact,41,random_forest,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,-0.0008749310372459973
+2,compact,41,random_forest,permutation,protospacer indicators: pos 16-20 (seed),19,0.8902318903239269
+2,compact,41,random_forest,permutation,protospacer indicators: pos 6-15 (middle),38,0.12662541627056384
+2,compact,41,extra_trees,native,flank: window composition,24,0.16065677857597305
+2,compact,41,extra_trees,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.12813841128344694
+2,compact,41,extra_trees,native,protospacer indicators: pos 16-20 (seed),19,0.3859022033402376
+2,compact,41,extra_trees,native,protospacer indicators: pos 6-15 (middle),38,0.32530260680034245
+2,compact,41,extra_trees,shap,flank: window composition,24,0.0623070865592904
+2,compact,41,extra_trees,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.04947408453991405
+2,compact,41,extra_trees,shap,protospacer indicators: pos 16-20 (seed),19,0.5915259126554271
+2,compact,41,extra_trees,shap,protospacer indicators: pos 6-15 (middle),38,0.2966929162453685
+2,compact,41,extra_trees,permutation,flank: window composition,24,0.027116964223690317
+2,compact,41,extra_trees,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.007269147785274441
+2,compact,41,extra_trees,permutation,protospacer indicators: pos 16-20 (seed),19,0.8428994790679446
+2,compact,41,extra_trees,permutation,protospacer indicators: pos 6-15 (middle),38,0.12271440892309067
+2,compact,41,ridge,native,flank: window composition,24,0.07331120649437484
+2,compact,41,ridge,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.09148240714619621
+2,compact,41,ridge,native,protospacer indicators: pos 16-20 (seed),19,0.49893047376506
+2,compact,41,ridge,native,protospacer indicators: pos 6-15 (middle),38,0.336275912594369
+2,compact,41,ridge,permutation,flank: window composition,24,0.017160575803386775
+2,compact,41,ridge,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.02282332863774674
+2,compact,41,ridge,permutation,protospacer indicators: pos 16-20 (seed),19,0.7974653447771195
+2,compact,41,ridge,permutation,protospacer indicators: pos 6-15 (middle),38,0.16255075078174705
+2,compact,41,elastic_net,native,flank: window composition,24,0.08151707793790704
+2,compact,41,elastic_net,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.08682757535796141
+2,compact,41,elastic_net,native,protospacer indicators: pos 16-20 (seed),19,0.5069283850384846
+2,compact,41,elastic_net,native,protospacer indicators: pos 6-15 (middle),38,0.3247269616656469
+2,compact,41,elastic_net,permutation,flank: window composition,24,0.022171158406570288
+2,compact,41,elastic_net,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.022258258367687512
+2,compact,41,elastic_net,permutation,protospacer indicators: pos 16-20 (seed),19,0.7667322332824281
+2,compact,41,elastic_net,permutation,protospacer indicators: pos 6-15 (middle),38,0.18883834994331408
+2,compact,41,catboost,native,flank: window composition,24,0.19412065546588325
+2,compact,41,catboost,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.021461945845970557
+2,compact,41,catboost,native,protospacer indicators: pos 16-20 (seed),19,0.6044965863186047
+2,compact,41,catboost,native,protospacer indicators: pos 6-15 (middle),38,0.17992081236954147
+2,compact,41,catboost,shap,flank: window composition,24,0.11844959701804006
+2,compact,41,catboost,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.03433606974290448
+2,compact,41,catboost,shap,protospacer indicators: pos 16-20 (seed),19,0.5447366638694434
+2,compact,41,catboost,shap,protospacer indicators: pos 6-15 (middle),38,0.3024776693696121
+2,compact,41,catboost,permutation,flank: window composition,24,0.019128084537520743
+2,compact,41,catboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.009521539384738592
+2,compact,41,catboost,permutation,protospacer indicators: pos 16-20 (seed),19,0.8271978519460292
+2,compact,41,catboost,permutation,protospacer indicators: pos 6-15 (middle),38,0.14415252413171142
+3,compact,41,xgboost,native,flank: window composition,24,0.16430959491251762
+3,compact,41,xgboost,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.10742229410884648
+3,compact,41,xgboost,native,protospacer indicators: pos 16-20 (seed),19,0.4018628339441681
+3,compact,41,xgboost,native,protospacer indicators: pos 6-15 (middle),38,0.3264052770344678
+3,compact,41,xgboost,shap,flank: window composition,24,0.1664667167964755
+3,compact,41,xgboost,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.0647789256292448
+3,compact,41,xgboost,shap,protospacer indicators: pos 16-20 (seed),19,0.4522937528257389
+3,compact,41,xgboost,shap,protospacer indicators: pos 6-15 (middle),38,0.3164606047485407
+3,compact,41,xgboost,permutation,flank: window composition,24,0.05747967950608126
+3,compact,41,xgboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.018437886916985155
+3,compact,41,xgboost,permutation,protospacer indicators: pos 16-20 (seed),19,0.771964398731907
+3,compact,41,xgboost,permutation,protospacer indicators: pos 6-15 (middle),38,0.15211803484502648
+3,compact,41,lightgbm,native,flank: window composition,24,0.5588404684200422
+3,compact,41,lightgbm,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.06220003839508543
+3,compact,41,lightgbm,native,protospacer indicators: pos 16-20 (seed),19,0.19696678825110386
+3,compact,41,lightgbm,native,protospacer indicators: pos 6-15 (middle),38,0.18199270493376848
+3,compact,41,lightgbm,shap,flank: window composition,24,0.1693665982427305
+3,compact,41,lightgbm,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.06676672788213345
+3,compact,41,lightgbm,shap,protospacer indicators: pos 16-20 (seed),19,0.45187182420143657
+3,compact,41,lightgbm,shap,protospacer indicators: pos 6-15 (middle),38,0.3119948496736995
+3,compact,41,lightgbm,permutation,flank: window composition,24,0.05687023947488306
+3,compact,41,lightgbm,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.015892704545562634
+3,compact,41,lightgbm,permutation,protospacer indicators: pos 16-20 (seed),19,0.7642409375149594
+3,compact,41,lightgbm,permutation,protospacer indicators: pos 6-15 (middle),38,0.162996118464595
+3,compact,41,random_forest,native,flank: window composition,24,0.5107906723492462
+3,compact,41,random_forest,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.06793097740286251
+3,compact,41,random_forest,native,protospacer indicators: pos 16-20 (seed),19,0.2407369443335295
+3,compact,41,random_forest,native,protospacer indicators: pos 6-15 (middle),38,0.18054140591436177
+3,compact,41,random_forest,shap,flank: window composition,24,0.159901082835251
+3,compact,41,random_forest,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.0402150890294588
+3,compact,41,random_forest,shap,protospacer indicators: pos 16-20 (seed),19,0.5523503856506822
+3,compact,41,random_forest,shap,protospacer indicators: pos 6-15 (middle),38,0.247533442484608
+3,compact,41,random_forest,permutation,flank: window composition,24,0.03349380829896616
+3,compact,41,random_forest,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.006825838055866731
+3,compact,41,random_forest,permutation,protospacer indicators: pos 16-20 (seed),19,0.8262340253755144
+3,compact,41,random_forest,permutation,protospacer indicators: pos 6-15 (middle),38,0.13344632826965275
+3,compact,41,extra_trees,native,flank: window composition,24,0.15473157717991387
+3,compact,41,extra_trees,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.12996884646925427
+3,compact,41,extra_trees,native,protospacer indicators: pos 16-20 (seed),19,0.3866683442279954
+3,compact,41,extra_trees,native,protospacer indicators: pos 6-15 (middle),38,0.32863123212283657
+3,compact,41,extra_trees,shap,flank: window composition,24,0.058077777820461314
+3,compact,41,extra_trees,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.05286817175688533
+3,compact,41,extra_trees,shap,protospacer indicators: pos 16-20 (seed),19,0.5783033525154839
+3,compact,41,extra_trees,shap,protospacer indicators: pos 6-15 (middle),38,0.31075069790716936
+3,compact,41,extra_trees,permutation,flank: window composition,24,0.0343017235024403
+3,compact,41,extra_trees,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.00827818121038258
+3,compact,41,extra_trees,permutation,protospacer indicators: pos 16-20 (seed),19,0.8265888767231434
+3,compact,41,extra_trees,permutation,protospacer indicators: pos 6-15 (middle),38,0.13083121856403376
+3,compact,41,ridge,native,flank: window composition,24,0.0738973118401921
+3,compact,41,ridge,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.08522871827628001
+3,compact,41,ridge,native,protospacer indicators: pos 16-20 (seed),19,0.4824059728266136
+3,compact,41,ridge,native,protospacer indicators: pos 6-15 (middle),38,0.35846799705691434
+3,compact,41,ridge,permutation,flank: window composition,24,0.028012776548160742
+3,compact,41,ridge,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.01628999878515793
+3,compact,41,ridge,permutation,protospacer indicators: pos 16-20 (seed),19,0.7580289859247425
+3,compact,41,ridge,permutation,protospacer indicators: pos 6-15 (middle),38,0.19766823874193867
+3,compact,41,elastic_net,native,flank: window composition,24,0.0823404846685963
+3,compact,41,elastic_net,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.07841071972904651
+3,compact,41,elastic_net,native,protospacer indicators: pos 16-20 (seed),19,0.4880837563326589
+3,compact,41,elastic_net,native,protospacer indicators: pos 6-15 (middle),38,0.3511650392696984
+3,compact,41,elastic_net,permutation,flank: window composition,24,0.03678315200102077
+3,compact,41,elastic_net,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.008727779860817918
+3,compact,41,elastic_net,permutation,protospacer indicators: pos 16-20 (seed),19,0.7613851663137883
+3,compact,41,elastic_net,permutation,protospacer indicators: pos 6-15 (middle),38,0.19310390182437298
+3,compact,41,catboost,native,flank: window composition,24,0.16394332235149836
+3,compact,41,catboost,native,protospacer indicators: pos 1-5 (PAM-distal),17,0.03407537011729572
+3,compact,41,catboost,native,protospacer indicators: pos 16-20 (seed),19,0.6078587126074853
+3,compact,41,catboost,native,protospacer indicators: pos 6-15 (middle),38,0.19412259492372066
+3,compact,41,catboost,shap,flank: window composition,24,0.10465797324184653
+3,compact,41,catboost,shap,protospacer indicators: pos 1-5 (PAM-distal),17,0.04633601784466219
+3,compact,41,catboost,shap,protospacer indicators: pos 16-20 (seed),19,0.5304113424038802
+3,compact,41,catboost,shap,protospacer indicators: pos 6-15 (middle),38,0.31859466650961105
+3,compact,41,catboost,permutation,flank: window composition,24,0.05325897995729592
+3,compact,41,catboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),17,0.011612881721767188
+3,compact,41,catboost,permutation,protospacer indicators: pos 16-20 (seed),19,0.7745377709406208
+3,compact,41,catboost,permutation,protospacer indicators: pos 6-15 (middle),38,0.16059036738031615

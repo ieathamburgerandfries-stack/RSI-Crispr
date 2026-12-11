@@ -2,7 +2,7 @@
 
 Four parts, in the order the argument was built (all Finding 5), each its own files:
 
-  agreement      XGBoost's two importance methods rank its own top features at rho -0.02 and LightGBM's agree at +0.44, though the models score within 0.001: aggregated to twelve semantic blocks, do they agree?   importance_agreement.csv, importance_blocks.csv
+  agreement      XGBoost's two importance methods rank its own top features at rho -0.02 and LightGBM's agree at +0.44, though the models score within 0.001: aggregated to the fourteen semantic blocks, do they agree?   importance_agreement.csv, importance_blocks.csv
   models         "you only tried two boosted trees, and split gain is crude": five tree families, penalised linear models, native importance, SHAP and permutation    importance_model_pairs.csv, _methods.csv, _blocks.csv
   attribution    two models, different features, same score: are they disagreeing about biology? (low overlap, but a close correlate for every column the other picked)     attribution_shap.csv, attribution_summary_shap.csv (with `--importance native`: attribution.csv, attribution_summary.csv)
   faithfulness   dropping a model's top columns costs nothing: is that because they are interchangeable? Remove the quantity (a column and its correlates), not the columns     faithfulness_groups.csv, faithfulness_clusters.csv (+ _reduced)
@@ -38,7 +38,7 @@ Three explanations are possible and they have different consequences:
 (b) and (c) are not exclusive, and together they are testable. If the signal is
 spread across interchangeable columns, two models should disagree about *which
 column* while agreeing about *which block of columns*. That is the measurement
-here: the same importances, aggregated to twelve semantic blocks, compared
+here: the same importances, aggregated to the fourteen semantic blocks, compared
 between models and between methods.
 
 The blocks are chosen to be the granularity at which somebody would actually
@@ -77,6 +77,39 @@ here is explicit and falsifiable: **SHAP should show the same column-level
 instability as gain, and the same block-level stability.** If SHAP instead
 produces a ranking all models agree on, the redundancy account is wrong and
 this project has been reading its own interpretability results incorrectly.
+
+**"You are blaming the redundancy, but you only ever ran this on the redundant
+matrix."** The sharpest of the three, because the explanation names the pool as
+the cause and every number above was measured with the cause present. `--pool`
+takes the cause away a rung at a time:
+
+  full      6,580 columns; most of the published ones restate each other
+  lossless    712; design F's pool, lossless but *not* non-redundant -- 252 of
+              its 290 dinucleotide indicators are exactly the product of two of
+              its 74 mononucleotide ones, so it spends 364 columns on 74
+              columns of information
+  mono        422; the dinucleotides dropped, so the guide is encoded once
+  compact      98; 74 indicators and 24 window-composition columns, and nothing
+              restates anything -- the counterpart here of the 104-column
+              representation of `compact_model.py`
+
+The redundancy account predicts agreement rises along that ladder. It is worth
+noting that "lossless" and "non-redundant" are different properties and only the
+second is what this argument is about: design F's pool loses no information and
+restates itself heavily, which is why it is a rung and not the answer.
+
+Each rung is also narrower, and narrowing a pool raises rank agreement for
+reasons that have nothing to do with redundancy: fewer columns to disagree
+about, and a top-300 selection covering 42% of 712, or all of 98, rather than
+4.6% of 6,580. So two rungs carry a width control -- `matched` for `lossless`,
+`compact_matched` for `compact` -- which keeps the family-A columns of its rung
+and replaces the guide indicators with the same number of base columns drawn at
+random: width, selection budget and family-A columns matched, restatement left
+in. **Read a rung against its control, not against `full`,** which differs in
+both at once. `rho_column_shared` is reported for the same reason -- the rank
+correlation over the family-A columns, which a rung and its control hold in
+common -- with `n_shared` beside it, because that support is 348 columns for one
+pair and 24 for the other.
 
 Three importance methods are computed where each applies:
 
@@ -163,16 +196,22 @@ Run:
     ./run_ext.sh sgrna.interpret.importance --parts attribution --importance native --top 50      # one part, with its own flags
     ./run_ext.sh sgrna.interpret.importance --parts agreement models faithfulness --summary-only  # print the stored summaries and fit nothing
     ./run_ext.sh sgrna.interpret.importance --parts faithfulness --reduced --fixed 5 15 30        # faithfulness on the reduced representation
+    ./run_ext.sh sgrna.interpret.importance --parts models --pool lossless                        # models on design F's lossless pool
+    ./run_ext.sh sgrna.interpret.importance --parts models --pool matched --pool-seed 42          # and its width control, second draw
+    ./run_ext.sh sgrna.interpret.importance --parts models --pool compact                         # the rung where nothing restates anything
+    ./run_ext.sh sgrna.interpret.importance --parts models --pool-ladder                          # every rung and control already run, in one table
 
 Flags:
     --parts NAME [NAME ...]   which parts to run, in the order given (required); choices agreement, models, attribution, faithfulness, each described in its section above
       agreement      XGBoost against LightGBM: each model's gain importance and the permutation importance of its top 300 columns (3 repeats), compared at the level
-                     of columns and of the twelve blocks of `block_of`, per fold. Writes results/importance_agreement.csv and results/importance_blocks.csv, then
+                     of columns and of the fourteen blocks of `block_of`, per fold. Writes results/importance_agreement.csv and results/importance_blocks.csv, then
                      prints the means over folds and the share of gain per block.
       models         seven model families (XGBoost, LightGBM, random forest, extra-trees, ridge, elastic net, and CatBoost when installed) with native importance,
                      TreeSHAP (the tree models) and permutation importance (the model's top 300 columns, 2 repeats): agreement between methods within a model and
-                     between models within a method, and the share per block. Writes results/importance_model_pairs.csv, results/importance_model_methods.csv and
-                     results/importance_model_blocks.csv, then prints the summaries.
+                     between models within a method, and the share per block, on the columns `--pool` names. Writes results/importance_model_pairs.csv,
+                     results/importance_model_methods.csv and results/importance_model_blocks.csv (a pool other than `full` writes the same three names suffixed
+                     with the pool, and a width control with its draw seed too -- `_lossless`, `_matched41` -- so a narrow-pool arm never overwrites the numbers
+                     the audit pins), then prints the summaries.
       attribution    one fold (the first of a five-fold shuffled split): XGBoost and LightGBM each pick their top 300 columns by `--importance`; the top `--top` of
                      each are compared (how many are shared; |correlation| of each column only XGBoost picked with its closest column in the LightGBM set, against
                      random columns as a null; share of importance by kind of column). Always fits (ignores `--summary-only`). Writes results/attribution_shap.csv
@@ -186,6 +225,20 @@ Flags:
     --summary-only   agreement, models, faithfulness: print the stored summary from the result files and fit nothing (default: compute, then print)
     --folds N        agreement, models, faithfulness: number of cross-validation folds (default 3)
     --shap-rows N    models: validation rows sampled for SHAP (default 1000)
+    --pool {full,lossless,mono,compact,matched,compact_matched}   models: which columns the arm sees (default full). Four rungs of one ladder, each holding less
+                     restatement than the last: full, all 6,580 columns; lossless, design F's 712-column pool (the 364 non-ambiguous mono- and dinucleotide
+                     indicators plus the 348 of family A), which loses no information but spends 364 columns on 74 columns of it; mono, 422, the dinucleotides
+                     dropped; compact, 98, the 74 mononucleotide indicators and the 24 window-composition columns, where nothing restates anything. Then two width
+                     controls -- matched for lossless and compact_matched for compact -- each keeping its rung's family-A columns and drawing the same number of base
+                     columns at random, so width, selection budget and family-A columns match and the redundancy does not. Read a rung against its control, not
+                     against full, which differs in both the redundancy and the width. Each pool writes its own files.
+    --pool-seed N    models: which base columns a width control draws (default 41); part of the control's file names, so three draws keep three files
+    --pool-ladder    models: fit nothing; collect every `--pool` arm already run into one table over the five tree families, and count how much of design F's pool
+                     restates the rest of it (results/importance_restatement.csv) and why no candidate control is accuracy-matched
+                     (results/importance_pool_accuracy.csv), recomputing each arm's width, block count
+                     and shared support from `pool_columns` and raising if a stored one no longer matches. Three column-level statistics appear side by side because
+                     they differ only in support: `rho_column` over the union of the two models' top-300 sets, `rho_column_all` over every column of the pool, and
+                     `rho_column_shared` over the family-A columns a rung holds in common with its width control. Writes results/importance_pool_ladder.csv
     --top N          attribution: how many of each model's top columns are compared (default 50)
     --seed N         attribution: seed of the fold split, the models and the random control (default 41); the other parts always use 41
     --importance {native,shap}   attribution: how each model ranks its columns, native split gain or mean |SHAP| over the validation rows (default shap); also
@@ -203,8 +256,8 @@ Other modules import `block_of(name)` (the block of a column name), `shap_import
 Reads:   data/interim/base_X.npy and base_meta.json (the published matrix, cached from data/raw/ecoli_feature_matrix.csv on first use),
          data/interim/features/a_flank.csv, data/interim/v_column_mapping.json (which guide position each indicator column V... stands for), and for the summaries
          the result files named above
-Writes:  results/importance_agreement.csv, results/importance_blocks.csv, results/importance_model_pairs.csv, results/importance_model_methods.csv,
-         results/importance_model_blocks.csv, results/attribution_shap.csv, results/attribution_summary_shap.csv (or results/attribution.csv,
+Writes:  results/importance_pool_ladder.csv, results/importance_restatement.csv, results/importance_pool_accuracy.csv, results/importance_agreement.csv, results/importance_blocks.csv, results/importance_model_pairs.csv, results/importance_model_methods.csv,
+         results/importance_model_blocks.csv (and, with `--pool`, those three names suffixed `_{pool}`, a width control carrying its draw seed as well), results/attribution_shap.csv, results/attribution_summary_shap.csv (or results/attribution.csv,
          results/attribution_summary.csv), results/faithfulness_groups.csv, results/faithfulness_clusters.csv (and the `_reduced` pair with `--reduced`)
 """
 from __future__ import annotations
@@ -239,9 +292,13 @@ def _v_positions() -> dict:
 def block_of(name: str) -> str:
     """The semantic group a column belongs to.
 
-    Twelve blocks: the protospacer's one-hot indicators split into three
-    regions, the quantum descriptors split by k-mer size, the published
-    hand-named columns, and family A split by what kind of thing it measures.
+    Sixteen labels, of which fourteen occur on this matrix: the protospacer's
+    one-hot indicators split into three regions plus the unmapped ones, the
+    quantum descriptors split by k-mer size, the published hand-named columns,
+    and family A split by what kind of thing it measures. `flank: other` and
+    `other engineered` are empty here -- every family-A column matches one of
+    the four patterns above -- so the result files carry fourteen blocks, and
+    the lossless pool of `--pool` carries seven.
     """
     # Family A, by what it measures rather than where
     if name.startswith("eng.flank."):
@@ -459,6 +516,80 @@ PAIRS = OUT / "importance_model_pairs.csv"
 METHODS = OUT / "importance_model_methods.csv"
 SHARES = OUT / "importance_model_blocks.csv"
 
+POOLS = ("full", "lossless", "mono", "compact", "matched", "compact_matched")
+
+# (guide indicators to keep, family-A blocks to keep or None for all, replace the guide
+#  indicators with the same number of random base columns)
+_POOL_SPEC = {
+    "lossless":        (("monomer", "dimer"), None, False),
+    "matched":         (("monomer", "dimer"), None, True),
+    "mono":            (("monomer",),         None, False),
+    "compact":         (("monomer",), ("flank: window composition",), False),
+    "compact_matched": (("monomer",), ("flank: window composition",), True),
+}
+
+
+def _model_paths(pool: str, pool_seed: int):
+    """The three `models` files. `full` keeps the published names; every other pool gets its
+    own, so a narrow-pool arm can never overwrite the numbers the audit pins."""
+    if pool == "full":
+        return PAIRS, METHODS, SHARES
+    tag = f"{pool}{pool_seed}" if _POOL_SPEC[pool][2] else pool
+    return (OUT / f"importance_model_pairs_{tag}.csv",
+            OUT / f"importance_model_methods_{tag}.csv",
+            OUT / f"importance_model_blocks_{tag}.csv")
+
+
+def pool_columns(pool: str, names, family_of, pool_seed: int = 41) -> np.ndarray:
+    """Which columns a `models` arm sees. The argument of this module is that per-column
+    importance is ill-defined *because the matrix restates itself*, so the pool is the
+    variable that argument is about, and running only on `full` leaves it untested.
+
+    A ladder of four pools, each holding less restatement than the last:
+
+      full      6,580 columns, the 6,232 published ones plus the 348 of family A. Most of
+                the published ones restate each other.
+      lossless    712 -- design F's pool: the 364 non-ambiguous mono- and dinucleotide
+                indicators plus family A. The 20-mer is recoverable, so it loses nothing,
+                but it is *not* non-redundant: of its 290 dinucleotide indicators, 252 are
+                exactly the elementwise product of two of its 74 mononucleotide indicators
+                (the other 38 have one mononucleotide column missing from the published
+                matrix, so the identity cannot be checked). 364 columns, 74 of information.
+      mono        422 -- the dinucleotides dropped, family A intact. The guide is now
+                encoded once. Family A still summarises the same windows several ways.
+      compact      98 -- 74 mononucleotide indicators and the 24 window-composition
+                columns, and nothing restates anything. The counterpart on this matrix of
+                the 104-column compact representation of `compact_model.py`, which has 80
+                indicators where the published matrix has 74.
+
+    Each narrow pool is also *narrower*, and narrowing a pool raises rank agreement for
+    reasons that have nothing to do with redundancy: fewer columns to disagree about, and a
+    top-300 selection that covers 42% of 712, or all of 98, rather than 4.6% of 6,580. So
+    two of the rungs have a width control -- `matched` for `lossless` and `compact_matched`
+    for `compact` -- which keeps the family-A columns of the rung it controls and replaces
+    the guide indicators with the same number of base columns drawn at random, leaving the
+    width, the selection budget and the family-A columns matched and the restatement in.
+    **Read a rung against its control, not against `full`,** which differs in both at once.
+    """
+    from ..cohorts.curated_ablation import _unit_columns
+
+    family_of = np.asarray(family_of)
+    base = np.where(family_of == "base")[0]
+    extra = np.where(family_of != "base")[0]
+    if pool == "full":
+        return np.arange(len(names))
+    try:
+        units, blocks, control = _POOL_SPEC[pool]
+    except KeyError:
+        raise ValueError(f"unknown pool {pool!r}; choose from {POOLS}") from None
+    guide = np.asarray(_unit_columns([names[i] for i in base], units))
+    keep = (np.random.default_rng(pool_seed).choice(base, size=int(guide.sum()),
+                                                    replace=False)
+            if control else base[guide])
+    if blocks is not None:
+        extra = np.array([i for i in extra if block_of(names[i]) in blocks], dtype=int)
+    return np.sort(np.concatenate([keep, extra]))
+
 
 def _models(seed: int):
     """Four routes to a prediction: boosting, bagging, ordered boosting, linear."""
@@ -534,19 +665,34 @@ def _rho(a, b) -> float:
 
 def models(families=("a_flank",), seed: int = 41, n_splits: int = 3,
         n_features: int | None = None, shap_rows: int = 1000,
-        perm_repeats: int = 2, verbose: bool = True):
+        perm_repeats: int = 2, pool: str = "full", pool_seed: int = 41,
+        verbose: bool = True):
     from sklearn.model_selection import KFold
 
     from ..build.build_matrix import load_dataset
     from ..harness.run_ablation import _impute
 
     n_features = n_features or config.N_FEATURES
-    X, y, names, _, _ = load_dataset(list(families), verbose=verbose)
-    names = np.asarray(names)
+    X, y, names, _, family_of = load_dataset(list(families), verbose=verbose)
+    keep = pool_columns(pool, list(names), family_of, pool_seed)
+    X = np.ascontiguousarray(X[:, keep])
+    names = np.asarray([names[i] for i in keep])
+    # A rung and its width control hold the same family-A columns, so a rank correlation
+    # taken over those alone compares the two on identical support -- 348 columns for
+    # lossless against matched, 24 for compact against compact_matched, recorded as
+    # `n_shared` because the support differs between the two pairs and a statistic whose
+    # support moved is not the same statistic. `rho_column` is taken over the union of the
+    # two models' top sets, which is a different set of columns in every arm, so it answers
+    # the question only within one arm. Neither is meaningful for permutation importance,
+    # which is zero by construction outside the top 300, so over the family-A columns it is
+    # mostly ties.
+    shared = np.where(np.asarray(family_of)[keep] != "base")[0]
     blocks = np.array([block_of(n) for n in names])
     labels = sorted(set(blocks))
+    pairs_out, methods_out, shares_out = _model_paths(pool, pool_seed)
     if verbose:
-        print(f"  {X.shape[1]:,} columns in {len(labels)} blocks")
+        print(f"  pool {pool} (seed {pool_seed}): {X.shape[1]:,} columns in "
+              f"{len(labels)} blocks, {len(shared)} from family A", flush=True)
 
     pair_rows, method_rows, share_rows = [], [], []
     kf = KFold(n_splits=n_splits, shuffle=True, random_state=seed)
@@ -586,7 +732,8 @@ def models(families=("a_flank",), seed: int = 41, n_splits: int = 3,
             for m1, m2 in itertools.combinations(avail, 2):
                 t = tops[name]
                 method_rows.append(dict(
-                    fold=fold, model=name, method_a=m1, method_b=m2,
+                    fold=fold, pool=pool, pool_seed=pool_seed, n_columns=X.shape[1],
+                    model=name, method_a=m1, method_b=m2,
                     rho_column=_rho(imp[(name, m1)][t], imp[(name, m2)][t]),
                     rho_block=_rho(
                         pd.Series(imp[(name, m1)]).groupby(blocks).sum()
@@ -605,9 +752,20 @@ def models(families=("a_flank",), seed: int = 41, n_splits: int = 3,
                 ga = pd.Series(ia).groupby(blocks).sum().reindex(labels).fillna(0.0)
                 gb = pd.Series(ib).groupby(blocks).sum().reindex(labels).fillna(0.0)
                 pair_rows.append(dict(
-                    fold=fold, method=method, model_a=a, model_b=b,
+                    fold=fold, pool=pool, pool_seed=pool_seed, n_columns=X.shape[1],
+                    n_blocks=len(labels), method=method, model_a=a, model_b=b,
                     rho_a=score[a], rho_b=score[b],
                     rho_column=_rho(ia[union], ib[union]),
+                    # Three supports, because the support is what the statistic turns on.
+                    # `rho_column` is the union of the two top-300 sets -- the top of each
+                    # ranking on a wide pool, but the entire pool once the pool is narrower
+                    # than the budget, which is a different question wearing the same name.
+                    # `rho_column_all` always asks about the whole pool, and
+                    # `rho_column_shared` about the family-A columns a rung shares with its
+                    # control, so the three are comparable in different directions.
+                    rho_column_all=_rho(ia, ib),
+                    rho_column_shared=_rho(ia[shared], ib[shared]),
+                    n_shared=len(shared), n_union=len(union),
                     rho_block=_rho(ga, gb),
                     selected_overlap=len(sa & sb),
                     selected_kuncheva=kuncheva(sa, sb, X.shape[1]),
@@ -619,33 +777,44 @@ def models(families=("a_flank",), seed: int = 41, n_splits: int = 3,
             tot = g.sum()
             for lab in labels:
                 share_rows.append(dict(
-                    fold=fold, model=name, method=method, block=lab,
+                    fold=fold, pool=pool, pool_seed=pool_seed,
+                    model=name, method=method, block=lab,
                     n_cols=int((blocks == lab).sum()),
                     share=float(g[lab] / tot) if tot else 0.0,
                 ))
 
-        pd.DataFrame(pair_rows).to_csv(PAIRS, index=False)
-        pd.DataFrame(method_rows).to_csv(METHODS, index=False)
-        pd.DataFrame(share_rows).to_csv(SHARES, index=False)
+        pd.DataFrame(pair_rows).to_csv(pairs_out, index=False)
+        pd.DataFrame(method_rows).to_csv(methods_out, index=False)
+        pd.DataFrame(share_rows).to_csv(shares_out, index=False)
 
     return (pd.DataFrame(pair_rows), pd.DataFrame(method_rows),
             pd.DataFrame(share_rows))
 
 
-def models_summary():
-    pairs = pd.read_csv(PAIRS)
-    meth = pd.read_csv(METHODS)
-    sh = pd.read_csv(SHARES)
+def models_summary(pool: str = "full", pool_seed: int = 41):
+    pairs_out, methods_out, shares_out = _model_paths(pool, pool_seed)
+    pairs = pd.read_csv(pairs_out)
+    meth = pd.read_csv(methods_out)
+    sh = pd.read_csv(shares_out)
+
+    # `rho_column_shared` was added with the pool arms, so the stored full-pool files do not
+    # carry it; printing it only where it exists keeps `--pool full --summary-only` working
+    # on the files the audit pins rather than failing on a missing column.
+    cols = ["rho_column", "rho_block", "selected_overlap", "selected_kuncheva"]
+    for i, c in enumerate(("rho_column_all", "rho_column_shared")):
+        if c in pairs:
+            cols.insert(1 + i, c)
+    n_cols = int(pairs["n_columns"].iloc[0]) if "n_columns" in pairs else None
+    print(f"\n== pool {pool}"
+          + (f" (seed {pool_seed})" if pool == "matched" else "")
+          + (f", {n_cols:,} columns" if n_cols else "") + " ==")
 
     print("\n== between models, same method (mean over folds and pairs) ==")
-    print(pairs.groupby("method")[["rho_column", "rho_block",
-                                   "selected_overlap", "selected_kuncheva"]]
-          .mean().round(3).to_string())
+    print(pairs.groupby("method")[cols].mean().round(3).to_string())
 
     print("\n== between models, per pair (native importance) ==")
     nat = pairs[pairs["method"] == "native"]
-    print(nat.groupby(["model_a", "model_b"])[["rho_column", "rho_block",
-                                               "selected_overlap"]]
+    print(nat.groupby(["model_a", "model_b"])[[c for c in cols if c != "selected_kuncheva"]]
           .mean().round(3).to_string())
 
     print("\n== within one model, between its methods ==")
@@ -658,6 +827,182 @@ def models_summary():
     piv["n_cols"] = sh.groupby("block")["n_cols"].first()
     print(piv.sort_values("xgboost", ascending=False).to_string())
     return pairs, meth, sh
+
+
+LADDER = OUT / "importance_pool_ladder.csv"
+RESTATEMENT = OUT / "importance_restatement.csv"
+POOL_ACCURACY = OUT / "importance_pool_accuracy.csv"
+
+# Which rung each width control controls. A control is only readable beside its own rung:
+# same width, same selection budget, same family-A columns, restatement left in.
+_CONTROLS = {"matched": "lossless", "compact_matched": "compact"}
+
+
+def pool_accuracy_probe(seed: int = 41, verbose: bool = True) -> pd.DataFrame:
+    """Why there is no accuracy-matched redundant control on this matrix.
+
+    The width controls of `pool_columns` match width, budget and family A but not predictive
+    power, which is the one confound the ladder cannot remove, so the obvious next control is
+    a pool that is redundant *and* as informative as the lossless one. The candidate is the
+    trimer indicators: they restate the monomers and each other, and they encode the guide.
+    This fits one fold of XGBoost on each candidate to show they do not qualify -- a random
+    subset of trimers covers each position too sparsely to encode the 20-mer, so it lands
+    near the random-base control rather than near the lossless pool. One fold and one model,
+    because the question is only whether the accuracies match; the ladder's `model_rho` is
+    the properly measured figure for the arms that were run.
+    """
+    import xgboost as xgb
+    from sklearn.model_selection import KFold
+
+    from ..build.build_matrix import load_dataset
+    from ..cohorts.curated_ablation import _unit_columns
+    from ..harness.run_ablation import _impute, champion_params
+
+    X, y, names, _, family_of = load_dataset(["a_flank"], verbose=False)
+    fo = np.asarray(family_of)
+    base, extra = np.where(fo == "base")[0], np.where(fo != "base")[0]
+    bn = [names[i] for i in base]
+    md = base[np.asarray(_unit_columns(bn, ("monomer", "dimer")))]
+    tri = base[np.asarray(_unit_columns(bn, ("trimer",)))]
+    tr, va = next(iter(KFold(n_splits=3, shuffle=True, random_state=seed).split(X)))
+
+    def rho(cols):
+        A, B = _impute(X[np.ix_(tr, cols)], X[np.ix_(va, cols)])
+        m = xgb.XGBRegressor(**champion_params(seed)).fit(A, y[tr])
+        return float(spearmanr(y[va], m.predict(B)).statistic)
+
+    rows = [dict(pool="lossless", draw=0, n_columns=len(md) + len(extra),
+                 spearman=rho(np.sort(np.concatenate([md, extra]))))]
+    for kind, pick_from in (("matched_trimer", tri), ("matched_base", base)):
+        for d in (41, 42, 43):
+            pick = np.random.default_rng(d).choice(pick_from, size=len(md), replace=False)
+            rows.append(dict(pool=kind, draw=d, n_columns=len(pick) + len(extra),
+                             spearman=rho(np.sort(np.concatenate([pick, extra])))))
+    out = pd.DataFrame(rows)
+    out.to_csv(POOL_ACCURACY, index=False)
+    if verbose:
+        print("\n== one fold of XGBoost on each candidate control (why none is "
+              "accuracy-matched) ==")
+        print(out.round(4).to_string(index=False))
+    return out
+
+
+def restatement_audit(verbose: bool = True) -> pd.DataFrame:
+    """How much of design F's "lossless" pool restates the rest of it, counted exactly.
+
+    A dinucleotide indicator for bases (x, y) at positions (i, i+1) should be the elementwise
+    product of the mononucleotide indicators for x at i and y at i+1. Where both of those
+    columns exist in the published matrix, this checks that identity row by row. It is the
+    measurement behind the claim that the pool loses no information and still restates
+    itself: lossless and non-redundant are different properties, and only the second is what
+    the importance argument turns on.
+    """
+    from ..build import decode_v_columns as dv
+    from ..build.build_matrix import load_dataset
+    from ..cohorts.curated_ablation import _unit_columns
+
+    X, _, names, _, family_of = load_dataset(["a_flank"], verbose=False)
+    base = np.where(np.asarray(family_of) == "base")[0]
+    bn = [names[i] for i in base]
+    Xb = X[:, base]
+    mp = dv.load()["mapping"]
+    at = {}
+    for i in np.where(np.asarray(_unit_columns(bn, ("monomer",))))[0]:
+        m = mp[bn[i]]
+        at[(m["position"], m["kmer"])] = i
+    di = np.where(np.asarray(_unit_columns(bn, ("dimer",))))[0]
+    checkable = exact = 0
+    for i in di:
+        m = mp[bn[i]]
+        a, b = at.get((m["position"], m["kmer"][0])), at.get((m["position"] + 1, m["kmer"][1]))
+        if a is None or b is None:
+            continue
+        checkable += 1
+        ok = (np.isfinite(Xb[:, i]) & np.isfinite(Xb[:, a]) & np.isfinite(Xb[:, b]))
+        exact += int(np.array_equal(Xb[ok, i], Xb[ok, a] * Xb[ok, b]))
+    out = pd.DataFrame([dict(n_monomer=len(at), n_dimer=len(di), n_checkable=checkable,
+                             n_exact_product=exact, n_unverifiable=len(di) - checkable)])
+    out.to_csv(RESTATEMENT, index=False)
+    if verbose:
+        r = out.iloc[0]
+        print(f"\n== restatement inside design F's pool ==\n  {r.n_dimer} dinucleotide "
+              f"indicators against {r.n_monomer} mononucleotide ones; {r.n_exact_product} of "
+              f"the {r.n_checkable} whose two mononucleotide columns both exist are exactly "
+              f"their product,\n  and {r.n_unverifiable} cannot be checked because one of "
+              f"those columns is absent from the published matrix")
+    return out
+
+
+def pool_ladder(verbose: bool = True) -> pd.DataFrame:
+    """One table over every `--pool` arm that has been run: the redundancy ladder.
+
+    The five tree families only (10 pairs), which is the set the report tabulates and the
+    only one for which SHAP is defined. Widths and block counts are recomputed from
+    `pool_columns` rather than read from the files, so an arm run before a column existed
+    still gets its width, and an arm that has one is cross-checked against it.
+    """
+    from ..build.build_matrix import load_dataset
+
+    _, _, names, _, family_of = load_dataset(["a_flank"], verbose=False)
+    trees = {"catboost", "extra_trees", "lightgbm", "random_forest", "xgboost"}
+    rows = []
+    for pool in POOLS:
+        for pool_seed in ((41, 42, 43) if pool in _CONTROLS else (41,)):
+            f = _model_paths(pool, pool_seed)[0]
+            if not f.exists():
+                continue
+            keep = pool_columns(pool, list(names), family_of, pool_seed)
+            n_cols = len(keep)
+            n_blocks = len({block_of(names[i]) for i in keep})
+            n_shared = int((np.asarray(family_of)[keep] != "base").sum())
+            d = pd.read_csv(f)
+            # Widths and supports are recomputed, never read: the arms run before a column
+            # existed would otherwise show a blank where the number is perfectly knowable,
+            # and an arm that does carry it gets checked against the pool as defined now.
+            for col, val in (("n_columns", n_cols), ("n_shared", n_shared)):
+                if col in d and int(d[col].iloc[0]) != val:
+                    raise ValueError(f"{f.name}: stored {col} {int(d[col].iloc[0])} but "
+                                     f"{pool}/{pool_seed} gives {val}")
+            t = d[d.model_a.isin(trees) & d.model_b.isin(trees)]
+            for meth in ("native", "shap", "permutation"):
+                g = t[t.method == meth]
+                if not len(g):
+                    continue
+                per_fold = g.groupby("fold")["rho_column"].mean()
+                rows.append(dict(
+                    pool=pool, controls=_CONTROLS.get(pool, ""), pool_seed=pool_seed,
+                    n_columns=n_cols, n_blocks=n_blocks, method=meth,
+                    pairs=len(g) // g.fold.nunique(), folds=int(g.fold.nunique()),
+                    rho_column=g.rho_column.mean(), rho_column_sd=float(per_fold.std()),
+                    rho_column_all=(g.rho_column_all.mean()
+                                    if "rho_column_all" in g else np.nan),
+                    rho_column_shared=(g.rho_column_shared.mean()
+                                       if "rho_column_shared" in g else np.nan),
+                    n_shared=n_shared,
+                    n_union=(float(g.n_union.mean()) if "n_union" in g else np.nan),
+                    rho_block=g.rho_block.mean(),
+                    selected_kuncheva=g.selected_kuncheva.mean(),
+                    model_rho=float(pd.concat([g.rho_a, g.rho_b]).mean()),
+                ))
+    restatement_audit(verbose=verbose)
+    pool_accuracy_probe(verbose=verbose)
+    out = pd.DataFrame(rows)
+    out.to_csv(LADDER, index=False)
+    if verbose and len(out):
+        print("\n== the redundancy ladder: five tree families, 10 pairs, "
+              "mean over folds and pairs ==")
+        # `folds` is shown because an arm still running averages over the folds it has
+        # written, and a mean over one fold must not pass for a mean over three.
+        show = ["pool", "controls", "pool_seed", "folds", "n_columns", "n_blocks", "method",
+                "rho_column", "n_union", "rho_column_all", "rho_column_shared", "n_shared",
+                "rho_block", "selected_kuncheva", "model_rho"]
+        print(out[show].round(3).to_string(index=False))
+        print("\n  read a control beside its own rung only; `rho_column_shared` is over the "
+              "family-A columns a rung\n  and its control hold in common (`n_shared`), and "
+              "is not meaningful for permutation importance,\n  which is zero outside the "
+              "top 300; `selected_kuncheva` is NaN where the pool is no wider than\n  the "
+              "300-column budget, because then there is no selection to overlap")
+    return out
 
 
 # ======================================================================================================  attribution
@@ -831,7 +1176,16 @@ FAITH_CLUSTERS_REDUCED_OUT = OUT / "faithfulness_clusters_reduced.csv"
 def reduced_columns(names, family_of) -> np.ndarray:
     """The §10 reduced representation: mono + di indicators, the 63 leftovers,
     and family A. Restricting to it removes most of the restatement, so a
-    faithfulness test run here is not protected by redundancy."""
+    faithfulness test run here is not protected by redundancy.
+
+    Not the same set as `pool_columns("lossless")`, which `--pool` uses: this one is 775
+    columns and that one 712, and the lossless pool is a strict subset -- the 63 columns
+    only this one holds are the `published hand-named` and `protospacer indicators:
+    unmapped` blocks. Both are kept because each belongs to a stored result (this to
+    `faithfulness_groups_reduced.csv`, that to the `_lossless` model files), and neither
+    should be quoted as the other. Note also that neither is non-redundant: 252 of the 290
+    dinucleotide indicators both of them carry are exactly the product of two mononucleotide
+    indicators. For a pool where nothing restates anything, see `--pool compact`."""
     from .representation import column_sets
 
     family_of = np.asarray(family_of)
@@ -1037,6 +1391,10 @@ def main(argv=None) -> int:
     ap.add_argument("--summary-only", action="store_true", help="agreement, models, faithfulness: print the stored summary, fit nothing")
     ap.add_argument("--folds", type=int, default=3, help="agreement, models, faithfulness")
     ap.add_argument("--shap-rows", type=int, default=1000, help="models")
+    ap.add_argument("--pool", choices=POOLS, default="full",
+                    help="models: which columns the arm sees -- a rung of the redundancy ladder (full, lossless, mono, compact) or a rung's width control (matched, compact_matched)")
+    ap.add_argument("--pool-seed", type=int, default=41, help="models: which base columns a width control draws")
+    ap.add_argument("--pool-ladder", action="store_true", help="models: fit nothing; collect every pool arm already run into one table")
     ap.add_argument("--top", type=int, default=50, help="attribution")
     ap.add_argument("--seed", type=int, default=41, help="attribution")
     ap.add_argument("--importance", choices=["native", "shap"], default="shap", help="attribution")
@@ -1051,9 +1409,13 @@ def main(argv=None) -> int:
                 agreement(n_splits=a.folds)
             agreement_summary()
         elif part == "models":
+            if a.pool_ladder:
+                pool_ladder()
+                continue
             if not a.summary_only:
-                models(n_splits=a.folds, shap_rows=a.shap_rows)
-            models_summary()
+                models(n_splits=a.folds, shap_rows=a.shap_rows, pool=a.pool,
+                       pool_seed=a.pool_seed)
+            models_summary(pool=a.pool, pool_seed=a.pool_seed)
         elif part == "attribution":
             attribution(top=a.top, seed=a.seed, importance=a.importance)
         else:

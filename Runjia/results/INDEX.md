@@ -22,7 +22,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**467 files** in 23 groups.
+**497 files** in 23 groups.
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
 
@@ -139,6 +139,9 @@ Within a group the order is alphabetical.
 | `importance_model_blocks.csv` | 58.1 | cited | `importance`, `report_checks_R3` | fold, model, method, block, n_cols, share |
 | `importance_model_methods.csv` | 3.4 | receipt | `importance` | fold, model, method_a, method_b, rho_column, rho_block |
 | `importance_model_pairs.csv` | 20.0 | audited | `importance`, `report_checks_R3` | fold, method, model_a, model_b, rho_a, rho_b, rho_column … |
+| `importance_pool_accuracy.csv` | 0.3 | audited | `importance` | pool, draw, n_columns, spearman |
+| `importance_pool_ladder.csv` | 5.3 | audited | `importance` | pool, controls, pool_seed, n_columns, n_blocks, method, pairs … |
+| `importance_restatement.csv` | 0.1 | audited | `importance` | n_monomer, n_dimer, n_checkable, n_exact_product, n_unverifiable |
 | `interp_compare_cross_model.csv` | 0.3 | audited | `vs_crisprhal_interpret`, `paper_numbers_B` | a, b, spearman |
 | `interp_compare_faithfulness.csv` | 2.7 | audited | `vs_crisprhal_interpret`, `paper_numbers_B`, `report_checks_R1`, `report_checks_R3` | n, attribution, pearson, se, subsets, rows, model … |
 | `interp_compare_faithfulness_diff.csv` | 1.1 | audited | `vs_crisprhal_interpret`, `report_checks_R3` | n, model, pearson, crisprhal, diff, lo, hi |
@@ -574,6 +577,33 @@ Within a group the order is alphabetical.
 | `human_shape_ablation_locus_n900.csv` | 0.9 | audited | — | arm, n, n_cols, n_ext, spearman, spearman_sd, r2 … |
 | `human_transfer.csv` | 0.7 | cited | — | arm, rho, sd, n_train, n_test, seed |
 | `import_check.json` | 0.3 | audited | — |  |
+| `importance_model_blocks_compact.csv` | 20.7 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |
+| `importance_model_blocks_compact_matched41.csv` | 47.9 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |
+| `importance_model_blocks_compact_matched42.csv` | 37.6 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |
+| `importance_model_blocks_compact_matched43.csv` | 47.9 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |
+| `importance_model_blocks_lossless.csv` | 34.6 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |
+| `importance_model_blocks_matched41.csv` | 61.8 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |
+| `importance_model_blocks_matched42.csv` | 66.0 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |
+| `importance_model_blocks_matched43.csv` | 66.1 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |
+| `importance_model_blocks_mono.csv` | 33.1 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |
+| `importance_model_methods_compact.csv` | 3.6 | receipt | — | fold, pool, pool_seed, n_columns, model, method_a, method_b … |
+| `importance_model_methods_compact_matched41.csv` | 4.4 | receipt | — | fold, pool, pool_seed, n_columns, model, method_a, method_b … |
+| `importance_model_methods_compact_matched42.csv` | 4.5 | receipt | — | fold, pool, pool_seed, n_columns, model, method_a, method_b … |
+| `importance_model_methods_compact_matched43.csv` | 4.5 | receipt | — | fold, pool, pool_seed, n_columns, model, method_a, method_b … |
+| `importance_model_methods_lossless.csv` | 4.2 | receipt | — | fold, pool, pool_seed, n_columns, model, method_a, method_b … |
+| `importance_model_methods_matched41.csv` | 4.2 | receipt | — | fold, pool, pool_seed, n_columns, model, method_a, method_b … |
+| `importance_model_methods_matched42.csv` | 4.2 | receipt | — | fold, pool, pool_seed, n_columns, model, method_a, method_b … |
+| `importance_model_methods_matched43.csv` | 4.1 | receipt | — | fold, pool, pool_seed, n_columns, model, method_a, method_b … |
+| `importance_model_methods_mono.csv` | 3.9 | receipt | — | fold, pool, pool_seed, n_columns, model, method_a, method_b … |
+| `importance_model_pairs_compact.csv` | 25.0 | receipt | — | fold, pool, pool_seed, n_columns, n_blocks, method, model_a … |
+| `importance_model_pairs_compact_matched41.csv` | 27.2 | receipt | — | fold, pool, pool_seed, n_columns, n_blocks, method, model_a … |
+| `importance_model_pairs_compact_matched42.csv` | 27.4 | receipt | — | fold, pool, pool_seed, n_columns, n_blocks, method, model_a … |
+| `importance_model_pairs_compact_matched43.csv` | 27.2 | receipt | — | fold, pool, pool_seed, n_columns, n_blocks, method, model_a … |
+| `importance_model_pairs_lossless.csv` | 29.6 | audited | — | fold, pool, pool_seed, n_columns, n_blocks, method, model_a … |
+| `importance_model_pairs_matched41.csv` | 30.1 | receipt | — | fold, pool, pool_seed, n_columns, n_blocks, method, model_a … |
+| `importance_model_pairs_matched42.csv` | 30.0 | receipt | — | fold, pool, pool_seed, n_columns, n_blocks, method, model_a … |
+| `importance_model_pairs_matched43.csv` | 30.0 | receipt | — | fold, pool, pool_seed, n_columns, n_blocks, method, model_a … |
+| `importance_model_pairs_mono.csv` | 29.3 | receipt | — | fold, pool, pool_seed, n_columns, n_blocks, method, model_a … |
 | `inference_t4.csv` | 0.8 | cited | — | model, device, n_guides, latency_ms, guides_per_s, cold_start_s, source |
 | `kmer_order_noselect.csv` | 0.6 | cited | — | arm, n_columns, spearman, sd |
 | `mix_configs_et.json` | 0.3 | receipt | — |  |

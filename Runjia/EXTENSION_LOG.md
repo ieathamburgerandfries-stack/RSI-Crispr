@@ -3688,3 +3688,70 @@ Marks re-counted in both live tabs afterwards: **eleven ♄** (five in the repor
 marker has done its work a third time -- the teammate rewrote all three 🜸 passages of that morning in their own words and took
 the marks off -- so `PAPER_EDITS.md` now carries one outstanding entry where it carried three, and `paper_marks.py` no longer pins
 the matched-folds statistics the Doc has stopped making. A pin for a claim a document no longer makes is a pin that cannot fail.
+
+## 97. The redundancy explanation of the importance instability does not survive a width control (11 Dec; the user: "before saying anything about interpretability, use the no-redundancy featurisation", then "build it")
+
+**Verified, and it overturns a claim the report had been making.** The section *A non-redundant representation is
+readable column by column* rested on two figures -- SHAP agreeing between the five tree families at 0.872 per column on
+the 104-column compact representation against 0.496 on the published matrix -- and read the difference as the
+redundancy's doing. `importance.py --pool` now runs the seven-family protocol on a ladder of pools cut from the same
+matrix, on the same folds, seed, models and 300-column budget, with a **width-matched control** beside two rungs: the
+control keeps its rung's family-A columns and replaces the rung's guide indicators with the same number of published
+base columns drawn at random, so width, budget and family A are matched and the restatement is left in. Agreement below
+is over **every column of the pool**, meaned over the 10 tree-family pairs and 3 folds
+(`importance_pool_ladder.csv`, 30 rows).
+
+| pool | columns | model rho | gain | SHAP | permutation |
+|---|---:|---:|---:|---:|---:|
+| `lossless` -- design F's pool | 712 | 0.558 | 0.586 | 0.700 | 0.326 |
+| its width control, 3 draws | 712 | 0.335-0.470 | 0.701-0.718 | 0.772-0.786 | 0.184-0.236 |
+| `mono` -- dinucleotides dropped | 422 | 0.509 | 0.485 | 0.684 | 0.317 |
+| `compact` -- 74 indicators, 24 composition columns | 98 | 0.497 | 0.587 | **0.849** | 0.783 |
+| its width control, 3 draws | 98 | 0.164-0.384 | 0.808-0.822 | **0.923-0.938** | 0.526-0.575 |
+
+Three results, and the first is the one that retires the claim.
+
+**The redundant control agrees more about columns than the pool it controls**, on gain and on SHAP, at both widths and
+in all six draws -- by 0.08 on SHAP at each width and by 0.12 and 0.23 on gain. Taking the restatement out does not
+stabilise a per-column reading.
+
+**The 0.496-against-0.872 contrast is a support step and a width step, with nothing left over.** The two numbers were
+never comparable: 0.496 is a correlation over the union of the two models' top-300 sets, 446 of 6,580 columns (600 less
+the 154.1 they pick in common), while 0.872 is over a whole 104-column pool, `compact_model.py` having no selection step
+at all. Widening the support of one unchanged fit from its top 404 columns to all 712 moves SHAP agreement 0.572 ->
+0.700, and narrowing the pool 712 -> 98 at that whole-pool statistic moves it 0.700 -> 0.849: +0.128 then +0.149, which
+is the entire gap. The `compact` rung reproduces the published figure paired, at 0.849 against 0.872.
+
+**Design F's pool is lossless and still restates itself**, which is why it sits at the bottom of the ladder and why
+"lossless" was the wrong word for this argument. 252 of its 290 dinucleotide indicators are exactly the elementwise
+product of two of its 74 mononucleotide indicators, on every non-missing row; the other 38 cannot be checked because one
+of their mononucleotide columns is absent from the published matrix (`importance_restatement.csv`). The pool spends 364
+columns on 74 columns of information.
+
+The one method that **does** reward a non-redundant pool is **permutation importance**, alone among the three in being
+defined against held-out accuracy: +0.12 at 712 columns and +0.23 at 98, every control draw below its rung. Where a
+column has a near-copy, permuting it removes no information and the measurement is suppressed.
+
+**The confound, and why the 712-column half of the table survives it.** A width control is also a less predictive pool,
+and a weaker signal would push gain and SHAP up and permutation down, which is the pattern seen -- so predictive power
+had to be checked before any of the six differences could be read. At 712 columns two of the three draws come within
+0.09 and 0.10 rho of their rung on the five-family mean (0.470, 0.454 against 0.558) and within 0.05 and 0.06 on XGBoost
+alone (0.542, 0.529 against 0.592, one fold, `importance_pool_accuracy.csv`), and those two draws still agree more than
+the rung -- 0.710 and 0.701 on gain, 0.772 and 0.773 on SHAP. At 98 columns all three controls score 0.164 to 0.384
+against 0.497, so that half is the confounded half and the conclusion rests on the other. A deliberately *more*
+informative redundant pool was tried and is worse: 364 random trimer indicators with family A reach 0.391 to 0.408,
+below the random-base draws, a sparse trimer subset having stopped encoding the 20-mer.
+
+**Two corrections to the module while it was open.** `block_of` and three places in the header said the importances are
+aggregated to **twelve** semantic blocks; both result files carry **fourteen**, and the published matrix leaves two of
+the sixteen possible labels empty. The report already said 14 in both places it matters, so only the code was wrong.
+And `reduced_columns`, which `faithfulness --reduced` uses, is **775** columns where `--pool lossless` is **712**: the
+lossless pool is a strict subset and the 63 extra are the `published hand-named` and `protospacer indicators: unmapped`
+blocks. Both are kept, each backing a stored result, and neither should be quoted as the other.
+
+The open-question disclaimer under the cost table is replaced by the measurement it was waiting for: gain importance
+agrees between tree families at 0.050 on the full matrix and 0.183 on design F's pool by column, and at 0.531 and 0.576
+by block, where SHAP reaches 0.496 and 0.572 by column and 0.800 and 0.914 by block. The block-level reading ports
+across libraries on either pool; the per-column gain reading ports on neither, and taking the restatement out does not
+change that. The claim in the Doc is confined to the *Draft material not in the main text* tab -- the live report and
+appendix tabs do not carry it -- so nothing was marked.

@@ -1,0 +1,400 @@
+fold,pool,pool_seed,model,method,block,n_cols,share
+1,lossless,41,xgboost,native,flank: bases within 10 nt,104,0.11662960084385568
+1,lossless,41,xgboost,native,flank: quantum within 10 nt,156,0.17898264010856266
+1,lossless,41,xgboost,native,flank: window composition,24,0.041721583836715426
+1,lossless,41,xgboost,native,flank: window quantum,64,0.10261390875503958
+1,lossless,41,xgboost,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.09209217169222357
+1,lossless,41,xgboost,native,protospacer indicators: pos 16-20 (seed),80,0.2508464773525634
+1,lossless,41,xgboost,native,protospacer indicators: pos 6-15 (middle),189,0.2171136174110397
+1,lossless,41,xgboost,shap,flank: bases within 10 nt,104,0.07691411302640587
+1,lossless,41,xgboost,shap,flank: quantum within 10 nt,156,0.17508062256543988
+1,lossless,41,xgboost,shap,flank: window composition,24,0.030968659003231386
+1,lossless,41,xgboost,shap,flank: window quantum,64,0.10589405874304483
+1,lossless,41,xgboost,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.04761326973721701
+1,lossless,41,xgboost,shap,protospacer indicators: pos 16-20 (seed),80,0.34268348288572237
+1,lossless,41,xgboost,shap,protospacer indicators: pos 6-15 (middle),189,0.22084579403893861
+1,lossless,41,xgboost,permutation,flank: bases within 10 nt,104,0.06757453411066242
+1,lossless,41,xgboost,permutation,flank: quantum within 10 nt,156,0.06955377248618594
+1,lossless,41,xgboost,permutation,flank: window composition,24,0.004807233556090809
+1,lossless,41,xgboost,permutation,flank: window quantum,64,0.007995917329025123
+1,lossless,41,xgboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.024752737289214927
+1,lossless,41,xgboost,permutation,protospacer indicators: pos 16-20 (seed),80,0.6662493261071587
+1,lossless,41,xgboost,permutation,protospacer indicators: pos 6-15 (middle),189,0.15906647912166208
+1,lossless,41,lightgbm,native,flank: bases within 10 nt,104,0.04637901539631249
+1,lossless,41,lightgbm,native,flank: quantum within 10 nt,156,0.24425014255844896
+1,lossless,41,lightgbm,native,flank: window composition,24,0.07127922448203763
+1,lossless,41,lightgbm,native,flank: window quantum,64,0.2927200152062346
+1,lossless,41,lightgbm,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.048089716783881395
+1,lossless,41,lightgbm,native,protospacer indicators: pos 16-20 (seed),80,0.1670785021858962
+1,lossless,41,lightgbm,native,protospacer indicators: pos 6-15 (middle),189,0.13020338338718876
+1,lossless,41,lightgbm,shap,flank: bases within 10 nt,104,0.07682402683751123
+1,lossless,41,lightgbm,shap,flank: quantum within 10 nt,156,0.17636646882910464
+1,lossless,41,lightgbm,shap,flank: window composition,24,0.032433528453360776
+1,lossless,41,lightgbm,shap,flank: window quantum,64,0.10666212941512536
+1,lossless,41,lightgbm,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.049199204312427185
+1,lossless,41,lightgbm,shap,protospacer indicators: pos 16-20 (seed),80,0.34468029635433906
+1,lossless,41,lightgbm,shap,protospacer indicators: pos 6-15 (middle),189,0.21383434579813185
+1,lossless,41,lightgbm,permutation,flank: bases within 10 nt,104,0.06504364473302116
+1,lossless,41,lightgbm,permutation,flank: quantum within 10 nt,156,0.06394816457923602
+1,lossless,41,lightgbm,permutation,flank: window composition,24,-0.0027293768317937
+1,lossless,41,lightgbm,permutation,flank: window quantum,64,0.01188802793736186
+1,lossless,41,lightgbm,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.026482404783056798
+1,lossless,41,lightgbm,permutation,protospacer indicators: pos 16-20 (seed),80,0.6863215532800873
+1,lossless,41,lightgbm,permutation,protospacer indicators: pos 6-15 (middle),189,0.14904558151903063
+1,lossless,41,random_forest,native,flank: bases within 10 nt,104,0.05148036630863993
+1,lossless,41,random_forest,native,flank: quantum within 10 nt,156,0.31840032675844465
+1,lossless,41,random_forest,native,flank: window composition,24,0.07588983740989759
+1,lossless,41,random_forest,native,flank: window quantum,64,0.3234397665754201
+1,lossless,41,random_forest,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.01937495772261692
+1,lossless,41,random_forest,native,protospacer indicators: pos 16-20 (seed),80,0.1470456322817357
+1,lossless,41,random_forest,native,protospacer indicators: pos 6-15 (middle),189,0.06436911294324524
+1,lossless,41,random_forest,shap,flank: bases within 10 nt,104,0.0644520715007429
+1,lossless,41,random_forest,shap,flank: quantum within 10 nt,156,0.22215043261055883
+1,lossless,41,random_forest,shap,flank: window composition,24,0.039175133487267394
+1,lossless,41,random_forest,shap,flank: window quantum,64,0.1491191846473621
+1,lossless,41,random_forest,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.02000564115820687
+1,lossless,41,random_forest,shap,protospacer indicators: pos 16-20 (seed),80,0.37795882711434103
+1,lossless,41,random_forest,shap,protospacer indicators: pos 6-15 (middle),189,0.12713870948152073
+1,lossless,41,random_forest,permutation,flank: bases within 10 nt,104,0.0369177701924056
+1,lossless,41,random_forest,permutation,flank: quantum within 10 nt,156,0.051354220467677555
+1,lossless,41,random_forest,permutation,flank: window composition,24,-0.014999542328176733
+1,lossless,41,random_forest,permutation,flank: window quantum,64,-0.12629780814639974
+1,lossless,41,random_forest,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,-0.0005205986261007406
+1,lossless,41,random_forest,permutation,protospacer indicators: pos 16-20 (seed),80,0.9031777639562855
+1,lossless,41,random_forest,permutation,protospacer indicators: pos 6-15 (middle),189,0.1503681944843086
+1,lossless,41,extra_trees,native,flank: bases within 10 nt,104,0.16688168326212297
+1,lossless,41,extra_trees,native,flank: quantum within 10 nt,156,0.2174219367708579
+1,lossless,41,extra_trees,native,flank: window composition,24,0.03312923552242277
+1,lossless,41,extra_trees,native,flank: window quantum,64,0.08914652838174565
+1,lossless,41,extra_trees,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.0560706976408764
+1,lossless,41,extra_trees,native,protospacer indicators: pos 16-20 (seed),80,0.2765695082153707
+1,lossless,41,extra_trees,native,protospacer indicators: pos 6-15 (middle),189,0.16078041020660377
+1,lossless,41,extra_trees,shap,flank: bases within 10 nt,104,0.12196433256578153
+1,lossless,41,extra_trees,shap,flank: quantum within 10 nt,156,0.12867309452999606
+1,lossless,41,extra_trees,shap,flank: window composition,24,0.017366966868730113
+1,lossless,41,extra_trees,shap,flank: window quantum,64,0.05246226139821073
+1,lossless,41,extra_trees,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.034208049417536864
+1,lossless,41,extra_trees,shap,protospacer indicators: pos 16-20 (seed),80,0.457055816053904
+1,lossless,41,extra_trees,shap,protospacer indicators: pos 6-15 (middle),189,0.18826947916584078
+1,lossless,41,extra_trees,permutation,flank: bases within 10 nt,104,0.10206372224806488
+1,lossless,41,extra_trees,permutation,flank: quantum within 10 nt,156,0.08692513567456184
+1,lossless,41,extra_trees,permutation,flank: window composition,24,0.011333676093630594
+1,lossless,41,extra_trees,permutation,flank: window quantum,64,0.009148955791592618
+1,lossless,41,extra_trees,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.0070349243453555746
+1,lossless,41,extra_trees,permutation,protospacer indicators: pos 16-20 (seed),80,0.6662330302698748
+1,lossless,41,extra_trees,permutation,protospacer indicators: pos 6-15 (middle),189,0.11726055557691975
+1,lossless,41,ridge,native,flank: bases within 10 nt,104,0.06048197060233854
+1,lossless,41,ridge,native,flank: quantum within 10 nt,156,0.21421855388553823
+1,lossless,41,ridge,native,flank: window composition,24,0.004790374925842481
+1,lossless,41,ridge,native,flank: window quantum,64,0.09324832039839656
+1,lossless,41,ridge,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.09103376992337509
+1,lossless,41,ridge,native,protospacer indicators: pos 16-20 (seed),80,0.2839888040404855
+1,lossless,41,ridge,native,protospacer indicators: pos 6-15 (middle),189,0.2522382062240237
+1,lossless,41,ridge,permutation,flank: bases within 10 nt,104,0.010813726858795307
+1,lossless,41,ridge,permutation,flank: quantum within 10 nt,156,0.2160374982940233
+1,lossless,41,ridge,permutation,flank: window composition,24,0.000698053422457661
+1,lossless,41,ridge,permutation,flank: window quantum,64,0.1251184165135595
+1,lossless,41,ridge,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.026328076190207543
+1,lossless,41,ridge,permutation,protospacer indicators: pos 16-20 (seed),80,0.47290306859452486
+1,lossless,41,ridge,permutation,protospacer indicators: pos 6-15 (middle),189,0.14810116012643185
+1,lossless,41,elastic_net,native,flank: bases within 10 nt,104,0.05330266289044009
+1,lossless,41,elastic_net,native,flank: quantum within 10 nt,156,0.22063098662278452
+1,lossless,41,elastic_net,native,flank: window composition,24,0.005155683763363837
+1,lossless,41,elastic_net,native,flank: window quantum,64,0.10814816672887043
+1,lossless,41,elastic_net,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.0895359501724605
+1,lossless,41,elastic_net,native,protospacer indicators: pos 16-20 (seed),80,0.2851888286812934
+1,lossless,41,elastic_net,native,protospacer indicators: pos 6-15 (middle),189,0.23803772114078725
+1,lossless,41,elastic_net,permutation,flank: bases within 10 nt,104,0.012597534433353617
+1,lossless,41,elastic_net,permutation,flank: quantum within 10 nt,156,0.20309514273616402
+1,lossless,41,elastic_net,permutation,flank: window composition,24,0.0009732110212173448
+1,lossless,41,elastic_net,permutation,flank: window quantum,64,0.14311024005498515
+1,lossless,41,elastic_net,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.027596747626601505
+1,lossless,41,elastic_net,permutation,protospacer indicators: pos 16-20 (seed),80,0.4687321409125159
+1,lossless,41,elastic_net,permutation,protospacer indicators: pos 6-15 (middle),189,0.14389498321516253
+1,lossless,41,catboost,native,flank: bases within 10 nt,104,0.03405014730163605
+1,lossless,41,catboost,native,flank: quantum within 10 nt,156,0.13217599912811573
+1,lossless,41,catboost,native,flank: window composition,24,0.029064116792893176
+1,lossless,41,catboost,native,flank: window quantum,64,0.09499846074576727
+1,lossless,41,catboost,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.03366706741151459
+1,lossless,41,catboost,native,protospacer indicators: pos 16-20 (seed),80,0.5014632329590712
+1,lossless,41,catboost,native,protospacer indicators: pos 6-15 (middle),189,0.174580975661002
+1,lossless,41,catboost,shap,flank: bases within 10 nt,104,0.05537874192573108
+1,lossless,41,catboost,shap,flank: quantum within 10 nt,156,0.17977465665021636
+1,lossless,41,catboost,shap,flank: window composition,24,0.0204053741564879
+1,lossless,41,catboost,shap,flank: window quantum,64,0.06737632585374081
+1,lossless,41,catboost,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.03295510306715026
+1,lossless,41,catboost,shap,protospacer indicators: pos 16-20 (seed),80,0.4193640114417985
+1,lossless,41,catboost,shap,protospacer indicators: pos 6-15 (middle),189,0.22474578690487507
+1,lossless,41,catboost,permutation,flank: bases within 10 nt,104,0.03285684754798433
+1,lossless,41,catboost,permutation,flank: quantum within 10 nt,156,0.08625631225861585
+1,lossless,41,catboost,permutation,flank: window composition,24,0.005929342810185524
+1,lossless,41,catboost,permutation,flank: window quantum,64,0.0004590683751082526
+1,lossless,41,catboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.024763813733483405
+1,lossless,41,catboost,permutation,protospacer indicators: pos 16-20 (seed),80,0.6884381270293225
+1,lossless,41,catboost,permutation,protospacer indicators: pos 6-15 (middle),189,0.16129648824530018
+2,lossless,41,xgboost,native,flank: bases within 10 nt,104,0.12792166707323474
+2,lossless,41,xgboost,native,flank: quantum within 10 nt,156,0.18265151151781883
+2,lossless,41,xgboost,native,flank: window composition,24,0.039826818351009215
+2,lossless,41,xgboost,native,flank: window quantum,64,0.10757173407872515
+2,lossless,41,xgboost,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.09470132120172868
+2,lossless,41,xgboost,native,protospacer indicators: pos 16-20 (seed),80,0.2324400137290573
+2,lossless,41,xgboost,native,protospacer indicators: pos 6-15 (middle),189,0.21488693404842624
+2,lossless,41,xgboost,shap,flank: bases within 10 nt,104,0.07398765487932299
+2,lossless,41,xgboost,shap,flank: quantum within 10 nt,156,0.19023331086188347
+2,lossless,41,xgboost,shap,flank: window composition,24,0.03580677176639232
+2,lossless,41,xgboost,shap,flank: window quantum,64,0.10757620139914321
+2,lossless,41,xgboost,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.03931015755097788
+2,lossless,41,xgboost,shap,protospacer indicators: pos 16-20 (seed),80,0.34575554259247854
+2,lossless,41,xgboost,shap,protospacer indicators: pos 6-15 (middle),189,0.20733036094980156
+2,lossless,41,xgboost,permutation,flank: bases within 10 nt,104,0.04158018764777532
+2,lossless,41,xgboost,permutation,flank: quantum within 10 nt,156,0.04368085502440748
+2,lossless,41,xgboost,permutation,flank: window composition,24,-0.000648991276851593
+2,lossless,41,xgboost,permutation,flank: window quantum,64,-0.010236159517797425
+2,lossless,41,xgboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.013534691339276426
+2,lossless,41,xgboost,permutation,protospacer indicators: pos 16-20 (seed),80,0.7411155078442775
+2,lossless,41,xgboost,permutation,protospacer indicators: pos 6-15 (middle),189,0.17097390893891226
+2,lossless,41,lightgbm,native,flank: bases within 10 nt,104,0.05427974947807933
+2,lossless,41,lightgbm,native,flank: quantum within 10 nt,156,0.25052192066805845
+2,lossless,41,lightgbm,native,flank: window composition,24,0.07344847219586259
+2,lossless,41,lightgbm,native,flank: window quantum,64,0.28866957676978555
+2,lossless,41,lightgbm,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.042892389447713036
+2,lossless,41,lightgbm,native,protospacer indicators: pos 16-20 (seed),80,0.16454735243879293
+2,lossless,41,lightgbm,native,protospacer indicators: pos 6-15 (middle),189,0.1256405390017081
+2,lossless,41,lightgbm,shap,flank: bases within 10 nt,104,0.08015426046033479
+2,lossless,41,lightgbm,shap,flank: quantum within 10 nt,156,0.18258135713930948
+2,lossless,41,lightgbm,shap,flank: window composition,24,0.0366744854936279
+2,lossless,41,lightgbm,shap,flank: window quantum,64,0.1067328823139324
+2,lossless,41,lightgbm,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.04032151066144965
+2,lossless,41,lightgbm,shap,protospacer indicators: pos 16-20 (seed),80,0.34479720651468576
+2,lossless,41,lightgbm,shap,protospacer indicators: pos 6-15 (middle),189,0.20873829741666
+2,lossless,41,lightgbm,permutation,flank: bases within 10 nt,104,0.06420817890141807
+2,lossless,41,lightgbm,permutation,flank: quantum within 10 nt,156,0.04917505775823697
+2,lossless,41,lightgbm,permutation,flank: window composition,24,-0.002206167948933728
+2,lossless,41,lightgbm,permutation,flank: window quantum,64,0.0037738589551723203
+2,lossless,41,lightgbm,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.022605839123129728
+2,lossless,41,lightgbm,permutation,protospacer indicators: pos 16-20 (seed),80,0.6924036797645474
+2,lossless,41,lightgbm,permutation,protospacer indicators: pos 6-15 (middle),189,0.17003955344642918
+2,lossless,41,random_forest,native,flank: bases within 10 nt,104,0.05556655371613981
+2,lossless,41,random_forest,native,flank: quantum within 10 nt,156,0.31874661314732217
+2,lossless,41,random_forest,native,flank: window composition,24,0.07584690633737742
+2,lossless,41,random_forest,native,flank: window quantum,64,0.32715604111588664
+2,lossless,41,random_forest,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.018588320964465246
+2,lossless,41,random_forest,native,protospacer indicators: pos 16-20 (seed),80,0.14471654797791972
+2,lossless,41,random_forest,native,protospacer indicators: pos 6-15 (middle),189,0.059379016740888926
+2,lossless,41,random_forest,shap,flank: bases within 10 nt,104,0.07282358134468649
+2,lossless,41,random_forest,shap,flank: quantum within 10 nt,156,0.2308618467514605
+2,lossless,41,random_forest,shap,flank: window composition,24,0.039289918182562666
+2,lossless,41,random_forest,shap,flank: window quantum,64,0.15772883547917863
+2,lossless,41,random_forest,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.01852857755072481
+2,lossless,41,random_forest,shap,protospacer indicators: pos 16-20 (seed),80,0.37144209230595604
+2,lossless,41,random_forest,shap,protospacer indicators: pos 6-15 (middle),189,0.10932514838543089
+2,lossless,41,random_forest,permutation,flank: bases within 10 nt,104,0.021022295345574715
+2,lossless,41,random_forest,permutation,flank: quantum within 10 nt,156,0.12271220913458766
+2,lossless,41,random_forest,permutation,flank: window composition,24,-0.02922224064543746
+2,lossless,41,random_forest,permutation,flank: window quantum,64,-0.06824402752130253
+2,lossless,41,random_forest,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.0004975044920964787
+2,lossless,41,random_forest,permutation,protospacer indicators: pos 16-20 (seed),80,0.8242776910514307
+2,lossless,41,random_forest,permutation,protospacer indicators: pos 6-15 (middle),189,0.12895656814305045
+2,lossless,41,extra_trees,native,flank: bases within 10 nt,104,0.17351283692219835
+2,lossless,41,extra_trees,native,flank: quantum within 10 nt,156,0.2213268515381427
+2,lossless,41,extra_trees,native,flank: window composition,24,0.03309000483606377
+2,lossless,41,extra_trees,native,flank: window quantum,64,0.09052929704556972
+2,lossless,41,extra_trees,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.05428194445199983
+2,lossless,41,extra_trees,native,protospacer indicators: pos 16-20 (seed),80,0.2733943294020316
+2,lossless,41,extra_trees,native,protospacer indicators: pos 6-15 (middle),189,0.15386473580399404
+2,lossless,41,extra_trees,shap,flank: bases within 10 nt,104,0.13406180014787114
+2,lossless,41,extra_trees,shap,flank: quantum within 10 nt,156,0.13379525406582546
+2,lossless,41,extra_trees,shap,flank: window composition,24,0.017852211657700432
+2,lossless,41,extra_trees,shap,flank: window quantum,64,0.05414732814235262
+2,lossless,41,extra_trees,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.03256348551549838
+2,lossless,41,extra_trees,shap,protospacer indicators: pos 16-20 (seed),80,0.45702041168156504
+2,lossless,41,extra_trees,shap,protospacer indicators: pos 6-15 (middle),189,0.17055950878918683
+2,lossless,41,extra_trees,permutation,flank: bases within 10 nt,104,0.064623285458164
+2,lossless,41,extra_trees,permutation,flank: quantum within 10 nt,156,0.04034761589610338
+2,lossless,41,extra_trees,permutation,flank: window composition,24,0.004132704057688269
+2,lossless,41,extra_trees,permutation,flank: window quantum,64,0.010250716024448214
+2,lossless,41,extra_trees,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,-0.0030886283953478724
+2,lossless,41,extra_trees,permutation,protospacer indicators: pos 16-20 (seed),80,0.7314572494737887
+2,lossless,41,extra_trees,permutation,protospacer indicators: pos 6-15 (middle),189,0.15227705748515538
+2,lossless,41,ridge,native,flank: bases within 10 nt,104,0.07280694111396008
+2,lossless,41,ridge,native,flank: quantum within 10 nt,156,0.2621426155536789
+2,lossless,41,ridge,native,flank: window composition,24,0.0038574553129941506
+2,lossless,41,ridge,native,flank: window quantum,64,0.09662089785483093
+2,lossless,41,ridge,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.07875876396772655
+2,lossless,41,ridge,native,protospacer indicators: pos 16-20 (seed),80,0.25418780729122376
+2,lossless,41,ridge,native,protospacer indicators: pos 6-15 (middle),189,0.2316255189055857
+2,lossless,41,ridge,permutation,flank: bases within 10 nt,104,0.016768336874387547
+2,lossless,41,ridge,permutation,flank: quantum within 10 nt,156,0.27446614369896083
+2,lossless,41,ridge,permutation,flank: window composition,24,0.0
+2,lossless,41,ridge,permutation,flank: window quantum,64,0.10896388769418727
+2,lossless,41,ridge,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.025251067150298352
+2,lossless,41,ridge,permutation,protospacer indicators: pos 16-20 (seed),80,0.4382552661841271
+2,lossless,41,ridge,permutation,protospacer indicators: pos 6-15 (middle),189,0.1362952983980389
+2,lossless,41,elastic_net,native,flank: bases within 10 nt,104,0.04772366629881563
+2,lossless,41,elastic_net,native,flank: quantum within 10 nt,156,0.2760181325995842
+2,lossless,41,elastic_net,native,flank: window composition,24,0.003981161616600882
+2,lossless,41,elastic_net,native,flank: window quantum,64,0.11488706567738578
+2,lossless,41,elastic_net,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.07652819059846848
+2,lossless,41,elastic_net,native,protospacer indicators: pos 16-20 (seed),80,0.259870405328025
+2,lossless,41,elastic_net,native,protospacer indicators: pos 6-15 (middle),189,0.22099137788112005
+2,lossless,41,elastic_net,permutation,flank: bases within 10 nt,104,0.01925857006458614
+2,lossless,41,elastic_net,permutation,flank: quantum within 10 nt,156,0.26168718806771857
+2,lossless,41,elastic_net,permutation,flank: window composition,24,0.0004058959068165021
+2,lossless,41,elastic_net,permutation,flank: window quantum,64,0.11626509046144312
+2,lossless,41,elastic_net,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.027572277550855763
+2,lossless,41,elastic_net,permutation,protospacer indicators: pos 16-20 (seed),80,0.4219456982123972
+2,lossless,41,elastic_net,permutation,protospacer indicators: pos 6-15 (middle),189,0.15286527973618277
+2,lossless,41,catboost,native,flank: bases within 10 nt,104,0.03560312097119807
+2,lossless,41,catboost,native,flank: quantum within 10 nt,156,0.1365958825747443
+2,lossless,41,catboost,native,flank: window composition,24,0.03271339090247126
+2,lossless,41,catboost,native,flank: window quantum,64,0.10918927060643466
+2,lossless,41,catboost,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.020783833664217172
+2,lossless,41,catboost,native,protospacer indicators: pos 16-20 (seed),80,0.4928295449675398
+2,lossless,41,catboost,native,protospacer indicators: pos 6-15 (middle),189,0.17228495631339483
+2,lossless,41,catboost,shap,flank: bases within 10 nt,104,0.054503509023569784
+2,lossless,41,catboost,shap,flank: quantum within 10 nt,156,0.18962568762429946
+2,lossless,41,catboost,shap,flank: window composition,24,0.022595204675036475
+2,lossless,41,catboost,shap,flank: window quantum,64,0.07397591280051984
+2,lossless,41,catboost,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.022663685921461375
+2,lossless,41,catboost,shap,protospacer indicators: pos 16-20 (seed),80,0.41611564376356247
+2,lossless,41,catboost,shap,protospacer indicators: pos 6-15 (middle),189,0.22052035619155058
+2,lossless,41,catboost,permutation,flank: bases within 10 nt,104,0.016330610576311213
+2,lossless,41,catboost,permutation,flank: quantum within 10 nt,156,0.06657615640578872
+2,lossless,41,catboost,permutation,flank: window composition,24,0.0010043547558987536
+2,lossless,41,catboost,permutation,flank: window quantum,64,0.0007461576318618985
+2,lossless,41,catboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.012957038598566468
+2,lossless,41,catboost,permutation,protospacer indicators: pos 16-20 (seed),80,0.7139985827449742
+2,lossless,41,catboost,permutation,protospacer indicators: pos 6-15 (middle),189,0.18838709928659875
+3,lossless,41,xgboost,native,flank: bases within 10 nt,104,0.12095232070095456
+3,lossless,41,xgboost,native,flank: quantum within 10 nt,156,0.1820216907668263
+3,lossless,41,xgboost,native,flank: window composition,24,0.037322004049033915
+3,lossless,41,xgboost,native,flank: window quantum,64,0.11095502439805141
+3,lossless,41,xgboost,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.08868053489613138
+3,lossless,41,xgboost,native,protospacer indicators: pos 16-20 (seed),80,0.23145329388157615
+3,lossless,41,xgboost,native,protospacer indicators: pos 6-15 (middle),189,0.22861513130742628
+3,lossless,41,xgboost,shap,flank: bases within 10 nt,104,0.08087376426218809
+3,lossless,41,xgboost,shap,flank: quantum within 10 nt,156,0.1724112735655519
+3,lossless,41,xgboost,shap,flank: window composition,24,0.02495323174326639
+3,lossless,41,xgboost,shap,flank: window quantum,64,0.11229794510500023
+3,lossless,41,xgboost,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.05053062384065337
+3,lossless,41,xgboost,shap,protospacer indicators: pos 16-20 (seed),80,0.3478067381425881
+3,lossless,41,xgboost,shap,protospacer indicators: pos 6-15 (middle),189,0.21112642334075202
+3,lossless,41,xgboost,permutation,flank: bases within 10 nt,104,0.05142823389728245
+3,lossless,41,xgboost,permutation,flank: quantum within 10 nt,156,0.051704974078227536
+3,lossless,41,xgboost,permutation,flank: window composition,24,0.009011214131556514
+3,lossless,41,xgboost,permutation,flank: window quantum,64,0.012424623165712476
+3,lossless,41,xgboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.023133116241492883
+3,lossless,41,xgboost,permutation,protospacer indicators: pos 16-20 (seed),80,0.6667475354158692
+3,lossless,41,xgboost,permutation,protospacer indicators: pos 6-15 (middle),189,0.18555030306985892
+3,lossless,41,lightgbm,native,flank: bases within 10 nt,104,0.051262721447418017
+3,lossless,41,lightgbm,native,flank: quantum within 10 nt,156,0.25800980022615905
+3,lossless,41,lightgbm,native,flank: window composition,24,0.0578590275160196
+3,lossless,41,lightgbm,native,flank: window quantum,64,0.2951375800980023
+3,lossless,41,lightgbm,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.05163965322276668
+3,lossless,41,lightgbm,native,protospacer indicators: pos 16-20 (seed),80,0.1601960045231813
+3,lossless,41,lightgbm,native,protospacer indicators: pos 6-15 (middle),189,0.12589521296645306
+3,lossless,41,lightgbm,shap,flank: bases within 10 nt,104,0.08327001571321974
+3,lossless,41,lightgbm,shap,flank: quantum within 10 nt,156,0.17331856505405407
+3,lossless,41,lightgbm,shap,flank: window composition,24,0.02429027661237808
+3,lossless,41,lightgbm,shap,flank: window quantum,64,0.11723497740489648
+3,lossless,41,lightgbm,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.05288374565990019
+3,lossless,41,lightgbm,shap,protospacer indicators: pos 16-20 (seed),80,0.3411333533178294
+3,lossless,41,lightgbm,shap,protospacer indicators: pos 6-15 (middle),189,0.20786906623772206
+3,lossless,41,lightgbm,permutation,flank: bases within 10 nt,104,0.05075540259250889
+3,lossless,41,lightgbm,permutation,flank: quantum within 10 nt,156,0.05763344012021479
+3,lossless,41,lightgbm,permutation,flank: window composition,24,0.010107865447131421
+3,lossless,41,lightgbm,permutation,flank: window quantum,64,0.016378118900256602
+3,lossless,41,lightgbm,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.02365797003940009
+3,lossless,41,lightgbm,permutation,protospacer indicators: pos 16-20 (seed),80,0.6603509488508688
+3,lossless,41,lightgbm,permutation,protospacer indicators: pos 6-15 (middle),189,0.18111625404961945
+3,lossless,41,random_forest,native,flank: bases within 10 nt,104,0.05501972304405827
+3,lossless,41,random_forest,native,flank: quantum within 10 nt,156,0.3207181393977348
+3,lossless,41,random_forest,native,flank: window composition,24,0.07364610878037674
+3,lossless,41,random_forest,native,flank: window quantum,64,0.3219721314804737
+3,lossless,41,random_forest,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.019103045324438073
+3,lossless,41,random_forest,native,protospacer indicators: pos 16-20 (seed),80,0.14842560628594556
+3,lossless,41,random_forest,native,protospacer indicators: pos 6-15 (middle),189,0.061115245686972866
+3,lossless,41,random_forest,shap,flank: bases within 10 nt,104,0.06990124394255644
+3,lossless,41,random_forest,shap,flank: quantum within 10 nt,156,0.22374588640510987
+3,lossless,41,random_forest,shap,flank: window composition,24,0.037204432059540174
+3,lossless,41,random_forest,shap,flank: window quantum,64,0.15022210480417186
+3,lossless,41,random_forest,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.021084702478437974
+3,lossless,41,random_forest,shap,protospacer indicators: pos 16-20 (seed),80,0.38110728232660424
+3,lossless,41,random_forest,shap,protospacer indicators: pos 6-15 (middle),189,0.1167343479835793
+3,lossless,41,random_forest,permutation,flank: bases within 10 nt,104,0.015730764715261823
+3,lossless,41,random_forest,permutation,flank: quantum within 10 nt,156,0.09482748528857142
+3,lossless,41,random_forest,permutation,flank: window composition,24,-0.0131772818336476
+3,lossless,41,random_forest,permutation,flank: window quantum,64,-0.053758662358044364
+3,lossless,41,random_forest,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,-0.0005016651755740319
+3,lossless,41,random_forest,permutation,protospacer indicators: pos 16-20 (seed),80,0.7984029646669994
+3,lossless,41,random_forest,permutation,protospacer indicators: pos 6-15 (middle),189,0.15847639469643335
+3,lossless,41,extra_trees,native,flank: bases within 10 nt,104,0.17251593332523607
+3,lossless,41,extra_trees,native,flank: quantum within 10 nt,156,0.22034728761060013
+3,lossless,41,extra_trees,native,flank: window composition,24,0.031057994685238212
+3,lossless,41,extra_trees,native,flank: window quantum,64,0.08650651902229367
+3,lossless,41,extra_trees,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.05665129061776955
+3,lossless,41,extra_trees,native,protospacer indicators: pos 16-20 (seed),80,0.2766886506861505
+3,lossless,41,extra_trees,native,protospacer indicators: pos 6-15 (middle),189,0.15623232405271192
+3,lossless,41,extra_trees,shap,flank: bases within 10 nt,104,0.12746313019544336
+3,lossless,41,extra_trees,shap,flank: quantum within 10 nt,156,0.12861206719858592
+3,lossless,41,extra_trees,shap,flank: window composition,24,0.016233475223522538
+3,lossless,41,extra_trees,shap,flank: window quantum,64,0.05184513778385166
+3,lossless,41,extra_trees,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.035087631004668815
+3,lossless,41,extra_trees,shap,protospacer indicators: pos 16-20 (seed),80,0.4579422810241809
+3,lossless,41,extra_trees,shap,protospacer indicators: pos 6-15 (middle),189,0.18281627756974683
+3,lossless,41,extra_trees,permutation,flank: bases within 10 nt,104,0.061653552862179085
+3,lossless,41,extra_trees,permutation,flank: quantum within 10 nt,156,0.05126908606791753
+3,lossless,41,extra_trees,permutation,flank: window composition,24,0.007211116781854942
+3,lossless,41,extra_trees,permutation,flank: window quantum,64,0.029755382578247704
+3,lossless,41,extra_trees,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,-0.0006235409296068084
+3,lossless,41,extra_trees,permutation,protospacer indicators: pos 16-20 (seed),80,0.6806080594750212
+3,lossless,41,extra_trees,permutation,protospacer indicators: pos 6-15 (middle),189,0.17012634316438635
+3,lossless,41,ridge,native,flank: bases within 10 nt,104,0.07890214841245599
+3,lossless,41,ridge,native,flank: quantum within 10 nt,156,0.2294071002276698
+3,lossless,41,ridge,native,flank: window composition,24,0.0035274454708975884
+3,lossless,41,ridge,native,flank: window quantum,64,0.07078563984663194
+3,lossless,41,ridge,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.10085479256114697
+3,lossless,41,ridge,native,protospacer indicators: pos 16-20 (seed),80,0.2757498953103192
+3,lossless,41,ridge,native,protospacer indicators: pos 6-15 (middle),189,0.2407729781708784
+3,lossless,41,ridge,permutation,flank: bases within 10 nt,104,0.017911806007591388
+3,lossless,41,ridge,permutation,flank: quantum within 10 nt,156,0.24147764782807826
+3,lossless,41,ridge,permutation,flank: window composition,24,0.0
+3,lossless,41,ridge,permutation,flank: window quantum,64,0.06370454000781771
+3,lossless,41,ridge,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.03052882017770259
+3,lossless,41,ridge,permutation,protospacer indicators: pos 16-20 (seed),80,0.49486799921868185
+3,lossless,41,ridge,permutation,protospacer indicators: pos 6-15 (middle),189,0.1515091867601283
+3,lossless,41,elastic_net,native,flank: bases within 10 nt,104,0.04713343538191697
+3,lossless,41,elastic_net,native,flank: quantum within 10 nt,156,0.2375224950839627
+3,lossless,41,elastic_net,native,flank: window composition,24,0.0036873392194871173
+3,lossless,41,elastic_net,native,flank: window quantum,64,0.08274377876612561
+3,lossless,41,elastic_net,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.10362451169722435
+3,lossless,41,elastic_net,native,protospacer indicators: pos 16-20 (seed),80,0.28418881486269326
+3,lossless,41,elastic_net,native,protospacer indicators: pos 6-15 (middle),189,0.24109962498859008
+3,lossless,41,elastic_net,permutation,flank: bases within 10 nt,104,0.020374620138061603
+3,lossless,41,elastic_net,permutation,flank: quantum within 10 nt,156,0.22906678699488497
+3,lossless,41,elastic_net,permutation,flank: window composition,24,0.00029607197712262046
+3,lossless,41,elastic_net,permutation,flank: window quantum,64,0.08109456082570578
+3,lossless,41,elastic_net,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.03456546480583278
+3,lossless,41,elastic_net,permutation,protospacer indicators: pos 16-20 (seed),80,0.46543643716832056
+3,lossless,41,elastic_net,permutation,protospacer indicators: pos 6-15 (middle),189,0.16916605809007165
+3,lossless,41,catboost,native,flank: bases within 10 nt,104,0.03782271437124303
+3,lossless,41,catboost,native,flank: quantum within 10 nt,156,0.12653072584995426
+3,lossless,41,catboost,native,flank: window composition,24,0.026277671374300232
+3,lossless,41,catboost,native,flank: window quantum,64,0.10133585423416655
+3,lossless,41,catboost,native,protospacer indicators: pos 1-5 (PAM-distal),95,0.034531537012119154
+3,lossless,41,catboost,native,protospacer indicators: pos 16-20 (seed),80,0.5110540993833104
+3,lossless,41,catboost,native,protospacer indicators: pos 6-15 (middle),189,0.16244739777490647
+3,lossless,41,catboost,shap,flank: bases within 10 nt,104,0.05718612981135647
+3,lossless,41,catboost,shap,flank: quantum within 10 nt,156,0.16797628743385545
+3,lossless,41,catboost,shap,flank: window composition,24,0.01806589689474635
+3,lossless,41,catboost,shap,flank: window quantum,64,0.08094364461687843
+3,lossless,41,catboost,shap,protospacer indicators: pos 1-5 (PAM-distal),95,0.033770235581171384
+3,lossless,41,catboost,shap,protospacer indicators: pos 16-20 (seed),80,0.430671465931323
+3,lossless,41,catboost,shap,protospacer indicators: pos 6-15 (middle),189,0.21138633973066895
+3,lossless,41,catboost,permutation,flank: bases within 10 nt,104,0.021055616519275094
+3,lossless,41,catboost,permutation,flank: quantum within 10 nt,156,0.06710279564178749
+3,lossless,41,catboost,permutation,flank: window composition,24,0.00805522161311312
+3,lossless,41,catboost,permutation,flank: window quantum,64,0.015327533636129246
+3,lossless,41,catboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),95,0.024036046574320326
+3,lossless,41,catboost,permutation,protospacer indicators: pos 16-20 (seed),80,0.68472559795807
+3,lossless,41,catboost,permutation,protospacer indicators: pos 6-15 (middle),189,0.17969718805730475

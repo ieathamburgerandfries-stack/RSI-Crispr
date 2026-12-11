@@ -756,6 +756,113 @@ def main():
     chk("5. adding the linear models lowers the default agreement",
         1.0 if ip[ip.method == "native"].rho_column.mean() < it[it.method == "native"].rho_column.mean() else 0.0, 1, 0)
 
+    print("5. the redundancy ladder and its width controls (importance_pool_ladder.csv, 11 Dec)")
+    # The section these pin used to say the instability "goes with the redundancy". It does not:
+    # the width-matched control agrees more on gain and on SHAP at both widths and in every
+    # draw, and the 0.496-against-0.872 contrast the old reading rested on is a support step
+    # and a width step with nothing left over. Every figure in that rewritten passage is below.
+    ld = pd.read_csv(OUT / "importance_pool_ladder.csv")
+    def _arm(pool, meth, col):
+        g = ld[(ld["pool"] == pool) & (ld.method == meth)]
+        return g[col].mean() if len(g) > 1 else float(g[col].iloc[0])
+    for pool, cols, rho_ in (("lossless", 712, 0.558), ("mono", 422, 0.509), ("compact", 98, 0.497)):
+        chk(f"5. ladder {pool}: columns", _arm(pool, "shap", "n_columns"), cols, 0)
+        chk(f"5. ladder {pool}: model rho", _arm(pool, "shap", "model_rho"), rho_, 3)
+    for pool, nat, sh, perm in (("lossless", 0.586, 0.700, 0.326), ("mono", 0.485, 0.684, 0.317),
+                                ("compact", 0.587, 0.849, 0.783)):
+        for meth, want in (("native", nat), ("shap", sh), ("permutation", perm)):
+            chk(f"5. ladder {pool}, {meth}: whole-pool agreement",
+                _arm(pool, meth, "rho_column_all"), want, 3)
+    # the controls as ranges, three draws each, because the report quotes them that way
+    for ctrl, lo_hi in (("matched", {"native": (0.701, 0.718), "shap": (0.772, 0.786),
+                                     "permutation": (0.184, 0.236), "model_rho": (0.335, 0.470)}),
+                        ("compact_matched", {"native": (0.808, 0.822), "shap": (0.923, 0.938),
+                                             "permutation": (0.526, 0.575), "model_rho": (0.164, 0.384)})):
+        g = ld[ld["pool"] == ctrl]
+        chk(f"5. {ctrl}: draws", float(g.pool_seed.nunique()), 3, 0)
+        for key, (lo, hi) in lo_hi.items():
+            col = "model_rho" if key == "model_rho" else "rho_column_all"
+            v = g[g.method == "shap"] if key == "model_rho" else g[g.method == key]
+            chk(f"5. {ctrl}, {key}: lowest draw", float(v[col].min()), lo, 3)
+            chk(f"5. {ctrl}, {key}: highest draw", float(v[col].max()), hi, 3)
+    # the direction, draw by draw: this is the claim, so it is checked as a count and not a mean
+    for rung, ctrl in (("lossless", "matched"), ("compact", "compact_matched")):
+        for meth, control_higher in (("native", True), ("shap", True), ("permutation", False)):
+            r = _arm(rung, meth, "rho_column_all")
+            d = ld[(ld["pool"] == ctrl) & (ld.method == meth)].rho_column_all
+            chk(f"5. {rung} vs {ctrl}, {meth}: draws on the stated side",
+                float((d > r).sum() if control_higher else (d < r).sum()), 3, 0)
+    chk("5. ladder: SHAP gap to the control, 712 columns",
+        abs(_arm("lossless", "shap", "rho_column_all") - ld[(ld["pool"] == "matched") & (ld.method == "shap")].rho_column_all.mean()), 0.08, 2)
+    chk("5. ladder: SHAP gap to the control, 98 columns",
+        abs(_arm("compact", "shap", "rho_column_all") - ld[(ld["pool"] == "compact_matched") & (ld.method == "shap")].rho_column_all.mean()), 0.08, 2)
+    chk("5. ladder: gain gap to the control, 712 columns",
+        abs(_arm("lossless", "native", "rho_column_all") - ld[(ld["pool"] == "matched") & (ld.method == "native")].rho_column_all.mean()), 0.12, 2)
+    chk("5. ladder: gain gap to the control, 98 columns",
+        abs(_arm("compact", "native", "rho_column_all") - ld[(ld["pool"] == "compact_matched") & (ld.method == "native")].rho_column_all.mean()), 0.23, 2)
+    chk("5. ladder: permutation gap to the control, 712 columns",
+        _arm("lossless", "permutation", "rho_column_all") - ld[(ld["pool"] == "matched") & (ld.method == "permutation")].rho_column_all.mean(), 0.12, 2)
+    chk("5. ladder: permutation gap to the control, 98 columns",
+        _arm("compact", "permutation", "rho_column_all") - ld[(ld["pool"] == "compact_matched") & (ld.method == "permutation")].rho_column_all.mean(), 0.23, 2)
+    # the two steps that account for the whole 0.496-to-0.872 contrast
+    lu = _arm("lossless", "shap", "rho_column"); la = _arm("lossless", "shap", "rho_column_all")
+    ca = _arm("compact", "shap", "rho_column_all")
+    chk("5. ladder: lossless SHAP over the union of the top sets", lu, 0.572, 3)
+    chk("5. ladder: lossless union size", _arm("lossless", "shap", "n_union"), 404, 0)
+    chk("5. ladder: the support step, 404 columns to 712", la - lu, 0.128, 3)
+    chk("5. ladder: the width step, 712 columns to 98", ca - la, 0.149, 3)
+    chk("5. ladder: compact has no selection, so its union is the pool",
+        _arm("compact", "shap", "n_union"), 98, 0)
+    # the full arm's union, from the overlap it stores: 300 + 300 - overlap, verified on an arm
+    # that stores both, so the 446 in the report is read off a file and not estimated
+    chk("5. full arm: union of the two top-300 sets",
+        600 - float(it[it.method == "shap"].selected_overlap.mean()), 445.867, 3)
+    chk("5. the union identity holds where both are stored",
+        600 - float(pd.read_csv(OUT / "importance_model_pairs_lossless.csv").pipe(
+            lambda d: d[d.model_a.isin(trees) & d.model_b.isin(trees)]).pipe(
+            lambda d: d[d.method == "shap"]).selected_overlap.mean()), 404.433, 3)
+    chk("5. ladder block counts, full / lossless / compact",
+        float(_arm("full", "shap", "n_blocks") * 100 + _arm("lossless", "shap", "n_blocks") * 10
+              + _arm("compact", "shap", "n_blocks")), 1474, 0)
+    # the full and lossless rungs as the rewritten disclaimer quotes them
+    for pool, nat_col, nat_blk, sh_col, sh_blk in (("full", 0.050, 0.531, 0.496, 0.800),
+                                                   ("lossless", 0.183, 0.576, 0.572, 0.914)):
+        chk(f"5. {pool}: gain by column", _arm(pool, "native", "rho_column"), nat_col, 3)
+        chk(f"5. {pool}: gain by block", _arm(pool, "native", "rho_block"), nat_blk, 3)
+        chk(f"5. {pool}: SHAP by column", _arm(pool, "shap", "rho_column"), sh_col, 3)
+        chk(f"5. {pool}: SHAP by block", _arm(pool, "shap", "rho_block"), sh_blk, 3)
+
+    print("5. design F's pool is lossless and still restates itself (importance_restatement.csv)")
+    rs = pd.read_csv(OUT / "importance_restatement.csv").iloc[0]
+    chk("5. mononucleotide indicators on the published matrix", float(rs.n_monomer), 74, 0)
+    chk("5. dinucleotide indicators", float(rs.n_dimer), 290, 0)
+    chk("5. dinucleotides whose two mononucleotide columns both exist", float(rs.n_checkable), 252, 0)
+    chk("5. of those, exactly the elementwise product", float(rs.n_exact_product), 252, 0)
+    chk("5. dinucleotides that cannot be checked", float(rs.n_unverifiable), 38, 0)
+    chk("5. the pool spends 364 columns on 74 of information",
+        float(rs.n_monomer + rs.n_dimer), 364, 0)
+
+    print("5. no candidate control is accuracy-matched (importance_pool_accuracy.csv)")
+    pa = pd.read_csv(OUT / "importance_pool_accuracy.csv")
+    chk("5. probe: lossless pool, one fold of XGBoost",
+        float(pa[pa["pool"] == "lossless"].spearman.iloc[0]), 0.5916, 4)
+    tri = pa[pa["pool"] == "matched_trimer"].spearman
+    chk("5. probe: trimer control, weakest draw", float(tri.min()), 0.391, 3)
+    chk("5. probe: trimer control, strongest draw", float(tri.max()), 0.408, 3)
+    mb = pa[pa["pool"] == "matched_base"].set_index("draw").spearman
+    chk("5. probe: the two near-matched base draws", float(mb.loc[42]), 0.5418, 4)
+    chk("5. probe: the two near-matched base draws (43)", float(mb.loc[43]), 0.5288, 4)
+    chk("5. probe: every trimer draw is below the weaker base draws",
+        1.0 if float(tri.max()) < float(mb.loc[[42, 43]].min()) else 0.0, 1, 0)
+    mr = ld[(ld["pool"] == "matched") & (ld.method == "shap")].set_index("pool_seed").model_rho
+    chk("5. the two near-matched draws, five-family mean (42)", float(mr.loc[42]), 0.470, 3)
+    chk("5. the two near-matched draws, five-family mean (43)", float(mr.loc[43]), 0.454, 3)
+    chk("5. the weakest matched draw (41)", float(mr.loc[41]), 0.335, 3)
+    for meth, want42, want43 in (("native", 0.710, 0.701), ("shap", 0.772, 0.773)):
+        g = ld[(ld["pool"] == "matched") & (ld.method == meth)].set_index("pool_seed").rho_column_all
+        chk(f"5. near-matched draw 42 still above its rung, {meth}", float(g.loc[42]), want42, 3)
+        chk(f"5. near-matched draw 43 still above its rung, {meth}", float(g.loc[43]), want43, 3)
+
     print("4. k-mer order without selection (kmer_order_paired.csv, restored 22 Nov)")
     from scipy import stats as _st
     ko = pd.read_csv(OUT / "kmer_order_paired.csv").pivot_table(index=["seed", "fold"], columns="arm", values="spearman")

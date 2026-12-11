@@ -1,0 +1,742 @@
+fold,pool,pool_seed,model,method,block,n_cols,share
+1,matched,41,xgboost,native,flank: bases within 10 nt,104,0.1744289589640648
+1,matched,41,xgboost,native,flank: quantum within 10 nt,156,0.2762558632830762
+1,matched,41,xgboost,native,flank: window composition,24,0.062310305500190497
+1,matched,41,xgboost,native,flank: window quantum,64,0.17553959056520255
+1,matched,41,xgboost,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.051791387176034605
+1,matched,41,xgboost,native,protospacer indicators: pos 16-20 (seed),50,0.0821821082704511
+1,matched,41,xgboost,native,protospacer indicators: pos 6-15 (middle),190,0.1354760287459248
+1,matched,41,xgboost,native,protospacer indicators: unmapped,2,0.0009718955927202151
+1,matched,41,xgboost,native,protospacer quantum: basepair,2,0.0009707798681994192
+1,matched,41,xgboost,native,protospacer quantum: dimer,6,0.01753340991144848
+1,matched,41,xgboost,native,protospacer quantum: monomer,3,0.005669879067609881
+1,matched,41,xgboost,native,protospacer quantum: tetramer,3,0.005103679374122366
+1,matched,41,xgboost,native,protospacer quantum: trimer,7,0.011766113680955283
+1,matched,41,xgboost,shap,flank: bases within 10 nt,104,0.09680472095097602
+1,matched,41,xgboost,shap,flank: quantum within 10 nt,156,0.29742906829017174
+1,matched,41,xgboost,shap,flank: window composition,24,0.052396131933879264
+1,matched,41,xgboost,shap,flank: window quantum,64,0.18773137490874622
+1,matched,41,xgboost,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.011430748102170787
+1,matched,41,xgboost,shap,protospacer indicators: pos 16-20 (seed),50,0.09761549753685358
+1,matched,41,xgboost,shap,protospacer indicators: pos 6-15 (middle),190,0.07055147612081339
+1,matched,41,xgboost,shap,protospacer indicators: unmapped,2,0.001122677311990747
+1,matched,41,xgboost,shap,protospacer quantum: basepair,2,0.0010956303238858947
+1,matched,41,xgboost,shap,protospacer quantum: dimer,6,0.09141963286218296
+1,matched,41,xgboost,shap,protospacer quantum: monomer,3,0.020303998203180223
+1,matched,41,xgboost,shap,protospacer quantum: tetramer,3,0.018982288239289054
+1,matched,41,xgboost,shap,protospacer quantum: trimer,7,0.05311675521585991
+1,matched,41,xgboost,permutation,flank: bases within 10 nt,104,0.08112487129274035
+1,matched,41,xgboost,permutation,flank: quantum within 10 nt,156,0.13737071466671458
+1,matched,41,xgboost,permutation,flank: window composition,24,0.017982642097118494
+1,matched,41,xgboost,permutation,flank: window quantum,64,0.09146221925599632
+1,matched,41,xgboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.012698756500960752
+1,matched,41,xgboost,permutation,protospacer indicators: pos 16-20 (seed),50,0.28965075339356205
+1,matched,41,xgboost,permutation,protospacer indicators: pos 6-15 (middle),190,0.07059568613073725
+1,matched,41,xgboost,permutation,protospacer indicators: unmapped,2,0.0
+1,matched,41,xgboost,permutation,protospacer quantum: basepair,2,0.0
+1,matched,41,xgboost,permutation,protospacer quantum: dimer,6,0.20129387365579277
+1,matched,41,xgboost,permutation,protospacer quantum: monomer,3,0.018466040637510013
+1,matched,41,xgboost,permutation,protospacer quantum: tetramer,3,0.012284843147726031
+1,matched,41,xgboost,permutation,protospacer quantum: trimer,7,0.0670695992211415
+1,matched,41,lightgbm,native,flank: bases within 10 nt,104,0.052866384117778276
+1,matched,41,lightgbm,native,flank: quantum within 10 nt,156,0.25563238902520635
+1,matched,41,lightgbm,native,flank: window composition,24,0.0887798349319652
+1,matched,41,lightgbm,native,flank: window quantum,64,0.34151238010260987
+1,matched,41,lightgbm,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.014945349096587107
+1,matched,41,lightgbm,native,protospacer indicators: pos 16-20 (seed),50,0.06468882444791435
+1,matched,41,lightgbm,native,protospacer indicators: pos 6-15 (middle),190,0.043274592906535805
+1,matched,41,lightgbm,native,protospacer indicators: unmapped,2,0.001115324559446799
+1,matched,41,lightgbm,native,protospacer quantum: basepair,2,0.0006691947356680794
+1,matched,41,lightgbm,native,protospacer quantum: dimer,6,0.057104617443676106
+1,matched,41,lightgbm,native,protospacer quantum: monomer,3,0.008476466651795673
+1,matched,41,lightgbm,native,protospacer quantum: tetramer,3,0.021637296453267903
+1,matched,41,lightgbm,native,protospacer quantum: trimer,7,0.04929734552754852
+1,matched,41,lightgbm,shap,flank: bases within 10 nt,104,0.1022413126029366
+1,matched,41,lightgbm,shap,flank: quantum within 10 nt,156,0.28715681852001396
+1,matched,41,lightgbm,shap,flank: window composition,24,0.05921489313886554
+1,matched,41,lightgbm,shap,flank: window quantum,64,0.1921822611434346
+1,matched,41,lightgbm,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.01098843656787477
+1,matched,41,lightgbm,shap,protospacer indicators: pos 16-20 (seed),50,0.09842843418915559
+1,matched,41,lightgbm,shap,protospacer indicators: pos 6-15 (middle),190,0.06652737027622775
+1,matched,41,lightgbm,shap,protospacer indicators: unmapped,2,0.0015837039810477624
+1,matched,41,lightgbm,shap,protospacer quantum: basepair,2,0.0010789767749778652
+1,matched,41,lightgbm,shap,protospacer quantum: dimer,6,0.08964367758959774
+1,matched,41,lightgbm,shap,protospacer quantum: monomer,3,0.020068678874490316
+1,matched,41,lightgbm,shap,protospacer quantum: tetramer,3,0.017961777377545608
+1,matched,41,lightgbm,shap,protospacer quantum: trimer,7,0.05292365896383207
+1,matched,41,lightgbm,permutation,flank: bases within 10 nt,104,0.09221076891002125
+1,matched,41,lightgbm,permutation,flank: quantum within 10 nt,156,0.1350984576936283
+1,matched,41,lightgbm,permutation,flank: window composition,24,0.013635459296449303
+1,matched,41,lightgbm,permutation,flank: window quantum,64,0.058558665491012865
+1,matched,41,lightgbm,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.02409815650025955
+1,matched,41,lightgbm,permutation,protospacer indicators: pos 16-20 (seed),50,0.2973811628399681
+1,matched,41,lightgbm,permutation,protospacer indicators: pos 6-15 (middle),190,0.07395645327331789
+1,matched,41,lightgbm,permutation,protospacer indicators: unmapped,2,0.0001891890753035611
+1,matched,41,lightgbm,permutation,protospacer quantum: basepair,2,0.0004932576356231468
+1,matched,41,lightgbm,permutation,protospacer quantum: dimer,6,0.19549189167658912
+1,matched,41,lightgbm,permutation,protospacer quantum: monomer,3,0.017775880559471467
+1,matched,41,lightgbm,permutation,protospacer quantum: tetramer,3,0.012625502687783173
+1,matched,41,lightgbm,permutation,protospacer quantum: trimer,7,0.07848515436057242
+1,matched,41,random_forest,native,flank: bases within 10 nt,104,0.05926079453838344
+1,matched,41,random_forest,native,flank: quantum within 10 nt,156,0.3650762652240721
+1,matched,41,random_forest,native,flank: window composition,24,0.09015718323355311
+1,matched,41,random_forest,native,flank: window quantum,64,0.38370207964374364
+1,matched,41,random_forest,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.0030845130266858234
+1,matched,41,random_forest,native,protospacer indicators: pos 16-20 (seed),50,0.009916707402204409
+1,matched,41,random_forest,native,protospacer indicators: pos 6-15 (middle),190,0.011390701151182195
+1,matched,41,random_forest,native,protospacer indicators: unmapped,2,0.0006430302855723989
+1,matched,41,random_forest,native,protospacer quantum: basepair,2,0.0008286254448341545
+1,matched,41,random_forest,native,protospacer quantum: dimer,6,0.027885359527034893
+1,matched,41,random_forest,native,protospacer quantum: monomer,3,0.006354105349071669
+1,matched,41,random_forest,native,protospacer quantum: tetramer,3,0.014977048451874909
+1,matched,41,random_forest,native,protospacer quantum: trimer,7,0.026723586721787356
+1,matched,41,random_forest,shap,flank: bases within 10 nt,104,0.11043148851194587
+1,matched,41,random_forest,shap,flank: quantum within 10 nt,156,0.3818343288941963
+1,matched,41,random_forest,shap,flank: window composition,24,0.0633050933925704
+1,matched,41,random_forest,shap,flank: window quantum,64,0.2334926286926466
+1,matched,41,random_forest,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.005645372509252745
+1,matched,41,random_forest,shap,protospacer indicators: pos 16-20 (seed),50,0.04433612491867969
+1,matched,41,random_forest,shap,protospacer indicators: pos 6-15 (middle),190,0.0397300445862116
+1,matched,41,random_forest,shap,protospacer indicators: unmapped,2,0.0007146404995727299
+1,matched,41,random_forest,shap,protospacer quantum: basepair,2,0.0008203301144482301
+1,matched,41,random_forest,shap,protospacer quantum: dimer,6,0.048386639370471655
+1,matched,41,random_forest,shap,protospacer quantum: monomer,3,0.009626379241383532
+1,matched,41,random_forest,shap,protospacer quantum: tetramer,3,0.02411894058178698
+1,matched,41,random_forest,shap,protospacer quantum: trimer,7,0.03755798868683376
+1,matched,41,random_forest,permutation,flank: bases within 10 nt,104,0.10827453932124367
+1,matched,41,random_forest,permutation,flank: quantum within 10 nt,156,0.43888916998304367
+1,matched,41,random_forest,permutation,flank: window composition,24,-0.14561924397282752
+1,matched,41,random_forest,permutation,flank: window quantum,64,-0.25091293397296344
+1,matched,41,random_forest,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.03452923240300354
+1,matched,41,random_forest,permutation,protospacer indicators: pos 16-20 (seed),50,0.38907167454892155
+1,matched,41,random_forest,permutation,protospacer indicators: pos 6-15 (middle),190,0.12158315322193435
+1,matched,41,random_forest,permutation,protospacer indicators: unmapped,2,-0.007060504707050918
+1,matched,41,random_forest,permutation,protospacer quantum: basepair,2,-0.0004323683302533308
+1,matched,41,random_forest,permutation,protospacer quantum: dimer,6,0.16321832434206707
+1,matched,41,random_forest,permutation,protospacer quantum: monomer,3,0.02278392203915962
+1,matched,41,random_forest,permutation,protospacer quantum: tetramer,3,0.02558776590522652
+1,matched,41,random_forest,permutation,protospacer quantum: trimer,7,0.10008726921849527
+1,matched,41,extra_trees,native,flank: bases within 10 nt,104,0.28100763709252863
+1,matched,41,extra_trees,native,flank: quantum within 10 nt,156,0.37458329425505166
+1,matched,41,extra_trees,native,flank: window composition,24,0.055095616984090406
+1,matched,41,extra_trees,native,flank: window quantum,64,0.149450855131032
+1,matched,41,extra_trees,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.012317328585009205
+1,matched,41,extra_trees,native,protospacer indicators: pos 16-20 (seed),50,0.02816055573540024
+1,matched,41,extra_trees,native,protospacer indicators: pos 6-15 (middle),190,0.04307478432180913
+1,matched,41,extra_trees,native,protospacer indicators: unmapped,2,0.0026036034059351005
+1,matched,41,extra_trees,native,protospacer quantum: basepair,2,0.004055779411560821
+1,matched,41,extra_trees,native,protospacer quantum: dimer,6,0.018743379978415943
+1,matched,41,extra_trees,native,protospacer quantum: monomer,3,0.009297572810350369
+1,matched,41,extra_trees,native,protospacer quantum: tetramer,3,0.006601047984908632
+1,matched,41,extra_trees,native,protospacer quantum: trimer,7,0.0150085443039078
+1,matched,41,extra_trees,shap,flank: bases within 10 nt,104,0.29459197240867635
+1,matched,41,extra_trees,shap,flank: quantum within 10 nt,156,0.30993382071802755
+1,matched,41,extra_trees,shap,flank: window composition,24,0.03471989863512975
+1,matched,41,extra_trees,shap,flank: window quantum,64,0.10513930507063553
+1,matched,41,extra_trees,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.012889613363216226
+1,matched,41,extra_trees,shap,protospacer indicators: pos 16-20 (seed),50,0.07641875479988242
+1,matched,41,extra_trees,shap,protospacer indicators: pos 6-15 (middle),190,0.09285455742369932
+1,matched,41,extra_trees,shap,protospacer indicators: unmapped,2,0.002173900922512903
+1,matched,41,extra_trees,shap,protospacer quantum: basepair,2,0.0028595327759438653
+1,matched,41,extra_trees,shap,protospacer quantum: dimer,6,0.024453195753241418
+1,matched,41,extra_trees,shap,protospacer quantum: monomer,3,0.007549825174303979
+1,matched,41,extra_trees,shap,protospacer quantum: tetramer,3,0.012871424077890086
+1,matched,41,extra_trees,shap,protospacer quantum: trimer,7,0.023544198876840627
+1,matched,41,extra_trees,permutation,flank: bases within 10 nt,104,0.10407676566262901
+1,matched,41,extra_trees,permutation,flank: quantum within 10 nt,156,-0.0972435606085822
+1,matched,41,extra_trees,permutation,flank: window composition,24,-0.005973518580029932
+1,matched,41,extra_trees,permutation,flank: window quantum,64,-0.11829376337629602
+1,matched,41,extra_trees,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.011076117270238469
+1,matched,41,extra_trees,permutation,protospacer indicators: pos 16-20 (seed),50,0.5165711765008317
+1,matched,41,extra_trees,permutation,protospacer indicators: pos 6-15 (middle),190,0.31060310734041235
+1,matched,41,extra_trees,permutation,protospacer indicators: unmapped,2,0.007757792854978026
+1,matched,41,extra_trees,permutation,protospacer quantum: basepair,2,0.01183338002649355
+1,matched,41,extra_trees,permutation,protospacer quantum: dimer,6,0.10944408833573047
+1,matched,41,extra_trees,permutation,protospacer quantum: monomer,3,0.010527252369704797
+1,matched,41,extra_trees,permutation,protospacer quantum: tetramer,3,0.038081686405398954
+1,matched,41,extra_trees,permutation,protospacer quantum: trimer,7,0.10153947579849072
+1,matched,41,ridge,native,flank: bases within 10 nt,104,0.07320436407479905
+1,matched,41,ridge,native,flank: quantum within 10 nt,156,0.28344503275144156
+1,matched,41,ridge,native,flank: window composition,24,0.007729122451784777
+1,matched,41,ridge,native,flank: window quantum,64,0.11082837526155363
+1,matched,41,ridge,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.09155420287169337
+1,matched,41,ridge,native,protospacer indicators: pos 16-20 (seed),50,0.11977785747783971
+1,matched,41,ridge,native,protospacer indicators: pos 6-15 (middle),190,0.22560008891389902
+1,matched,41,ridge,native,protospacer indicators: unmapped,2,0.0018316414368242738
+1,matched,41,ridge,native,protospacer quantum: basepair,2,0.001865833167051084
+1,matched,41,ridge,native,protospacer quantum: dimer,6,0.026634893449547132
+1,matched,41,ridge,native,protospacer quantum: monomer,3,0.00973938129172576
+1,matched,41,ridge,native,protospacer quantum: tetramer,3,0.0165027992658106
+1,matched,41,ridge,native,protospacer quantum: trimer,7,0.03128640758602985
+1,matched,41,ridge,permutation,flank: bases within 10 nt,104,0.017915210309314773
+1,matched,41,ridge,permutation,flank: quantum within 10 nt,156,0.34769602639992786
+1,matched,41,ridge,permutation,flank: window composition,24,0.0025279210735906638
+1,matched,41,ridge,permutation,flank: window quantum,64,0.15802140846559376
+1,matched,41,ridge,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.008344101168046316
+1,matched,41,ridge,permutation,protospacer indicators: pos 16-20 (seed),50,0.17602370610578544
+1,matched,41,ridge,permutation,protospacer indicators: pos 6-15 (middle),190,0.10494503513192516
+1,matched,41,ridge,permutation,protospacer indicators: unmapped,2,-5.137360549009641e-05
+1,matched,41,ridge,permutation,protospacer quantum: basepair,2,0.0003130769814900647
+1,matched,41,ridge,permutation,protospacer quantum: dimer,6,0.05808138177428021
+1,matched,41,ridge,permutation,protospacer quantum: monomer,3,0.010894574523163152
+1,matched,41,ridge,permutation,protospacer quantum: tetramer,3,0.04191906957163368
+1,matched,41,ridge,permutation,protospacer quantum: trimer,7,0.07336986210073887
+1,matched,41,elastic_net,native,flank: bases within 10 nt,104,0.060784805911149695
+1,matched,41,elastic_net,native,flank: quantum within 10 nt,156,0.27505301937121285
+1,matched,41,elastic_net,native,flank: window composition,24,0.007725616240421579
+1,matched,41,elastic_net,native,flank: window quantum,64,0.11595698635927171
+1,matched,41,elastic_net,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.09521728160149794
+1,matched,41,elastic_net,native,protospacer indicators: pos 16-20 (seed),50,0.12529791632615586
+1,matched,41,elastic_net,native,protospacer indicators: pos 6-15 (middle),190,0.2319704028941625
+1,matched,41,elastic_net,native,protospacer indicators: unmapped,2,0.0018232388112907692
+1,matched,41,elastic_net,native,protospacer quantum: basepair,2,0.0018286297374216969
+1,matched,41,elastic_net,native,protospacer quantum: dimer,6,0.026780594904369133
+1,matched,41,elastic_net,native,protospacer quantum: monomer,3,0.009731999581468606
+1,matched,41,elastic_net,native,protospacer quantum: tetramer,3,0.016791220348084144
+1,matched,41,elastic_net,native,protospacer quantum: trimer,7,0.031038287913493594
+1,matched,41,elastic_net,permutation,flank: bases within 10 nt,104,0.019180570897087527
+1,matched,41,elastic_net,permutation,flank: quantum within 10 nt,156,0.3408891920094231
+1,matched,41,elastic_net,permutation,flank: window composition,24,0.005130908447365197
+1,matched,41,elastic_net,permutation,flank: window quantum,64,0.1838466147058309
+1,matched,41,elastic_net,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.012306042059379012
+1,matched,41,elastic_net,permutation,protospacer indicators: pos 16-20 (seed),50,0.18507170754612573
+1,matched,41,elastic_net,permutation,protospacer indicators: pos 6-15 (middle),190,0.06915957846920878
+1,matched,41,elastic_net,permutation,protospacer indicators: unmapped,2,-0.0003799827578062372
+1,matched,41,elastic_net,permutation,protospacer quantum: basepair,2,-0.0006787789319823562
+1,matched,41,elastic_net,permutation,protospacer quantum: dimer,6,0.0587269774484684
+1,matched,41,elastic_net,permutation,protospacer quantum: monomer,3,0.005787703240641683
+1,matched,41,elastic_net,permutation,protospacer quantum: tetramer,3,0.053554733162043074
+1,matched,41,elastic_net,permutation,protospacer quantum: trimer,7,0.0674047337042151
+1,matched,41,catboost,native,flank: bases within 10 nt,104,0.04945166957711195
+1,matched,41,catboost,native,flank: quantum within 10 nt,156,0.24990616398987792
+1,matched,41,catboost,native,flank: window composition,24,0.06863929167897917
+1,matched,41,catboost,native,flank: window quantum,64,0.20994047938233523
+1,matched,41,catboost,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.015427848594991895
+1,matched,41,catboost,native,protospacer indicators: pos 16-20 (seed),50,0.12414694689878737
+1,matched,41,catboost,native,protospacer indicators: pos 6-15 (middle),190,0.06277078468224984
+1,matched,41,catboost,native,protospacer indicators: unmapped,2,0.0
+1,matched,41,catboost,native,protospacer quantum: basepair,2,0.0
+1,matched,41,catboost,native,protospacer quantum: dimer,6,0.1174232197123917
+1,matched,41,catboost,native,protospacer quantum: monomer,3,0.012860569661412807
+1,matched,41,catboost,native,protospacer quantum: tetramer,3,0.018929830337987858
+1,matched,41,catboost,native,protospacer quantum: trimer,7,0.07050319548387432
+1,matched,41,catboost,shap,flank: bases within 10 nt,104,0.0771815572366219
+1,matched,41,catboost,shap,flank: quantum within 10 nt,156,0.33047288512431217
+1,matched,41,catboost,shap,flank: window composition,24,0.03753583775802302
+1,matched,41,catboost,shap,flank: window quantum,64,0.13449125305092582
+1,matched,41,catboost,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.011173458003535882
+1,matched,41,catboost,shap,protospacer indicators: pos 16-20 (seed),50,0.12859594958050913
+1,matched,41,catboost,shap,protospacer indicators: pos 6-15 (middle),190,0.07488138724504557
+1,matched,41,catboost,shap,protospacer indicators: unmapped,2,0.0
+1,matched,41,catboost,shap,protospacer quantum: basepair,2,0.0
+1,matched,41,catboost,shap,protospacer quantum: dimer,6,0.10284745169635635
+1,matched,41,catboost,shap,protospacer quantum: monomer,3,0.02551703437940313
+1,matched,41,catboost,shap,protospacer quantum: tetramer,3,0.02012142301741789
+1,matched,41,catboost,shap,protospacer quantum: trimer,7,0.0571817629078491
+1,matched,41,catboost,permutation,flank: bases within 10 nt,104,0.04037316852259886
+1,matched,41,catboost,permutation,flank: quantum within 10 nt,156,0.21008661488666777
+1,matched,41,catboost,permutation,flank: window composition,24,-0.0018521188064410015
+1,matched,41,catboost,permutation,flank: window quantum,64,0.005139041723743484
+1,matched,41,catboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.021673393810661544
+1,matched,41,catboost,permutation,protospacer indicators: pos 16-20 (seed),50,0.3465278237188456
+1,matched,41,catboost,permutation,protospacer indicators: pos 6-15 (middle),190,0.08941874597260764
+1,matched,41,catboost,permutation,protospacer indicators: unmapped,2,0.0
+1,matched,41,catboost,permutation,protospacer quantum: basepair,2,0.0
+1,matched,41,catboost,permutation,protospacer quantum: dimer,6,0.16316045496030893
+1,matched,41,catboost,permutation,protospacer quantum: monomer,3,0.02706016249305552
+1,matched,41,catboost,permutation,protospacer quantum: tetramer,3,0.006701662394645769
+1,matched,41,catboost,permutation,protospacer quantum: trimer,7,0.09171105032330587
+2,matched,41,xgboost,native,flank: bases within 10 nt,104,0.16777221830527733
+2,matched,41,xgboost,native,flank: quantum within 10 nt,156,0.27892692138213043
+2,matched,41,xgboost,native,flank: window composition,24,0.06262010990298288
+2,matched,41,xgboost,native,flank: window quantum,64,0.1697594236730155
+2,matched,41,xgboost,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.056428967778479264
+2,matched,41,xgboost,native,protospacer indicators: pos 16-20 (seed),50,0.07988971133197019
+2,matched,41,xgboost,native,protospacer indicators: pos 6-15 (middle),190,0.14019990358349585
+2,matched,41,xgboost,native,protospacer indicators: unmapped,2,0.0008094993733989824
+2,matched,41,xgboost,native,protospacer quantum: basepair,2,0.0018814611116123022
+2,matched,41,xgboost,native,protospacer quantum: dimer,6,0.01732923159740193
+2,matched,41,xgboost,native,protospacer quantum: monomer,3,0.006889453342076981
+2,matched,41,xgboost,native,protospacer quantum: tetramer,3,0.0052692384553521595
+2,matched,41,xgboost,native,protospacer quantum: trimer,7,0.012223860162806173
+2,matched,41,xgboost,shap,flank: bases within 10 nt,104,0.09912851426911469
+2,matched,41,xgboost,shap,flank: quantum within 10 nt,156,0.2970733352069628
+2,matched,41,xgboost,shap,flank: window composition,24,0.05733687499850025
+2,matched,41,xgboost,shap,flank: window quantum,64,0.2008223158222618
+2,matched,41,xgboost,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.005148698387995853
+2,matched,41,xgboost,shap,protospacer indicators: pos 16-20 (seed),50,0.0919074444593666
+2,matched,41,xgboost,shap,protospacer indicators: pos 6-15 (middle),190,0.058681529232503665
+2,matched,41,xgboost,shap,protospacer indicators: unmapped,2,0.0007023685756786365
+2,matched,41,xgboost,shap,protospacer quantum: basepair,2,0.0004751203255137456
+2,matched,41,xgboost,shap,protospacer quantum: dimer,6,0.0912442166537756
+2,matched,41,xgboost,shap,protospacer quantum: monomer,3,0.024662379097656967
+2,matched,41,xgboost,shap,protospacer quantum: tetramer,3,0.017657407931187665
+2,matched,41,xgboost,shap,protospacer quantum: trimer,7,0.05515979503948177
+2,matched,41,xgboost,permutation,flank: bases within 10 nt,104,0.07993874985212988
+2,matched,41,xgboost,permutation,flank: quantum within 10 nt,156,0.11816790854159435
+2,matched,41,xgboost,permutation,flank: window composition,24,0.01192063401499795
+2,matched,41,xgboost,permutation,flank: window quantum,64,0.00314444467663103
+2,matched,41,xgboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.02003241433072951
+2,matched,41,xgboost,permutation,protospacer indicators: pos 16-20 (seed),50,0.31586114136961674
+2,matched,41,xgboost,permutation,protospacer indicators: pos 6-15 (middle),190,0.0853415298293854
+2,matched,41,xgboost,permutation,protospacer indicators: unmapped,2,0.0
+2,matched,41,xgboost,permutation,protospacer quantum: basepair,2,2.8384113240540637e-05
+2,matched,41,xgboost,permutation,protospacer quantum: dimer,6,0.24311634625764958
+2,matched,41,xgboost,permutation,protospacer quantum: monomer,3,0.020953246295839358
+2,matched,41,xgboost,permutation,protospacer quantum: tetramer,3,0.018109970141826602
+2,matched,41,xgboost,permutation,protospacer quantum: trimer,7,0.08338523057635906
+2,matched,41,lightgbm,native,flank: bases within 10 nt,104,0.045454545454545456
+2,matched,41,lightgbm,native,flank: quantum within 10 nt,156,0.2709447415329768
+2,matched,41,lightgbm,native,flank: window composition,24,0.07932263814616755
+2,matched,41,lightgbm,native,flank: window quantum,64,0.33778966131907306
+2,matched,41,lightgbm,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.01091800356506239
+2,matched,41,lightgbm,native,protospacer indicators: pos 16-20 (seed),50,0.06283422459893048
+2,matched,41,lightgbm,native,protospacer indicators: pos 6-15 (middle),190,0.04656862745098039
+2,matched,41,lightgbm,native,protospacer indicators: unmapped,2,0.0
+2,matched,41,lightgbm,native,protospacer quantum: basepair,2,0.0002228163992869875
+2,matched,41,lightgbm,native,protospacer quantum: dimer,6,0.060383244206773615
+2,matched,41,lightgbm,native,protospacer quantum: monomer,3,0.008689839572192513
+2,matched,41,lightgbm,native,protospacer quantum: tetramer,3,0.022058823529411763
+2,matched,41,lightgbm,native,protospacer quantum: trimer,7,0.05481283422459893
+2,matched,41,lightgbm,shap,flank: bases within 10 nt,104,0.09045420237179902
+2,matched,41,lightgbm,shap,flank: quantum within 10 nt,156,0.30861293463102935
+2,matched,41,lightgbm,shap,flank: window composition,24,0.0575693633090601
+2,matched,41,lightgbm,shap,flank: window quantum,64,0.202623524435293
+2,matched,41,lightgbm,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.005719293040852142
+2,matched,41,lightgbm,shap,protospacer indicators: pos 16-20 (seed),50,0.09101604821018472
+2,matched,41,lightgbm,shap,protospacer indicators: pos 6-15 (middle),190,0.06127455554474004
+2,matched,41,lightgbm,shap,protospacer indicators: unmapped,2,0.0
+2,matched,41,lightgbm,shap,protospacer quantum: basepair,2,0.00017784704663371034
+2,matched,41,lightgbm,shap,protospacer quantum: dimer,6,0.08831311254180074
+2,matched,41,lightgbm,shap,protospacer quantum: monomer,3,0.023159707122523684
+2,matched,41,lightgbm,shap,protospacer quantum: tetramer,3,0.01634941433946169
+2,matched,41,lightgbm,shap,protospacer quantum: trimer,7,0.05472999740662181
+2,matched,41,lightgbm,permutation,flank: bases within 10 nt,104,0.04245568036148976
+2,matched,41,lightgbm,permutation,flank: quantum within 10 nt,156,0.17450103633092506
+2,matched,41,lightgbm,permutation,flank: window composition,24,0.01685231770060973
+2,matched,41,lightgbm,permutation,flank: window quantum,64,0.055695754261163584
+2,matched,41,lightgbm,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.01643277958541065
+2,matched,41,lightgbm,permutation,protospacer indicators: pos 16-20 (seed),50,0.30006610741596923
+2,matched,41,lightgbm,permutation,protospacer indicators: pos 6-15 (middle),190,0.10139131331715137
+2,matched,41,lightgbm,permutation,protospacer indicators: unmapped,2,0.0
+2,matched,41,lightgbm,permutation,protospacer quantum: basepair,2,0.0
+2,matched,41,lightgbm,permutation,protospacer quantum: dimer,6,0.17567901656415907
+2,matched,41,lightgbm,permutation,protospacer quantum: monomer,3,0.021048113176658424
+2,matched,41,lightgbm,permutation,protospacer quantum: tetramer,3,0.009084488365515161
+2,matched,41,lightgbm,permutation,protospacer quantum: trimer,7,0.08679339292094802
+2,matched,41,random_forest,native,flank: bases within 10 nt,104,0.0618589073332137
+2,matched,41,random_forest,native,flank: quantum within 10 nt,156,0.36740757650690253
+2,matched,41,random_forest,native,flank: window composition,24,0.08796999974115391
+2,matched,41,random_forest,native,flank: window quantum,64,0.38323559729668505
+2,matched,41,random_forest,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.002326648661623131
+2,matched,41,random_forest,native,protospacer indicators: pos 16-20 (seed),50,0.010133938801307179
+2,matched,41,random_forest,native,protospacer indicators: pos 6-15 (middle),190,0.01006434346377177
+2,matched,41,random_forest,native,protospacer indicators: unmapped,2,0.00044486464848925584
+2,matched,41,random_forest,native,protospacer quantum: basepair,2,0.000952710903936436
+2,matched,41,random_forest,native,protospacer quantum: dimer,6,0.0280080327549895
+2,matched,41,random_forest,native,protospacer quantum: monomer,3,0.006313105878497193
+2,matched,41,random_forest,native,protospacer quantum: tetramer,3,0.01378648029614783
+2,matched,41,random_forest,native,protospacer quantum: trimer,7,0.027497793713282558
+2,matched,41,random_forest,shap,flank: bases within 10 nt,104,0.1196632733266467
+2,matched,41,random_forest,shap,flank: quantum within 10 nt,156,0.38707835961478354
+2,matched,41,random_forest,shap,flank: window composition,24,0.06309557912775651
+2,matched,41,random_forest,shap,flank: window quantum,64,0.24493316276775218
+2,matched,41,random_forest,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.002933773080495148
+2,matched,41,random_forest,shap,protospacer indicators: pos 16-20 (seed),50,0.037001379105086205
+2,matched,41,random_forest,shap,protospacer indicators: pos 6-15 (middle),190,0.03140182738531104
+2,matched,41,random_forest,shap,protospacer indicators: unmapped,2,0.0005348085739896669
+2,matched,41,random_forest,shap,protospacer quantum: basepair,2,0.001157043422075359
+2,matched,41,random_forest,shap,protospacer quantum: dimer,6,0.04593458507127213
+2,matched,41,random_forest,shap,protospacer quantum: monomer,3,0.009549619916003555
+2,matched,41,random_forest,shap,protospacer quantum: tetramer,3,0.02040178904496789
+2,matched,41,random_forest,shap,protospacer quantum: trimer,7,0.03631479956386007
+2,matched,41,random_forest,permutation,flank: bases within 10 nt,104,0.04924032299207003
+2,matched,41,random_forest,permutation,flank: quantum within 10 nt,156,0.3892969721583357
+2,matched,41,random_forest,permutation,flank: window composition,24,-0.022194688864630593
+2,matched,41,random_forest,permutation,flank: window quantum,64,-0.10221074052845593
+2,matched,41,random_forest,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.0
+2,matched,41,random_forest,permutation,protospacer indicators: pos 16-20 (seed),50,0.2096307758749277
+2,matched,41,random_forest,permutation,protospacer indicators: pos 6-15 (middle),190,0.11652729856158658
+2,matched,41,random_forest,permutation,protospacer indicators: unmapped,2,0.0
+2,matched,41,random_forest,permutation,protospacer quantum: basepair,2,-0.004252269191143036
+2,matched,41,random_forest,permutation,protospacer quantum: dimer,6,0.19810862086560194
+2,matched,41,random_forest,permutation,protospacer quantum: monomer,3,0.003357200869841033
+2,matched,41,random_forest,permutation,protospacer quantum: tetramer,3,0.05171308943378831
+2,matched,41,random_forest,permutation,protospacer quantum: trimer,7,0.11078341782807824
+2,matched,41,extra_trees,native,flank: bases within 10 nt,104,0.2828764461223674
+2,matched,41,extra_trees,native,flank: quantum within 10 nt,156,0.3782159048324659
+2,matched,41,extra_trees,native,flank: window composition,24,0.054712239018026396
+2,matched,41,extra_trees,native,flank: window quantum,64,0.1492302200947292
+2,matched,41,extra_trees,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.009977663009604919
+2,matched,41,extra_trees,native,protospacer indicators: pos 16-20 (seed),50,0.029669225460982628
+2,matched,41,extra_trees,native,protospacer indicators: pos 6-15 (middle),190,0.039867630300900375
+2,matched,41,extra_trees,native,protospacer indicators: unmapped,2,0.0025841169627789594
+2,matched,41,extra_trees,native,protospacer quantum: basepair,2,0.0038944134232831197
+2,matched,41,extra_trees,native,protospacer quantum: dimer,6,0.019124241513054575
+2,matched,41,extra_trees,native,protospacer quantum: monomer,3,0.010033234803673808
+2,matched,41,extra_trees,native,protospacer quantum: tetramer,3,0.005704426034260262
+2,matched,41,extra_trees,native,protospacer quantum: trimer,7,0.014110238423872467
+2,matched,41,extra_trees,shap,flank: bases within 10 nt,104,0.3103805855371263
+2,matched,41,extra_trees,shap,flank: quantum within 10 nt,156,0.31988986831499444
+2,matched,41,extra_trees,shap,flank: window composition,24,0.03878084665927251
+2,matched,41,extra_trees,shap,flank: window quantum,64,0.10925315448618299
+2,matched,41,extra_trees,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.007953432775246018
+2,matched,41,extra_trees,shap,protospacer indicators: pos 16-20 (seed),50,0.0742530208247077
+2,matched,41,extra_trees,shap,protospacer indicators: pos 6-15 (middle),190,0.07713103745815994
+2,matched,41,extra_trees,shap,protospacer indicators: unmapped,2,0.001072711633247785
+2,matched,41,extra_trees,shap,protospacer quantum: basepair,2,0.001515383926131707
+2,matched,41,extra_trees,shap,protospacer quantum: dimer,6,0.023851927815637462
+2,matched,41,extra_trees,shap,protospacer quantum: monomer,3,0.009636256177708911
+2,matched,41,extra_trees,shap,protospacer quantum: tetramer,3,0.007923379241470557
+2,matched,41,extra_trees,shap,protospacer quantum: trimer,7,0.018358395150113768
+2,matched,41,extra_trees,permutation,flank: bases within 10 nt,104,0.19604562078180252
+2,matched,41,extra_trees,permutation,flank: quantum within 10 nt,156,0.15564980316748686
+2,matched,41,extra_trees,permutation,flank: window composition,24,0.005359170564284966
+2,matched,41,extra_trees,permutation,flank: window quantum,64,-0.032588291641325234
+2,matched,41,extra_trees,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,-0.008222612749367607
+2,matched,41,extra_trees,permutation,protospacer indicators: pos 16-20 (seed),50,0.3585928423598921
+2,matched,41,extra_trees,permutation,protospacer indicators: pos 6-15 (middle),190,0.18404840565797423
+2,matched,41,extra_trees,permutation,protospacer indicators: unmapped,2,0.0016096345534442284
+2,matched,41,extra_trees,permutation,protospacer quantum: basepair,2,0.005612820131829284
+2,matched,41,extra_trees,permutation,protospacer quantum: dimer,6,0.07219265767783546
+2,matched,41,extra_trees,permutation,protospacer quantum: monomer,3,-0.0008723725738893494
+2,matched,41,extra_trees,permutation,protospacer quantum: tetramer,3,0.024431162706751098
+2,matched,41,extra_trees,permutation,protospacer quantum: trimer,7,0.03814115936328151
+2,matched,41,ridge,native,flank: bases within 10 nt,104,0.096037731759655
+2,matched,41,ridge,native,flank: quantum within 10 nt,156,0.32153063428804063
+2,matched,41,ridge,native,flank: window composition,24,0.00628745187332171
+2,matched,41,ridge,native,flank: window quantum,64,0.10626122958509916
+2,matched,41,ridge,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.07432003856245904
+2,matched,41,ridge,native,protospacer indicators: pos 16-20 (seed),50,0.10490366758305662
+2,matched,41,ridge,native,protospacer indicators: pos 6-15 (middle),190,0.19836450722097998
+2,matched,41,ridge,native,protospacer indicators: unmapped,2,0.0013077007739451011
+2,matched,41,ridge,native,protospacer quantum: basepair,2,0.00043546950166194816
+2,matched,41,ridge,native,protospacer quantum: dimer,6,0.029069082318825566
+2,matched,41,ridge,native,protospacer quantum: monomer,3,0.008811458906931052
+2,matched,41,ridge,native,protospacer quantum: tetramer,3,0.014467254475023783
+2,matched,41,ridge,native,protospacer quantum: trimer,7,0.03820377315100035
+2,matched,41,ridge,permutation,flank: bases within 10 nt,104,0.022298931553159762
+2,matched,41,ridge,permutation,flank: quantum within 10 nt,156,0.42774609417433984
+2,matched,41,ridge,permutation,flank: window composition,24,-0.0015720088495548967
+2,matched,41,ridge,permutation,flank: window quantum,64,0.1186880786340946
+2,matched,41,ridge,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.01202767722952692
+2,matched,41,ridge,permutation,protospacer indicators: pos 16-20 (seed),50,0.13109707580915259
+2,matched,41,ridge,permutation,protospacer indicators: pos 6-15 (middle),190,0.09368519235198812
+2,matched,41,ridge,permutation,protospacer indicators: unmapped,2,0.0
+2,matched,41,ridge,permutation,protospacer quantum: basepair,2,0.0
+2,matched,41,ridge,permutation,protospacer quantum: dimer,6,0.058844582543692146
+2,matched,41,ridge,permutation,protospacer quantum: monomer,3,0.0031560628227988684
+2,matched,41,ridge,permutation,protospacer quantum: tetramer,3,0.05086954402377689
+2,matched,41,ridge,permutation,protospacer quantum: trimer,7,0.08315876970702495
+2,matched,41,elastic_net,native,flank: bases within 10 nt,104,0.05886389045455189
+2,matched,41,elastic_net,native,flank: quantum within 10 nt,156,0.3261078532997879
+2,matched,41,elastic_net,native,flank: window composition,24,0.006909408514961753
+2,matched,41,elastic_net,native,flank: window quantum,64,0.11553511474431864
+2,matched,41,elastic_net,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.07743023725789241
+2,matched,41,elastic_net,native,protospacer indicators: pos 16-20 (seed),50,0.11193014414475996
+2,matched,41,elastic_net,native,protospacer indicators: pos 6-15 (middle),190,0.20888911205330643
+2,matched,41,elastic_net,native,protospacer indicators: unmapped,2,0.0013754715495059048
+2,matched,41,elastic_net,native,protospacer quantum: basepair,2,0.0004343454986535872
+2,matched,41,elastic_net,native,protospacer quantum: dimer,6,0.029767281336516748
+2,matched,41,elastic_net,native,protospacer quantum: monomer,3,0.008950595599482124
+2,matched,41,elastic_net,native,protospacer quantum: tetramer,3,0.014809387973633056
+2,matched,41,elastic_net,native,protospacer quantum: trimer,7,0.03899715757262965
+2,matched,41,elastic_net,permutation,flank: bases within 10 nt,104,0.03283432803939385
+2,matched,41,elastic_net,permutation,flank: quantum within 10 nt,156,0.40764128368508873
+2,matched,41,elastic_net,permutation,flank: window composition,24,0.0012199027337627198
+2,matched,41,elastic_net,permutation,flank: window quantum,64,0.13601832701841007
+2,matched,41,elastic_net,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.005389758122734486
+2,matched,41,elastic_net,permutation,protospacer indicators: pos 16-20 (seed),50,0.14012511384884543
+2,matched,41,elastic_net,permutation,protospacer indicators: pos 6-15 (middle),190,0.0834158395990105
+2,matched,41,elastic_net,permutation,protospacer indicators: unmapped,2,0.0
+2,matched,41,elastic_net,permutation,protospacer quantum: basepair,2,0.0
+2,matched,41,elastic_net,permutation,protospacer quantum: dimer,6,0.06085134400025491
+2,matched,41,elastic_net,permutation,protospacer quantum: monomer,3,0.001997086692318648
+2,matched,41,elastic_net,permutation,protospacer quantum: tetramer,3,0.04875699540462638
+2,matched,41,elastic_net,permutation,protospacer quantum: trimer,7,0.08175002085555422
+2,matched,41,catboost,native,flank: bases within 10 nt,104,0.05341157160685418
+2,matched,41,catboost,native,flank: quantum within 10 nt,156,0.2632014738762373
+2,matched,41,catboost,native,flank: window composition,24,0.08032440577091937
+2,matched,41,catboost,native,flank: window quantum,64,0.20091623809632864
+2,matched,41,catboost,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.009187569260261267
+2,matched,41,catboost,native,protospacer indicators: pos 16-20 (seed),50,0.12130408093073396
+2,matched,41,catboost,native,protospacer indicators: pos 6-15 (middle),190,0.05371141806030164
+2,matched,41,catboost,native,protospacer indicators: unmapped,2,0.0008842469155438533
+2,matched,41,catboost,native,protospacer quantum: basepair,2,0.0
+2,matched,41,catboost,native,protospacer quantum: dimer,6,0.11110192427300808
+2,matched,41,catboost,native,protospacer quantum: monomer,3,0.017769572550182723
+2,matched,41,catboost,native,protospacer quantum: tetramer,3,0.015700061497664498
+2,matched,41,catboost,native,protospacer quantum: trimer,7,0.07248743716196461
+2,matched,41,catboost,shap,flank: bases within 10 nt,104,0.07713240777781677
+2,matched,41,catboost,shap,flank: quantum within 10 nt,156,0.346067950588505
+2,matched,41,catboost,shap,flank: window composition,24,0.055866243068483014
+2,matched,41,catboost,shap,flank: window quantum,64,0.13317087992767637
+2,matched,41,catboost,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.0034788510359055878
+2,matched,41,catboost,shap,protospacer indicators: pos 16-20 (seed),50,0.11948216972147958
+2,matched,41,catboost,shap,protospacer indicators: pos 6-15 (middle),190,0.06123403732289448
+2,matched,41,catboost,shap,protospacer indicators: unmapped,2,0.0006171320544108103
+2,matched,41,catboost,shap,protospacer quantum: basepair,2,0.0
+2,matched,41,catboost,shap,protospacer quantum: dimer,6,0.094821550669191
+2,matched,41,catboost,shap,protospacer quantum: monomer,3,0.03035772974970082
+2,matched,41,catboost,shap,protospacer quantum: tetramer,3,0.015308900170800525
+2,matched,41,catboost,shap,protospacer quantum: trimer,7,0.062462147913136055
+2,matched,41,catboost,permutation,flank: bases within 10 nt,104,0.023505514272969038
+2,matched,41,catboost,permutation,flank: quantum within 10 nt,156,0.15128586164986255
+2,matched,41,catboost,permutation,flank: window composition,24,0.009502417518785914
+2,matched,41,catboost,permutation,flank: window quantum,64,0.0041590591994710305
+2,matched,41,catboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.021452941502788293
+2,matched,41,catboost,permutation,protospacer indicators: pos 16-20 (seed),50,0.351426380950173
+2,matched,41,catboost,permutation,protospacer indicators: pos 6-15 (middle),190,0.10846971748393382
+2,matched,41,catboost,permutation,protospacer indicators: unmapped,2,0.001159206344541817
+2,matched,41,catboost,permutation,protospacer quantum: basepair,2,0.0
+2,matched,41,catboost,permutation,protospacer quantum: dimer,6,0.20728121578609132
+2,matched,41,catboost,permutation,protospacer quantum: monomer,3,0.0311871621366621
+2,matched,41,catboost,permutation,protospacer quantum: tetramer,3,0.012611747181235476
+2,matched,41,catboost,permutation,protospacer quantum: trimer,7,0.07795877597348566
+3,matched,41,xgboost,native,flank: bases within 10 nt,104,0.17795299626395614
+3,matched,41,xgboost,native,flank: quantum within 10 nt,156,0.2714110736358173
+3,matched,41,xgboost,native,flank: window composition,24,0.054812384178801424
+3,matched,41,xgboost,native,flank: window quantum,64,0.16456468225937929
+3,matched,41,xgboost,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.06931010845943218
+3,matched,41,xgboost,native,protospacer indicators: pos 16-20 (seed),50,0.08066503519056845
+3,matched,41,xgboost,native,protospacer indicators: pos 6-15 (middle),190,0.13986386383228297
+3,matched,41,xgboost,native,protospacer indicators: unmapped,2,0.0006601662771694348
+3,matched,41,xgboost,native,protospacer quantum: basepair,2,0.001895768880636108
+3,matched,41,xgboost,native,protospacer quantum: dimer,6,0.017338985475951252
+3,matched,41,xgboost,native,protospacer quantum: monomer,3,0.005672033650470857
+3,matched,41,xgboost,native,protospacer quantum: tetramer,3,0.005410460534559459
+3,matched,41,xgboost,native,protospacer quantum: trimer,7,0.01044244136097515
+3,matched,41,xgboost,shap,flank: bases within 10 nt,104,0.10898538837343828
+3,matched,41,xgboost,shap,flank: quantum within 10 nt,156,0.263623652754467
+3,matched,41,xgboost,shap,flank: window composition,24,0.050019923911837474
+3,matched,41,xgboost,shap,flank: window quantum,64,0.20356612006703267
+3,matched,41,xgboost,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.009847363521170561
+3,matched,41,xgboost,shap,protospacer indicators: pos 16-20 (seed),50,0.09603834948953227
+3,matched,41,xgboost,shap,protospacer indicators: pos 6-15 (middle),190,0.06807121491808951
+3,matched,41,xgboost,shap,protospacer indicators: unmapped,2,0.00010901188277426267
+3,matched,41,xgboost,shap,protospacer quantum: basepair,2,0.0005656353607378159
+3,matched,41,xgboost,shap,protospacer quantum: dimer,6,0.10264946242593449
+3,matched,41,xgboost,shap,protospacer quantum: monomer,3,0.02051654680078929
+3,matched,41,xgboost,shap,protospacer quantum: tetramer,3,0.02616350442935659
+3,matched,41,xgboost,shap,protospacer quantum: trimer,7,0.04984382606483971
+3,matched,41,xgboost,permutation,flank: bases within 10 nt,104,0.07184374245585017
+3,matched,41,xgboost,permutation,flank: quantum within 10 nt,156,0.17206544509511124
+3,matched,41,xgboost,permutation,flank: window composition,24,0.01398731656491699
+3,matched,41,xgboost,permutation,flank: window quantum,64,0.011792125548697815
+3,matched,41,xgboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.009448352785498373
+3,matched,41,xgboost,permutation,protospacer indicators: pos 16-20 (seed),50,0.2920154138601267
+3,matched,41,xgboost,permutation,protospacer indicators: pos 6-15 (middle),190,0.08388029943072584
+3,matched,41,xgboost,permutation,protospacer indicators: unmapped,2,0.0
+3,matched,41,xgboost,permutation,protospacer quantum: basepair,2,-0.00010708494908966117
+3,matched,41,xgboost,permutation,protospacer quantum: dimer,6,0.2481829215921526
+3,matched,41,xgboost,permutation,protospacer quantum: monomer,3,0.013351481015479796
+3,matched,41,xgboost,permutation,protospacer quantum: tetramer,3,0.019638526575081527
+3,matched,41,xgboost,permutation,protospacer quantum: trimer,7,0.0639014600254487
+3,matched,41,lightgbm,native,flank: bases within 10 nt,104,0.055303521278893916
+3,matched,41,lightgbm,native,flank: quantum within 10 nt,156,0.266148196154677
+3,matched,41,lightgbm,native,flank: window composition,24,0.07669042989846618
+3,matched,41,lightgbm,native,flank: window quantum,64,0.33700583279325985
+3,matched,41,lightgbm,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.013177792179736442
+3,matched,41,lightgbm,native,protospacer indicators: pos 16-20 (seed),50,0.06092028515878158
+3,matched,41,lightgbm,native,protospacer indicators: pos 6-15 (middle),190,0.04428602289911427
+3,matched,41,lightgbm,native,protospacer indicators: unmapped,2,0.0004320587599913587
+3,matched,41,lightgbm,native,protospacer quantum: basepair,2,0.0004320587599913587
+3,matched,41,lightgbm,native,protospacer quantum: dimer,6,0.05854396197882911
+3,matched,41,lightgbm,native,protospacer quantum: monomer,3,0.008641175199827175
+3,matched,41,lightgbm,native,protospacer quantum: tetramer,3,0.022899114279542016
+3,matched,41,lightgbm,native,protospacer quantum: trimer,7,0.055519550658889597
+3,matched,41,lightgbm,shap,flank: bases within 10 nt,104,0.10541401386441705
+3,matched,41,lightgbm,shap,flank: quantum within 10 nt,156,0.2744953133322356
+3,matched,41,lightgbm,shap,flank: window composition,24,0.0478664080915719
+3,matched,41,lightgbm,shap,flank: window quantum,64,0.20535165718683934
+3,matched,41,lightgbm,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.009023023961219765
+3,matched,41,lightgbm,shap,protospacer indicators: pos 16-20 (seed),50,0.09596994893233492
+3,matched,41,lightgbm,shap,protospacer indicators: pos 6-15 (middle),190,0.06505150199066766
+3,matched,41,lightgbm,shap,protospacer indicators: unmapped,2,0.0005056556682683614
+3,matched,41,lightgbm,shap,protospacer quantum: basepair,2,6.820252059743145e-05
+3,matched,41,lightgbm,shap,protospacer quantum: dimer,6,0.09984369808027309
+3,matched,41,lightgbm,shap,protospacer quantum: monomer,3,0.018960674896780005
+3,matched,41,lightgbm,shap,protospacer quantum: tetramer,3,0.024721805915616554
+3,matched,41,lightgbm,shap,protospacer quantum: trimer,7,0.05272809555917843
+3,matched,41,lightgbm,permutation,flank: bases within 10 nt,104,0.03532903614127922
+3,matched,41,lightgbm,permutation,flank: quantum within 10 nt,156,0.1787056517718971
+3,matched,41,lightgbm,permutation,flank: window composition,24,0.02494576641731718
+3,matched,41,lightgbm,permutation,flank: window quantum,64,0.04942459565272819
+3,matched,41,lightgbm,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.020454700812677407
+3,matched,41,lightgbm,permutation,protospacer indicators: pos 16-20 (seed),50,0.31879689377335496
+3,matched,41,lightgbm,permutation,protospacer indicators: pos 6-15 (middle),190,0.10252020987482975
+3,matched,41,lightgbm,permutation,protospacer indicators: unmapped,2,0.0012198298458704923
+3,matched,41,lightgbm,permutation,protospacer quantum: basepair,2,0.00016248715964387858
+3,matched,41,lightgbm,permutation,protospacer quantum: dimer,6,0.14436219818738694
+3,matched,41,lightgbm,permutation,protospacer quantum: monomer,3,0.014760187944218536
+3,matched,41,lightgbm,permutation,protospacer quantum: tetramer,3,0.026575082717819117
+3,matched,41,lightgbm,permutation,protospacer quantum: trimer,7,0.08274335970097735
+3,matched,41,random_forest,native,flank: bases within 10 nt,104,0.06285537925021546
+3,matched,41,random_forest,native,flank: quantum within 10 nt,156,0.36860035395400453
+3,matched,41,random_forest,native,flank: window composition,24,0.08769130355745412
+3,matched,41,random_forest,native,flank: window quantum,64,0.37967625372193003
+3,matched,41,random_forest,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.0023918799231438647
+3,matched,41,random_forest,native,protospacer indicators: pos 16-20 (seed),50,0.009963403172034136
+3,matched,41,random_forest,native,protospacer indicators: pos 6-15 (middle),190,0.010214825674466202
+3,matched,41,random_forest,native,protospacer indicators: unmapped,2,0.0005200793912687163
+3,matched,41,random_forest,native,protospacer quantum: basepair,2,0.0008485997091575442
+3,matched,41,random_forest,native,protospacer quantum: dimer,6,0.030225960112477263
+3,matched,41,random_forest,native,protospacer quantum: monomer,3,0.00616165596257748
+3,matched,41,random_forest,native,protospacer quantum: tetramer,3,0.013836456565590398
+3,matched,41,random_forest,native,protospacer quantum: trimer,7,0.027013849005680237
+3,matched,41,random_forest,shap,flank: bases within 10 nt,104,0.12152312551238728
+3,matched,41,random_forest,shap,flank: quantum within 10 nt,156,0.37209489963996456
+3,matched,41,random_forest,shap,flank: window composition,24,0.06204451308415493
+3,matched,41,random_forest,shap,flank: window quantum,64,0.2392320687837557
+3,matched,41,random_forest,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.003615517455541605
+3,matched,41,random_forest,shap,protospacer indicators: pos 16-20 (seed),50,0.04299921815360762
+3,matched,41,random_forest,shap,protospacer indicators: pos 6-15 (middle),190,0.03401531108069619
+3,matched,41,random_forest,shap,protospacer indicators: unmapped,2,0.0004905440699879607
+3,matched,41,random_forest,shap,protospacer quantum: basepair,2,0.0008773312654593071
+3,matched,41,random_forest,shap,protospacer quantum: dimer,6,0.05961937482776472
+3,matched,41,random_forest,shap,protospacer quantum: monomer,3,0.00910587761138456
+3,matched,41,random_forest,shap,protospacer quantum: tetramer,3,0.023697824407903332
+3,matched,41,random_forest,shap,protospacer quantum: trimer,7,0.0306843941073923
+3,matched,41,random_forest,permutation,flank: bases within 10 nt,104,0.1352747110155765
+3,matched,41,random_forest,permutation,flank: quantum within 10 nt,156,0.2321792494018002
+3,matched,41,random_forest,permutation,flank: window composition,24,-0.007431886985213016
+3,matched,41,random_forest,permutation,flank: window quantum,64,-0.07706432428623443
+3,matched,41,random_forest,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.0
+3,matched,41,random_forest,permutation,protospacer indicators: pos 16-20 (seed),50,0.27222865344085634
+3,matched,41,random_forest,permutation,protospacer indicators: pos 6-15 (middle),190,0.06112025115670668
+3,matched,41,random_forest,permutation,protospacer indicators: unmapped,2,0.0
+3,matched,41,random_forest,permutation,protospacer quantum: basepair,2,0.0008232166982226246
+3,matched,41,random_forest,permutation,protospacer quantum: dimer,6,0.18242530418065853
+3,matched,41,random_forest,permutation,protospacer quantum: monomer,3,-0.004296258176000112
+3,matched,41,random_forest,permutation,protospacer quantum: tetramer,3,0.060237495731168524
+3,matched,41,random_forest,permutation,protospacer quantum: trimer,7,0.14450358782245817
+3,matched,41,extra_trees,native,flank: bases within 10 nt,104,0.2834732681572419
+3,matched,41,extra_trees,native,flank: quantum within 10 nt,156,0.3796790510431825
+3,matched,41,extra_trees,native,flank: window composition,24,0.052850245322937625
+3,matched,41,extra_trees,native,flank: window quantum,64,0.143249025024038
+3,matched,41,extra_trees,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.011540408674084969
+3,matched,41,extra_trees,native,protospacer indicators: pos 16-20 (seed),50,0.032204884559466906
+3,matched,41,extra_trees,native,protospacer indicators: pos 6-15 (middle),190,0.03984469542339961
+3,matched,41,extra_trees,native,protospacer indicators: unmapped,2,0.002705051541696436
+3,matched,41,extra_trees,native,protospacer quantum: basepair,2,0.004171423209721293
+3,matched,41,extra_trees,native,protospacer quantum: dimer,6,0.02030134743920691
+3,matched,41,extra_trees,native,protospacer quantum: monomer,3,0.009754968349251167
+3,matched,41,extra_trees,native,protospacer quantum: tetramer,3,0.006119031041668266
+3,matched,41,extra_trees,native,protospacer quantum: trimer,7,0.014106600214104604
+3,matched,41,extra_trees,shap,flank: bases within 10 nt,104,0.3055036311199881
+3,matched,41,extra_trees,shap,flank: quantum within 10 nt,156,0.3061508163395832
+3,matched,41,extra_trees,shap,flank: window composition,24,0.034369279097229734
+3,matched,41,extra_trees,shap,flank: window quantum,64,0.10113604986774055
+3,matched,41,extra_trees,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.010813010385827668
+3,matched,41,extra_trees,shap,protospacer indicators: pos 16-20 (seed),50,0.08820938977957478
+3,matched,41,extra_trees,shap,protospacer indicators: pos 6-15 (middle),190,0.08415096233491737
+3,matched,41,extra_trees,shap,protospacer indicators: unmapped,2,0.0012044300014611739
+3,matched,41,extra_trees,shap,protospacer quantum: basepair,2,0.0018088782889397644
+3,matched,41,extra_trees,shap,protospacer quantum: dimer,6,0.032221902651207585
+3,matched,41,extra_trees,shap,protospacer quantum: monomer,3,0.008028102123472512
+3,matched,41,extra_trees,shap,protospacer quantum: tetramer,3,0.009669473632415012
+3,matched,41,extra_trees,shap,protospacer quantum: trimer,7,0.016734074377642596
+3,matched,41,extra_trees,permutation,flank: bases within 10 nt,104,0.20839527868694507
+3,matched,41,extra_trees,permutation,flank: quantum within 10 nt,156,0.14172385152740877
+3,matched,41,extra_trees,permutation,flank: window composition,24,0.016174815784569918
+3,matched,41,extra_trees,permutation,flank: window quantum,64,-0.001196168616891904
+3,matched,41,extra_trees,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.0006158473517518502
+3,matched,41,extra_trees,permutation,protospacer indicators: pos 16-20 (seed),50,0.34414742193950304
+3,matched,41,extra_trees,permutation,protospacer indicators: pos 6-15 (middle),190,0.10873604720362076
+3,matched,41,extra_trees,permutation,protospacer indicators: unmapped,2,1.0999666606258138e-05
+3,matched,41,extra_trees,permutation,protospacer quantum: basepair,2,0.004080990108345345
+3,matched,41,extra_trees,permutation,protospacer quantum: dimer,6,0.09555490431518254
+3,matched,41,extra_trees,permutation,protospacer quantum: monomer,3,0.012977855162159907
+3,matched,41,extra_trees,permutation,protospacer quantum: tetramer,3,0.02396343238140489
+3,matched,41,extra_trees,permutation,protospacer quantum: trimer,7,0.044814724489393595
+3,matched,41,ridge,native,flank: bases within 10 nt,104,0.10508635302701588
+3,matched,41,ridge,native,flank: quantum within 10 nt,156,0.29418583917548763
+3,matched,41,ridge,native,flank: window composition,24,0.006760807194345277
+3,matched,41,ridge,native,flank: window quantum,64,0.0840430011431711
+3,matched,41,ridge,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.08250283787378403
+3,matched,41,ridge,native,protospacer indicators: pos 16-20 (seed),50,0.11456355885485053
+3,matched,41,ridge,native,protospacer indicators: pos 6-15 (middle),190,0.2260137344713463
+3,matched,41,ridge,native,protospacer indicators: unmapped,2,0.0010132435548809286
+3,matched,41,ridge,native,protospacer quantum: basepair,2,0.0018579220494285276
+3,matched,41,ridge,native,protospacer quantum: dimer,6,0.03151122270652687
+3,matched,41,ridge,native,protospacer quantum: monomer,3,0.006889215565567786
+3,matched,41,ridge,native,protospacer quantum: tetramer,3,0.013084567392621043
+3,matched,41,ridge,native,protospacer quantum: trimer,7,0.03248769699097436
+3,matched,41,ridge,permutation,flank: bases within 10 nt,104,0.030502605434236347
+3,matched,41,ridge,permutation,flank: quantum within 10 nt,156,0.40539467997241174
+3,matched,41,ridge,permutation,flank: window composition,24,0.001357282969778938
+3,matched,41,ridge,permutation,flank: window quantum,64,0.0995513955562599
+3,matched,41,ridge,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.016141768960837046
+3,matched,41,ridge,permutation,protospacer indicators: pos 16-20 (seed),50,0.16735113593894446
+3,matched,41,ridge,permutation,protospacer indicators: pos 6-15 (middle),190,0.12865258226611556
+3,matched,41,ridge,permutation,protospacer indicators: unmapped,2,0.0
+3,matched,41,ridge,permutation,protospacer quantum: basepair,2,-0.0014819265251809393
+3,matched,41,ridge,permutation,protospacer quantum: dimer,6,0.026033812342638456
+3,matched,41,ridge,permutation,protospacer quantum: monomer,3,0.006562648931832562
+3,matched,41,ridge,permutation,protospacer quantum: tetramer,3,0.047996994348572034
+3,matched,41,ridge,permutation,protospacer quantum: trimer,7,0.07193701980355417
+3,matched,41,elastic_net,native,flank: bases within 10 nt,104,0.0642398420144891
+3,matched,41,elastic_net,native,flank: quantum within 10 nt,156,0.28399094973630823
+3,matched,41,elastic_net,native,flank: window composition,24,0.0068221688201290966
+3,matched,41,elastic_net,native,flank: window quantum,64,0.09417725237377776
+3,matched,41,elastic_net,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.08792909240638533
+3,matched,41,elastic_net,native,protospacer indicators: pos 16-20 (seed),50,0.12524897406713023
+3,matched,41,elastic_net,native,protospacer indicators: pos 6-15 (middle),190,0.24613557811980233
+3,matched,41,elastic_net,native,protospacer indicators: unmapped,2,0.0010699592981322636
+3,matched,41,elastic_net,native,protospacer quantum: basepair,2,0.0020660686339383006
+3,matched,41,elastic_net,native,protospacer quantum: dimer,6,0.03315156889736832
+3,matched,41,elastic_net,native,protospacer quantum: monomer,3,0.007195540437254683
+3,matched,41,elastic_net,native,protospacer quantum: tetramer,3,0.013913775372204899
+3,matched,41,elastic_net,native,protospacer quantum: trimer,7,0.03405922982307954
+3,matched,41,elastic_net,permutation,flank: bases within 10 nt,104,0.012946954575651783
+3,matched,41,elastic_net,permutation,flank: quantum within 10 nt,156,0.4001275785247549
+3,matched,41,elastic_net,permutation,flank: window composition,24,0.004569123069250542
+3,matched,41,elastic_net,permutation,flank: window quantum,64,0.10251990375905791
+3,matched,41,elastic_net,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.02001333056299961
+3,matched,41,elastic_net,permutation,protospacer indicators: pos 16-20 (seed),50,0.1784438470987929
+3,matched,41,elastic_net,permutation,protospacer indicators: pos 6-15 (middle),190,0.12833952990698227
+3,matched,41,elastic_net,permutation,protospacer indicators: unmapped,2,0.0
+3,matched,41,elastic_net,permutation,protospacer quantum: basepair,2,-0.00022250598140394713
+3,matched,41,elastic_net,permutation,protospacer quantum: dimer,6,0.025597634704040733
+3,matched,41,elastic_net,permutation,protospacer quantum: monomer,3,0.0057853827272243315
+3,matched,41,elastic_net,permutation,protospacer quantum: tetramer,3,0.048311433726260886
+3,matched,41,elastic_net,permutation,protospacer quantum: trimer,7,0.07356778732638805
+3,matched,41,catboost,native,flank: bases within 10 nt,104,0.05991383245687259
+3,matched,41,catboost,native,flank: quantum within 10 nt,156,0.235761705171711
+3,matched,41,catboost,native,flank: window composition,24,0.05586173265859912
+3,matched,41,catboost,native,flank: window quantum,64,0.20717829013873795
+3,matched,41,catboost,native,protospacer indicators: pos 1-5 (PAM-distal),101,0.013914674995336163
+3,matched,41,catboost,native,protospacer indicators: pos 16-20 (seed),50,0.13414697203212197
+3,matched,41,catboost,native,protospacer indicators: pos 6-15 (middle),190,0.05553258940695365
+3,matched,41,catboost,native,protospacer indicators: unmapped,2,0.0
+3,matched,41,catboost,native,protospacer quantum: basepair,2,0.0
+3,matched,41,catboost,native,protospacer quantum: dimer,6,0.11939744926155688
+3,matched,41,catboost,native,protospacer quantum: monomer,3,0.01588578627322169
+3,matched,41,catboost,native,protospacer quantum: tetramer,3,0.023298656742452645
+3,matched,41,catboost,native,protospacer quantum: trimer,7,0.07910831086243617
+3,matched,41,catboost,shap,flank: bases within 10 nt,104,0.09136706092636893
+3,matched,41,catboost,shap,flank: quantum within 10 nt,156,0.29919493623751264
+3,matched,41,catboost,shap,flank: window composition,24,0.03312561509120327
+3,matched,41,catboost,shap,flank: window quantum,64,0.15593885873506447
+3,matched,41,catboost,shap,protospacer indicators: pos 1-5 (PAM-distal),101,0.006216579365010618
+3,matched,41,catboost,shap,protospacer indicators: pos 16-20 (seed),50,0.13021907639151795
+3,matched,41,catboost,shap,protospacer indicators: pos 6-15 (middle),190,0.06806115997346898
+3,matched,41,catboost,shap,protospacer indicators: unmapped,2,0.0
+3,matched,41,catboost,shap,protospacer quantum: basepair,2,0.0
+3,matched,41,catboost,shap,protospacer quantum: dimer,6,0.11256886388422589
+3,matched,41,catboost,shap,protospacer quantum: monomer,3,0.023325144552005145
+3,matched,41,catboost,shap,protospacer quantum: tetramer,3,0.02423563490188261
+3,matched,41,catboost,shap,protospacer quantum: trimer,7,0.055747069941739405
+3,matched,41,catboost,permutation,flank: bases within 10 nt,104,0.039812313450163894
+3,matched,41,catboost,permutation,flank: quantum within 10 nt,156,0.15922359918966306
+3,matched,41,catboost,permutation,flank: window composition,24,0.01856703507883326
+3,matched,41,catboost,permutation,flank: window quantum,64,0.05154784512525811
+3,matched,41,catboost,permutation,protospacer indicators: pos 1-5 (PAM-distal),101,0.01516581690171024
+3,matched,41,catboost,permutation,protospacer indicators: pos 16-20 (seed),50,0.31271136255251764
+3,matched,41,catboost,permutation,protospacer indicators: pos 6-15 (middle),190,0.11577327400382403
+3,matched,41,catboost,permutation,protospacer indicators: unmapped,2,0.0
+3,matched,41,catboost,permutation,protospacer quantum: basepair,2,0.0
+3,matched,41,catboost,permutation,protospacer quantum: dimer,6,0.17661923403628024
+3,matched,41,catboost,permutation,protospacer quantum: monomer,3,0.017168352614115746
+3,matched,41,catboost,permutation,protospacer quantum: tetramer,3,0.019398880600572956
+3,matched,41,catboost,permutation,protospacer quantum: trimer,7,0.07401228644706064
