@@ -3797,3 +3797,77 @@ distinct classes across the two inventories, six were ever searched -- three wit
 (extra trees, a neural network, ridge) with a stage-1 search of their own -- and a search of their own did not close the
 gap for those three (0.666, 0.692, 0.647 against 0.725). The three searched libraries were already the top three untuned
 classes, so the budget did not create the ordering it was spent on.
+
+## 99. CatBoost's own representation was never tested; testing it says the library claim is representation-dependent, and the first control I used was a straw man (11 Dec; the user: "catboost is meant for categorical data... would that change things significantly?", then "check through your experimental design to make sure it can stand up to questioning")
+
+Every CatBoost arm in this project had been fitted on the one-hot indicator matrix, where ordered target statistics and
+automatic feature combinations do nothing. Nothing outside `compare/boostmec.py` had ever passed `cat_features`. So the
+library comparison never exercised the mechanism CatBoost exists for. `cohorts/categorical_encoding.py` does.
+
+**The answer to the question asked: no, and the mechanism is actively worse.** Holding library and input fixed and
+flipping only `one_hot_max_size`, plain one-hot beats target statistics by **+0.0114** at each arm's best depth and
+**+0.0128** at matched depth 4 (0 of 15 folds). The whole narrow representation is **-0.0152** behind the shipped one at
+its best, **-0.0266** for the native arm.
+
+**What survives and matters: the library claim is representation-dependent.** With the encoding fixed, CatBoost leads
+XGBoost by **+0.0095** at best depths on the narrow representation -- an order above the 0.0007 separating the three
+libraries at equal budget on the shipped matrix. "The library is not load-bearing" is true of the shipped representation
+and not in general.
+
+**Three design faults found by checking, two of them mine and caught only because the check was run.**
+
+1. *The control was a straw man.* The first pass compared CatBoost's target statistics against XGBoost on the 20
+   positions coded as integers 0-3 and reported +0.0251 as the categorical mechanism's worth. Integer coding forces
+   threshold splits on an arbitrary A<C<G<T order and costs **0.0232** against one-hot in the same library, so 79% of
+   that margin measured the control's handicap. The decomposition only exists because the one-hot control was added:
+   +0.0251 = +0.0199 handicap + 0.0052 residual, and the residual is not the mechanism either.
+2. *Matched depth is not neutral across representations.* Each arm peaks at a different depth (10, 8, 6, 6), because a
+   representation that must compose what another precomputes needs more of it. Depth 8, chosen first, sits past
+   XGBoost-on-one-hot's optimum, which inflated the library effect from +0.0095 to +0.0180. The project's
+   matched-settings convention is right for comparing classes on one representation and wrong across representations.
+3. *Information fairness had to be proven, not asserted.* The claim that the narrow representation is no poorer rests on
+   every kept base column being a function of the 20-mer: 88 positional ones are constant within the bases their names
+   name, and the other 130 are binary indicators with **held-out R² = 1.0000**. The first version of that check used
+   *training* R², which a depth-14 tree can fake.
+
+Also checked and not assumed: CatBoost really was in CTR mode by default (bit-identical to forced CTR, different from
+forced one-hot); the gain ranker is genuinely gain (default `feature_importances_` identical to `importance_type="gain"`,
+300/300, against 177/300 for `"weight"`); the object round-trip for the flank block is exact; and the reference
+reproduces the stored design-C `xgboost` row (0.7081 against 0.7083).
+
+**The blend arm the user asked about first was dropped on their instruction** -- every 50/50 blend with the reference
+scored below the reference alone and residual correlations were 0.93 to 0.98, so it added nothing worth reporting.
+
+**Two files damaged and repaired in the same session.** `--reduced` was re-run with `--fixed 5 15 30`, copied from the
+module header's own example rather than the defaults that produced the stored numbers, which replaced the `top 20
+columns` and `random 20 columns` arms four audit pins read and turned them to `nan`. Re-running with the defaults
+restored them exactly (-0.0150, max -0.0113, min -0.0198, random +0.0006). Earlier the same day `vs_crisprhal_wt.csv`
+and `_folds.csv` had their blend rows re-baselined for a different reason (§98).
+
+## 100. Which columns SHAP ranks highest, on both representations, and the same biology under two sets of names (11 Dec; the user: "according to SHAP, what are the most important columns? for the whole thing and for the reduced set")
+
+The ranking was being computed on every faithfulness run and thrown away: `faithfulness()` sorted the SHAP vector and
+stored only `seed_column` for cluster rank 1, leaving ranks 2-5 unnamed. `--top-columns` now stores it
+(`faithfulness_shap_columns.csv` and its `_reduced` counterpart; three random folds x XGBoost and LightGBM).
+
+| | full, 6,580 columns | reduced, 775 columns |
+|---|---|---|
+| 1 | `p20basepair.Hbond.energyraw` **4.95%** | `V80` = T at position 20 **4.28%** |
+| 2 | `p19dimer.Hbond.energyraw` 2.87% | `V73` = G at position 18 3.29% |
+| 3 | `p19dimer.HLgap.eVEraw` 2.22% | `V78` = A at position 20 2.99% |
+| 4 | `CCsgRNA.raw` 2.14% | `sgRNA.gcsgRNA.raw` 2.92% |
+| 5 | `sgRNA.gcsgRNA.raw` 2.14% | `CCsgRNA.raw` 2.43% |
+| 6 | `p18basepair.Hbond.energyraw` 2.07% | `GGsgRNA.raw` 1.83% |
+| top six | **16.4%** of all SHAP | **17.7%** |
+
+**The two representations rank different names and the same biology.** Only 11 of 20 names are shared, which understates
+the agreement: the full matrix's head is duplex energetics at positions 20, 19 and 18, the reduced set's is the raw base
+identities at 20, 18 and 19, and the first column of each list is a function of the single base at position 20 -- every
+positional column being determined by the bases its name points at (88/88, §99). Both then carry the same guide-wide
+composition columns and the same two flank columns. Independent of the gain reading, this puts position 20 first by a
+second method, the end that already held 63% of the champion's split gain.
+
+**Only the very head is stable.** Position 20 is rank 1 in all six fold-model runs of both representations, and
+`p19dimer.Hbond.energyraw` is rank 2 in all six of the full one, but third place already moves -- ranks 3 to 8 on the
+full matrix, 2 to 4 on the reduced. So the head and the shares are quoted and no ordering past them is, which is what
+the 11 December ladder predicted for per-column SHAP on a pool this wide.

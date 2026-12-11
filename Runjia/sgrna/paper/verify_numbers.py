@@ -888,6 +888,122 @@ def main():
     chk("5.   and the three searched are the top three untuned classes, the stack aside",
         float(sorted(_ut.sort_values(ascending=False).index[:3]) == ["catboost", "lightgbm", "xgboost"]), 1, 0)
 
+    print("5. CatBoost's own representation, and the library effect as a function of depth (categorical_encoding.csv, 11 Dec)")
+    _ce = pd.read_csv(OUT / "categorical_encoding.csv")
+    _ce["key"] = _ce.seed.astype(str) + "/" + _ce.fold.astype(str)
+    chk("5. paired folds behind every categorical figure", float(_ce.key.nunique()), 15, 0)
+    _cm = _ce.pivot_table(index="depth", columns="arm", values="spearman")
+
+    def _cpair(x, y, dx, dy=None):
+        """mean paired difference and folds won, arm x at depth dx against arm y at depth dy"""
+        dy = dx if dy is None else dy
+        _a = _ce[(_ce.depth == dx) & (_ce.arm == x)].set_index("key").spearman
+        _b = _ce[(_ce.depth == dy) & (_ce.arm == y)].set_index("key").spearman
+        _d = (_a - _b).dropna()
+        return _d.mean(), int((_d > 0).sum()), len(_d)
+
+    _cbest = {c: int(_cm[c].idxmax()) for c in _cm.columns}
+    # the printed table, every cell
+    for _arm, _row in (("xgb_sel300", (0.7081, 0.7148, 0.7095, 0.7006)),
+                       ("cat_sel300", (0.6901, 0.7060, 0.7116, 0.7109)),
+                       ("cat_onehot80", (0.6614, 0.6858, 0.6927, 0.6902)),
+                       ("xgb_onehot80", (0.6714, 0.6834, 0.6747, 0.6611)),
+                       ("cat_ctr", (0.6502, 0.6723, 0.6804, 0.6801)),
+                       ("xgb_ordinal", (0.6409, 0.6592, 0.6548, 0.6399)),
+                       ("cat_ctr_seqonly", (0.5063, 0.5207, 0.5272, 0.5267))):
+        for _d, _v in zip((4, 6, 8, 10), _row):
+            chk(f"5.   {_arm} at depth {_d}", float(_cm.loc[_d, _arm]), _v, 4)
+        chk(f"5.   and {_arm} peaks at the bolded depth", float(_cbest[_arm]),
+            float((4, 6, 8, 10)[_row.index(max(_row))]), 0)
+    # the encoding claim: one-hot over target statistics, every depth, 15/15 throughout
+    for _d, _v in ((4, 0.0113), (6, 0.0135), (8, 0.0123), (10, 0.0101)):
+        _r = _cpair("cat_onehot80", "cat_ctr", _d)
+        chk(f"5.   one-hot over target statistics at depth {_d}", _r[0], _v, 4)
+        chk(f"5.     and folds won at depth {_d}", float(_r[1]), 15, 0)
+    chk("5.   one-hot over target statistics, each at its own best depth",
+        _cpair("cat_onehot80", "cat_ctr", _cbest["cat_onehot80"], _cbest["cat_ctr"])[0], 0.0123, 4)
+    # the library claim and its sign change
+    for _d, _v, _w in ((4, -0.0100, 0), (6, 0.0024, 13), (8, 0.0180, 15), (10, 0.0291, 15)):
+        _r = _cpair("cat_onehot80", "xgb_onehot80", _d)
+        chk(f"5.   CatBoost over XGBoost, narrow, depth {_d}", _r[0], _v, 4)
+        chk(f"5.     folds won there", float(_r[1]), _w, 0)
+    for _d, _v in ((4, -0.0180), (6, -0.0088), (8, 0.0020), (10, 0.0103)):
+        chk(f"5.   CatBoost over XGBoost, 300 selected, depth {_d}",
+            _cpair("cat_sel300", "xgb_sel300", _d)[0], _v, 4)
+    chk("5.   folds won on the shipped representation at depth 8",
+        float(_cpair("cat_sel300", "xgb_sel300", 8)[1]), 11, 0)
+    chk("5.   the library lead changes sign between depth 4 and depth 8, on both representations",
+        float(_cpair("cat_onehot80", "xgb_onehot80", 4)[0] < 0 < _cpair("cat_onehot80", "xgb_onehot80", 8)[0]
+              and _cpair("cat_sel300", "xgb_sel300", 4)[0] < 0 < _cpair("cat_sel300", "xgb_sel300", 8)[0]), 1, 0)
+    chk("5.   at own best depths, XGBoost ahead on the shipped representation",
+        _cpair("cat_sel300", "xgb_sel300", _cbest["cat_sel300"], _cbest["xgb_sel300"])[0], -0.0033, 4)
+    chk("5.   and behind on the narrow one",
+        _cpair("cat_onehot80", "xgb_onehot80", _cbest["cat_onehot80"], _cbest["xgb_onehot80"])[0], 0.0093, 4)
+    # the representation gap, and the ordinal control
+    for _arm, _v in (("cat_onehot80", -0.0221), ("cat_ctr", -0.0344), ("cat_ctr_seqonly", -0.1876)):
+        _r = _cpair(_arm, "xgb_sel300", _cbest[_arm], _cbest["xgb_sel300"])
+        chk(f"5.   {_arm} behind the reference, each at its best depth", _r[0], _v, 4)
+        chk(f"5.     folds won by {_arm} there", float(_r[1]), 0, 0)
+    chk("5.   one-hot over integer coding, each at its own best depth",
+        _cpair("xgb_onehot80", "xgb_ordinal", _cbest["xgb_onehot80"], _cbest["xgb_ordinal"])[0], 0.0242, 4)
+    chk("5.   and at depth 4", _cpair("xgb_onehot80", "xgb_ordinal", 4)[0], 0.0305, 4)
+    chk("5.   integer coding never wins a fold, at any depth",
+        float(sum(_cpair("xgb_onehot80", "xgb_ordinal", _d)[1] for _d in (4, 6, 8, 10))), 60, 0)
+    # the information-fairness figures quoted in the same passage
+    _cd = pd.read_csv(OUT / "categorical_encoding_derivable.csv").iloc[0]
+    for _f, _v in (("n_base", 218), ("n_positional", 88), ("n_positional_determined", 88),
+                   ("n_unnamed", 130), ("n_selected", 300), ("n_flank_given_to_narrow", 348)):
+        chk(f"5.   derivability: {_f}", float(_cd[_f]), _v, 0)
+    chk("5.   worst held-out R2 among the unnamed indicators", float(_cd.min_unnamed_r2), 1.0, 4)
+    # depth 12, from the five-fold sweep only
+    _sw = pd.read_csv(OUT / "categorical_encoding_sweep.csv").pivot_table(index="depth", columns="arm", values="spearman")
+    for _arm, _v in (("cat_ctr", 0.6696), ("cat_onehot80", 0.6761), ("xgb_onehot80", 0.6431), ("xgb_ordinal", 0.6219)):
+        chk(f"5.   sweep: {_arm} at depth 12", float(_sw.loc[12, _arm]), _v, 4)
+        chk(f"5.     and depth 12 is past its optimum", float(_sw.loc[12, _arm] < _sw[_arm].max()), 1, 0)
+
+    print("5. which columns SHAP ranks highest, on each representation (faithfulness_shap_columns*.csv, 11 Dec)")
+    for _tag, _f, _head in (("full", "faithfulness_shap_columns.csv",
+                             (("p20basepair.Hbond.energyraw", 4.95), ("p19dimer.Hbond.energyraw", 2.87),
+                              ("p19dimer.HLgap.eVEraw", 2.22), ("CCsgRNA.raw", 2.14),
+                              ("sgRNA.gcsgRNA.raw", 2.14), ("p18basepair.Hbond.energyraw", 2.07))),
+                            ("reduced", "faithfulness_shap_columns_reduced.csv",
+                             (("V80.xsgRNA.raw", 4.28), ("V73.xsgRNA.raw", 3.29), ("V78.xsgRNA.raw", 2.99),
+                              ("sgRNA.gcsgRNA.raw", 2.92), ("CCsgRNA.raw", 2.43), ("GGsgRNA.raw", 1.83)))):
+        _d = pd.read_csv(OUT / _f)
+        _g = _d.groupby("column").share_of_total.mean().sort_values(ascending=False)
+        _r = _d.groupby("column")["rank"].agg(["min", "max", "size"])
+        chk(f"5. {_tag}: fold-model runs behind the ranking", float(_d.groupby(['fold', 'model']).ngroups), 6, 0)
+        for _c, _pct in _head:
+            chk(f"5. {_tag}: {_c}", float(_g[_c] * 100), _pct, 2)
+        chk(f"5. {_tag}:   the top six carry", float(_g.head(6).sum() * 100), 16.4 if _tag == "full" else 17.7, 1)
+        chk(f"5. {_tag}:   and the head of the list is in that order",
+            float(list(_g.head(6).index) == [c for c, _ in _head]), 1, 0)
+        # "rank 1 in all six runs" for the first column, and ranks 1-3 stable
+        _top = _head[0][0]
+        chk(f"5. {_tag}:   {_top} is rank 1 in every run",
+            float((_r.loc[_top, "min"] == 1) and (_r.loc[_top, "max"] == 1) and (_r.loc[_top, "size"] == 6)), 1, 0)
+        # the stability claim, stated as narrowly as it is true: rank 1 is invariant in both, rank 2 only in
+        # the full one, and the third column moves in both -- which is why no ordering past the head is read
+        if _tag == "full":
+            chk("5. full:   p19dimer.Hbond.energyraw is rank 2 in every run",
+                float(_r.loc["p19dimer.Hbond.energyraw", "min"] == 2 and _r.loc["p19dimer.Hbond.energyraw", "max"] == 2), 1, 0)
+            chk("5. full:   but the third column's worst rank", float(_r.loc["p19dimer.HLgap.eVEraw", "max"]), 8, 0)
+        else:
+            chk("5. reduced:   the second column's rank range", float(_r.loc["V73.xsgRNA.raw", "max"]), 4, 0)
+            chk("5. reduced:   and the third's", float(_r.loc["V78.xsgRNA.raw", "max"]), 4, 0)
+    _ff = pd.read_csv(OUT / "faithfulness_shap_columns.csv").groupby("column").share_of_total.mean()
+    _fr = pd.read_csv(OUT / "faithfulness_shap_columns_reduced.csv").groupby("column").share_of_total.mean()
+    chk("5. names shared by the two top-20 lists",
+        float(len(set(_ff.nlargest(20).index) & set(_fr.nlargest(20).index))), 11, 0)
+    for _c in ("eng.flank.qct.dimer.Hbondenergy.d8", "eng.flank.seq.d1.G"):
+        chk(f"5.   both lists carry {_c}",
+            float(_c in _ff.nlargest(20).index and _c in _fr.nlargest(20).index), 1, 0)
+    # the fairness check behind "every positional column is determined by the bases its name points at"
+    _de = pd.read_csv(OUT / "categorical_encoding_derivable.csv").iloc[0]
+    chk("5. positional columns determined by the bases their name points at",
+        float(_de.n_positional_determined), 88, 0)
+    chk("5.   of that many tested", float(_de.n_positional), 88, 0)
+
     print("5. design F's pool is lossless and still restates itself (importance_restatement.csv)")
     rs = pd.read_csv(OUT / "importance_restatement.csv").iloc[0]
     chk("5. mononucleotide indicators on the published matrix", float(rs.n_monomer), 74, 0)

@@ -438,6 +438,48 @@ def run(chk) -> None:
     chk(P + "[D.5] the three searched libraries are the top three untuned classes",
         float(sorted(_untuned.index[:3]) == sorted(_SEARCHED)), 1, 0)
 
+    # [D.5], the paragraph added 11 December: "A last arm tests the library on its own ground".
+    # Written from this side (the seventh 🜸) and awaiting rewording, so every figure in it is pinned here too.
+    _ce = pd.read_csv(OUT / "categorical_encoding.csv")
+    _ce["key"] = _ce.seed.astype(str) + "/" + _ce.fold.astype(str)
+    _cm = _ce.pivot_table(index="depth", columns="arm", values="spearman")
+    _cbest = {c: int(_cm[c].idxmax()) for c in _cm.columns}
+
+    def _cp(x, y, dx, dy=None):
+        dy = dx if dy is None else dy
+        _a = _ce[(_ce.depth == dx) & (_ce.arm == x)].set_index("key").spearman
+        _b = _ce[(_ce.depth == dy) & (_ce.arm == y)].set_index("key").spearman
+        _d = (_a - _b).dropna()
+        return _d.mean(), int((_d > 0).sum()), len(_d)
+
+    chk(P + "[D.5] fifteen folds behind the paragraph", float(_ce.key.nunique()), 15, 0)
+    _enc = [_cp("cat_onehot80", "cat_ctr", _d) for _d in (4, 6, 8, 10)]
+    chk(P + "[D.5]   one-hot over target statistics, smallest of the four depths",
+        min(e[0] for e in _enc), 0.0101, 4)
+    chk(P + "[D.5]   ... and largest", max(e[0] for e in _enc), 0.0135, 4)
+    chk(P + "[D.5]   ... on fifteen of fifteen folds at every depth",
+        float(all(e[1] == 15 for e in _enc)), 1, 0)
+    chk(P + "[D.5]   CatBoost's lead on the narrow representation at depth 4",
+        _cp("cat_onehot80", "xgb_onehot80", 4)[0], -0.0100, 4)
+    chk(P + "[D.5]   ... and at depth 10", _cp("cat_onehot80", "xgb_onehot80", 10)[0], 0.0291, 4)
+    chk(P + "[D.5]   on the shipped three hundred columns, at depth 4",
+        _cp("cat_sel300", "xgb_sel300", 4)[0], -0.0180, 4)
+    chk(P + "[D.5]   ... and at depth 10", _cp("cat_sel300", "xgb_sel300", 10)[0], 0.0103, 4)
+    chk(P + "[D.5]   the lead changes sign inside the range, on both representations",
+        float(_cp("cat_onehot80", "xgb_onehot80", 4)[0] < 0 < _cp("cat_onehot80", "xgb_onehot80", 10)[0]
+              and _cp("cat_sel300", "xgb_sel300", 4)[0] < 0 < _cp("cat_sel300", "xgb_sel300", 10)[0]), 1, 0)
+    chk(P + "[D.5]   at own best depths, XGBoost ahead on the shipped columns by",
+        -_cp("cat_sel300", "xgb_sel300", _cbest["cat_sel300"], _cbest["xgb_sel300"])[0], 0.0033, 4)
+    chk(P + "[D.5]   ... and behind on the narrow ones by",
+        _cp("cat_onehot80", "xgb_onehot80", _cbest["cat_onehot80"], _cbest["xgb_onehot80"])[0], 0.0093, 4)
+    _gap = _cp("cat_onehot80", "xgb_sel300", _cbest["cat_onehot80"], _cbest["xgb_sel300"])
+    chk(P + "[D.5]   the best narrow arm behind the reference", -_gap[0], 0.0221, 4)
+    chk(P + "[D.5]   ... on all fifteen folds", float(_gap[1]), 0, 0)
+    _cd = pd.read_csv(OUT / "categorical_encoding_derivable.csv").iloc[0]
+    chk(P + "[D.5]   the unnamed indicators' worst held-out R2", float(_cd.min_unnamed_r2), 1.0, 4)
+    chk(P + "[D.5]   twenty protospacer positions given as categorical columns", float(_cd.n_positional / 4), 22.0, 0)
+    chk(P + "[D.5]   family A given to the narrow arms", float(_cd.n_flank_given_to_narrow), 348, 0)
+
 
 if __name__ == "__main__":
     from .standalone import run_alone

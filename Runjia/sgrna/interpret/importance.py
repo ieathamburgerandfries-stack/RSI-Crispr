@@ -245,9 +245,17 @@ Flags:
                                  decides the file names above
     --tau R          faithfulness: |correlation| above which two columns count as the same quantity (default 0.7)
     --fixed N [N ...]   faithfulness: the column counts of the original drop-the-top-N test, each against N random columns (default 20 50 100); counts of at least
-                        the matrix width are skipped, so pass counts that are matched fractions of the width when comparing representations of different widths
+                        the matrix width are skipped, so pass counts that are matched fractions of the width when comparing representations of different widths.
+                        **The stored files were produced with different counts for the two representations** -- the committed
+                        results/faithfulness_groups.csv with `--fixed 170 424` (the counts that match the reduced set's top-20
+                        share of SHAP, which is what the report's matched-share comparison reads) and the committed
+                        results/faithfulness_groups_reduced.csv with the default 20 50 100. Re-running either part for some other
+                        output, such as --top-columns, rewrites its groups file too: pass the counts above, or the arms the audit
+                        pins read are silently replaced and four checks go to nan
     --reduced        faithfulness: run on the reduced representation (the 364 mono- and di-nucleotide indicators, the hand-named leftovers and family A) instead of
                      all columns; writes results/faithfulness_groups_reduced.csv and results/faithfulness_clusters_reduced.csv instead
+    --top-columns N  faithfulness: how many columns of the SHAP ranking to store by name in results/faithfulness_shap_columns.csv (default 40). The cluster
+                     file names only each cluster's first column, so without this the ranking SHAP actually produces is computed and thrown away
 
 Other modules import `block_of(name)` (the block of a column name), `shap_importance(model, X, n_rows, seed, linear_std)` (mean |SHAP| per column, or None) and `kuncheva(a, b, n_total)`
 (chance-corrected overlap of two selections); the private `_models`, `_native`, `_shap`, `IS_TREE` and `_v_positions` are used by `compact_model` and `tuned_settings`. The importers are
@@ -258,7 +266,9 @@ Reads:   data/interim/base_X.npy and base_meta.json (the published matrix, cache
          the result files named above
 Writes:  results/importance_pool_ladder.csv, results/importance_restatement.csv, results/importance_pool_accuracy.csv, results/importance_agreement.csv, results/importance_blocks.csv, results/importance_model_pairs.csv, results/importance_model_methods.csv,
          results/importance_model_blocks.csv (and, with `--pool`, those three names suffixed `_{pool}`, a width control carrying its draw seed as well), results/attribution_shap.csv, results/attribution_summary_shap.csv (or results/attribution.csv,
-         results/attribution_summary.csv), results/faithfulness_groups.csv, results/faithfulness_clusters.csv (and the `_reduced` pair with `--reduced`)
+         results/attribution_summary.csv), results/faithfulness_groups.csv, results/faithfulness_clusters.csv, results/faithfulness_shap_columns.csv (the SHAP
+         ranking itself, named: fold, model, rank, column, mean_abs_shap, share_of_total -- the cluster file names only each cluster's first column, so which
+         columns SHAP ranks highest could not be read off it) (and the `_reduced` trio with `--reduced`)
 """
 from __future__ import annotations
 
@@ -1171,6 +1181,8 @@ FAITH_OUT = OUT / "faithfulness_groups.csv"
 FAITH_CLUSTERS_OUT = OUT / "faithfulness_clusters.csv"
 FAITH_REDUCED_OUT = OUT / "faithfulness_groups_reduced.csv"
 FAITH_CLUSTERS_REDUCED_OUT = OUT / "faithfulness_clusters_reduced.csv"
+FAITH_COLS_OUT = OUT / "faithfulness_shap_columns.csv"
+FAITH_COLS_REDUCED_OUT = OUT / "faithfulness_shap_columns_reduced.csv"
 
 
 def reduced_columns(names, family_of) -> np.ndarray:
@@ -1231,7 +1243,7 @@ def clusters_around(Z: np.ndarray, order: np.ndarray, tau: float = 0.7,
 
 def faithfulness(families=("a_flank",), models=("xgboost", "lightgbm"), seed: int = 41,
         n_splits: int = 3, tau: float = 0.7, depths=(1, 2, 3, 5),
-        fixed=(20, 50, 100), reduced: bool = False,
+        fixed=(20, 50, 100), reduced: bool = False, top_columns: int = 40,
         verbose: bool = True) -> pd.DataFrame:
     import lightgbm as lgb
     import xgboost as xgb
@@ -1252,6 +1264,7 @@ def faithfulness(families=("a_flank",), models=("xgboost", "lightgbm"), seed: in
     names = np.asarray(names)
     out, out_clusters = ((FAITH_REDUCED_OUT, FAITH_CLUSTERS_REDUCED_OUT) if reduced
                          else (FAITH_OUT, FAITH_CLUSTERS_OUT))
+    out_cols = FAITH_COLS_REDUCED_OUT if reduced else FAITH_COLS_OUT
 
     def _make(kind):
         if kind == "xgboost":
@@ -1261,7 +1274,7 @@ def faithfulness(families=("a_flank",), models=("xgboost", "lightgbm"), seed: in
             subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
             random_state=seed, n_jobs=-1, verbose=-1)
 
-    rows, cluster_rows = [], []
+    rows, cluster_rows, col_rows = [], [], []
     kf = KFold(n_splits=n_splits, shuffle=True, random_state=seed)
     for fold, (tr, va) in enumerate(kf.split(X), start=1):
         X_tr, X_va = _impute(X[tr], X[va])
@@ -1287,6 +1300,12 @@ def faithfulness(families=("a_flank",), models=("xgboost", "lightgbm"), seed: in
                     fold=fold, model=kind, rank=i, n_columns=int(len(c)),
                     seed_column=str(names[order[0]]) if i == 1 else "",
                     shap_share=float(imp[c].sum() / imp.sum())))
+            # the ranking itself, named: the cluster rows above name only their first column, so the
+            # question "which columns does SHAP rank highest" could not be answered from the stored files
+            for i, j in enumerate(order[:top_columns], start=1):
+                col_rows.append(dict(fold=fold, model=kind, rank=i, column=str(names[j]),
+                                     mean_abs_shap=float(imp[j]),
+                                     share_of_total=float(imp[j] / imp.sum())))
 
             base_rho = float(spearmanr(
                 y_va, _make(kind).fit(X_tr, y_tr).predict(X_va)).statistic)
@@ -1349,6 +1368,7 @@ def faithfulness(families=("a_flank",), models=("xgboost", "lightgbm"), seed: in
 
             pd.DataFrame(rows).to_csv(out, index=False)
             pd.DataFrame(cluster_rows).to_csv(out_clusters, index=False)
+            pd.DataFrame(col_rows).to_csv(out_cols, index=False)
     return pd.DataFrame(rows)
 
 
@@ -1402,6 +1422,8 @@ def main(argv=None) -> int:
     ap.add_argument("--fixed", type=int, nargs="*", default=None,
                     help="faithfulness: column counts for the original drop-top-N test; pass matched *fractions* when comparing representations of different widths")
     ap.add_argument("--reduced", action="store_true", help="faithfulness: run on the reduced representation instead")
+    ap.add_argument("--top-columns", type=int, default=40,
+                    help="faithfulness: how many columns of the SHAP ranking to store by name")
     a = ap.parse_args(argv)
     for part in a.parts:
         if part == "agreement":
@@ -1420,7 +1442,7 @@ def main(argv=None) -> int:
             attribution(top=a.top, seed=a.seed, importance=a.importance)
         else:
             if not a.summary_only:
-                faithfulness(n_splits=a.folds, tau=a.tau, reduced=a.reduced, fixed=tuple(a.fixed) if a.fixed else (20, 50, 100))
+                faithfulness(n_splits=a.folds, tau=a.tau, reduced=a.reduced, top_columns=a.top_columns, fixed=tuple(a.fixed) if a.fixed else (20, 50, 100))
             faithfulness_summary(reduced=a.reduced)
     return 0
 

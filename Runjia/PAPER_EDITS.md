@@ -48,11 +48,19 @@ Read once more at 21:10 on 11 December, after the leakage check: **thirteen ♄*
 appendix, and **six 🜸** -- a mark on D.5's "unseen by every draw of every search", and a sixth 🜸 on the roster paragraph
 added to D.5 on instruction. This thirteenth mark is only marked, not fixed: the rule stands unless the fix is asked for.
 
+Read again at 22:35 on 11 December, after the categorical-encoding work: **eleven ♄**, four in the report tab and seven in
+the appendix, and **seven 🜸**, all in the appendix. Both counts moved since 21:10 and neither moved from this side: the
+teammate has resolved two ♄ between sessions, one in the report tab (five to four) and one in the appendix (eight to
+seven). The two they closed are no longer identifiable from this side, because the marker is removed along with the
+sentence it sat on, so the entries below are the thirteen as written and two of them are already settled in the live
+document. Re-read both tabs before relying on any entry: an entry whose sentence no longer carries ♄ is done. The seventh
+🜸 is the paragraph added to D.5 below.
+
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## ♄ — the thirteen marks
+## ♄ — the eleven marks that remain
 
 ### Part 1, entry 1 — Table 11's first row, and the sentence under the table (two marks)
 
@@ -283,6 +291,32 @@ gap. The three classes that *did* get a search of their own (extra trees, a neur
 **It carries 🜸 and is to be rewritten in the authors' voice.** Its sixteen figures and both counts are pinned, including
 two claims that are not single numbers -- that eleven classes were never searched, and that the three searched libraries
 were already the top three untuned classes.
+
+### D.5, a third mark: the categorical-encoding paragraph (new, 11 December)
+
+The paragraph added at the end of D.5, beginning "A last arm tests the library on its own ground", is written from this
+side and needs rewriting in the teammate's own words. It reports `cohorts/categorical_encoding.py`: seven arms, four
+depths, fifteen folds (three seeds' five), paired, with a 2,000-sample bootstrap. Every figure in it is pinned in
+`paper/verify_numbers.py` under section 5 and resolves to `results/categorical_encoding.csv`, `_sweep.csv` or
+`_derivable.csv`.
+
+Three things in it are worth keeping whatever the wording:
+
+1. **It answers a question that had never been asked of the project.** Every CatBoost arm anywhere else was fitted on
+   the one-hot indicator matrix, where ordered target statistics and automatic feature combinations do nothing, so no
+   measurement in the paper had exercised the mechanism CatBoost exists for. It loses to plain one-hot of the same
+   columns at every depth tried, 15 of 15 folds at each.
+2. **It qualifies a claim the paper makes elsewhere.** "The library is not load-bearing" is true of the shipped
+   representation and is not general: CatBoost's lead over XGBoost changes sign between depth 4 and depth 8 on *both*
+   representations, so a figure quoted at one matched depth is a figure about that depth. If the paper keeps the general
+   phrasing anywhere, that sentence needs the qualifier.
+3. **It is the one place the appendix says what matched settings cannot do.** The project's matched-settings convention
+   is right for comparing classes on one representation and wrong across representations, because a representation that
+   must compose what another precomputes needs more depth. The paragraph is where that is stated.
+
+A first pass at this measurement credited CatBoost's mechanism with +0.0251 against XGBoost on integer-coded positions.
+That control was a straw man -- integer coding costs 0.0242 to 0.0305 against one-hot in the same library -- and the
+figure is not in the paper or the report. It is recorded in `EXTENSION_LOG.md` §99 only.
 
 ### D.6, four marks: the whole section
 

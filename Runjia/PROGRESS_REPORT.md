@@ -396,6 +396,8 @@ The instability survives bagged forests and penalised linear models, which make 
 
 **Faithfulness by drop-and-refit is uninformative on the full matrix.** Dropping the top *k* columns removes almost no information because near-duplicates remain to carry it: refitting XGBoost and LightGBM without their 20 top SHAP columns, or without their largest one to five correlation clusters (3 to 12 columns), costs ≈0 on the full 6,580-column matrix (three random folds; `faithfulness_top20_full.csv`, `faithfulness_groups.csv`). On the 775-column reduced set (364 mono- and dinucleotide indicators, the 63 hand-named columns and family A's 348) the same probe does not read ≈0. Equalising the *share of attributed importance* removed, rather than the number of columns, makes the comparison about what each representation loses: at a matched share (the top 20 columns hold 34.6% of SHAP on the full matrix and 37.5% on the reduced set) the full matrix loses 0.002 (changes of +0.002 to −0.005 over the six model-fold fits) and the reduced set loses **0.015** (−0.011 to −0.020 over its six; +0.001 for 20 random columns), several times the damage for the same share of the explanation removed, while both concentrate importance almost identically (44 and 37 columns for half of it; `faithfulness_groups_reduced.csv`, `faithfulness_shap_share.csv`).
 
+**Which columns SHAP actually ranks highest, and the same biology under two sets of names** (11 Dec; `faithfulness_shap_columns.csv` and its `_reduced` counterpart, three random folds x XGBoost and LightGBM. The cluster files named only each cluster's first column, so the ranking was being computed and discarded; `--top-columns` now stores it). On the **full 6,580 columns** the head is duplex energetics at the PAM-proximal end: `p20basepair.Hbond.energyraw` (**4.95%** of all SHAP, rank 1 in all six fold-model runs), `p19dimer.Hbond.energyraw` (2.87%, rank 2 in all six), `p19dimer.HLgap.eVEraw` (2.22%), the guide's CC count and GC fraction (2.14% each), and `p18basepair.Hbond.energyraw` (2.07%) -- top six **16.4%**. On the **775-column reduced set**, where the quantum descriptors are gone by construction, the head is the same positions as raw base identities: T at position 20 (`V80`, **4.28%**, rank 1 in all six), G at 18 (`V73`, 3.29%), A at 20 (`V78`, 2.99%), then GC fraction (2.92%), CC (2.43%) and GG (1.83%) -- top six **17.7%**. Only **11 of 20** names are shared, and that figure understates the agreement: the first column of each list is a function of the single base at position 20, since every positional column is determined by the bases its name points at (checked, 88/88). Both lists then carry the same two flank columns, `eng.flank.qct.dimer.Hbondenergy.d8` and `eng.flank.seq.d1.G`. Independent of the gain reading, this puts position 20 first by a second method -- the same end that holds 63% of the champion's split gain. Only the very head is invariant: position 20 is rank 1 in all six runs of **both** representations, and `p19dimer.Hbond.energyraw` is rank 2 in all six of the full one, but third place already moves -- ranks 3 to 8 on the full matrix, 2 to 4 on the reduced -- so only the first one or two columns and the shares are read, not an ordering.
+
 #### Three tests that need no refit
 
 Refitting is where redundancy does its damage, so three tests use one fixed model: the production recipe (base + family A, gain-ranked top 300, champion XGBoost) fitted on four of the five whole-gene folds of the one protocol (26,853 guides; seed 41), ρ 0.722 on the fifth, whose genes it has not seen (6,714 guides; `interp_extra.py`; one fit, so the figures are not averaged over seeds).
@@ -442,6 +444,54 @@ Predicted in advance: the compact model keeps at least 90% of the full ρ (**fai
 * **The redundant control agrees more about columns than the pool it controls, on gain and on SHAP, at both widths and in every one of the six draws** -- by 0.08 on SHAP at both widths, and by 0.12 and 0.23 on gain. Removing the restatement does not stabilise a per-column reading; on these two methods it costs a little.
 * **The 0.496-against-0.872 gap is two artifacts of the statistic and the pool, and nothing is left for the redundancy.** 0.496 is a correlation over the union of the two models' top-300 sets, 446 of 6,580 columns (600 less the 154.1 they select in common); 0.872 is over an entire 104-column pool, because `compact_model.py` correlates the two full importance vectors and has no selection step at all; the `compact` rung reaches the same place by a different route, its 98 columns being fewer than the 300-column budget, so the union of the two top sets *is* every column. Widening the support of one unchanged fit from its top 404 columns to all 712 moves SHAP agreement 0.572 → **0.700**, and narrowing the pool 712 → 98 at that same whole-pool statistic moves it 0.700 → **0.849**: +0.128 then +0.149, which is the whole gap.
 * **Design F's pool is lossless but not non-redundant**, which is why it sits at the bottom of the ladder. 252 of its 290 dinucleotide indicators are exactly the elementwise product of two of its 74 mononucleotide indicators, on every non-missing row, so it spends 364 columns on 74 columns of information. The other 38 cannot be checked, one of their mononucleotide columns being absent from the published matrix.
+**CatBoost's own representation was never tested; testing it answers the question and shows that "which library wins" is
+not a fixed quantity** (11 Dec, `categorical_encoding.py`; `categorical_encoding.csv`, `_sweep.csv`, `_derivable.csv`;
+seven arms x four depths x 15 folds = three seeds' five, paired, 2,000-sample bootstrap). Every CatBoost arm elsewhere in
+this project was fitted on the one-hot indicator matrix, where ordered target statistics and automatic feature
+combinations are inert, so the library comparison never exercised the one thing CatBoost is for. Giving it the 20
+protospacer positions as categorical columns, with the 348 family-A columns alongside, exercises it.
+
+The comparison is information-fair, and that is checked rather than assumed: all 218 base columns the gain ranker keeps
+are deterministic functions of the 20-mer -- 88 whose names point at a position are constant within the bases they name,
+and the other 130 are binary indicators a depth-14 tree reproduces with **held-out R² = 1.0000** -- and the narrow arms
+get all 348 family-A columns too. What the narrow representation lacks is not information but *precomputation*: those 300
+selected columns are overwhelmingly physicochemistry (hydrogen-bond energies, HOMO-LUMO gaps, electron counts per
+position), so the deficit measures what the published matrix saves the model from rediscovering.
+
+| mean rho, 15 folds | depth 4 | depth 6 | depth 8 | depth 10 |
+|---|---|---|---|---|
+| XGBoost, 300 selected (the reference) | 0.7081 | **0.7148** | 0.7095 | 0.7006 |
+| CatBoost, 300 selected | 0.6901 | 0.7060 | **0.7116** | 0.7109 |
+| CatBoost, one-hot of the 20 positions | 0.6614 | 0.6858 | **0.6927** | 0.6902 |
+| XGBoost, one-hot of the 20 positions | 0.6714 | **0.6834** | 0.6747 | 0.6611 |
+| CatBoost, target statistics | 0.6502 | 0.6723 | **0.6804** | 0.6801 |
+| XGBoost, positions as integers 0-3 | 0.6409 | **0.6592** | 0.6548 | 0.6399 |
+| CatBoost, target statistics, no flank | 0.5063 | 0.5207 | **0.5272** | 0.5267 |
+
+* **The question asked, answered: target statistics are worse than plain one-hot of the same columns.** Holding library
+  and input fixed and flipping only `one_hot_max_size`, one-hot wins at **every** depth -- +0.0113, +0.0135, +0.0123,
+  +0.0101 at depths 4 to 10, **15 of 15 folds at all four**, and +0.0123 [+0.0108, +0.0136] with each arm at its own best
+  depth. The representation CatBoost exists for is beaten by the dumbest possible encoding of the same information, and
+  no choice of depth rescues it.
+* **"Which library is better" is a function of depth, and its sign changes inside the range anyone would call
+  reasonable.** With the encoding fixed on both sides, CatBoost's lead over XGBoost on the narrow representation runs
+  **-0.0100** (0 of 15 folds) at depth 4, **+0.0024** (13/15) at 6, **+0.0180** at 8 and **+0.0291** at 10; on the
+  shipped 300 columns it runs **-0.0180**, **-0.0088**, **+0.0020** (11/15) and **+0.0103**. Deeper trees favour CatBoost
+  monotonically on both representations, and the crossover sits between depths 4 and 8. Read instead with each arm at its
+  own best depth, XGBoost is ahead by **0.0033** [-0.0047, -0.0020] on the shipped representation and *behind* by
+  **0.0093** [+0.0080, +0.0107] on the narrow one. So a single matched depth does not measure a library; it measures a
+  library at that depth, and reporting one number as "the library effect" is what the first pass here got wrong.
+* **The representation dominates both, and on strictly no more information.** The best narrow arm of all is **-0.0221**
+  [-0.0240, -0.0201], 0 of 15 folds, behind the reference at its own best depth, and the native categorical arm is
+  **-0.0344** behind. Dropping the flank as well costs **-0.1876**. Against that, every library-and-encoding effect above
+  is an order smaller.
+* A fourth arm, the 20 positions coded as integers 0-3, is reported only to show what a naive control would have claimed.
+  It sits **0.0242** [+0.0222, +0.0261] below the same library on one-hot at each one's best depth and **0.0305** below at
+  depth 4, 15 of 15 folds throughout, so crediting CatBoost's mechanism against *that* -- as a first pass here did --
+  hands it an encoding handicap that is none of its doing.
+* Depth 12, in the five-fold sweep only, is past every arm's optimum (0.6696, 0.6761, 0.6431, 0.6219 for the four narrow
+  arms), so the table above brackets the maximum rather than stopping at it.
+
 * **A change of library is the mildest change of model the pool sees, and even that one a per-column gain reading only partly survives.** Restricted to the three gradient-boosting libraries -- the three pairs among XGBoost, LightGBM and CatBoost, the subset that answers what a change of library costs rather than what a change of model family costs -- gain agrees at **0.64** over the whole pool, **0.62** over blocks and **0.31** column by column on the union support, against 0.586, 0.576 and 0.183 for all ten tree-family pairs. Like for like the libraries agree more than tree families on all three statistics, which is what two near-identical fits should do -- and column by column that still only reaches 0.31, while the width-matched control agrees more than they do in all three draws (0.73-0.75 over the pool). Neither the narrowing nor the choice of a near-identical library buys a stable per-column reading.
 * The one method that **does** reward a non-redundant pool is **permutation importance**, the only one of the three defined against held-out accuracy: +0.12 at 712 columns and +0.23 at 98, with all six control draws below their rung. Where a column has a near-copy, permuting it removes no information and the measurement is suppressed; where it does not, the measurement means something.
 
