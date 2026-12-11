@@ -334,6 +334,67 @@ def run(chk) -> None:
     chk(P + "[D.1]   the tree count behind the CatBoost row",
         float(pd.read_csv(OUT / "mix_cat_stage2.csv").query("draw == 'cat167x'").groupby("k").rho.mean().idxmax()), 2400, 0)
 
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # The 🜸 entry of 11 December: the whole of appendix D.6, added because the report tab states that gradient-boosted
+    # trees were used and never says why that class, and D.5 settles only the library. Each figure is recomputed from the
+    # same file `report_checks_R7` reads for the report's own copy, so the paper's cannot drift from it.
+    _cp6 = pd.read_csv(OUT / "curated_models_protocol.csv")
+    C6 = _cp6[_cp6.n_pool == 6517].set_index("model").spearman
+    F6 = _cp6[_cp6.n_pool == 712].set_index("model").spearman
+    D6 = pd.read_csv(OUT / "model_comparison.csv").groupby("model").spearman.mean()
+    chk(P + "[D.2] squared-error loss, removed: a robust loss at identical settings",
+        float(D6["lgbm_huber"] - D6["lightgbm"]), -0.1087, 4)
+    chk(P + "[D.2] sequential shrunk fitting, removed: random forest against ridge",
+        float(D6["random_forest"] - D6["ridge"]), -0.0273, 4)
+    chk(P + "[D.2]   ... extra trees against ridge", float(D6["extra_trees"] - D6["ridge"]), -0.0207, 4)
+    chk(P + "[D.2]   ... where boosting against ridge is, published", float(D6["lightgbm"] - D6["ridge"]), 0.0316, 4)
+    chk(P + "[D.2]   ... and curated", float(C6["xgboost"] - C6["ridge"]), 0.0605, 4)
+    chk(P + "[D.2] shrinkage without dropout: dart at identical settings",
+        float(D6["dart"] - D6["lightgbm"]), -0.0403, 4)
+    chk(P + "[D.2] curvature within a column, removed: ridge against a GAM",
+        float(C6["ridge"] - C6["gam_splines"]), -0.0456, 4)
+    chk(P + "[D.2] interaction above order one, removed: stumps against depth 4",
+        float(C6["boosted_stumps"] - C6["xgboost"]), -0.0197, 4)
+    _E6 = pd.read_csv(OUT / "selector_model.csv")
+    _E61 = _E6[(_E6.stage == 1) & (_E6.seed == 41)].groupby("cell").rho.mean()
+    chk(P + "[D.2] label-informed column ranking, removed: a random ranking",
+        float(_E61["random"] - _E61["xgb-lr0.05-sub0.8"]), -0.0917, 4)
+    # the note under the table: the search, the lossless-pool refusal, and why no ensemble ships
+    chk(P + "[D.6] the search over matched baseline settings, paired",
+        float(-pd.read_csv(OUT / "lgb_vs_xgb.csv").set_index("model").loc["FACER default", "lead_mean_vs_facer"]), 0.0162, 4)
+    chk(P + "[D.6] bagged trees fall below a linear model on the published matrix",
+        1.0 if D6["random_forest"] < D6["ridge"] and D6["extra_trees"] < D6["ridge"] else 0.0, 1, 0)
+    _gl6 = F6 - F6["xgboost"]
+    _named6 = ("extra_trees", "random_forest", "knn")
+    chk(P + "[D.6] smallest gap still carried by a class the prediction named",
+        float(-max(_gl6[m] for m in _named6)), 0.0426, 4)
+    chk(P + "[D.6]   ... and the largest", float(-min(_gl6[m] for m in _named6)), 0.0870, 4)
+    for _m, _c in (("gam_splines", -0.0336), ("boosted_stumps", -0.0311),
+                   ("xgboost", -0.0150), ("lightgbm", -0.0154)):
+        chk(P + f"[D.6] dropping the restated columns costs {_m}", float(F6[_m] - C6[_m]), _c, 4)
+    # "lose the most" is a claim about a maximum over all ten classes, not a stored figure, so it is pinned as one:
+    # the two largest losses have to be exactly the two classes that bend within a column without interacting.
+    chk(P + "[D.6]   ... and those two lose the most of the ten classes",
+        float(sorted((F6 - C6).sort_values().index[:2]) == ["boosted_stumps", "gam_splines"]), 1, 0)
+    _mc6 = pd.read_csv(OUT / "mix_confirm.csv").set_index("arm")
+    _nnls = "NNLS blend (weights from DEV OOF)"
+    chk(P + "[D.6] the best weighted blend over the XGBoost average of five",
+        float(_mc6.loc[_nnls, "d_vs_xgb_ens"]), 0.0019, 4)
+    chk(P + "[D.6]   low end", float(_mc6.loc[_nnls, "dx_lo"]), 0.0007, 4)
+    chk(P + "[D.6]   high end", float(_mc6.loc[_nnls, "dx_hi"]), 0.0033, 4)
+    chk(P + "[D.6] two CatBoost models against the five XGBoost ones",
+        float(_mc6.loc["cat ensemble (2)", "d_vs_xgb_ens"]), -0.0001, 4)
+    chk(P + "[D.6] LightGBM's fitted weight once CatBoost is in the pool",
+        float(pd.read_csv(OUT / "mix_nnls_weights.csv").set_index("family").weight["lgb"]), 0.0, 3)
+    # each of the three families that err differently lowers the equal-weight blend they are added to
+    chk(P + "[D.6] extra trees, a network and ridge each lower the equal-weight blend",
+        float(sum(_mc6.loc[a, "rho"] < _mc6.loc["equal blend: xgb+lgb+cat", "rho"]
+                  for a in ("equal blend: xgb+lgb+cat+et", "equal blend: xgb+lgb+cat+et+mlp",
+                            "equal blend: xgb+lgb+cat+et+mlp+ridge"))), 3, 0)
+    _e6 = pd.read_csv(OUT / "vs_crisprhal_espcas9.csv").set_index("arm").rho
+    chk(P + "[D.6] on the eSpCas9 split the blend scores below the single model",
+        1.0 if _e6["mixed ensemble"] < _e6["tuned XGBoost (d099x)"] else 0.0, 1, 0)
+
 
 if __name__ == "__main__":
     from .standalone import run_alone

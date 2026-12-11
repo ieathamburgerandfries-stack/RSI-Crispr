@@ -33,6 +33,12 @@ the appendix, and **one 🜸**. The marker has now done its work a third time --
 morning in their own words, took the marks off, and cut the table down to the withheld-genes column -- so the single 🜸 left is
 the D.5 note put in that evening, below.
 
+Read a fourth time at 19:30 on 11 December, after appendix D.6 was added: **eleven ♄**, five in the report tab and six in
+the appendix, unchanged, and **five 🜸** -- the D.5 note, and the four marks that cover the whole of D.6 (its heading, its
+table caption and both of its paragraphs). The user asked for that section to be marked in full, so the caption carries a
+mark as well although captions elsewhere do not: the table is this side's work too, and an unmarked caption would read as
+the authors'.
+
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
@@ -203,7 +209,9 @@ which repository holds the code and which holds the files.
 on 9 December. The audit makes no network calls, so the check cannot live there; the local half of it -- that the code names the
 appendix gives resolve to files that exist -- is audited, and is what found the `.pyw` below.
 
-## 🜸 — the D.5 note, and the table the transfer column was added to
+## 🜸 — the D.5 note, and the whole of appendix D.6
+
+### D.5, one mark
 
 One mark, in the appendix. The user asked for the section to stop reciting the table -- "just do 1 table with a CONFIRM genes
 column and a transfer column, with error estimates. and the paragraph should be more interpretation, less re-presenting the same
@@ -211,6 +219,26 @@ information" -- and, separately, that nothing be claimed that has not been measu
 paired interval in every cell (cells and a header, which are corrected on instruction and carry no authorship), and the paragraph
 under it was replaced. **Only the paragraph carries 🜸: it has to be rewritten in the authors' own voice.** Its measurements are
 recomputed on every audit and can stay.
+
+### D.6, four marks: the whole section
+
+Asked for on 11 December: "write our results that led to the decision of which model to use, succinctly and without
+repetition, into an appropriate appendix. be sure to mark that entire appendix as ai written so we can rephrase it later."
+Section D is *Models*, and the gap it had was not the library -- D.5 settles that -- but the **class**: the report tab
+states that gradient-boosted trees were used and never says why that class, and no appendix section argued it. So D.6
+gives the class, measured by removing each of its properties in turn, and the two explanations that are refused. Nothing in
+it repeats D.5's table, D.4's pipeline description or the report tab: the library comparison is referred to, not restated,
+and the tuned-against-default figures the report tab already quotes are left out.
+
+**Every part of D.6 carries 🜸 and all of it is to be rewritten in the authors' own voice** -- heading, caption, table and
+both paragraphs. The table's seven rows are measurements and can stay as numbers; the wording around them cannot.
+
+The numbers in it, each pinned by `paper_marks.py`: the six removal effects (−0.1087 for a robust loss, −0.0273 and
+−0.0207 for averaged trees against ridge where boosting is +0.0316 and +0.0605, −0.0403 for tree dropout, −0.0456 for
+dropping curvature within a column, −0.0197 for forcing interaction order to one, −0.0917 for a random column ranking);
++0.0162 for the hyperparameter search over matched baseline settings; the lossless-pool refusal (0.0426 to 0.0870 still
+trailing, −0.0336 and −0.0311 against −0.0150 and −0.0154); and the blend figures (+0.0019 [+0.0007, +0.0033], LightGBM
+weighted to exactly zero, two CatBoost models matching five XGBoost ones).
 
 The paragraph it replaced opened "FACER is kept as an XGBoost model because its interpretability, cost and transfer results were
 all measured on that fit". **That was false**, and it is the reason `sgrna/paper/provenance.py` now exists: two of the files behind
