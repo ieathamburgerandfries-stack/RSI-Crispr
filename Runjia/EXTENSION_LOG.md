@@ -3871,3 +3871,115 @@ second method, the end that already held 63% of the champion's split gain.
 `p19dimer.Hbond.energyraw` is rank 2 in all six of the full one, but third place already moves -- ranks 3 to 8 on the
 full matrix, 2 to 4 on the reduced. So the head and the shares are quoted and no ordering past them is, which is what
 the 11 December ladder predicted for per-column SHAP on a pool this wide.
+
+## 101. Position 20 by perturbation: forcing the base and removing the position, each against its own control (12 Dec; the user: "test position 20 by perturbation", then "be sure to combine code together when necessary ... for each file to be 'linear independent'")
+
+Three readings already put position 20 first -- 63% of the champion's split gain in the eight PAM-proximal positions
+(§14), SHAP rank 1 in all six fold-model runs of both representations (§100), and the largest cell of the model-free
+position x base map (§21.2) -- and not one of them is a perturbation. The first two say where a fitted tree put its
+splits, which Finding 5 says is a statement about the selector on a matrix as redundant as this one (claim 1); the third is a marginal
+statistic, confounded by everything that travels with the base at position 20. So: change the base and re-score, and
+take the position away and refit.
+
+**Position 20 is the base immediately 5' of the NGG PAM.** Checked in the code rather than assumed: `build/genome.py`
+defines the PAM as "the 3 nt immediately 3' of the protospacer" and sets `proto_start0 = pam_start0 - length`, and
+`build/a_flank_fast.py` puts the PAM's N at protospacer offset 20. Every one of the 33,567 curated guides carries an
+NGG PAM (CGG 12,280, TGG 9,350, AGG 7,240, GGG 4,697) in a column of its own, outside the flanks.
+
+**The substitution is exact, which is the only reason it is worth running.** 6,169 of the 6,517 columns are a pure
+function of the 20-mer, and `build/base_fast.column_plan` rebuilds any subset of them from base codes, so forcing
+position *p* to base *b* gives the feature vector the pipeline would have produced had the genome read that way. The
+audit puts the rebuild error at **0.0** over 800 random columns x 800 guides, and every one of the 15 folds asserts it
+again on its own selected columns before sweeping. This is what permutation importance cannot do here: permuting one of
+the 355 columns that carry position 20 makes a row no sequence can produce, so the model is scored off its own support.
+Of the 348 family-A columns exactly **four** read the protospacer at all (`eng.flank.qct.dimer.{HLgapeVE,Hbondenergy,Hbondstacking,Noelectrons}.u1`,
+whose dimer window opens at u1 and so covers position 1) plus the up-window summaries, which dilute one such value
+across 50 to 1,000 -- and only position 1. Holding the flank fixed is therefore exact for positions 2 to 20 and slightly
+wrong for position 1 alone.
+
+**Forcing the base: the PAM-proximal three are a different order of magnitude** (`importance_positions_profile.csv`,
+`_substitute.csv`; three seeds x five folds, every held-out guide, the fold's own `facer_default` fit at rho 0.7085
+(sd 0.0067); the figure is the mean over guides of the spread of the prediction across the four forced bases, in SD of
+the label).
+
+| position | 20 | 18 | 19 | 16 | 17 | 15 | 14 | 13 | 2 | 11 | 3 | 10 | 8 | 12 | 4 | 9 | 1 | 5 | 6 | 7 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| range (SD) | **0.7916** | 0.6109 | 0.5649 | 0.3750 | 0.3710 | 0.3137 | 0.3117 | 0.1890 | 0.1328 | 0.1307 | 0.1246 | 0.1227 | 0.1208 | 0.1112 | 0.1091 | 0.1084 | 0.1021 | 0.0761 | 0.0490 | 0.0413 |
+
+Position 20 is the widest in **15 of 15 folds**, its narrowest margin over the runner-up is **0.1606 SD**, and its
+across-fold sd is 0.0078. The nineteen other positions are the control: the question "is 0.79 large?" has no answer
+without them, and they supply both a floor (0.041 at position 7) and the shape -- flat to position 13, then a climb
+over the seed region.
+
+**Taking the position away: 93 to 133 times a count-matched random drop** (`importance_positions_ablate.csv`). Dropping
+every column that is a function of a position, re-selecting 300 columns inside what is left and refitting, at two
+depths because a null at one capacity is not a null. All 20 positions were profiled at seed 41; positions 20, 18, 14 and
+4 were run on all three seeds and given an arm that drops the same *number* of columns drawn uniformly from all 6,517.
+
+| arm | dropped | loss, depth 4 | loss, depth 8 | matched random, d4 | excess over it, d4 | ratio | excess, d8 | ratio |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| position 20 | 355 | **0.1120** [0.1105, 0.1134] | **0.1190** [0.1171, 0.1210] | 0.0012 | **+0.1108** [+0.1095, +0.1121] | **93x** | **+0.1181** [+0.1164, +0.1199] | **133x** |
+| position 18 | 1,028 | 0.0698 [0.0678, 0.0718] | 0.0773 [0.0755, 0.0790] | 0.0012 | +0.0686 [+0.0666, +0.0707] | 58x | +0.0763 [+0.0745, +0.0782] | 84x |
+| position 14 | 1,290 | 0.0170 [0.0160, 0.0180] | 0.0183 [0.0168, 0.0199] | 0.0028 | +0.0142 [+0.0129, +0.0156] | 6x | +0.0165 [+0.0146, +0.0185] | 10x |
+| position 4 | 1,288 | 0.0048 [0.0039, 0.0057] | 0.0058 [0.0043, 0.0073] | 0.0028 | +0.0020 [+0.0010, +0.0030] | 2x | +0.0044 [+0.0026, +0.0062] | 4x |
+
+(Intervals are mean +- 1.96 SE over the 15 folds; the excess is paired within fold. Baseline rho 0.7085 at depth 4 and
+0.7097 at depth 8.) **The control is the whole point.** A random drop of 355 columns costs 0.0012 and is not reliably
+worse than keeping them at all -- it beats the baseline in 3 of 15 folds at depth 4 and 6 of 15 at depth 8 -- which is
+the redundancy claim 1 established, reproduced here as a null. The positional drop of the same width costs 93 times as
+much and is worse in 15 of 15 folds at both depths. So the redundancy that makes a column-level ranking meaningless
+does not rescue position 20: nothing left in the matrix encodes it.
+
+**The two instruments agree, and the depth does not matter.** Ablation loss against counterfactual range over the 20
+positions: **rho 0.919** at depth 4 and 0.923 at depth 8. Depth 4 against depth 8: **rho 0.992**. The PAM-distal end is
+flat on both -- position 7 loses 0.0005 at depth 4 and -0.0000 at depth 8, the only position not worse in every fold
+(4 of 5 at depth 4, 3 of 5 at depth 8), and positions 6, 9 and 10 are 4 of 5 at depth 8.
+
+**Base by base, the counterfactual reproduces the marginal map it cannot see** (`importance_positions_compare.csv`).
+At position 20 the two agree in sign for all four bases, in order, and in total spread to 0.0001 SD:
+
+| position 20 | A | C | G | T | spread |
+|---|---:|---:|---:|---:|---:|
+| counterfactual (this run) | +0.2278 | -0.2002 | -0.3485 | +0.3209 | **0.6693** |
+| marginal (§21.2, no model) | +0.1933 | -0.1422 | -0.3216 | +0.3478 | **0.6694** |
+| difference | +0.0345 | -0.0580 | -0.0269 | -0.0270 | -0.0001 |
+
+The agreement is confined to the three positions that carry the signal: rho of the four bases is 1.0 at positions 20, 18
+and 19 with 4 of 4 signs matching and spread ratios 0.9999, 1.0503 and 0.9794, and below them it collapses (rho 0.8 or
+less, spread ratios 0.50 to 3.36, rho -0.4 at position 1 and -0.2 at position 4) -- as it should where both quantities
+are near zero. **This is consistency between two readings of one dataset, not a deconfounding:** the per-base
+differences reach 0.058 SD against an across-fold sd of 0.005, so they are systematic and not sampling, and the
+cohort contains no instance of the experiment (below).
+
+**The shipped artifacts, swept over their own training rows** (`importance_positions_shipped.csv`, `--shipped`). Both
+rank position 20 first. `facer_default` gives 0.7926 there against the 0.7916 of the held-out refits, a difference of
+**0.0011** (0.792622 against 0.791560; subtracting the rounded pair would say 0.0010), so for that model the training-row caveat does
+not bind; `facer` gives 0.8535, and 0.0959 against 0.0396 at
+position 7, responding 1.08 times as much at position 20 but 2.4 times as much where there is nothing to respond to.
+**`facer` was never refitted held-out here, so its excess at the weak positions is unverified and could be
+memorisation.** A single forced substitution at position 20 moves a prediction by a mean absolute 0.40 to 0.52 SD
+(`facer_default`) or 0.42 to 0.55 (`facer`), largest for G in both.
+
+**What survives in the matrix after the position is gone** (the `leak_accuracy` column). A four-class model reading the
+dropped base off the surviving columns gets position 20 right 36.2% of the time against a 30.9% majority rate on the
+same held-out rows -- **+5.3 points, the lowest of all 20 positions** (the others run to +9.6 at position 10). So the
+ablation is not a perfectly clean removal, but what is left is ordinary sequence correlation rather than a column that
+escaped the filter, and it is least at the position that loses the most.
+
+**Limits, and they are not small.** Nothing here was measured in a cell: these are perturbations of the model and the
+screen's data, not of the enzyme. More specifically, **the cohort holds no two guides that differ at a single
+position** -- checked at 20, 18 and 1, zero pairs each, and zero even when the PAM is allowed to differ, all 33,567
+protospacers being distinct -- so the substitution is the model extrapolating to a sequence the screen never contained.
+The biological reading that survives that is a gradient, not a mechanism: base identity in the PAM-proximal seed carries
+the signal and the PAM-distal end carries almost none, now by removal-and-refit against a matched null rather than by
+attribution alone. That matches the Cas9 seed literature, so it is a confirmation under a better instrument and not a
+new claim.
+
+**Consolidation.** The work went in as a fifth part of `interpret/importance.py` (`--parts positions`, steps
+`audit substitute ablate compare`) rather than a module of its own, because it is that module's own argument carried to
+its limit: `faithfulness` removes a column and its correlates, and a position is the same move with nothing left over.
+Three duplications were collapsed in the process -- `importance.py` had been reading `v_column_mapping.json` by hand
+where `build.decode_v_columns.load` exists for it, and carried its own copy of the quantum-column regex; one decode now
+serves `block_of` (which region of the guide) and the new `positions_of` (which positions exactly), and `import json`
+is gone from the module. `block_of` returns the same label for all 6,517 columns as before and `_v_positions` the same
+dict, both checked column by column, so nothing downstream moves.

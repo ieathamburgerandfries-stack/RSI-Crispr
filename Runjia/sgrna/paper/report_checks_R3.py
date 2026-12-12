@@ -8,6 +8,8 @@ the report writes it. The report's claims here sit on four different protocols, 
                                                                three-fold CV, seed 41 (`importance_model_*.csv`, `faithfulness_*.csv`)
   the three tests that need no refit                           the curated 33,567-guide cohort, one fit of the production recipe on a
                                                                four whole-gene folds of five (`interp_extra.py`)
+  removing a position, and forcing its base                    the curated cohort, random-row five-fold CV at seeds 41, 42 and 43, `facer_default`
+                                                               (`importance_positions_*.csv`, written by `interpret.importance --parts positions`)
   the compact model                                            the 30,203 genic guides, gene-grouped folds (`compact_model_*.csv`)
   FACER against crisprHAL 2                                   crisprHAL 2's WT-SpCas9 split, 100 or 1,000 or 1,500 test guides
                                                                (`interp_compare_*.csv`)
@@ -22,6 +24,8 @@ Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`,
 
 Reads:   results/ (the fork's): additivity_reduced.csv, compact_model_shap_columns.csv, curated_ceiling.json, faithfulness_groups.csv,
          faithfulness_groups_reduced.csv, faithfulness_top20_full.csv, family_a_at_tuned_summary.csv, importance_model_blocks.csv, importance_model_pairs.csv,
+         importance_positions_ablate.csv, importance_positions_profile.csv, importance_positions_compare.csv, importance_positions_audit.csv,
+         importance_positions_shipped.csv,
          interp_compare_faithfulness.csv, interp_compare_faithfulness_diff.csv, interp_compare_flank_edits.csv, interp_compare_readable.csv,
          interp_compare_stability.csv, interp_compare_validity.csv, interp_compare_validity_diff.csv, interp_counterfactual.csv, interp_interaction_blocks.csv,
          interp_interaction_pairs.csv, interp_interactions.csv, interp_sensitivity_n.csv, interpretability.csv, tune_confirm.csv
@@ -32,9 +36,9 @@ Reads:   results/ (the fork's): additivity_reduced.csv, compact_model_shap_colum
          `load_dataset`, `reduced_columns`), which read the curated index and the cached matrices
 Writes:  nothing
 
-Provides: `run(chk)` makes the checks of Finding 5 (the gain artefact and the faithfulness probe, the three tests that need no refit, the shuffle edit by column
-  group, FACER against crisprHAL 2 with protocol and interval labels) and Finding 6 (the label's ceiling, re-derived from crisprHAL 2's replicate counts);
-  labels start "report R3: ".
+Provides: `run(chk)` makes the checks of Finding 5 (the gain artefact and the faithfulness probe, the positional ablation against its count-matched control and the
+  forced-base substitution, the three tests that need no refit, the shuffle edit by column group, FACER against crisprHAL 2 with protocol and interval labels) and
+  Finding 6 (the label's ceiling, re-derived from crisprHAL 2's replicate counts); labels start "report R3: ".
 """
 from __future__ import annotations
 
@@ -430,11 +434,106 @@ def _ceiling(chk, RES):
     chk(P + "... training guides after removing those in the test file", float(len(set(tr) - set(te))), 26830, 0)
 
 
+def _positions(chk, RES):
+    print("R3 positions: removing a protospacer position, and forcing its base")
+    # importance_positions_ablate.csv: one row per (seed, fold, depth, position, arm); arm "none" is the undropped
+    # baseline, "position" drops every column that is a function of the position, "random" drops as many columns
+    # drawn uniformly from all 6,517. Losses are paired within (seed, fold, depth).
+    a = pd.read_csv(RES / "importance_positions_ablate.csv")
+    key = ["seed", "fold", "depth"]
+    bl = a[a.arm == "none"].set_index(key).spearman
+    def loss(name):
+        d = a[a.arm == name].copy()
+        d["loss"] = bl.reindex(pd.MultiIndex.from_frame(d[key])).to_numpy() - d.spearman.to_numpy()
+        return d
+    pos, ran = loss("position"), loss("random")
+    chk(P + "positions: baseline rho at depth 4 (curated cohort, 15 folds)", float(a[(a.arm == "none") & (a.depth == 4)].spearman.mean()), 0.7085, 4)
+    chk(P + "positions: baseline rho at depth 8", float(a[(a.arm == "none") & (a.depth == 8)].spearman.mean()), 0.7097, 4)
+    chk(P + "positions: columns dropped with position 20", float(pos[pos.position == 20].n_dropped.max()), 355, 0)
+    chk(P + "positions: columns dropped with position 11 (a middle position)", float(pos[pos.position == 11].n_dropped.max()), 1287, 0)
+    for q, d, want in ((20, 4, 0.1120), (20, 8, 0.1190), (18, 4, 0.0698), (14, 4, 0.0170), (4, 4, 0.0048), (7, 4, 0.0005)):
+        chk(P + f"positions: rho lost by dropping position {q} at depth {d}", float(pos[(pos.position == q) & (pos.depth == d)].loss.mean()), want, 4)
+    for q, d, want in ((20, 4, 0.0012), (20, 8, 0.0009), (18, 4, 0.0012), (14, 4, 0.0028), (4, 4, 0.0028)):
+        chk(P + f"positions: rho lost by dropping as many random columns ({q}, depth {d})", float(ran[(ran.position == q) & (ran.depth == d)].loss.mean()), want, 4)
+    for q, d, want in ((20, 4, 0.1108), (20, 8, 0.1181), (18, 4, 0.0686), (14, 4, 0.0142), (4, 4, 0.0020)):
+        j = pd.concat([pos[(pos.position == q) & (pos.depth == d)].set_index(["seed", "fold"]).loss.rename("p"),
+                       ran[(ran.position == q) & (ran.depth == d)].set_index(["seed", "fold"]).loss.rename("r")], axis=1).dropna()
+        e = j.p - j.r
+        chk(P + f"positions: paired excess over the matched control, position {q} at depth {d}", float(e.mean()), want, 4)
+        if (q, d) == (20, 4):
+            chk(P + "... its 1.96 SE interval, low", float(e.mean() - 1.96 * e.std(ddof=1) / len(e) ** 0.5), 0.1095, 4)
+            chk(P + "... high", float(e.mean() + 1.96 * e.std(ddof=1) / len(e) ** 0.5), 0.1121, 4)
+            chk(P + "... folds in which the positional drop costs more", float((j.p > j.r).sum()), 15, 0)
+            chk(P + "... folds in which the random drop beats the undropped baseline", float((j.r < 0).sum()), 3, 0)
+            chk(P + "... the same at depth 8", float((loss("random").pipe(lambda d: d[(d.position == 20) & (d.depth == 8)]).loss < 0).sum()), 6, 0)
+            chk(P + "positions: ratio of the positional loss to its matched control, position 20 at depth 4", float(j.p.mean() / j.r.mean()), 93, 0)
+    j8 = pd.concat([pos[(pos.position == 20) & (pos.depth == 8)].set_index(["seed", "fold"]).loss.rename("p"),
+                    ran[(ran.position == 20) & (ran.depth == 8)].set_index(["seed", "fold"]).loss.rename("r")], axis=1).dropna()
+    chk(P + "positions: the same ratio at depth 8", float(j8.p.mean() / j8.r.mean()), 133, 0)
+    chk(P + "positions: the leak check at position 20 (4-class accuracy off the survivors)", float(pos[pos.position == 20].leak_accuracy.mean()), 0.3622, 4)
+    chk(P + "positions: the largest leak of the 20", float(pos.groupby("position").leak_accuracy.mean().max()), 0.3649, 4)
+
+    # importance_positions_profile.csv: one row per (seed, fold, position); mean_range_sd is the mean over held-out
+    # guides of the spread of the prediction across the four forced bases, in SD of the label.
+    pr = pd.read_csv(RES / "importance_positions_profile.csv")
+    rng = pr.groupby("position").mean_range_sd.mean()
+    chk(P + "positions: counterfactual range at position 20 (SD of the label)", float(rng[20]), 0.7916, 4)
+    chk(P + "positions: at position 18", float(rng[18]), 0.6109, 4)
+    chk(P + "positions: at position 7, the narrowest", float(rng.min()), 0.0413, 4)
+    w = pr.pivot_table(index=["seed", "fold"], columns="position", values="mean_range_sd")
+    chk(P + "positions: folds in which position 20 is the widest", float((w.idxmax(axis=1) == 20).sum()), 15, 0)
+    chk(P + "positions: its narrowest margin over the runner-up", float((w[20] - w.drop(columns=20).max(axis=1)).min()), 0.1606, 4)
+    for d, want in ((4, 0.919), (8, 0.923)):
+        L = pos[pos.depth == d].groupby("position").loss.mean()
+        chk(P + f"positions: ablation loss against counterfactual range, depth {d} (Spearman)", float(spearmanr(L, rng.reindex(L.index)).statistic), want, 3)
+    chk(P + "positions: depth 4 against depth 8 (Spearman)",
+        float(spearmanr(pos[pos.depth == 4].groupby("position").loss.mean(), pos[pos.depth == 8].groupby("position").loss.mean()).statistic), 0.992, 3)
+
+    # importance_positions_compare.csv: the counterfactual effect of each base beside the model-free marginal one.
+    c = pd.read_csv(RES / "importance_positions_compare.csv")
+    c20 = c[c.position == 20].set_index("base")
+    for b, want in (("A", 0.2278), ("C", -0.2002), ("G", -0.3485), ("T", 0.3209)):
+        chk(P + f"positions: counterfactual effect of {b} at position 20 (SD)", float(c20.loc[b, "counterfactual_sd"]), want, 4)
+    chk(P + "positions: spread of the four counterfactual effects at position 20", float(c20.counterfactual_sd.max() - c20.counterfactual_sd.min()), 0.6693, 4)
+    chk(P + "... and of the four marginal ones (mechanism_position_base.csv)", float(c20.marginal_sd.max() - c20.marginal_sd.min()), 0.6694, 4)
+    chk(P + "... bases on which the two agree in sign at position 20", float(c20.same_sign.sum()), 4, 0)
+    chk(P + "positions: largest |counterfactual - marginal| at position 20 (SD)", float((c20.counterfactual_sd - c20.marginal_sd).abs().max()), 0.0580, 4)
+    chk(P + "positions: largest across-fold SD of those four", float(c20.counterfactual_sd_across_folds.max()), 0.0059, 4)
+
+    # importance_positions_audit.csv: the structural checks the substitution rests on, each with its own expectation.
+    au = pd.read_csv(RES / "importance_positions_audit.csv")
+    chk(P + "positions: audit checks that pass", float(au.ok.sum()), float(len(au)), 0)
+    g = lambda frag: float(au[au.check.str.contains(frag, regex=False)].value.iloc[0])
+    chk(P + "positions: maximum rebuild error over 800 columns x 800 guides", g("rebuilt bit for bit"), 0.0, 6)
+    chk(P + "positions: family-A columns that read the protospacer", g("flank columns that read"), 4, 0)
+    chk(P + "positions: columns a function of position 20", g("a function of position 20"), 355, 0)
+    chk(P + "... of them V indicators", g("V indicators (340 possible"), 338, 0)
+    chk(P + "... of them quantum descriptors", g("quantum descriptors"), 17, 0)
+
+    # importance_positions_shipped.csv: the two shipped artifacts swept over their own training rows.
+    sh = pd.read_csv(RES / "importance_positions_shipped.csv")
+    sw = sh.pivot_table(index="position", columns="model", values="mean_range_sd")
+    chk(P + "positions: shipped facer_default at position 20 (own training rows)", float(sw.loc[20, "facer_default"]), 0.7926, 4)
+    chk(P + "... its distance from the held-out refits", float(abs(sw.loc[20, "facer_default"] - rng[20])), 0.0011, 4)
+    chk(P + "positions: shipped facer at position 20", float(sw.loc[20, "facer"]), 0.8535, 4)
+    chk(P + "positions: both artifacts rank position 20 first", float((sw.idxmax() == 20).all()), 1, 0)
+
+    # the cohort holds no two guides differing at a single position, so the substitution extrapolates
+    from .hooks import load_curated_index
+    ix = load_curated_index()
+    proto = ix["protospacer"].astype(str)
+    chk(P + "positions: distinct protospacers in the curated cohort", float(proto.nunique()), 33567, 0)
+    for q in (20, 18, 1):
+        stem = proto.str[:q - 1] + "." + proto.str[q:]
+        chk(P + f"positions: guide pairs differing only at position {q}", float((proto.groupby(stem).nunique() > 1).sum()), 0, 0)
+
+
 def run(chk):
     """Run every check of review R3 through `chk(label, got, claimed, dec)`."""
     RES = OUT                 # the fork's results/
     MAIN = config.RESULTS            # the main project's results/, which holds attribution_summary_shap.csv and faithfulness_shap_share.csv
     _importance(chk, RES, MAIN)
+    _positions(chk, RES)
     _interp_extra(chk, RES)
     _shuffle(chk)        # re-runs the flank-edit refits (about a minute)
     _compare(chk, RES)

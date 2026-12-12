@@ -161,7 +161,7 @@ Within a group the order is alphabetical.
 | `interp_interaction_pairs.csv` | 1.1 | cited | `interp_extra`, `report_checks_R3` | col_i, col_j, mean_abs_interaction |
 | `interp_interactions.csv` | 0.3 | cited | `interp_extra`, `report_checks_R3` | rows, columns, var_total, var_main, var_interaction, share_variance_interaction, share_variance_main … |
 | `interp_sensitivity_n.csv` | 2.1 | cited | `interp_extra`, `paper_numbers_D`, `report_checks_R3`, `report_checks_R7` | unit, n, attribution, pearson, se, subsets, rows |
-| `mechanism_position_base.csv` | 6.1 | audited | `compact_model`, `mechanism`, `vs_crisprhal_interpret`, `paper_numbers_A`, `paper_numbers_B`, `report_checks_R4` | position, base, n, effect_sd, lo, hi, clear_of_zero |
+| `mechanism_position_base.csv` | 6.1 | audited | `compact_model`, `importance`, `mechanism`, `vs_crisprhal_interpret`, `paper_numbers_A`, `paper_numbers_B`, `report_checks_R4` | position, base, n, effect_sd, lo, hi, clear_of_zero |
 
 ### Finding 7 — What the signal is made of: GC over a few hundred bases, a seed region that inverts between kingdoms, and the two coupled
 

@@ -1,0 +1,10 @@
+check,value,expected,ok
+"base columns rebuilt bit for bit (800 random columns, 800 guides)",0.0,0.0,True
+flank columns that read the protospacer,4.0,4.0,True
+positions those flank columns read,1.0,1.0,True
+base columns no position owns (should be none),0.0,0.0,True
+columns a function of position 20,355.0,355.0,True
+"  of those, V indicators (340 possible, 2 unidentified)",338.0,338.0,True
+"  of those, quantum descriptors",17.0,17.0,True
+V indicators the mapping names,5853.0,5853.0,True
+columns a function of position 1,359.0,,True

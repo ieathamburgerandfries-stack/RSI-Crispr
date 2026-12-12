@@ -1,16 +1,19 @@
-"""Importance is a property of the data only for blocks of columns, not for single columns: five tree families agree on columns at only 0.496 even with SHAP, but on blocks of columns at 0.800; two models with different features give the same score because the matrix is redundant, and dropping a model's top columns costs nothing for the same reason.
+"""Importance is a property of the data only for blocks of columns, not for single columns: five tree families agree on columns at only 0.496 even with SHAP, but on blocks of columns at 0.800; two models with different features give the same score because the matrix is redundant, and dropping a model's top columns costs nothing for the same reason -- but take away a *position* of the protospacer, every encoding of it at once, and the cost is 0.112 of 0.709 against 0.0012 for a count-matched random drop, so what the redundancy defeats is the attribution to columns and not the dependence itself.
 
-Four parts, in the order the argument was built (all Finding 5), each its own files:
+Five parts, in the order the argument was built (all Finding 5), each its own files:
 
   agreement      XGBoost's two importance methods rank its own top features at rho -0.02 and LightGBM's agree at +0.44, though the models score within 0.001: aggregated to the fourteen semantic blocks, do they agree?   importance_agreement.csv, importance_blocks.csv
   models         "you only tried two boosted trees, and split gain is crude": five tree families, penalised linear models, native importance, SHAP and permutation    importance_model_pairs.csv, _methods.csv, _blocks.csv
   attribution    two models, different features, same score: are they disagreeing about biology? (low overlap, but a close correlate for every column the other picked)     attribution_shap.csv, attribution_summary_shap.csv (with `--importance native`: attribution.csv, attribution_summary.csv)
   faithfulness   dropping a model's top columns costs nothing: is that because they are interchangeable? Remove the quantity (a column and its correlates), not the columns     faithfulness_groups.csv, faithfulness_clusters.csv (+ _reduced)
+  positions      the quantity taken to its limit: a protospacer position, every encoding of it at once. Force the base and re-score (exactly), and drop the position and refit, each against its own control     importance_positions_substitute.csv, _profile.csv, _ablate.csv, _compare.csv, _audit.csv, _shipped.csv
 
     python -m sgrna.interpret.importance --parts agreement models attribution faithfulness [--summary-only]
     python -m sgrna.interpret.importance --parts agreement --folds 3          # computes, then prints the summary
+    python -m sgrna.interpret.importance --parts positions --steps audit      # the exactness checks alone, no fitting
 
 `shap_importance`, `block_of` and `kuncheva` are the helpers that `harness/evaluate.py`, `mechanism.py`, `tuned_settings.py`, `interp_extra.py` and `vs_crisprhal_interpret.py` import.
+`block_of` (which region of the guide) and `positions_of` (which positions exactly) are two readings of one decode of `v_column_mapping.json`, which `_v_decoded` holds.
 
 ------------------------------------------------------------------------------------------------------------------------------
 agreement
@@ -185,11 +188,70 @@ just not the structure the ranking pointed at.
 Report section: Finding 5.
 
 ------------------------------------------------------------------------------------------------------------------------------
+positions
+------------------------------------------------------------------------------------------------------------------------------
+`faithfulness` removes a column and its correlates. A protospacer position is
+the same move with nothing left over: the base at position 17 is encoded in one
+monomer indicator, one dimer, one trimer and one tetramer window, plus the
+quantum descriptors of each -- 355 columns at the edge of the guide, 1,287 in
+the middle -- and no column outside that set is a function of it. Removing them
+removes the quantity exactly, not approximately.
+
+That matters because the argument above leaves a hole. SHAP ranks
+`p20basepair.Hbond.energyraw` first and T at position 20 first in the reduced
+set, and `mechanism.bases` finds its largest marginal effect at the same place.
+But claim 1 says a per-column ranking on this matrix is a statement about the
+selector, which is an objection to both: the first is where a fitted tree put
+its splits, the second is confounded by everything that travels with the base at
+position 20. Neither is a perturbation.
+
+Two perturbations, each with the control the question needs:
+
+  substitute   force the base and re-score. 6,169 of the 6,517 columns are a
+               pure function of the 20-mer, and `base_fast.column_plan` rebuilds
+               any subset of them from base codes, so forcing position *p* to
+               base *b* gives the feature vector the pipeline would have built
+               had the genome read that way -- bit for bit, asserted every fold
+               and checked again in `audit`. This is what permutation importance
+               cannot do here: permuting one of the 355 coupled columns makes a
+               row that no sequence can produce, so the model is scored off its
+               own support. The control is the other 19 positions, swept the
+               same way.
+  ablate       drop the position, re-select, refit, score. The control is a drop
+               of the same *number* of columns chosen at random, because a
+               position at the edge of the guide owns 355 columns and one in the
+               middle 1,287, so the arms are not width-matched in columns and
+               the loss means nothing on its own. Run at two depths, because a
+               null at one capacity is not a null, and with a leak check: how
+               well the dropped base can still be read off the survivors.
+
+What the flank block costs in exactness: the 348 family-A columns are read from
+the 1 kb either side and are not rebuilt, and of them exactly four
+(`eng.flank.qct.dimer.*.u1`, whose dimer window opens at u1 and so covers
+protospacer position 1) plus the up-window summaries, which average 50 to 1,000
+such values, depend on the protospacer at all -- and only on position 1. Holding
+the flank fixed is therefore exact for positions 2 to 20 and slightly wrong for
+position 1 alone. `audit` names the four columns.
+
+What the part cannot say. Nothing here was measured in a cell, and the cohort
+holds no two guides that differ at a single position (checked: none at 20, at 18
+or at 1, even allowing the PAM to differ), so the substitution is the model
+extrapolating to a sequence the screen never contained. Its agreement with the
+marginal map is consistency between two readings of one dataset, not evidence
+that either is unconfounded. `--shipped` sweeps the shipped artifacts over their
+own training rows, so it describes what the design tool does and says nothing
+about generalisation.
+
+Report section: Finding 5.
+
+------------------------------------------------------------------------------------------------------------------------------
 usage
 ------------------------------------------------------------------------------------------------------------------------------
-Every part works on the published matrix with family A joined (the base columns of `data/interim/base_X.npy`, 13,880 guides, plus the columns of `a_flank`) and
-imputes inside each training fold. The folds are shuffled K-fold over rows (seed 41), not whole genes. `--parts` names which of the four to run, in the order given;
-the other flags each belong to one or two parts and are ignored by the rest.
+The first four parts work on the published matrix with family A joined (the base columns of `data/interim/base_X.npy`, 13,880 guides, plus the columns of `a_flank`) and
+impute inside each training fold. The folds are shuffled K-fold over rows (seed 41), not whole genes. **`positions` works on the curated cohort instead** -- the 33,567
+guides and 6,517 columns of `cohorts.data_ablation.load`, five folds at each of seeds 41, 42 and 43 -- because it needs the protospacers to rebuild columns from, and
+its numbers are therefore not comparable fold for fold with the other four parts' (its baseline is rho 0.7085 at depth 4). `--parts` names which of the five to run, in
+the order given; the other flags each belong to one or two parts and are ignored by the rest.
 
 Run:
     ./run_ext.sh sgrna.interpret.importance --parts agreement models attribution faithfulness      # all four parts, in the order of the argument
@@ -200,9 +262,12 @@ Run:
     ./run_ext.sh sgrna.interpret.importance --parts models --pool matched --pool-seed 42          # and its width control, second draw
     ./run_ext.sh sgrna.interpret.importance --parts models --pool compact                         # the rung where nothing restates anything
     ./run_ext.sh sgrna.interpret.importance --parts models --pool-ladder                          # every rung and control already run, in one table
+    ./run_ext.sh sgrna.interpret.importance --parts positions                                     # the whole positions part: audit, substitute, ablate, compare
+    ./run_ext.sh sgrna.interpret.importance --parts positions --steps ablate --positions 20 18 14 4 --random-controls   # four positions against their count-matched controls
+    ./run_ext.sh sgrna.interpret.importance --parts positions --steps substitute --shipped        # and the shipped artifacts over their own training rows
 
 Flags:
-    --parts NAME [NAME ...]   which parts to run, in the order given (required); choices agreement, models, attribution, faithfulness, each described in its section above
+    --parts NAME [NAME ...]   which parts to run, in the order given (required); choices agreement, models, attribution, faithfulness, positions, each described in its section above
       agreement      XGBoost against LightGBM: each model's gain importance and the permutation importance of its top 300 columns (3 repeats), compared at the level
                      of columns and of the fourteen blocks of `block_of`, per fold. Writes results/importance_agreement.csv and results/importance_blocks.csv, then
                      prints the means over folds and the share of gain per block.
@@ -222,6 +287,13 @@ Flags:
                      whole clusters; the same number of top single columns), and the original test at fixed counts of top and random columns (`--fixed`). Writes
                      results/faithfulness_groups.csv (fold, model, arm, things_removed, n_columns_removed, spearman, delta) and results/faithfulness_clusters.csv
                      (the clusters themselves), then prints the summaries.
+      positions      two perturbations of a protospacer position on the curated cohort (33,567 guides, 6,517 columns; seeds 41 42 43, five folds each), in four steps
+                     chosen by `--steps`: `audit` checks the rebuild is bit-exact and decomposes the column count of a position (writes
+                     results/importance_positions_audit.csv); `substitute` forces every position to every base on held-out guides and records the shift in prediction
+                     (results/importance_positions_substitute.csv per position and base, results/importance_positions_profile.csv per fold and position); `ablate`
+                     drops every column that is a function of a position, re-selects, refits and scores, with a count-matched random-drop arm under
+                     `--random-controls` and a leak check (results/importance_positions_ablate.csv); `compare` puts the counterfactual effect beside the marginal one
+                     of `mechanism.bases` (results/importance_positions_compare.csv, needs results/mechanism_position_base.csv and the substitute output).
     --summary-only   agreement, models, faithfulness: print the stored summary from the result files and fit nothing (default: compute, then print)
     --folds N        agreement, models, faithfulness: number of cross-validation folds (default 3)
     --shap-rows N    models: validation rows sampled for SHAP (default 1000)
@@ -256,25 +328,44 @@ Flags:
                      all columns; writes results/faithfulness_groups_reduced.csv and results/faithfulness_clusters_reduced.csv instead
     --top-columns N  faithfulness: how many columns of the SHAP ranking to store by name in results/faithfulness_shap_columns.csv (default 40). The cluster
                      file names only each cluster's first column, so without this the ranking SHAP actually produces is computed and thrown away
+    --steps NAME [NAME ...]   positions: which of the part's four steps to run; choices audit, substitute, ablate, compare (default all four, in that order)
+    --seeds N [N ...]   positions: KFold shuffle seeds, one five-fold split each (default 41 42 43, the project's three-seed standard). Not `--seed`, which is
+                     attribution's single fold seed; the two are separate flags because the parts work on different matrices
+    --positions N [N ...]   positions: which protospacer positions `ablate` removes, 1-based (default every position 1 to 20). `substitute` always sweeps all 20,
+                     since the other 19 are its control
+    --depths N [N ...]   positions: the max_depth values `ablate` fits at (default 4 8). A null at one capacity is not a null, so the default runs two
+    --settings NAME  positions: whose hyperparameters the fits use, facer_default (depth 4, 400 trees, 300 columns; the frozen baseline) or facer (depth 5, 4,000
+                     trees, 450 columns; the published model, about ten times the cost). Default facer_default. Transcribed in FACER_SETTINGS from models/facer*.json
+    --shipped        positions: also sweep the two shipped artifacts themselves, unrefitted, over all 33,567 guides. Those are their training rows, so the sweep
+                     says what the design tool's models do and nothing about generalisation. Writes results/importance_positions_shipped.csv
+    --random-controls   positions: `ablate` adds, for each position it tests, an arm that drops the same number of columns drawn uniformly from all 6,517. Without
+                     it the positional losses have nothing to be read against, because a position at the edge of the protospacer owns 355 columns and one in the
+                     middle up to 1,287
+    --append         positions: `ablate` merges its rows into results/importance_positions_ablate.csv instead of replacing it, keeping the newer row where
+                     (seed, fold, depth, position, arm) repeats. The profile over all 20 positions and the three-seed reading of a few of them are two runs of very
+                     different cost, and this is how they end up in one file
+    --subsample N    positions: use only the first N held-out guides of each fold in `substitute` (default 0, meaning all of them)
 
 Other modules import `block_of(name)` (the block of a column name), `shap_importance(model, X, n_rows, seed, linear_std)` (mean |SHAP| per column, or None) and `kuncheva(a, b, n_total)`
 (chance-corrected overlap of two selections); the private `_models`, `_native`, `_shap`, `IS_TREE` and `_v_positions` are used by `compact_model` and `tuned_settings`. The importers are
 `harness/evaluate`, `interpret/mechanism`, `interpret/tuned_settings`, `interpret/interp_extra`, `interpret/compact_model` and `interpret/vs_crisprhal_interpret`.
 
 Reads:   data/interim/base_X.npy and base_meta.json (the published matrix, cached from data/raw/ecoli_feature_matrix.csv on first use),
-         data/interim/features/a_flank.csv, data/interim/v_column_mapping.json (which guide position each indicator column V... stands for), and for the summaries
-         the result files named above
+         data/interim/features/a_flank.csv, data/interim/v_column_mapping.json (which guide position each indicator column V... stands for, through
+         `build.decode_v_columns.load`), and for the summaries the result files named above; `positions` reads the curated cohort through
+         `cohorts.data_ablation.load`, results/mechanism_position_base.csv (its `compare` step) and models/facer*.json (its `--shipped` step)
 Writes:  results/importance_pool_ladder.csv, results/importance_restatement.csv, results/importance_pool_accuracy.csv, results/importance_agreement.csv, results/importance_blocks.csv, results/importance_model_pairs.csv, results/importance_model_methods.csv,
          results/importance_model_blocks.csv (and, with `--pool`, those three names suffixed `_{pool}`, a width control carrying its draw seed as well), results/attribution_shap.csv, results/attribution_summary_shap.csv (or results/attribution.csv,
          results/attribution_summary.csv), results/faithfulness_groups.csv, results/faithfulness_clusters.csv, results/faithfulness_shap_columns.csv (the SHAP
          ranking itself, named: fold, model, rank, column, mean_abs_shap, share_of_total -- the cluster file names only each cluster's first column, so which
-         columns SHAP ranks highest could not be read off it) (and the `_reduced` trio with `--reduced`)
+         columns SHAP ranks highest could not be read off it) (and the `_reduced` trio with `--reduced`), results/importance_positions_audit.csv,
+         results/importance_positions_substitute.csv, results/importance_positions_profile.csv, results/importance_positions_ablate.csv,
+         results/importance_positions_compare.csv and results/importance_positions_shipped.csv (`--shipped`)
 """
 from __future__ import annotations
 
 import argparse
 import itertools
-import json
 import re
 import time
 
@@ -288,15 +379,59 @@ from ..common import OUT
 AGREEMENT = OUT / "importance_agreement.csv"
 BLOCKS = OUT / "importance_blocks.csv"
 
+# The protospacer, and which positions a column is a function of. One decode of
+# data/interim/v_column_mapping.json serves `block_of` (which region of the guide a column belongs
+# to), `positions_of` (which positions exactly, which the `positions` part needs) and
+# `base_fast.column_plan` (which takes the decoded dict whole).
+NP_POS = 20
+POSITIONS = tuple(range(1, NP_POS + 1))
+BASES = "ACGT"
+CODE = {c: i for i, c in enumerate(BASES)}
+N_BASE = 6169           # the columns that are a pure function of the 20-mer; the other 348 are family A
+WIDTH = {"monomer": 1, "basepair": 1, "dimer": 2, "trimer": 3, "tetramer": 4}
+QCT_RE = re.compile(r"^p(\d+)(monomer|basepair|dimer|trimer|tetramer)\.")
+# the only family-A columns that read the protospacer: a dimer window opening at u1 covers u1 and position 1
+FLANK_P1 = re.compile(r"^eng\.flank\.qct\.dimer\..*\.u1$")
+
+_V_DECODED: dict | None = None
 _V_MAP: dict | None = None
 
 
+def _v_decoded() -> dict:
+    """`build.decode_v_columns.load()`, cached: {"mapping": {column: {unit, position, kmer, ...}}}."""
+    global _V_DECODED
+    if _V_DECODED is None:
+        from ..build.decode_v_columns import load as _load_v
+        _V_DECODED = _load_v()
+    return _V_DECODED
+
+
 def _v_positions() -> dict:
+    """{column name: the position its k-mer starts at}, over the 5,853 identified indicators."""
     global _V_MAP
     if _V_MAP is None:
-        raw = json.loads((config.INTERIM / "v_column_mapping.json").read_text())
-        _V_MAP = {k: v["position"] for k, v in raw["mapping"].items()}
+        _V_MAP = {k: v["position"] for k, v in _v_decoded()["mapping"].items()}
     return _V_MAP
+
+
+def positions_of(name: str, v_mapping: dict | None = None) -> set:
+    """Which protospacer positions the column is a function of, as a set (empty for a flank column).
+
+    A k-mer column covers `WIDTH[unit]` positions from the one its name or the mapping gives it, so a
+    position at the edge of the protospacer is covered by one window of each unit and a middle position
+    by several: 355 columns are a function of position 20 and 1,287 of position 11 (`positions` audit).
+    `v_mapping` is `decode_v_columns.load()` whole, the form `base_fast.column_plan` also takes.
+    """
+    m = QCT_RE.match(name)
+    if m:
+        start, unit = int(m.group(1)), m.group(2)
+        return set(range(start, start + WIDTH[unit]))
+    v = (v_mapping or _v_decoded())["mapping"].get(name)
+    if v is not None:
+        return set(range(int(v["position"]), int(v["position"]) + WIDTH[v["unit"]]))
+    if FLANK_P1.match(name):
+        return {1}
+    return set()
 
 
 def block_of(name: str) -> str:
@@ -325,14 +460,13 @@ def block_of(name: str) -> str:
         return "other engineered"
 
     # Quantum descriptors, by k-mer size
-    m = re.match(r"^p(\d+)(monomer|dimer|trimer|tetramer|basepair)\.", name)
+    m = QCT_RE.match(name)
     if m:
         return f"protospacer quantum: {m.group(2)}"
 
     # One-hot indicators, by region of the guide
     if re.match(r"^V\d+", name):
-        key = name
-        pos = _v_positions().get(key)
+        pos = _v_positions().get(name)
         if pos is None:
             return "protospacer indicators: unmapped"
         if pos <= 5:
@@ -1402,7 +1536,334 @@ def faithfulness_summary(reduced: bool = False):
     return d
 
 
-PARTS = ("agreement", "models", "attribution", "faithfulness")
+# ------------------------------------------------------------------------------------------------- positions
+POS_SUB = OUT / "importance_positions_substitute.csv"
+POS_PROFILE = OUT / "importance_positions_profile.csv"
+POS_ABLATE = OUT / "importance_positions_ablate.csv"
+POS_COMPARE = OUT / "importance_positions_compare.csv"
+POS_AUDIT = OUT / "importance_positions_audit.csv"
+POS_SHIPPED = OUT / "importance_positions_shipped.csv"
+
+# the two shipped configurations, transcribed from models/facer*.json so this part cannot drift from them
+FACER_SETTINGS = {
+    "facer_default": dict(max_depth=4, learning_rate=0.05, n_estimators=400, subsample=0.8, colsample_bytree=0.8,
+                          min_child_weight=1, reg_lambda=1.0, reg_alpha=0.0, gamma=0.0, max_bin=256, nf=300),
+    "facer": dict(max_depth=5, learning_rate=0.012716256741350442, n_estimators=4000, subsample=0.5116248205263654,
+                  colsample_bytree=0.6491142685771397, min_child_weight=4.38276041724895, reg_lambda=0.12631913096995823,
+                  reg_alpha=1.0, gamma=0.1, max_bin=64, nf=450),
+}
+POS_RANKER = dict(max_depth=4, n_estimators=400, learning_rate=0.05, subsample=0.8, colsample_bytree=0.8,
+                  tree_method="hist", n_jobs=-1, random_state=0)
+
+
+def _pos_cohort(verbose=False):
+    from ..cohorts.data_ablation import load
+    X, y, names, protos = load(verbose=verbose)[:4]
+    codes = np.array([[CODE[c] for c in p] for p in np.asarray(protos)], dtype=np.uint8)
+    return np.asarray(X), np.asarray(y), list(names), codes
+
+
+def _pos_fit(Xtr, ytr, settings, depth=None):
+    from xgboost import XGBRegressor
+    cfg = {k: v for k, v in settings.items() if k != "nf"}
+    if depth is not None:
+        cfg["max_depth"] = depth
+    return XGBRegressor(tree_method="hist", n_jobs=-1, random_state=0, **cfg).fit(Xtr, ytr)
+
+
+def _pos_select(Xtr, ytr, nf):
+    from xgboost import XGBRegressor
+    r = XGBRegressor(**POS_RANKER).fit(Xtr, ytr)
+    return np.sort(np.argsort(r.feature_importances_)[::-1][:nf])
+
+
+def _pos_sweep(predict, X_model, codes, base_plan, sd):
+    """Force every position to every base and return (per (position, base) stats, per-position range)."""
+    from ..build import base_fast
+    p0 = predict(X_model)
+    rows, ranges = [], {}
+    for pos in POSITIONS:
+        preds = np.empty((len(BASES), len(codes)), np.float64)
+        for bi, b in enumerate(BASES):
+            c = codes.copy()
+            c[:, pos - 1] = bi
+            Xm = X_model.copy()
+            base_fast.fill_columns(base_plan, c, out=Xm)
+            preds[bi] = predict(Xm)
+            moved = codes[:, pos - 1] != bi
+            d = preds[bi] - p0
+            rows.append(dict(position=pos, base=b, n_changed=int(moved.sum()),
+                             mean_delta_sd=float(d[moved].mean() / sd),
+                             mean_abs_delta_sd=float(np.abs(d[moved]).mean() / sd),
+                             counterfactual_mean=float(preds[bi].mean())))
+        ranges[pos] = float((preds.max(0) - preds.min(0)).mean() / sd)
+        grand = preds.mean()
+        for r in rows[-len(BASES):]:
+            r["counterfactual_effect_sd"] = (r.pop("counterfactual_mean") - grand) / sd
+        print(f"    position {pos:2d}: range {ranges[pos]:.4f} sd   " +
+              "  ".join(f"{r['base']}{r['counterfactual_effect_sd']:+.3f}" for r in rows[-len(BASES):]), flush=True)
+    return rows, ranges
+
+
+def positions_substitute(seeds=(41, 42, 43), settings="facer_default", subsample=0):
+    """Counterfactual effect of the base at each position, on held-out guides, fold by fold."""
+    from sklearn.model_selection import KFold
+    from ..build import base_fast
+    X, y, names, codes = _pos_cohort(verbose=True)
+    vm, cfg, sd = _v_decoded(), FACER_SETTINGS[settings], float(y.std())
+    rows, prows = [], []
+    for seed in seeds:
+        for k, (itr, ite) in enumerate(KFold(5, shuffle=True, random_state=seed).split(X)):
+            t0 = time.time()
+            if subsample:
+                ite = ite[:subsample]
+            top = _pos_select(X[itr], y[itr], cfg["nf"])
+            m = _pos_fit(X[itr][:, top], y[itr], cfg)
+            rho = float(spearmanr(m.predict(X[ite][:, top]), y[ite]).statistic)
+            base_sel = top[top < N_BASE]
+            plan = base_fast.column_plan(list(base_sel), vm, slots=np.where(top < N_BASE)[0])
+            Xm = X[ite][:, top].astype(np.float32).copy()
+            chk = base_fast.fill_columns(plan, codes[ite], out=Xm.copy())
+            exact = bool(np.array_equal(np.nan_to_num(chk), np.nan_to_num(X[ite][:, top].astype(np.float32))))
+            print(f"  seed {seed} fold {k}: rho {rho:.4f}, {len(top)} columns "
+                  f"({len(base_sel)} rebuildable), rebuild exact {exact}, {time.time() - t0:.0f} s", flush=True)
+            if not exact:
+                raise RuntimeError("the rebuilt columns do not match the stored matrix; the sweep would not be exact")
+            srows, ranges = _pos_sweep(m.predict, Xm, codes[ite], plan, sd)
+            for r in srows:
+                rows.append(dict(seed=seed, fold=k, n_held_out=len(ite), **r))
+            for pos, rg in ranges.items():
+                prows.append(dict(seed=seed, fold=k, position=pos, mean_range_sd=rg, spearman=rho,
+                                  n_columns=len(top), n_columns_at_position=int(sum(
+                                      pos in positions_of(names[c], vm) for c in top))))
+    d, p = pd.DataFrame(rows), pd.DataFrame(prows)
+    d.to_csv(POS_SUB, index=False)
+    p.to_csv(POS_PROFILE, index=False)
+    print(f"\nwritten -> {POS_SUB}\nwritten -> {POS_PROFILE}")
+    _pos_sub_summary(d, p)
+    return p
+
+
+def _pos_sub_summary(d, p):
+    prof = (p.groupby("position").mean_range_sd.agg(["mean", "std"])
+            .join(p.groupby("position").n_columns_at_position.mean().rename("columns"))
+            .sort_values("mean", ascending=False))
+    print("\n  positions by mean counterfactual range (SD of the label), widest first:")
+    print(prof.to_string(float_format=lambda x: f"{x:.4f}"))
+    piv = d.pivot_table(index="position", columns="base", values="counterfactual_effect_sd")
+    print("\n  counterfactual effect of forcing each base, SD units:")
+    print(piv.round(3).to_string())
+
+
+def positions_shipped(subsample=0):
+    """The same sweep on the shipped artifacts, over their own training rows."""
+    from ..design.design_guide import Facer
+    X, y, names, codes = _pos_cohort(verbose=True)
+    rows = []
+    # `design_guide.model_path` spells the published model "facer" and anything else "facer_<which>",
+    # so the frozen baseline is asked for as "default", not by its file name
+    for which in ("facer", "default"):
+        f = Facer(which)
+        sel = np.arange(len(X)) if not subsample else np.arange(min(subsample, len(X)))
+        Xm = np.array(X[np.ix_(sel, f.index)], dtype=np.float32)
+        predict = lambda A, f=f: f.model.predict(f._impute(A.copy()))
+        print(f"  {which}: {len(f.index)} columns, {len(sel)} guides", flush=True)
+        srows, ranges = _pos_sweep(predict, Xm, codes[sel], f.plans[0], float(y.std()))
+        for r in srows:
+            rows.append(dict(model="facer" if which == "facer" else "facer_default",
+                             n_guides=len(sel), trained_on_these_rows=True,
+                             mean_range_sd=ranges[r["position"]], **r))
+    out = pd.DataFrame(rows)
+    out.to_csv(POS_SHIPPED, index=False)
+    print(f"\nwritten -> {POS_SHIPPED}")
+    return out
+
+
+def positions_ablate(seeds=(41, 42, 43), positions=POSITIONS, depths=(4, 8), settings="facer_default",
+                     append=False, random_controls=0):
+    """Drop every column that is a function of one position, re-select, refit, score."""
+    from sklearn.model_selection import KFold
+    X, y, names, codes = _pos_cohort(verbose=True)
+    vm, cfg = _v_decoded(), FACER_SETTINGS[settings]
+    owner = [positions_of(n, vm) for n in names]
+    keep = {0: np.arange(len(names))}
+    for pos in positions:
+        keep[pos] = np.array([i for i, s in enumerate(owner) if pos not in s])
+    # the leak check is a property of the surviving column set, not of a fit, so it is run once per position
+    leak = {}
+    itr0, ite0 = next(iter(KFold(5, shuffle=True, random_state=seeds[0]).split(X)))
+    for pos in positions:
+        cols = keep[pos]
+        leak[pos] = _pos_leak(X[np.ix_(itr0[:12000], cols)], codes[itr0[:12000], pos - 1],
+                              X[np.ix_(ite0, cols)], codes[ite0, pos - 1])
+        print(f"  leak p{pos}: the base at {pos} is read off the {len(cols)} survivors at "
+              f"{leak[pos]:.3f} (chance 0.25, majority {_pos_majority(codes[:, pos - 1]):.3f})", flush=True)
+    # a position at the edge of the protospacer is covered by one window of each unit and a middle position by
+    # several, so removing position 20 takes 355 columns where removing position 11 takes 1,287: the arms are not
+    # width-matched in columns. `random_controls` adds, for each position, an arm that drops the same *number* of
+    # columns drawn uniformly from all 6,517 -- the null cost of losing that much of a redundant matrix, which is
+    # what the positional loss has to be read against. The draw is not made to avoid the position's own columns:
+    # it is the cost of dropping n arbitrary columns, and a uniform draw of 355 from 6,517 takes about 19 of the
+    # 355 that position 20 owns, which does not change the quantity the arm measures.
+    arms = [(0, "none")] + [(p, "position") for p in positions]
+    if random_controls:
+        arms += [(p, "random") for p in positions]
+    rows = []
+    for seed in seeds:
+        rng = np.random.default_rng(seed)
+        for k, (itr, ite) in enumerate(KFold(5, shuffle=True, random_state=seed).split(X)):
+            for pos, arm in arms:
+                if arm == "random":
+                    n_drop = len(names) - len(keep[pos])
+                    cols = np.sort(rng.choice(len(names), len(names) - n_drop, replace=False))
+                else:
+                    cols = keep[pos]
+                t0 = time.time()
+                top = cols[_pos_select(X[itr][:, cols], y[itr], cfg["nf"])]
+                sel = time.time() - t0
+                for depth in depths:
+                    t1 = time.time()
+                    m = _pos_fit(X[itr][:, top], y[itr], cfg, depth)
+                    rho = float(spearmanr(m.predict(X[ite][:, top]), y[ite]).statistic)
+                    rows.append(dict(seed=seed, fold=k, depth=depth, position=pos, arm=arm,
+                                     n_dropped=len(names) - len(cols), n_offered=len(cols),
+                                     spearman=rho, leak_accuracy=leak.get(pos, np.nan) if arm == "position" else np.nan,
+                                     seconds=sel / len(depths) + time.time() - t1))
+                    label = "none" if arm == "none" else (f"p{pos}" if arm == "position" else f"r{pos}")
+                    print(f"  seed {seed} fold {k} depth {depth} drop "
+                          f"{label:>5}: rho {rho:.4f} "
+                          f"(-{len(names) - len(cols)} cols, {rows[-1]['seconds']:.0f} s)", flush=True)
+    d = pd.DataFrame(rows)
+    if append and POS_ABLATE.exists():
+        old = pd.read_csv(POS_ABLATE)
+        was = len(old)
+        if "arm" not in old:                                  # a file written before the control arms existed
+            old["arm"] = np.where(old.position == 0, "none", "position")
+        d = (pd.concat([old, d])
+               .drop_duplicates(["seed", "fold", "depth", "position", "arm"], keep="last")
+               .sort_values(["arm", "position", "depth", "seed", "fold"]))
+        print(f"  appended to {was} rows already there -> {len(d)}")
+    d.to_csv(POS_ABLATE, index=False)
+    print(f"\nwritten -> {POS_ABLATE}")
+    _pos_abl_summary(d)
+    return d
+
+
+def _pos_majority(b):
+    return float(np.bincount(b, minlength=4).max() / len(b))
+
+
+def _pos_leak(Xtr, btr, Xte, bte):
+    """Can the dropped position's base still be read off what is left? Held-out 4-class accuracy."""
+    from xgboost import XGBClassifier
+    c = XGBClassifier(max_depth=4, n_estimators=60, learning_rate=0.2, tree_method="hist",
+                      n_jobs=-1, random_state=0, num_class=4, objective="multi:softmax")
+    c.fit(Xtr, btr)
+    return float((c.predict(Xte) == bte).mean())
+
+
+def _pos_abl_summary(d):
+    if "arm" not in d:
+        d = d.assign(arm=np.where(d.position == 0, "none", "position"))
+    base = d[d.arm == "none"].set_index(["seed", "fold", "depth"]).spearman
+    s = d[d.arm != "none"].join(base.rename("baseline"), on=["seed", "fold", "depth"])
+    s["loss"] = s.baseline - s.spearman
+    g = (s.groupby(["arm", "position", "depth"])
+          .agg(loss=("loss", "mean"), folds_worse=("loss", lambda x: int((x > 0).sum())),
+               folds=("loss", "size"), dropped=("n_dropped", "mean"),
+               leak=("leak_accuracy", "mean")))
+    print("\n  held-out Spearman lost by removing each position, and by removing as many random columns"
+          "\n  (positive = the model needed what was taken):")
+    print(g.sort_values("loss", ascending=False).to_string(float_format=lambda x: f"{x:.4f}"))
+
+
+def positions_compare():
+    """The counterfactual effect beside the marginal one `mechanism.bases` measured."""
+    obs = pd.read_csv(OUT / "mechanism_position_base.csv")[["position", "base", "effect_sd", "clear_of_zero"]]
+    sub = pd.read_csv(POS_SUB).groupby(["position", "base"]).counterfactual_effect_sd.agg(["mean", "std"])
+    d = (obs.rename(columns={"effect_sd": "marginal_sd", "clear_of_zero": "marginal_clear"})
+            .merge(sub.rename(columns={"mean": "counterfactual_sd", "std": "counterfactual_sd_across_folds"}),
+                   on=["position", "base"], how="inner"))
+    d["same_sign"] = np.sign(d.marginal_sd) == np.sign(d.counterfactual_sd)
+    d["shrinkage"] = d.counterfactual_sd / d.marginal_sd
+    per = (d.groupby("position")
+            .apply(lambda g: pd.Series(dict(
+                spearman_of_the_four=float(spearmanr(g.marginal_sd, g.counterfactual_sd).statistic),
+                same_sign=int(g.same_sign.sum()),
+                marginal_spread=float(g.marginal_sd.max() - g.marginal_sd.min()),
+                counterfactual_spread=float(g.counterfactual_sd.max() - g.counterfactual_sd.min()))),
+                include_groups=False)
+            .reset_index())
+    per["spread_ratio"] = per.counterfactual_spread / per.marginal_spread
+    d.to_csv(POS_COMPARE, index=False)
+    print(f"written -> {POS_COMPARE}")
+    print("\n  per position: the marginal spread, the counterfactual spread, and whether the four bases agree:")
+    print(per.sort_values("marginal_spread", ascending=False).to_string(
+        index=False, float_format=lambda x: f"{x:.4f}"))
+    return d
+
+
+def positions_audit():
+    """The exactness checks the substitution rests on, and the positional decomposition of the columns."""
+    from ..build import base_fast
+    X, y, names, codes = _pos_cohort(verbose=True)
+    vm = _v_decoded()
+    rng = np.random.default_rng(0)
+    cols = np.sort(rng.choice(N_BASE, 800, replace=False))
+    got = base_fast.fill_columns(base_fast.column_plan(list(cols), vm), codes[:800])
+    ref = X[:800][:, cols].astype(np.float32)
+    flank = names[N_BASE:]
+    reaches = [n for n in flank if positions_of(n, vm)]
+    unowned = [n for n in names[:N_BASE] if not positions_of(n, vm)]
+    rows = [
+        dict(check="base columns rebuilt bit for bit (800 random columns, 800 guides)",
+             value=float(np.nanmax(np.abs(got - ref))), expected=0.0),
+        dict(check="flank columns that read the protospacer", value=float(len(reaches)), expected=4.0),
+        dict(check="positions those flank columns read", value=float(len(set().union(*[
+            positions_of(n, vm) for n in reaches]))), expected=1.0),
+        dict(check="base columns no position owns (should be none)", value=float(len(unowned)), expected=0.0),
+        dict(check="columns a function of position 20", value=float(sum(
+            20 in positions_of(n, vm) for n in names)), expected=338.0 + 17),
+        # the decomposition, so the 355 above is self-explaining: every k-mer window that covers position 20 is
+        # one tetramer (opening at 17), one trimer (18), one dimer (19) and one monomer/basepair (20), which is
+        # 256 + 64 + 16 + 4 = 340 indicators -- except that two of them are among the V columns
+        # `decode_v_columns` could not identify and so are not in the matrix at all, leaving 338
+        dict(check="  of those, V indicators (340 possible, 2 unidentified)", value=float(sum(
+            20 in positions_of(n, vm) for n in names[:N_BASE] if not QCT_RE.match(n))), expected=338.0),
+        dict(check="  of those, quantum descriptors", value=float(sum(
+            20 in positions_of(n, vm) for n in names if QCT_RE.match(n))), expected=17.0),
+        dict(check="V indicators the mapping names", value=float(sum(
+            bool(positions_of(n, vm)) for n in names[:N_BASE] if not QCT_RE.match(n))), expected=5853.0),
+        dict(check="columns a function of position 1", value=float(sum(
+            1 in positions_of(n, vm) for n in names)), expected=np.nan),
+    ]
+    d = pd.DataFrame(rows)
+    d["ok"] = d.expected.isna() | (d.value == d.expected)
+    d.to_csv(POS_AUDIT, index=False)
+    print(f"written -> {POS_AUDIT}")
+    print(d.to_string(index=False))
+    print("  the four flank columns:", ", ".join(reaches))
+    return d
+
+
+def positions(seeds=(41, 42, 43), which=("audit", "substitute", "ablate", "compare"), positions_=POSITIONS,
+              depths=(4, 8), settings="facer_default", shipped=False, append=False, random_controls=0,
+              subsample=0):
+    """The whole part, in the order the argument is built: audit, substitute, ablate, compare."""
+    if "audit" in which:
+        print("== positions audit =="); positions_audit()
+    if "substitute" in which:
+        print("\n== positions substitute =="); positions_substitute(seeds, settings, subsample)
+    if shipped:
+        print("\n== positions shipped =="); positions_shipped(subsample)
+    if "ablate" in which:
+        print("\n== positions ablate ==")
+        positions_ablate(seeds, positions_, depths, settings, append, random_controls)
+    if "compare" in which:
+        print("\n== positions compare =="); positions_compare()
+
+
+PARTS = ("agreement", "models", "attribution", "faithfulness", "positions")
 
 
 def main(argv=None) -> int:
@@ -1424,6 +1885,21 @@ def main(argv=None) -> int:
     ap.add_argument("--reduced", action="store_true", help="faithfulness: run on the reduced representation instead")
     ap.add_argument("--top-columns", type=int, default=40,
                     help="faithfulness: how many columns of the SHAP ranking to store by name")
+    ap.add_argument("--steps", nargs="+", default=["audit", "substitute", "ablate", "compare"],
+                    choices=["audit", "substitute", "ablate", "compare"],
+                    help="positions: which of the part's four steps to run (default all four, in this order)")
+    ap.add_argument("--seeds", nargs="+", type=int, default=[41, 42, 43],
+                    help="positions: KFold shuffle seeds, one five-fold split each (not --seed, which is attribution's)")
+    ap.add_argument("--positions", nargs="+", type=int, default=list(POSITIONS),
+                    help="positions: which protospacer positions `ablate` removes (default all 20; `substitute` always sweeps all 20)")
+    ap.add_argument("--depths", nargs="+", type=int, default=[4, 8], help="positions: max_depth values `ablate` fits at")
+    ap.add_argument("--settings", choices=sorted(FACER_SETTINGS), default="facer_default",
+                    help="positions: whose hyperparameters the fits use")
+    ap.add_argument("--shipped", action="store_true", help="positions: also sweep the shipped artifacts, unrefitted")
+    ap.add_argument("--random-controls", action="store_true",
+                    help="positions: `ablate` adds a count-matched random-drop arm per position")
+    ap.add_argument("--append", action="store_true", help="positions: `ablate` merges into the existing file")
+    ap.add_argument("--subsample", type=int, default=0, help="positions: use only the first N held-out guides per fold")
     a = ap.parse_args(argv)
     for part in a.parts:
         if part == "agreement":
@@ -1440,6 +1916,10 @@ def main(argv=None) -> int:
             models_summary(pool=a.pool, pool_seed=a.pool_seed)
         elif part == "attribution":
             attribution(top=a.top, seed=a.seed, importance=a.importance)
+        elif part == "positions":
+            positions(seeds=tuple(a.seeds), which=tuple(a.steps), positions_=tuple(a.positions),
+                      depths=tuple(a.depths), settings=a.settings, shipped=a.shipped, append=a.append,
+                      random_controls=a.random_controls, subsample=a.subsample)
         else:
             if not a.summary_only:
                 faithfulness(n_splits=a.folds, tau=a.tau, reduced=a.reduced, top_columns=a.top_columns, fixed=tuple(a.fixed) if a.fixed else (20, 50, 100))
