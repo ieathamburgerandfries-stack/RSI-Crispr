@@ -497,9 +497,8 @@ def size() -> None:
                max_depth=12, bytes_file=len(raw), bytes_json=np.nan, parameters=np.nan, n_train=23902,
                bytes_gzip=len(gzip.compress(raw, 9)), sha256=hashlib.sha256(raw).hexdigest(), commit=COMMIT)
     print(f"  {row['trees']} trees, {leaves:,} leaves, {len(raw):,} bytes ({row['bytes_gzip']:,} gzipped)", flush=True)
-    path = OUT / "model_size.csv"
-    old = pd.read_csv(path) if path.exists() else pd.DataFrame()
-    pd.concat([old[old.model != row["model"]] if len(old) else old, pd.DataFrame([row])]).to_csv(path, index=False)
+    from ..cost.model_size import upsert_rows           # one writer for this file, so a row keeps its place
+    upsert_rows([row], OUT / "model_size.csv")
 
 # ------------------------------------------------------------------------------------------------------------------------
 # timing: raw sequence to score on one thread, and the fits

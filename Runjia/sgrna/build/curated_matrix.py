@@ -28,10 +28,11 @@ Provides:
     build(force=False, verbose=True)      the command above (index first); returns (the memory-mapped matrix, its metadata dict)
 
 Reads:   external_data/crisprHAL/data/WT-SpCas9_training_data.csv and WT-SpCas9_testing_data.csv; data/reference/NC_000913.2.fasta (the index); data/interim/guide_index.csv (which guides are also in the
-         published matrix); data/interim/v_column_mapping.json and data/interim/qct_lookup_tables.json (through `base_fast`)
+         published matrix -- optional: without it the `in_published` flag is left out of the meta and everything else is built, which is how a machine with no published matrix
+         builds this cohort); data/interim/v_column_mapping.json and data/interim/qct_lookup_tables.json (through `base_fast`; both ship in `sgrna/build/` as well, see run_bootstrap.sh)
 Writes:  data/interim/curated_guide_index.csv (every column equal to the one the results were made with, up to the last printed digit of the `score`);
          data/interim/expanded_X.npy (guides x 6,169 columns, float32) and data/interim/expanded_meta.json (protospacers, labels, column names, in_published
-         flags, shape)
+         flags where the published index is there, shape)
 """
 
 
@@ -114,21 +115,29 @@ def build(force: bool = False, verbose: bool = True):
     X, names = base_fast.matrix_fast(hal["protospacer"])
 
     # Which of these are already in the published matrix? Useful for reporting
-    # and for holding the overlap out as a sanity check.
+    # and for holding the overlap out as a sanity check. The published index comes from Noshay et al.'s matrix (step
+    # 1.2 of the guide), which a machine set up by `run_bootstrap.sh` with no --matrix does not have. Then the flag is
+    # left out of the meta rather than written all-False, so a reader that needs it (`compare/headtohead`) fails
+    # instead of silently taking every guide for a new one; everything else here is built as usual.
     from ..io_utils import load_guide_index
 
-    known = set(load_guide_index()["protospacer"].dropna())
-    in_published = hal["protospacer"].isin(known).to_numpy()
-    if verbose:
-        print(f"  {in_published.sum():,} overlap the published matrix, "
-              f"{(~in_published).sum():,} are new")
+    in_published = None
+    if config.GUIDE_INDEX.exists():
+        known = set(load_guide_index()["protospacer"].dropna())
+        in_published = hal["protospacer"].isin(known).to_numpy()
+        if verbose:
+            print(f"  {in_published.sum():,} overlap the published matrix, "
+                  f"{(~in_published).sum():,} are new")
+    elif verbose:
+        print(f"  note: {config.GUIDE_INDEX} is not there, so expanded_meta.json carries no in_published flag "
+              f"(it needs the published matrix, step 1.2); the matrix and every other field are built as usual")
 
     np.save(CACHE_X, X.astype(np.float32))
     meta = {
         "protospacers": hal["protospacer"].tolist(),
         "y": hal["score"].tolist(),
         "feature_names": names,
-        "in_published": in_published.tolist(),
+        **({"in_published": in_published.tolist()} if in_published is not None else {}),
         "shape": list(X.shape),
     }
     CACHE_META.write_text(json.dumps(meta))

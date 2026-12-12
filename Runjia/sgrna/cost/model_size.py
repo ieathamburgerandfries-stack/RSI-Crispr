@@ -59,7 +59,8 @@ Environment: environment variable EXT_OUT names the folder of both files (defaul
 Reads:   data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (`facer`, `complexity`); results/tune_configs.json, tune_stage2.csv
          and mix_finalists.csv (`facer`, for the configurations and tree counts); external_data/crisprHAL/models/WT-SPCAS9.keras (`hal`);
          results/model_size.csv (to keep the other models' rows)
-Writes:  results/model_size.csv (`facer`, `hal`; one row per model, the rows of other models, such as BoostMEC's, are kept) and results/complexity.json
+Writes:  results/model_size.csv (`facer`, `hal`; one row per model, the rows of other models, such as BoostMEC's, are kept, each where it already sits -- `upsert_rows`,
+         which `compare/boostmec.py` writes its own row through as well) and results/complexity.json
          (`complexity`)
 """
 from __future__ import annotations
@@ -141,8 +142,25 @@ def facer() -> None:
                          columns_selected=int(cfg["nf"]), max_depth=depth, bytes_file=size, bytes_json=js,
                          bytes_gzip=size_gz, parameters=np.nan, n_train=len(tr)))
         print(f"  {lab}: {rows[-1]}", flush=True)
-    old = pd.read_csv(OUTF) if OUTF.exists() else pd.DataFrame()
-    pd.concat([old[~old.model.isin([r['model'] for r in rows])] if len(old) else old, pd.DataFrame(rows)]).to_csv(OUTF, index=False)
+    upsert_rows(rows)
+
+
+def upsert_rows(rows, path: Path | None = None) -> None:
+    """Write `rows` into the models table, each replacing the row of the same model **where that row already sits**.
+
+    Dropping the row and appending the new one instead -- what all three writers of this file used to do -- moves it to
+    the end on every re-run. That is a byte difference with no change in any value, and it is why `reproduce.py`'s
+    `boostmec-size` case failed: the stored file has BoostMEC third, a re-run put it last, every number identical. A
+    model the file does not name yet is appended.
+    """
+    path = path or OUTF
+    out = pd.read_csv(path) if path.exists() else pd.DataFrame()
+    for row in rows:
+        new = pd.DataFrame([row])
+        hit = [i for i in range(len(out)) if out.iloc[i]["model"] == row["model"]] if len(out) else []
+        out = (pd.concat([out.iloc[:hit[0]], new, out.iloc[hit[0] + 1:]], ignore_index=True) if hit
+               else pd.concat([out, new], ignore_index=True))
+    out.to_csv(path, index=False)
 
 
 def hal() -> None:
@@ -160,8 +178,7 @@ def hal() -> None:
     row = dict(model="crisprHAL 2", parameters=int(m.count_params()), bytes_file=int((hal_dir / "models" / "WT-SPCAS9.keras").stat().st_size),
                bytes_gzip=len(gzip.compress((hal_dir / "models" / "WT-SPCAS9.keras").read_bytes(), 9)))
     print(f"  crisprHAL 2: {row}", flush=True)
-    old = pd.read_csv(OUTF) if OUTF.exists() else pd.DataFrame()
-    pd.concat([old[old.model != "crisprHAL 2"] if len(old) else old, pd.DataFrame([row])]).to_csv(OUTF, index=False)
+    upsert_rows([row])
 
 
 def complexity(seed: int = 41, verbose: bool = True):

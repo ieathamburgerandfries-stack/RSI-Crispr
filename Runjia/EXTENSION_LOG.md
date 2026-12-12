@@ -3983,3 +3983,130 @@ where `build.decode_v_columns.load` exists for it, and carried its own copy of t
 serves `block_of` (which region of the guide) and the new `positions_of` (which positions exactly), and `import json`
 is gone from the module. `block_of` returns the same label for all 6,517 columns as before and `_v_positions` the same
 dict, both checked column by column, so nothing downstream moves.
+
+## 102. A bare machine, set up and checked: `run_bootstrap.sh` (12 Dec; the user: "put things on cloud compute ... in the long run, it'll be faster", then "yes, do that")
+
+**Why, and what the honest gain is.** Nothing about the laptop is the bottleneck. The heaviest run of section 101, the
+430-arm ablation, is 3,260 CPU-seconds with a median arm of 7.9 s, spread over 10 cores; the one direct hardware
+comparison this project has measured is crisprHAL 2, 18.4 s/epoch on this CPU against 2.7x that on a T4 (section 59,
+where that timing is recorded; there is no result file for it). A container with two to eight vCPUs would be slower per
+arm, not faster. What
+cloud buys is running independent arms at the same time and not tying up the machine, and that is the reason to make it
+possible, not speed per fit. This was said to the user before anything was built.
+
+**What stood in the way.** `data/` is 9.8 GB and `external_data/` another 3.1 GB, both outside the two repositories and
+ignored by git, so a clone arrives with the code and no inputs; and there is no way to put 9.8 GB into a container from
+here. The way through is that the inputs are reproducible rather than large: Part 1 rebuilds every file the models and
+the experiments read in minutes, from inputs that are nearly all public.
+
+**`run_bootstrap.sh`.** From a bare clone it puts the seven inputs of README Part 1.1 in place and runs 1.2 to 1.7.
+Five are fetched from three public repositories, each pinned to the commit this project read it at: the MG1655 genome
+and the gene table from `gitlab.pasteur.fr/dbikard/badSeed_public` at `da655dd`, crisprHAL's two curated guide files
+from `github.com/tbrowne5/crisprHAL` at `db75343`, and PRECISE-1K's gene table from `github.com/SBRG/precise1k` at
+`4829b83`. One ships in this repository (`sgrna/features/dinucleotide_shape_scales.tsv`). The seventh, Noshay et al.'s
+198 MB published matrix, is a journal supplement with no fetchable URL, so it is given with `--matrix`, a local path or
+a URL. Every one of the seven is then checked by SHA-256 against the file the stored results were made with, and the
+script stops rather than build on one that differs; `--force` replaces it.
+
+Two details are measurements, not preferences. crisprHAL is **not** cloned by default: the clone is 144 MB and ran at
+about 100 KB/s when it was tried (34 MB in 5 min 47 s, then abandoned), while the two files the build actually reads
+are 13 MB and GitHub serves a single file
+at a pinned commit, so they are fetched directly (`--crisprhal-full` clones the repository for Part 3, which needs their
+weights). The same route was tried for the Pasteur GitLab and it answers **403**, so CRISPRBact is cloned.
+
+**The defect this found.** Step 1.5 does not run on a machine that has only the inputs Part 1.1 listed. Loading the
+curated index calls `build_features._b_numbers`, which read PRECISE-1K's `gene_info.csv` unconditionally and died with a
+`FileNotFoundError`; the module's own header had always named that file, but Part 1.1 had not, and the clean-export run
+of section 49 had it in the project folder without noticing. The b-number exists only so family G can join PRECISE-1K
+expression, and family G reads the same file itself, so the fix is a guard: without the file every `b_number` is None --
+which is already what happens for the 369 reference genes PRECISE-1K does not name -- and the host gene, which comes
+from the coordinates, is unaffected. Checked: with the file moved aside, `a_flank_curated.csv` comes out **byte for
+byte** the same file, host gene assigned for 30,203 of 33,567 guides, b-number for 0. The bootstrap fetches the file
+anyway, so the default path matches the laptop exactly; the guard is what makes the module honest about needing it.
+
+**Run from nothing, and compared.** A `--depth 1` clone of the fork into an empty folder, `PY=` naming an existing
+interpreter so nothing was installed, `--matrix` a local path:
+
+| what | measured |
+|---|---|
+| end to end | **3 min 28 s**, exit 0 |
+| fetched | **41.6 MB** (26.5 CRISPRBact, 14.1 crisprHAL, 1.0 PRECISE-1K) |
+| built | 1.35 GB in `data/interim/` |
+| `guide_index.csv`, `base_X.npy`, `base_meta.json`, `qct_lookup_tables.json`, `qct_columns.csv` (1.2), `v_column_mapping.json` (1.3), `expanded_X.npy`, `expanded_meta.json` (1.4) | all eight **byte for byte** identical |
+| `curated_guide_index.csv` | **29** score fields of 33,567 print a 15th significant digit the stored file does not (`0.0045317231315458` against `0.00453172313154582`), which is the whole 29-byte size difference; read back with pandas all 33,567 compare **equal** and the largest difference over the five numeric columns is **0.0**, and read with Python's correctly-rounded `float()` the 29 differ by 1.0e-17 to 9.0e-17. Every other column, text and numeric, is equal in every row |
+| `a_flank_curated.csv` | 33,567 x 349, same columns, max difference **0.0** over 348 numeric columns (the stored file prints fewer digits, so the bytes differ) |
+| `models/facer{,_default}.{ubj,json}` | all four **byte for byte** identical |
+| `design_check.csv` | same 24 rows, max difference **0.0** |
+
+Then, on that machine: `interpret.importance --parts positions --steps audit` rewrote its stored result **byte for
+byte**, and re-running one arm of its ablation (seed 41, position 20, depth 4) matched the stored rows at **0.0** in
+`spearman`, `leak_accuracy`, `n_dropped` and `n_offered`, differing only in `seconds` (by up to 7.1). So a container
+set up this way reproduces the work of section 101, which is the point.
+
+**What it does not give you.** `./run_audit.sh` does not run there. It stops at
+`data/interim/post_freeze/human/decoded.csv`: the audit reads interim files of the human, transfer and post-freeze
+cohorts, which Part 1 does not build and whose own raw input is a second journal supplement. The audit therefore stays
+where the whole of `data/` is, which is where it is run before every commit anyway. Also not fetched: the external
+tracks families B, D2, E and G need, crisprHAL's weights, the TensorFlow environment of Part 3, Docker and Open MPI.
+
+**Two bugs of my own, found by testing the failure paths rather than the happy one.** `--steps index,bogus` ran the
+index step before noticing `bogus`, so the step list is now checked before anything runs; and an input that was present
+but corrupted was silently re-fetched, although the header and the `--check` note both promised the script would stop.
+Both are fixed, and all four paths were then run: an unknown flag exits 2 having done nothing, a bad step name exits 2
+having done nothing, a corrupted input exits 1 and names the file, `--force` repairs it, and a missing matrix exits 1
+saying what it is and where it comes from.
+
+**The supplement turns out to be avoidable, and now is (the user: "yes do that, then commit and push").** Steps 1.2
+and 1.3 exist to learn two lookup tables from Noshay et al.'s matrix -- `qct_lookup_tables.json` (27,393 bytes) and
+`v_column_mapping.json` (611,193 bytes) -- and nothing else in the curated chain reads the matrix itself. Both now ship
+in `sgrna/build/`, 624 KB of derived tables under version control, and with no `--matrix` the script copies them into
+`data/interim/` and runs 1.4 to 1.7. So a container needs nothing hosted: clone, one command.
+
+The one thing that did read the published frame on this path was a sanity statistic in `curated_matrix`, the count of
+the 8,617 guides the two cohorts share, which it also writes into `expanded_meta.json` as `in_published`. It is now
+conditional on `guide_index.csv` existing, and where that is absent the **key is left out** rather than written
+all-False: `compare/headtohead` then raises `KeyError: 'in_published'` instead of quietly taking every guide for a new
+one. Writing `null` would have been worse than either -- `np.asarray(None, dtype=bool)` is `array(False)`, silent. The
+dict is built so the key keeps its position when it is there, so `expanded_meta.json` on a machine with the matrix is
+unchanged to the byte.
+
+Run from a fresh bare clone with no matrix anywhere, 6 of 7 inputs verified, **2 min 28 s**:
+
+| what | measured |
+|---|---|
+| `expanded_X.npy` (33,567 x 6,169) | **byte for byte** identical to the stored matrix |
+| `models/facer{,_default}.{ubj,json}` | all four **byte for byte** the committed files (`git status models` clean) |
+| `curated_guide_index.csv` | max difference **0.0** over its 5 numeric columns, all 6 text columns equal in every row |
+| `a_flank_curated.csv` | 33,567 x 349, max difference **0.0** over 348 numeric columns |
+| `expanded_meta.json` | one difference only: `in_published` absent. Every shared key equal, order preserved |
+| `qct_lookup_tables.json`, `v_column_mapping.json` | the shipped copies, identical to the built ones |
+
+So the shipped models are reproducible from public data alone -- the genome, crisprHAL's two curated files, PRECISE-1K's
+gene table and this repository -- which was not true of this project before today. What the route cannot build is the
+published 13,880-guide frame: `guide_index.csv`, `base_X.npy`, `qct_columns.csv`, that flag, and what reads them (the
+head-to-head, the anchor of Part 2.1). Asking for `--steps index`, `decode` or `cache` without a matrix is refused by
+name rather than failing deep inside a module.
+
+A shipped derived file can go stale, so `verify_numbers` now compares both against what `data/interim/` holds, wherever
+that has been built; on a fresh clone there is nothing to compare and the check is skipped.
+
+**A reproduce case that had been failing, and was not mine.** `./run_audit.sh --reproduce` came back 54 cases, 1
+failed: `boostmec-size differs from the tracked file: model_size.csv`. The difference is one row's **position** -- the
+stored file has `BoostMEC (released)` third, a re-run puts it last -- with all fourteen values, both hashes included,
+identical. Checked against a clean `--depth 1` clone of HEAD with none of today's changes in it: the same difference,
+so the case had been failing before this work, which is worth saying plainly because it sat inside the gate the guide
+tells you to run before a commit. The cause is that all three writers of `model_size.csv` (two in `cost/model_size.py`,
+one in `compare/boostmec.py`) dropped their own row and appended the new one. They now go through one `upsert_rows` in
+`cost/model_size.py`, which replaces a row where it already sits and appends only a model the file does not name.
+Re-running `boostmec size` then writes the tracked file **byte for byte**, and the four cases over those two modules
+(`model-size-complexity`, `boostmec-oracle`, `boostmec-size`, `boostmec-compare`) all pass.
+
+**And one gap in section 101's own commit, caught by the audit here.** `results/INDEX.md` is generated from
+`git ls-files results`, and last night it was regenerated before the six `importance_positions_*.csv` files were staged,
+so the committed index named none of them; the audit's "tracked files the index does not list" check read 6 against 0.
+Regenerating after the files were tracked fixes it, and the lesson is the ordering: `code_map` has to run after `git
+add`, not before.
+
+**Not done, and the user's call.** Nothing has been moved to the cloud: this makes a container possible to set up, it
+does not set one up. Hosting the 198 MB matrix somewhere a container can fetch is the one step that cannot be done from
+here.

@@ -4,14 +4,16 @@ This guide continues the quick start in the [repository README](../README.md), w
 features and the shipped models from the raw data, reproducing the headline numbers, running the comparisons with crisprHAL 2, BoostMEC and Noshay et al.'s iRF, and checking that nothing in the repository has drifted.
 This folder holds the pipeline (`sgrna/`), the shipped models (`models/`), every result file the pipeline wrote (`results/`) and the documents that state and defend what was found.
 
-Part 1 and steps 2.1 and 2.2 were run from a clean export of the tracked files (an empty `data/interim/`, the three raw inputs of Part 1.1), and the files they write were compared with the stored ones; the times are those of one laptop
+Part 1 and steps 2.1 and 2.2 were run from a clean export of the tracked files (an empty `data/interim/`, the inputs of Part 1.1), and the files they write were compared with the stored ones; the times are those of one laptop
 (Apple M5, 10 cores). The `pip install` commands were not re-run for this guide; the versions in them are those of the environments the steps were run in. Part 4 is run before every commit of this folder. The long runs (2.3 to 2.5) and
 Part 3 are the commands recorded with the stored results and were run for the report (Part 3 again on 28 November, `EXTENSION_LOG.md` section 48), not for this guide. The results, and what they mean, are in
 [`PROGRESS_REPORT.md`](PROGRESS_REPORT.md); the code is explained in [`CODE_MAP.md`](CODE_MAP.md); the edits the paper still needs are listed in [`PAPER_EDITS.md`](PAPER_EDITS.md).
 
 | I want to | go to | you need | it takes |
 |---|---|---|---|
-| rebuild the features and the shipped models from the raw data | [Part 1](#part-1-rebuild-the-features-and-the-models-from-the-raw-data) | Part 0 and the three raw inputs | about two minutes |
+| set up a machine that has only the code, and run all of Part 1 on it | [Part 1.0](#10-all-of-part-1-in-one-command) | the published matrix of 1.1, and nothing else | 3 min 28 s measured, plus the install |
+| the same on a machine that cannot get the published matrix (the curated cohort, the models, the design tool) | [Part 1.0](#10-all-of-part-1-in-one-command) | nothing but the code | 2 min 28 s measured, plus the install |
+| rebuild the features and the shipped models from the raw data | [Part 1](#part-1-rebuild-the-features-and-the-models-from-the-raw-data) | Part 0 and the inputs of 1.1 | about two minutes |
 | reproduce the headline numbers | [Part 2](#part-2-reproduce-the-headline-numbers) | Part 1 | minutes to hours |
 | run the comparisons with crisprHAL 2, BoostMEC and Noshay et al.'s iRF | [Part 3](#part-3-the-comparisons-with-crisprhal-2-and-boostmec) | a TensorFlow environment, Docker, Open MPI | minutes to hours |
 | check that nothing in the repository has drifted | [Part 4](#part-4-check-the-repository) | Part 1 | minutes |
@@ -43,9 +45,56 @@ A wrong value for one of the three fails with a `FileNotFoundError` that does no
 This part rebuilds, from the raw inputs, every file the models and the experiments read. Each step below was run from nothing in an empty `data/interim/` and its output compared with the stored one: the files marked "same bytes" are
 identical to the ones the results were made with.
 
+### 1.0 All of Part 1 in one command
+
+`./run_bootstrap.sh` is Part 1 from nothing: it puts the inputs of 1.1 in place and runs 1.2 to 1.7. It is for a machine
+that has only the code -- a cloud container above all, where the clone arrives with no `data/` beside it. Five of the
+seven inputs are fetched from three public repositories, each pinned to the commit this project read it at; one ships in
+this repository; the seventh, Noshay et al.'s matrix, is a journal supplement with no fetchable URL, so pass that
+yourself. Every input is then checked by SHA-256 against the file the stored results were made with, and the script
+stops rather than build on one that differs.
+
+```bash
+./run_bootstrap.sh --check                                               # the state of all seven inputs; writes nothing
+./run_bootstrap.sh --matrix <path-or-url-of-ecoli_feature_matrix.csv>    # the inputs, then 1.2 to 1.7
+./run_bootstrap.sh                                                       # no matrix: the curated cohort, 1.4 to 1.7
+```
+
+**Without the published matrix.** Steps 1.2 and 1.3 exist to learn two lookup tables from it, and those two tables ship
+in `sgrna/build/` (624 KB). With no `--matrix` the script copies them into `data/interim/` and runs 1.4 to 1.7 only, so
+a machine that cannot get the supplement still builds the curated 33,567-guide cohort, the shipped models and the design
+tool. Measured the same way on 12 December: **2 min 28 s**, `expanded_X.npy` **byte for byte** identical to the stored
+matrix, the four model files **byte for byte** the committed ones, `curated_guide_index.csv` and `a_flank_curated.csv`
+equal to **0.0** in every numeric column with every text column equal, and `expanded_meta.json` differing in one thing
+only -- the `in_published` flag is absent, because that flag is which guides Noshay et al.'s matrix contains. What this
+route does not give you is the published 13,880-guide frame: `guide_index.csv`, `base_X.npy`, `qct_columns.csv`, that
+flag, and whatever reads them (`compare.headtohead`, the anchor of 2.1). The audit's own check that the two shipped
+tables still equal what the build writes runs wherever `data/interim/` exists, so the shipped pair cannot go stale.
+
+Flags: `--check`, `--matrix SRC` (a local path or an http(s) URL), `--inputs-only`, `--steps LIST` (`index decode curated
+features models check`, and `cache` for the published-frame `.npy` of 2.1), `--full` (install the eight packages of Part
+0 as well as the five the build needs), `--crisprhal-full` (clone crisprHAL's whole 144 MB, which Part 3 needs for their
+published weights, instead of fetching only the two curated files the build reads), `--force` (replace an input that is
+there and does not match). `PY=<interpreter>` names an interpreter instead of making `<project>/.venv`. The pinned
+package versions are not written in the script: it reads them out of the `pip install` lines of
+[the repository README](../README.md) and Part 0 above.
+
+Run from a bare clone on 12 December, with `PY=` naming an interpreter so nothing was installed, it took **3 min 28 s**
+end to end and fetched **41.6 MB** (the 198 MB matrix was copied from a local path). What it built was compared with the
+stored files: the eight that 1.2 to 1.4 write are **byte for byte** identical, `curated_guide_index.csv` differs only in
+that 29 score fields of 33,567 print one more significant digit (read back, all 33,567 compare equal and every other
+column is equal in every row), `a_flank_curated.csv` is equal to **0.0** in all 348 columns, the four shipped model
+files are **byte for byte**, and `design_check.csv` is equal to **0.0**. On the same
+machine `interpret.importance --parts positions --steps audit` then rewrote its stored result byte for byte, and one
+re-run arm of its ablation (seed 41, position 20, depth 4) matched the stored rows to **0.0** in Spearman and in the
+leak accuracy.
+
+It does not give you Part 4: `./run_audit.sh` reads interim files from cohorts Part 1 does not build (the first it asks
+for is `data/interim/post_freeze/human/decoded.csv`), so the audit belongs where the whole of `data/` is.
+
 ### 1.1 The inputs
 
-Create a project folder and put the three inputs in it. `run_ext.sh` takes the folder above the repository as the project, so lay it out like this:
+Create a project folder and put the inputs in it. `run_ext.sh` takes the folder above the repository as the project, so lay it out like this:
 
 ```
 <project>/
@@ -54,7 +103,11 @@ Create a project folder and put the three inputs in it. `run_ext.sh` takes the f
 ├── data/reference/NC_000913.2.fasta           E. coli K-12 MG1655, 4,639,675 bp (NCBI NC_000913.2)
 ├── data/reference/genes_NC_000913.2.tsv       gene coordinates on the same build, 4,499 genes (needed by the gene-grouped experiments of Part 2)
 ├── data/reference/dinucleotide_shape_scales.tsv   ships in the repository as sgrna/features/dinucleotide_shape_scales.tsv; copy it here (`j_periodicity` reads it from here; `i_shape` falls back to the shipped copy)
-└── external_data/crisprHAL/                   github.com/tbrowne5/crisprHAL; the curated guides are data/WT-SpCas9_{training,testing}_data.csv (33,567 unique guides)
+├── sgrna/build/{qct_lookup_tables,v_column_mapping}.json   ship in this repository, and are what steps 1.2 and 1.3 learn from the published matrix; 1.0 copies them into
+│                                               data/interim/ when there is no matrix, which is the only way to build the curated cohort without it
+├── external_data/crisprHAL/                   github.com/tbrowne5/crisprHAL; the curated guides are data/WT-SpCas9_{training,testing}_data.csv (33,567 unique guides)
+└── external_data/precise1k/data/annotation/gene_info.csv   github.com/SBRG/precise1k; the b-number of each gene, read whenever the curated index is loaded. Without it every
+                                                b_number is None and the rest of the index is built anyway, so only family G needs it (1.5 and Part 2 run without it)
 ```
 
 `data/interim/` is created by the steps below (several GB in all). Where each external input came from is recorded in `external_data/README.md` of the project folder; the experiments that use other data (Hi-C, GapR-seq, RegulonDB, dCas9 screens, eukaryotic datasets) name
@@ -210,4 +263,6 @@ The audit also runs the import check and the reference check, so `./run_audit.sh
 | `ModuleNotFoundError: tensorflow` or `keras` | a crisprHAL 2 condition run in the main environment | prefix the command with `PY=../../.venv-crisprhal/bin/python` |
 | `ModuleNotFoundError: lightgbm`, `catboost`, `shap`, `matplotlib`, `Bio` or `torch` | only the five packages of the quick start are installed | run the `pip install` of Part 0 |
 | `ModuleNotFoundError: RNA` | ViennaRNA missing (family C and the energy columns) | `pip install ViennaRNA==2.7.2` (Part 0) |
+| `these are there and are not the files the stored results were made with` | an input was replaced, truncated or is a different release | `./run_bootstrap.sh --check` names it; `--force` replaces it |
+| the audit stops at `data/interim/post_freeze/human/decoded.csv` | `./run_audit.sh` on a machine set up by Part 1.0 only | run the audit where the whole of `data/` is; Part 1.0 builds the curated cohort, not the human, transfer and post-freeze ones |
 | a result file differs from the stored one by the last digit | different library versions, or a CSV rewritten by pandas | compare numerically, as `./run_audit.sh --reproduce` does (it states which cases are bytes and which are 1e-14) |

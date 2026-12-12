@@ -170,6 +170,7 @@ the code. `./run_ext.sh sgrna.<package>.<module> --help` prints the options from
 ## How to run something
 
 ```bash
+./run_bootstrap.sh --matrix <path-or-url>                   # on a machine with only the code: fetch the inputs, then run all of Part 1
 ./run_ext.sh sgrna.build.a_flank_fast                       # any module, by dotted path; sets the three variables it needs
 ./run_ext.sh sgrna.cohorts.curated_ablation --all           # the experiments run the same way
 ./run_audit.sh                                              # recompute every number the report quotes from its file
@@ -177,6 +178,7 @@ the code. `./run_ext.sh sgrna.<package>.<module> --help` prints the options from
 ```
 
 `run_ext.sh` exists because the modules need `RSI09_ROOT` (the folder holding `data/`), `EXT_OUT` (where results go) and `PYTHONPATH` set together, and getting one wrong fails with a `FileNotFoundError` that does not say which.
+`run_bootstrap.sh` exists because a clone holds no data at all: it fetches what is public, pinned and hash-checked against the files the stored results came from, takes Noshay et al.'s published matrix from wherever you have put it -- or, with no `--matrix`, uses the two lookup tables that ship in `build/` and builds the curated cohort without it -- and then runs Part 1 through `run_ext.sh`, so nothing about the environment is written twice.
 `mirror_to_shared.py` is the supported way to copy this folder to the shared repository; the `sync_to_shared.sh` copier that
 preceded it, which did none of its checks, was deleted from the project on 7 December. The
 shared repository sits beside the fork as `../RSI-Crispr`, re-cloned on 8 December after a week without it (`EXTENSION_LOG.md`
@@ -253,7 +255,7 @@ point the paper does not carry could be deleted on 9 December and no module coul
 
 <!-- generated:begin -->
 
-**128 modules, 46,640 lines** of Python in 12 folders (not counting the `__init__.py` markers).
+**128 modules, 46,648 lines** of Python in 12 folders (not counting the `__init__.py` markers).
 
 #### By the report section each module supports
 
@@ -263,7 +265,7 @@ point the paper does not carry could be deleted on 9 December and no module coul
 | Finding 2 | The DNA around the cut site predicts cutting — the one large effect, and it is local and compositional | 4 | 1,874 | 39 | controls, harness, interpret, paper |
 | Finding 3 | The effect belongs to the DNA, and transfers | 5 | 1,778 | 38 | build, compare, controls, paper |
 | Finding 4 | The model is out of *material*, and the tuning gain is evidence for it | 2 | 856 | 23 | cohorts, tuning |
-| Finding 5 | On a redundant matrix, per-column importance is unstable across fits, but SHAP at block level and edit tests are faithful; FACER is interpretable, more faithful than crisprHAL 2, and ties or splits with it on stability, truth and compressibility depending on the reading used | 7 | 4,256 | 57 | cohorts, interpret, paper |
+| Finding 5 | On a redundant matrix, per-column importance is unstable across fits, but SHAP at block level and edit tests are faithful; FACER is interpretable, more faithful than crisprHAL 2, and ties or splits with it on stability, truth and compressibility depending on the reading used | 7 | 4,256 | 63 | cohorts, interpret, paper |
 | Finding 7 | What the signal is made of: GC over a few hundred bases, a seed region that inverts between kingdoms, and the two coupled | 3 | 1,545 | 37 | compare, interpret, paper |
 | Part 2 | Contributions | 1 | 300 | 3 | cohorts |
 | Part 4 | The freeze, and what remains | 2 | 885 | 9 | compare, controls |
@@ -275,7 +277,7 @@ point the paper does not carry could be deleted on 9 December and no module coul
 | Appendix B5 | A boundary experiment, demoted: the dCas9 / CRISPRi screens | 4 | 2,219 | 57 | compare, paper |
 | Appendix C0 | Reproducibility: versions, seeds and protocol | 2 | 777 | 7 | (top), interpret |
 | tooling | the audit, the figures, the guards and this map | 7 | 3,093 | 0 | paper |
-| library | shared code the experiments are built on | 8 | 1,388 | 1 | (top), build |
+| library | shared code the experiments are built on | 8 | 1,396 | 1 | (top), build |
 | — | no section of the report points at it | 6 | 1,446 | 9 | compare, controls, design, paper |
 
 Read the table above as the price list for the report: each claim carries its code and its result files with it. A module is placed in the section that cites it (or the result files it writes) most often. The `—` row, if there is one, is completed work that no section of the report points at. Each such file is listed in the table "What looks removable and is kept" above, with what it found; they were kept by decision, not by oversight.
@@ -296,7 +298,7 @@ Three single files at the root of the package, not folders: `config.py` (project
 | `config.py` | 228 | Project paths and shared constants. | Appendix C0 | — |
 | `io_utils.py` | 96 | Shared conventions for reading the base matrix and writing feature blocks. | library | — |
 
-### `sgrna/build/`  —  12 modules, 3,046 lines
+### `sgrna/build/`  —  12 modules, 3,054 lines
 
 Decode the published matrix, locate every guide on the genome, rebuild features for guides outside it, and the array featurisers that score a guide in tens of microseconds.
 
@@ -304,7 +306,7 @@ Decode the published matrix, locate every guide on the genome, rebuild features 
 |---|---:|---|---|---|
 | `a_flank_fast` | 216 | Family A without a Python loop over nucleotides: the same 348 columns, computed on arrays. | Part 5 | — |
 | `base_fast` | 200 | The 6,169 base columns without a Python loop over columns or guides: the same matrix as `featurise.matrix`, on arrays -- or only the few hundred of them a fitted model kept, 20 to 27 times faster and identical. | Part 5 | — |
-| `build_features` | 238 | Build feature families for the published rows or for the 33,567-guide cohort, one CSV per family. | library | — |
+| `build_features` | 246 | Build feature families for the published rows or for the 33,567-guide cohort, one CSV per family. | library | — |
 | `build_guide_index` | 182 | Step 0 -- turn 13,880 anonymous rows into located guides. | library | — |
 | `build_matrix` | 216 | Step 2 -- assemble a model-ready matrix from the base features plus blocks. | library | — |
 | `curated_matrix` | 151 | Featurise the 33,567 guides of the E. coli screen (Guo et al., 2018) as crisprHAL 2 curated them, and cache the matrix every model loads. | library | — |
@@ -408,7 +410,7 @@ What the model uses and what the signal is made of: importance, attribution, red
 | `flank_scale` | 549 | The flank signal is a bulk GC effect over a few hundred bases: two GC columns reach +0.106 at 200 nt on each side, while purine and amino fractions add nothing. | Appendix C0 | `flank_reach_retention.csv`, `flank_scale.csv` +5 |
 | `flank_signal` | 657 | The flank effect is a property of the surrounding DNA, not of the guide's own score, its target GC or transcription: the flank and the guide's own score add up rather than gate … | Finding 2 | `asymmetry_expression.csv`, `asymmetry_strand_audit.csv` +9 |
 | `hal_readout` | 302 | crisprHAL 2's side of the interpretability comparison (`vs_crisprhal_interpret.py` has the design and the predictions). | Finding 5 | `guides_1500.csv`, `hal_eg_draws_control.csv` +2 |
-| `importance` | 1932 | Importance is a property of the data only for blocks of columns, not for single columns: five tree families agree on columns at only 0.496 even with SHAP, but on blocks of columns at 0.800 … | Finding 5 | `attribution.csv`, `attribution_summary.csv` +15 |
+| `importance` | 1932 | Importance is a property of the data only for blocks of columns, not for single columns: five tree families agree on columns at only 0.496 even with SHAP, but on blocks of columns at 0.800 … | Finding 5 | `attribution.csv`, `attribution_summary.csv` +21 |
 | `interp_extra` | 346 | Three interpretability probes on one fixed model: sensitivity-n of SHAP, SHAP interaction values, and counterfactual flank edits. | Finding 5 | `interp_counterfactual.csv`, `interp_interaction_blocks.csv` +3 |
 | `mechanism` | 921 | What the flank effect physically is can be asked of the cohort directly, without a model: flank GC and the seed base act in synergy and not as compensation … | Finding 7 | `hypotheses_audit_gate.csv`, `hypotheses_audit_scale.csv` +24 |
 | `redescription` | 783 | Re-description helps only when it means something: random linear or non-linear functions of the guide add nothing, while the guide's real self-folding energy adds +0.0117. | Appendix B | `recoverability_percolumn.csv`, `recoverability_trend.csv` +7 |
@@ -487,7 +489,7 @@ The tooling the paper rests on: the audit, the figures, the import and reference
 | `report_checks_CIT` | 93 | Checks on the report's citation-related numbers (tag CIT): each `got` is computed from a stored file. | Part 5 | `noshay_original.csv` |
 | `report_checks_R1` | 329 | Report checks R1: numbers of PROGRESS_REPORT.md in the Summary, 'How to read', 'What earns a place' and Finding 1 that had no line in the audit, recomputed from a stored file or from the repository's own code. | Finding 1 | `ablation_curated.csv`, `ablation_curated_gene.csv` +26 |
 | `report_checks_R2` | 345 | Audit of Findings 2 to 4 of PROGRESS_REPORT.md (Finding 2 on the flank effect, Finding 3 on transfer and confound controls, Finding 4 on the model being out of material) … | Finding 2 | `ablation_curated.csv`, `ablation_main.csv` +26 |
-| `report_checks_R3` | 547 | Checks behind review R3 of PROGRESS_REPORT.md (Finding 5, interpretability; Finding 6, the label's ceiling). | Finding 5 | `additivity_gam.csv`, `additivity_reduced.csv` +26 |
+| `report_checks_R3` | 547 | Checks behind review R3 of PROGRESS_REPORT.md (Finding 5, interpretability; Finding 6, the label's ceiling). | Finding 5 | `additivity_gam.csv`, `additivity_reduced.csv` +31 |
 | `report_checks_R4` | 228 | Checks for PROGRESS_REPORT.md Finding 7 (what the signal is made of) that the main audit does not read, or reads under another label. | Finding 7 | `ablation_curated.csv`, `ablation_curated_gene.csv` +12 |
 | `report_checks_R5` | 385 | Checks R5: headline numbers of Parts 2 to 4 of PROGRESS_REPORT.md (Part 2 contributions, Part 3 limits, Part 4 freeze) that had no audit line. | Appendix B | `ablation_curated.csv`, `ablation_curated_gene.csv` +22 |
 | `report_checks_R6` | 486 | Checks for headline numbers of PROGRESS_REPORT.md Part 5 (the head-to-head with crisprHAL 2, cost, other comparisons, what other predictors read) that had no audit line, computed against the corrected wording of the report. | Part 5 | `ablation_curated.csv`, `ablation_curated_gene.csv` +54 |

@@ -53,7 +53,9 @@ Imported by: `load_curated_index` by cohorts.curation, controls.sealed, family_a
 
 Reads:   data/interim/guide_index.csv (published) or data/interim/curated_guide_index.csv (curated); data/interim/qct_lookup_tables.json (family A); for the
          curated cohort also data/reference/NC_000913.2.fasta, data/reference/genes_NC_000913.2.tsv and external_data/precise1k/data/annotation/gene_info.csv
-         (to add ori_distance, replichore, leading_strand and b_number); and whatever each family reads (see its module in `features/`)
+         (to add ori_distance, replichore, leading_strand and b_number; the last is the only one that file is needed for, and if it
+         is not installed every b_number is None and the rest is built anyway, so the other families run on a machine without it);
+         and whatever each family reads (see its module in `features/`)
 Writes:  data/interim/features/<family>.csv, or data/interim/features/<family>_curated.csv with --cohort curated, one file per family built; a block with no
          populated feature column is not written, and the family is reported as failed
 """
@@ -91,8 +93,14 @@ def _b_numbers(index: pd.DataFrame) -> pd.DataFrame:
     starts, ends = gt["left"].to_numpy(), gt["right"].to_numpy()
     names = gt["name"].to_numpy()
 
-    gi = pd.read_csv(config.PRECISE1K / "annotation" / "gene_info.csv")
-    to_b = dict(zip(gi["gene_name"].astype(str), gi["locus_tag"].astype(str).str.lower()))
+    gene_info = config.PRECISE1K / "annotation" / "gene_info.csv"
+    if gene_info.exists():
+        gi = pd.read_csv(gene_info)
+        to_b = dict(zip(gi["gene_name"].astype(str), gi["locus_tag"].astype(str).str.lower()))
+    else:
+        to_b = {}            # PRECISE-1K not installed: every b-number is None, as for a gene it does not name
+        print(f"  note: {gene_info} is not there, so no b-number is assigned; the host gene, which is read from the "
+              f"coordinates, is unaffected, and only family G needs the b-number (it reads the same file itself)")
 
     pos = pd.to_numeric(index["left"], errors="coerce").to_numpy()
     gene = np.full(len(index), None, dtype=object)

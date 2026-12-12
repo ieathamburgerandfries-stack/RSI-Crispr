@@ -22,7 +22,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**502 files** in 23 groups.
+**508 files** in 23 groups.
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
 
@@ -146,6 +146,12 @@ Within a group the order is alphabetical.
 | `importance_model_pairs.csv` | 20.0 | audited | `importance`, `report_checks_R3` | fold, method, model_a, model_b, rho_a, rho_b, rho_column … |
 | `importance_pool_accuracy.csv` | 0.3 | audited | `importance` | pool, draw, n_columns, spearman |
 | `importance_pool_ladder.csv` | 5.3 | audited | `importance` | pool, controls, pool_seed, n_columns, n_blocks, method, pairs … |
+| `importance_positions_ablate.csv` | 32.3 | cited | `importance`, `report_checks_R3` | seed, fold, depth, position, n_dropped, n_offered, spearman … |
+| `importance_positions_audit.csv` | 0.5 | receipt | `importance`, `report_checks_R3` | check, value, expected, ok |
+| `importance_positions_compare.csv` | 7.6 | cited | `importance`, `report_checks_R3` | position, base, marginal_sd, marginal_clear, counterfactual_sd, counterfactual_sd_across_folds, same_sign … |
+| `importance_positions_profile.csv` | 15.6 | cited | `importance`, `report_checks_R3` | seed, fold, position, mean_range_sd, spearman, n_columns, n_columns_at_position |
+| `importance_positions_shipped.csv` | 17.7 | cited | `importance`, `report_checks_R3` | model, n_guides, trained_on_these_rows, mean_range_sd, position, base, n_changed … |
+| `importance_positions_substitute.csv` | 94.8 | receipt | `importance` | seed, fold, n_held_out, position, base, n_changed, mean_delta_sd … |
 | `importance_restatement.csv` | 0.1 | audited | `importance` | n_monomer, n_dimer, n_checkable, n_exact_product, n_unverifiable |
 | `interp_compare_cross_model.csv` | 0.3 | audited | `vs_crisprhal_interpret`, `paper_numbers_B` | a, b, spearman |
 | `interp_compare_faithfulness.csv` | 2.7 | audited | `vs_crisprhal_interpret`, `paper_numbers_B`, `report_checks_R1`, `report_checks_R3` | n, attribution, pearson, se, subsets, rows, model … |

@@ -25,7 +25,8 @@ Flags: none.
 
 Reads:   every file under results/ that a check names; the documents `PROGRESS_REPORT.md`, `results/RESULTS.md`, `CODE_MAP.md`, `PAPER_EDITS.md`, `results/INDEX.md`;
          whether `<project root>/RSI-Crispr` (the shared repository, a teammate's files) exists, for the notice above;
-         `models/facer.json` and `models/facer_default.json` (the shipped models' settings, through `report_checks_R6`); the source of every module (for the static scans).
+         `models/facer.json` and `models/facer_default.json` (the shipped models' settings, through `report_checks_R6`); the source of every module (for the static scans);
+         `sgrna/build/{qct_lookup_tables,v_column_mapping}.json` against `data/interim/`'s copies (the shipped tables `run_bootstrap.sh` uses, checked for drift where data/interim/ exists).
 Writes:  nothing under results/ (the import sweep is run with `write=False`, so the stored `import_check.json` receipt is not touched).
 """
 from __future__ import annotations
@@ -1285,6 +1286,16 @@ def main():
     chk("results/INDEX.md: tracked files the index does not list", float(sum(1 for f in _tracked if f"| `{f.removeprefix('results/')}` |" not in _idx)), 0, 0)
     _sha = [hashlib.sha1((_sg.parent / f).read_bytes()).hexdigest() for f in _tracked]
     chk("results/: files whose bytes duplicate another tracked file", float(len(_sha) - len(set(_sha))), 0, 0)
+
+    print("the two lookup tables that ship in sgrna/build/: still the ones the build writes")
+    # `run_bootstrap.sh` copies these into data/interim/ on a machine with no published matrix, so a stale copy there
+    # would silently build a different cohort. Compared by bytes against what steps 1.2 and 1.3 wrote; skipped where
+    # data/interim/ has not been built (a fresh clone), since then there is nothing to compare with.
+    for _name, _built in (("qct_lookup_tables.json", config.QCT_TABLES),
+                          ("v_column_mapping.json", config.INTERIM / "v_column_mapping.json")):
+        if _built.exists():
+            chk(f"sgrna/build/{_name} equals the file the build writes",
+                float((_sg / "build" / _name).read_bytes() == _built.read_bytes()), 1, 0)
 
     print("the derivative documents: every number in them appears in the project's own documents")
     _src = "\n".join((_sg.parent / f).read_text() for f in ("PROGRESS_REPORT.md", "results/RESULTS.md", "EXTENSION_LOG.md", "README.md"))
