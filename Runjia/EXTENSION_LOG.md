@@ -1814,6 +1814,30 @@ columns, with predictions written into the docstring first.
 
 **Quiet CPU, one thread, from the raw sequence** (`cost_chain.sh` ran every timing one after another; the load average, 1.8 to 2.4 on ten cores while scoring, is stored with every configuration; `cost_repeats_machine.json` has the processor and library versions). Median ms per guide at 1 / 100 / 10,000: FACER default 0.629 / 0.0726 / 0.0795, tuned 0.716 / 0.0885 / 0.0935, BoostMEC (Python features, released model) 2.94 / 3.07 / 3.11, crisprHAL 2 15.4 / 1.37 / 1.22; coefficient of variation at most 4%. crisprHAL 2 over FACER default: 24.5 [24.4, 24.5], 18.8 [18.8, 18.9], 15.4 [15.3, 15.4]; BoostMEC over FACER default at 100: 42.3 [42.2, 42.5]. The shipped pipeline: 3.74 s for 10 guides, 4.17 s for 100, 53.5 s for 10,000 (5.35 ms per guide, 67.3 times FACER default; 1.72 times the Python version); at 10,000 guides RNAfold on the guide with its scaffold takes 31.6 s (60% of 52.5 s), the R feature script 16.8 s, the R prediction script 2.18 s.
 
+**The two other libraries, timed on the same instruments** (13 Dec; `cost_repeats.py inference lgb045x cat167x` and `fit lgb045x cat167x`,
+a session of their own; `cost_repeats_inference.csv`, `_fit.csv`, `model_size.csv`; audit claims [D15], Table 11 rows pinned in `report_checks_R6`).
+Adding a model to a cost table means timing that model, not re-timing the ones already in it, so every November row is untouched and the two
+libraries sit in their own session -- which is how BoostMEC and crisprHAL 2 already entered these files, from their own commands. Median ms per
+guide at 1 / 100 / 10,000: LightGBM `lgb045x` 0.760 / 0.1204 / 0.1289, CatBoost `cat167x` 0.834 / 0.0763 / 0.0820; wall-clock to fit a fold
+**21.4 s** and **19.4 s** against FACER default's 12.8 s and tuned's 24.5 s; stored **5.78 MB** and **1.45 MB** against 0.68 and 10.23. On all
+three measures both libraries cost more than the frozen model and less than the tuned one, with one exception: LightGBM scores a guide more
+slowly than either (0.1204 against 0.0885 and 0.0726). Load average 2.84 to 3.04, above November's 1.77 to 2.38, so the spread is summarised
+against its own session: coefficient of variation at most **6.8%**, and that largest value is LightGBM at a batch of one -- 300 sub-millisecond
+calls, the most interference-sensitive measurement in the file. It came back at 5.8% in a first run discarded for two interrupted repeats, so it
+is a property of the single-guide path in these two libraries and not of the session; at batches of 100 and 10,000 the spread is 0.67% to 2.15%.
+Against the tuned model, which is what appendix D.5 means by the shipped model, CatBoost fits in **0.79x**, scores a guide in **0.86x** at a batch
+of 100 and **0.88x** at 10,000, and stores in **0.14x** -- so of the three ratios that sentence gives, only the storage one holds.
+
+**Two cost runs were discarded before this one, and the second says something worth keeping.** The first re-timed all four models with other
+work of mine running alongside, against this module's own rule that quiet means nothing of ours runs at the same time. The second ran `inference`
+and `fit` back to back as one six-hour task; its FACER fits came back at 181 CPU-seconds against November's 81.5, at *lower* parallelism (5.13
+cores against 6.33), while LightGBM's and CatBoost's fits in that same session stayed flat to 1.1x. Contention lowers parallelism; it does not
+invent CPU work. The explanation is OpenMP busy-waiting: `fit` is the one part that does not pin the thread count (the module sets it to 1 for
+`inference`, `hal` and `featurisers` only), so under competing load its threads spin at barriers and burn CPU seconds without doing work. The
+run's own floor shows it -- two of the ten fits hit 70.2 and 77.8 CPU-seconds, and a two-fit probe on a quiet machine gave 73.8 and 73.1 against
+12.39 and 12.02 s wall, reproducing the published figure. So the November numbers stand, and the lesson is that the multi-threaded part has to be
+timed in a short session of its own, as `cost_chain.sh` does, not chained behind hours of scoring.
+
 **Colab T4** (`colab/cost_gpu.py`, which replaces four older Colab benchmarks, see `REMOVED.md`; synthetic inputs; every repeat stored in `results/cost_gpu.csv`). crisprHAL 2 from raw contexts: 74.5 ms for one guide, 1.07 per guide at 100, 0.311 at 10,000; with the encoded batch already on the card 40.7, 0.529 and 0.0837 (batch size 2,048); that last figure is 1.05 [1.04, 1.07] times FACER default's whole one-thread CPU path. **So the 18-fold CPU scoring advantage does not carry to a GPU at large batches**; the paper now says so. FACER-shaped trees gain little from the card (forward pass at 10,000 on one CPU thread 0.00636 ms per guide, 0.000617 on the card), because the features, built on the host, are the cost. Fits on the T4: crisprHAL 2 326 s (3 fits), FACER-shaped XGBoost 3.20 s against 23.8 s on Colab's CPU (default) and 29.0 s against 479 s (tuned).
 
 **Fits on the laptop** (wall-clock, all ten cores): FACER default 12.8 s, tuned 24.5 s, BoostMEC 13.2 s (29.2 s with its ten-fold tree count; its search took 17 min), crisprHAL 2 17.3 min (three fits, 17.0 to 17.3). That is 81 times FACER default on the same machine and 25 times on the T4. CPU seconds are given in the paper's appendix with a caveat: XGBoost's threads spin while waiting, so they overstate the work. **The earlier "about 150x less CPU time to fit" was an estimate (crisprHAL 2's CPU time had been entered by hand); measured, it is 118x in CPU-seconds (9,617 against 81.5), 81x in wall-clock and 25x against a T4. The Abstract tab still says 150.**
@@ -3931,9 +3955,25 @@ much and is worse in 15 of 15 folds at both depths. So the redundancy that makes
 does not rescue position 20: nothing left in the matrix encodes it.
 
 **The two instruments agree, and the depth does not matter.** Ablation loss against counterfactual range over the 20
-positions: **rho 0.919** at depth 4 and 0.923 at depth 8. Depth 4 against depth 8: **rho 0.992**. The PAM-distal end is
-flat on both -- position 7 loses 0.0005 at depth 4 and -0.0000 at depth 8, the only position not worse in every fold
-(4 of 5 at depth 4, 3 of 5 at depth 8), and positions 6, 9 and 10 are 4 of 5 at depth 8.
+positions: **rho 0.905** at depth 4 and 0.916 at depth 8. Depth 4 against depth 8: **rho 0.994**. The PAM-distal end is
+flat on both -- position 7 loses 0.0005 at depth 4 and 0.0002 at depth 8, and costs anything at all in only 10 of 15
+folds at depth 4 and 9 of 15 at depth 8. It is not alone in that: four positions (6, 7, 8, 10) are not worse in every
+fold at depth 4, and seven (6 through 12) at depth 8.
+
+**The two seeds those rank statistics were missing** (12 Dec, later the same day). The four numbers above are
+correlations *across* the twenty positions, and until today sixteen of the twenty carried only seed 41 in the
+`position` arm: positions 4, 14, 18 and 20 had three seeds, the rest one. The headline numbers of this section were
+never affected -- they are all position 20, which had its three seeds -- but every statistic that ranks the positions
+against each other was reading fifteen folds for four positions and five for the other sixteen. Seeds 42 and 43 were
+run for those sixteen at both depths (320 refits, 39 CPU-minutes, `--append`), taking the file from 430 to 750 rows
+with all twenty positions on three seeds. What moved: the two instruments' agreement fell, 0.919 to **0.905** at depth
+4 and 0.923 to **0.916** at depth 8; the depths agreed slightly more, 0.992 to **0.994**; and the largest leak of the
+twenty fell from 0.3649 to **0.3622**, which is position 20's own value, so the position that costs most to remove is
+now also the one whose base is most recoverable from the survivors. The single-seed artefact that mattered most was
+qualitative: position 7 looked like the only position not worse in every fold, and on three seeds the whole PAM-distal
+end is noisy instead. Unchanged and re-audited: position 7's 0.0005 at depth 4, and position 20's +5.3-point leak
+residual as the smallest of the twenty (checked against the sixteen recomputed positions, whose residuals run +6.1 to
++9.0 points; positions 4, 14 and 18 did not move).
 
 **Base by base, the counterfactual reproduces the marginal map it cannot see** (`importance_positions_compare.csv`).
 At position 20 the two agree in sign for all four bases, in order, and in total spread to 0.0001 SD:
@@ -3961,10 +4001,10 @@ memorisation.** A single forced substitution at position 20 moves a prediction b
 (`facer_default`) or 0.42 to 0.55 (`facer`), largest for G in both.
 
 **What survives in the matrix after the position is gone** (the `leak_accuracy` column). A four-class model reading the
-dropped base off the surviving columns gets position 20 right 36.2% of the time against a 30.9% majority rate on the
-same held-out rows -- **+5.3 points, the lowest of all 20 positions** (the others run to +9.6 at position 10). So the
-ablation is not a perfectly clean removal, but what is left is ordinary sequence correlation rather than a column that
-escaped the filter, and it is least at the position that loses the most.
+dropped base off the surviving columns gets position 20 right 36.2% of the time against a 30.7% majority rate over the
+whole cohort, not the held-out rows -- **+5.5 points, the lowest of all 20 positions** (the others run to +9.0 at
+position 7). So the ablation is not a perfectly clean removal, but what is left is ordinary sequence correlation rather
+than a column that escaped the filter, and it is least at the position that loses the most.
 
 **Limits, and they are not small.** Nothing here was measured in a cell: these are perturbations of the model and the
 screen's data, not of the enzyme. More specifically, **the cohort holds no two guides that differ at a single

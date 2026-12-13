@@ -56,6 +56,13 @@ sentence it sat on, so the entries below are the thirteen as written and two of 
 document. Re-read both tabs before relying on any entry: an entry whose sentence no longer carries ♄ is done. The seventh
 🜸 is the paragraph added to D.5 below.
 
+Read again at 09:30 on 13 December, after the cost rows were added: **twelve ♄**, five in the report tab and seven in the
+appendix, and **no 🜸**. Both counts moved and only one move was from this side. The 🜸 are all gone: four of the seven went with
+appendix D.6, which the user removed, and the teammate rewrote the rest, so the marker has now done its work a fourth time. The
+report tab went from four ♄ to five because the sentence under Table 11 was marked when it was changed to match the row (entry 1).
+The appendix stayed at seven although a mark was added to D.5's cost sentence this session (entry 22), so one appendix mark was
+resolved between sessions; which one is not identifiable from this side, because the marker goes when the sentence does.
+
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
@@ -65,15 +72,18 @@ comments and is exempt from both rules: a number the paper got wrong can satisfy
 ### Part 1, entry 1 — Table 11's first row, and the sentence under the table (two marks)
 
 <!-- quoted:begin -->
-> Default FACER
+> Untuned FACER
 <!-- quoted:end -->
 
-*Default* reads as "at the library's defaults", and these settings are not: 400 trees, depth 4, learning rate 0.05 and 300 columns
-were settled by one-knob sweeps before the 11 October freeze, where XGBoost's own defaults are 100 trees, depth 6 and learning
-rate 0.3. The project calls this configuration the frozen baseline for that reason. Table 10's row was renamed *Untuned FACER* in
-the Doc and its mark removed, which is wrong the same way. The released files are `facer` (tuned) and `facer_default` (the
-baseline), so the label does name a file; Tables 10 and 11 are otherwise right, because their rows are configurations and a
-shipped file carries no held-out number.
+Table 11's row said *Default FACER* until 12 December, when the user asked for it to match Table 10; the cell now reads *Untuned
+FACER* and keeps its ♄, because the objection is the same for either word. These settings are not the library's defaults: 400
+trees, depth 4, learning rate 0.05 and 300 columns were settled by one-knob sweeps before the 11 October freeze, where XGBoost's
+own defaults are 100 trees, depth 6 and learning rate 0.3 -- so *Default* overstated it and *Untuned* still does, the sweeps
+being tuning. The project calls this configuration the frozen baseline for that reason. The released files are `facer` (tuned)
+and `facer_default` (the baseline), so the label does name a file; Tables 10 and 11 are otherwise right, because their rows are
+configurations and a shipped file carries no held-out number. The sentence under Table 11 was changed to *Untuned FACER* in the
+same session, so the row and its sentence agree again; both keep their mark, because agreeing on an inaccurate word settles
+nothing.
 
 **Suggested:** *FACER (pre-tuning baseline)* in Tables 10 and 11, and one clause in the Methods saying the baseline is the
 configuration this work froze on 11 October rather than library defaults.
@@ -261,6 +271,24 @@ information" -- and, separately, that nothing be claimed that has not been measu
 paired interval in every cell (cells and a header, which are corrected on instruction and carry no authorship), and the paragraph
 under it was replaced. **Only the paragraph carries 🜸: it has to be rewritten in the authors' own voice.** Its measurements are
 recomputed on every audit and can stay.
+
+### Part 2, entry 22 — Appendix D.5: CatBoost's cost, measured on the wrong instrument (new, 13 December)
+
+<!-- quoted:begin -->
+> As a cost comparison, CatBoost fits in 0.61×, scores a guide in 0.06× and stores in 0.14× the shipped model's cost.
+<!-- quoted:end -->
+
+The 0.14× storage ratio identifies *the shipped model* here as the tuned one, and on that baseline it is right. The other two are
+not. Scoring a guide is quoted from `cost_facer.csv`, which times **model prediction only**; Table 11 and the rest of the cost
+work are measured end to end, featurisation included, and featurisation dominates. On that instrument CatBoost scores a guide in
+0.86× at a batch of 100 and 0.88× at 10,000, not 0.06× -- the two harnesses disagree by about fifteenfold, and the sentence
+quotes the one that flatters CatBoost. The fit ratio is a fold-fit figure of a different session; re-timed beside the rest of
+Table 11 on 13 December it is 0.79×, not 0.61×. So the sentence reads as though CatBoost scores sixteen times more cheaply than
+the shipped model, when end to end it is a little cheaper than the tuned model and dearer than the frozen one.
+
+**Suggested:** *CatBoost fits in 0.79× and stores in 0.14× the tuned model's cost, and scores a guide in 0.86× once featurisation
+is counted; on prediction alone, which is not how the pipeline is used, it is 0.06×.* Naming the instrument matters more than the
+number here, because every other cost figure in the paper is end to end.
 
 ### Part 2, entry 21 — Appendix D.5: "unseen by every draw of every search" (new, 11 December)
 

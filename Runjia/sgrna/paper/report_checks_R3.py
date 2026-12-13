@@ -451,7 +451,7 @@ def _positions(chk, RES):
     chk(P + "positions: baseline rho at depth 8", float(a[(a.arm == "none") & (a.depth == 8)].spearman.mean()), 0.7097, 4)
     chk(P + "positions: columns dropped with position 20", float(pos[pos.position == 20].n_dropped.max()), 355, 0)
     chk(P + "positions: columns dropped with position 11 (a middle position)", float(pos[pos.position == 11].n_dropped.max()), 1287, 0)
-    for q, d, want in ((20, 4, 0.1120), (20, 8, 0.1190), (18, 4, 0.0698), (14, 4, 0.0170), (4, 4, 0.0048), (7, 4, 0.0005)):
+    for q, d, want in ((20, 4, 0.1120), (20, 8, 0.1190), (18, 4, 0.0698), (14, 4, 0.0170), (4, 4, 0.0048), (7, 4, 0.0005), (7, 8, 0.0002)):
         chk(P + f"positions: rho lost by dropping position {q} at depth {d}", float(pos[(pos.position == q) & (pos.depth == d)].loss.mean()), want, 4)
     for q, d, want in ((20, 4, 0.0012), (20, 8, 0.0009), (18, 4, 0.0012), (14, 4, 0.0028), (4, 4, 0.0028)):
         chk(P + f"positions: rho lost by dropping as many random columns ({q}, depth {d})", float(ran[(ran.position == q) & (ran.depth == d)].loss.mean()), want, 4)
@@ -471,7 +471,19 @@ def _positions(chk, RES):
                     ran[(ran.position == 20) & (ran.depth == 8)].set_index(["seed", "fold"]).loss.rename("r")], axis=1).dropna()
     chk(P + "positions: the same ratio at depth 8", float(j8.p.mean() / j8.r.mean()), 133, 0)
     chk(P + "positions: the leak check at position 20 (4-class accuracy off the survivors)", float(pos[pos.position == 20].leak_accuracy.mean()), 0.3622, 4)
-    chk(P + "positions: the largest leak of the 20", float(pos.groupby("position").leak_accuracy.mean().max()), 0.3649, 4)
+    chk(P + "positions: the largest leak of the 20, which is position 20's own", float(pos.groupby("position").leak_accuracy.mean().max()), 0.3622, 4)
+    # The majority rate the leak is compared against is a property of the cohort's base composition, not of any fit:
+    # `_pos_majority` runs over all 33,567 rows rather than the held-out ones, so it is recomputed here, not stored.
+    from .hooks import _pos_cohort, _pos_majority
+    _codes = _pos_cohort()[3]
+    _leak = pos.groupby("position").leak_accuracy.mean()
+    _resid = (_leak - pd.Series({p: _pos_majority(_codes[:, p - 1]) for p in _leak.index})) * 100
+    chk(P + "positions: positions the leak is measured at", float(len(_leak)), 20, 0)
+    chk(P + "positions: majority rate at position 20, over the whole cohort", float(_pos_majority(_codes[:, 19])), 0.3069, 4)
+    chk(P + "positions:   its leak above that majority (percentage points)", float(_resid[20]), 5.535, 3)
+    chk(P + "positions:   the position whose leak sits closest to its majority", float(_resid.idxmin()), 20, 0)
+    chk(P + "positions: the position whose leak sits furthest above it", float(_resid.idxmax()), 7, 0)
+    chk(P + "positions:   that largest residual (percentage points)", float(_resid.max()), 9.02, 2)
 
     # importance_positions_profile.csv: one row per (seed, fold, position); mean_range_sd is the mean over held-out
     # guides of the spread of the prediction across the four forced bases, in SD of the label.
@@ -483,11 +495,19 @@ def _positions(chk, RES):
     w = pr.pivot_table(index=["seed", "fold"], columns="position", values="mean_range_sd")
     chk(P + "positions: folds in which position 20 is the widest", float((w.idxmax(axis=1) == 20).sum()), 15, 0)
     chk(P + "positions: its narrowest margin over the runner-up", float((w[20] - w.drop(columns=20).max(axis=1)).min()), 0.1606, 4)
-    for d, want in ((4, 0.919), (8, 0.923)):
+    for d, want in ((4, 0.905), (8, 0.916)):
         L = pos[pos.depth == d].groupby("position").loss.mean()
         chk(P + f"positions: ablation loss against counterfactual range, depth {d} (Spearman)", float(spearmanr(L, rng.reindex(L.index)).statistic), want, 3)
+    # The flat PAM-distal end, restated on three seeds (12 Dec): position 7 is no longer the only position that is not
+    # worse in every fold, so the counts are pinned rather than the uniqueness claim the single-seed run supported.
+    for d, want in ((4, 10), (8, 9)):
+        chk(P + f"positions: folds in which dropping position 7 costs anything, depth {d}",
+            float((pos[(pos.position == 7) & (pos.depth == d)].loss > 0).sum()), want, 0)
+    for d, want in ((4, 4), (8, 7)):
+        chk(P + f"positions: positions not worse in every one of the 15 folds, depth {d}",
+            float((~pos[pos.depth == d].groupby("position").loss.apply(lambda x: (x > 0).all())).sum()), want, 0)
     chk(P + "positions: depth 4 against depth 8 (Spearman)",
-        float(spearmanr(pos[pos.depth == 4].groupby("position").loss.mean(), pos[pos.depth == 8].groupby("position").loss.mean()).statistic), 0.992, 3)
+        float(spearmanr(pos[pos.depth == 4].groupby("position").loss.mean(), pos[pos.depth == 8].groupby("position").loss.mean()).statistic), 0.994, 3)
 
     # importance_positions_compare.csv: the counterfactual effect of each base beside the model-free marginal one.
     c = pd.read_csv(RES / "importance_positions_compare.csv")

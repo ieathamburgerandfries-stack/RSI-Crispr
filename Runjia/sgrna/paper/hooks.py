@@ -52,6 +52,8 @@ HOOKS = {
     "_impute": ("harness.run_ablation", '_impute'),
     "top_columns": ("harness.run_ablation", 'top_columns'),
     "reduced_columns": ("interpret.importance", 'reduced_columns'),
+    "_pos_cohort": ("interpret.importance", '_pos_cohort'),
+    "_pos_majority": ("interpret.importance", '_pos_majority'),
     "_frame_curated": ("interpret.flank_signal", '_frame_curated'),
     "_strata": ("interpret.flank_signal", '_strata'),
     "_edit": ("interpret.interp_extra", '_edit'),

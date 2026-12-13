@@ -4,7 +4,7 @@ This file is an **index**, not a narrative. For every claim the progress report
 makes, it names the file that backs it and the command that produced it, so any
 number in the report can be checked without reading the report.
 
-The narrative lives in [`../docs/PROGRESS_REPORT.md`](../docs/PROGRESS_REPORT.md);
+The narrative lives in [`../PROGRESS_REPORT.md`](../PROGRESS_REPORT.md);
 the chronology, including claims later withdrawn, lives in
 the shared repository's git history.
 
@@ -65,6 +65,7 @@ All under five-fold cross-validation with whole genes held out, three seeds, the
 | Cost with its spread | crisprHAL 2 takes 24.8, 18.1 and 15.1 times as long as FACER's default model per guide at batches of 1, 100 and 10,000; fits 14 s (default), 25 s (tuned), 17 min (crisprHAL 2, CPU) | `cost_repeats_inference.csv`, `cost_repeats_fit.csv`, `model_size.csv` | `python -m sgrna.cost.cost_repeats inference / hal / fit`; `python -m sgrna.cost.model_size` |
 | BoostMEC retrained on this cohort as its authors trained it, on the features of their own pipeline (run in their Docker image) | released hyperparameters ρ 0.620 ± 0.009 (−0.087 against FACER default, behind in 15 of 15 folds); its own search 0.623 on the held-out genes against 0.707 and 0.722; the released model (human cells) scores ρ −0.066 on E. coli | `boostmec_released.csv`, `boostmec_searched.csv`, `boostmec_search_trace.csv`, `boostmec_vs_facer_confirm.csv`, `boostmec_shipped_cohort.csv` | `python -m sgrna.compare.boostmec cohort`, then `python -m sgrna.compare.boostmec released / search / compare` |
 | Cost on a quiet CPU (Apple M5, one thread for scoring, ten cores for fits), 24 Nov | per guide at 100: FACER default 0.0726 ms, tuned 0.0885, crisprHAL 2 1.37 (18.8×), BoostMEC 3.07 (42.3×); fits 12.8 s, 24.5 s, BoostMEC 13.2 s, crisprHAL 2 17.3 min (81×) | `cost_repeats_inference.csv`, `cost_repeats_fit.csv`, `cost_repeats_machine.json`, `model_size.csv` | `sgrna/cost/cost_chain.sh` |
+| Cost of the two other GBDT libraries, same instruments, own session, 13 Dec | per guide at 100: LightGBM `lgb045x` 0.1204 ms, CatBoost `cat167x` 0.0763; fits 21.4 s and 19.4 s; stored 5.78 MB and 1.45 MB | `cost_repeats_inference.csv`, `cost_repeats_fit.csv`, `model_size.csv` | `sgrna.cost.cost_repeats inference lgb045x cat167x`, then `fit lgb045x cat167x` |
 | Cost on a Colab T4, 24 Nov | crisprHAL 2 from raw contexts 0.311 ms per guide at 10,000, 0.0837 with the encoded batch on the card (1.05× FACER default's whole CPU path); fit 326 s | `cost_gpu.csv` | `colab/cost_gpu.py` |
 | BoostMEC as shipped (authors' Docker image, unmodified, under emulation) | 10,000 guides in 53.5 s (5.35 ms per guide, 67×); a one-guide input fails; features identical to the Python version except four melting temperatures | `boostmec_shipped_timings.csv`, `boostmec_shipped_stages.csv`, `boostmec_shipped_check.csv`, `boostmec_shipped_rnafold.csv` | `python -m sgrna.compare.boostmec time / stages / check / rnafold / cohort` |
 | crisprHAL 2 on whole-gene folds at its published batch (1,024; Colab T4; batch 256 was a handicap, 0.680, and is kept apart) | crisprHAL 2 0.693 against FACER default 0.707 (+0.014, 5 of 5 folds) and tuned 0.723 (+0.031, 5 of 5); on random-row folds crisprHAL 2 scores 0.697 | `crisprhal_gene_grouped_fcolab_b1024.csv`, `crisprhal_gene_grouped_fcolab_b256.csv`, `gene_grouped_vs_crisprhal.csv` | `colab/crisprhal_gene_grouped.py`, `python -m sgrna.compare.vs_crisprhal --condition gene-assemble` |
@@ -218,7 +219,7 @@ argue with — which is exactly what happened to `human_transfer.csv`.
 
 Every command above assumes `pip install -e .` and the data layout in
 [`../README.md`](../README.md). Seeds are fixed (41–45) and every table here was
-produced by the committed code in [`../src/sgrna`](../src/sgrna); the two
+produced by the committed code in [`../sgrna`](../sgrna); the two
 GPU-dependent rows run on free Colab from [`../colab`](../colab). The harness
 check is `ablation_main.csv`'s baseline row, which must reproduce R² 0.2937 /
 ρ 0.5278 to four decimal places before any other number is trusted.

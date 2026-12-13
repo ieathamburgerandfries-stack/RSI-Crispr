@@ -290,10 +290,15 @@ def run(chk) -> None:
     # and the cat015 row are gone from the Doc, so the statistics that belonged to them are no longer pinned here -- a
     # pin for a number a document has stopped making is a pin that cannot fail, which is worse than none.
     lc = pd.read_csv(OUT / "lgb_vs_xgb_confirm.csv").set_index("arm")
-    for name, label, claimed in (("FACER tuned (refit)", "XGBoost (tuned, 202 draws)", 0.7215),
-                                 ("lgb045x", "LightGBM (tuned, 200 draws)", 0.7221),
-                                 ("cat167x", "CatBoost (tuned, 200 draws)", 0.7229)):
+    # The CONFIRM column carries rho with its own 95% interval from 12 December, when the "(reference)" cell was replaced
+    # by the interval the file already held. The paired difference stays beside it: the three marginal intervals are about
+    # 0.027 wide and overlap almost completely, so only the paired one separates the libraries at all.
+    for name, label, claimed, lo_, hi_ in (("FACER tuned (refit)", "XGBoost (tuned, 202 draws)", 0.7215, 0.7078, 0.7349),
+                                           ("lgb045x", "LightGBM (tuned, 200 draws)", 0.7221, 0.7086, 0.7356),
+                                           ("cat167x", "CatBoost (tuned, 200 draws)", 0.7229, 0.7088, 0.7367)):
         chk(P + f"[D.1] withheld CONFIRM genes: {label}", float(lc.loc[name, "rho"]), claimed, 4)
+        chk(P + "[D.1]   low end of its own interval", float(lc.loc[name, "rho_lo"]), lo_, 4)
+        chk(P + "[D.1]   high end of its own interval", float(lc.loc[name, "rho_hi"]), hi_, 4)
     for name, d_, lo_, hi_ in (("lgb045x", 0.0005, -0.0009, 0.0021), ("cat167x", 0.0013, -0.0009, 0.0037)):
         chk(P + f"[D.1]   {name} against the shipped fit, paired", float(lc.loc[name, "d_vs_first"]), d_, 4)
         chk(P + "[D.1]     low end", float(lc.loc[name, "d_lo"]), lo_, 4)
@@ -334,66 +339,34 @@ def run(chk) -> None:
     chk(P + "[D.1]   the tree count behind the CatBoost row",
         float(pd.read_csv(OUT / "mix_cat_stage2.csv").query("draw == 'cat167x'").groupby("k").rho.mean().idxmax()), 2400, 0)
 
-    # ------------------------------------------------------------------------------------------------------------------------------
-    # The 🜸 entry of 11 December: the whole of appendix D.6, added because the report tab states that gradient-boosted
-    # trees were used and never says why that class, and D.5 settles only the library. Each figure is recomputed from the
-    # same file `report_checks_R7` reads for the report's own copy, so the paper's cannot drift from it.
-    _cp6 = pd.read_csv(OUT / "curated_models_protocol.csv")
-    C6 = _cp6[_cp6.n_pool == 6517].set_index("model").spearman
-    F6 = _cp6[_cp6.n_pool == 712].set_index("model").spearman
-    D6 = pd.read_csv(OUT / "model_comparison.csv").groupby("model").spearman.mean()
-    chk(P + "[D.2] squared-error loss, removed: a robust loss at identical settings",
-        float(D6["lgbm_huber"] - D6["lightgbm"]), -0.1087, 4)
-    chk(P + "[D.2] sequential shrunk fitting, removed: random forest against ridge",
-        float(D6["random_forest"] - D6["ridge"]), -0.0273, 4)
-    chk(P + "[D.2]   ... extra trees against ridge", float(D6["extra_trees"] - D6["ridge"]), -0.0207, 4)
-    chk(P + "[D.2]   ... where boosting against ridge is, published", float(D6["lightgbm"] - D6["ridge"]), 0.0316, 4)
-    chk(P + "[D.2]   ... and curated", float(C6["xgboost"] - C6["ridge"]), 0.0605, 4)
-    chk(P + "[D.2] shrinkage without dropout: dart at identical settings",
-        float(D6["dart"] - D6["lightgbm"]), -0.0403, 4)
-    chk(P + "[D.2] curvature within a column, removed: ridge against a GAM",
-        float(C6["ridge"] - C6["gam_splines"]), -0.0456, 4)
-    chk(P + "[D.2] interaction above order one, removed: stumps against depth 4",
-        float(C6["boosted_stumps"] - C6["xgboost"]), -0.0197, 4)
-    _E6 = pd.read_csv(OUT / "selector_model.csv")
-    _E61 = _E6[(_E6.stage == 1) & (_E6.seed == 41)].groupby("cell").rho.mean()
-    chk(P + "[D.2] label-informed column ranking, removed: a random ranking",
-        float(_E61["random"] - _E61["xgb-lr0.05-sub0.8"]), -0.0917, 4)
-    # the note under the table: the search, the lossless-pool refusal, and why no ensemble ships
-    chk(P + "[D.6] the search over matched baseline settings, paired",
-        float(-pd.read_csv(OUT / "lgb_vs_xgb.csv").set_index("model").loc["FACER default", "lead_mean_vs_facer"]), 0.0162, 4)
-    chk(P + "[D.6] bagged trees fall below a linear model on the published matrix",
-        1.0 if D6["random_forest"] < D6["ridge"] and D6["extra_trees"] < D6["ridge"] else 0.0, 1, 0)
-    _gl6 = F6 - F6["xgboost"]
-    _named6 = ("extra_trees", "random_forest", "knn")
-    chk(P + "[D.6] smallest gap still carried by a class the prediction named",
-        float(-max(_gl6[m] for m in _named6)), 0.0426, 4)
-    chk(P + "[D.6]   ... and the largest", float(-min(_gl6[m] for m in _named6)), 0.0870, 4)
-    for _m, _c in (("gam_splines", -0.0336), ("boosted_stumps", -0.0311),
-                   ("xgboost", -0.0150), ("lightgbm", -0.0154)):
-        chk(P + f"[D.6] dropping the restated columns costs {_m}", float(F6[_m] - C6[_m]), _c, 4)
-    # "lose the most" is a claim about a maximum over all ten classes, not a stored figure, so it is pinned as one:
-    # the two largest losses have to be exactly the two classes that bend within a column without interacting.
-    chk(P + "[D.6]   ... and those two lose the most of the ten classes",
-        float(sorted((F6 - C6).sort_values().index[:2]) == ["boosted_stumps", "gam_splines"]), 1, 0)
-    _mc6 = pd.read_csv(OUT / "mix_confirm.csv").set_index("arm")
-    _nnls = "NNLS blend (weights from DEV OOF)"
-    chk(P + "[D.6] the best weighted blend over the XGBoost average of five",
-        float(_mc6.loc[_nnls, "d_vs_xgb_ens"]), 0.0019, 4)
-    chk(P + "[D.6]   low end", float(_mc6.loc[_nnls, "dx_lo"]), 0.0007, 4)
-    chk(P + "[D.6]   high end", float(_mc6.loc[_nnls, "dx_hi"]), 0.0033, 4)
-    chk(P + "[D.6] two CatBoost models against the five XGBoost ones",
-        float(_mc6.loc["cat ensemble (2)", "d_vs_xgb_ens"]), -0.0001, 4)
-    chk(P + "[D.6] LightGBM's fitted weight once CatBoost is in the pool",
-        float(pd.read_csv(OUT / "mix_nnls_weights.csv").set_index("family").weight["lgb"]), 0.0, 3)
-    # each of the three families that err differently lowers the equal-weight blend they are added to
-    chk(P + "[D.6] extra trees, a network and ridge each lower the equal-weight blend",
-        float(sum(_mc6.loc[a, "rho"] < _mc6.loc["equal blend: xgb+lgb+cat", "rho"]
-                  for a in ("equal blend: xgb+lgb+cat+et", "equal blend: xgb+lgb+cat+et+mlp",
-                            "equal blend: xgb+lgb+cat+et+mlp+ridge"))), 3, 0)
-    _e6 = pd.read_csv(OUT / "vs_crisprhal_espcas9.csv").set_index("arm").rho
-    chk(P + "[D.6] on the eSpCas9 split the blend scores below the single model",
-        1.0 if _e6["mixed ensemble"] < _e6["tuned XGBoost (d099x)"] else 0.0, 1, 0)
+    # Appendix D.6 and the old Table D.2 (a property removed per row) were taken out of the Doc by the user on 12 December:
+    # that design measured each property together with the fact that the rest had been tuned around it, so it did not
+    # support its own conclusion. Its 25 checks went with it -- a pin for a number the paper has stopped making cannot
+    # fail, which is worse than no pin. The two figures worth keeping are the random-ranking null (-0.0917) and the
+    # search's +0.0162 over matched baseline settings; both are still stated and checked in PROGRESS_REPORT.md through
+    # report_checks_R7.
+    #
+    # The D.2 label is now a different table, added the same day in place of a sentence that counted the model classes
+    # without showing any: ten classes on one protocol (the 6,517-column pool, three seeds), so the rows are comparable
+    # with each other. They are NOT comparable with Table D.1, whose rows are tuned fits scored on the withheld CONFIRM
+    # genes -- this protocol's XGBoost is 0.7083 where D.1's shipped fit is 0.7215, which is why the two are separate
+    # tables and not extra rows in one.
+    _d2 = pd.read_csv(OUT / "curated_models_protocol.csv").query("n_pool == 6517").set_index("model")
+    for _m, _label, _rho, _sd in (("lightgbm", "LightGBM", 0.7086, 0.0065),
+                                  ("xgboost", "XGBoost", 0.7083, 0.0073),
+                                  ("gam_splines", "GAM (cubic splines)", 0.6934, 0.0060),
+                                  ("boosted_stumps", "Boosted stumps", 0.6886, 0.0066),
+                                  ("extra_trees", "Extra trees", 0.6539, 0.0077),
+                                  ("ridge", "Ridge", 0.6478, 0.0076),
+                                  ("random_forest", "Random forest", 0.6477, 0.0085),
+                                  ("pls", "PLS", 0.6452, 0.0074),
+                                  ("elastic_net", "Elastic net", 0.6365, 0.0079),
+                                  ("knn", "k-nearest neighbours", 0.6016, 0.0093)):
+        chk(P + f"[D.2] {_label}", float(_d2.loc[_m, "spearman"]), _rho, 4)
+        chk(P + "[D.2]   ... its sd over the three seeds", float(_d2.loc[_m, "spearman_sd"]), _sd, 4)
+    chk(P + "[D.2] rows in the table, which is every class this protocol covers", float(len(_d2)), 10, 0)
+    chk(P + "[D.2]   ... every one of them on three seeds", float((_d2.n_seeds == 3).all()), 1, 0)
+    chk(P + "[D.2]   ... and on one arm, so the rows are comparable", float(_d2.arm.nunique()), 1, 0)
 
     # The sentence D.5 ends on, corrected on instruction on 11 December and marked ♄: it used to say a gain-based
     # reading had not been measured on the lossless representation, which the 11 December ladder had made false.
@@ -479,6 +452,26 @@ def run(chk) -> None:
     chk(P + "[D.5]   the unnamed indicators' worst held-out R2", float(_cd.min_unnamed_r2), 1.0, 4)
     chk(P + "[D.5]   twenty protospacer positions given as categorical columns", float(_cd.n_positional / 4), 22.0, 0)
     chk(P + "[D.5]   family A given to the narrow arms", float(_cd.n_flank_given_to_narrow), 348, 0)
+
+    # Entry 22: D.5's cost sentence. "The shipped model" is the tuned one -- its 0.14x storage ratio is the only one that
+    # identifies a baseline, and it only matches the tuned model. The 0.06x is `cost_facer.csv`, which times the model and
+    # nothing else; every other cost figure in the paper, Table 11 included, is the end-to-end path of `cost_repeats`.
+    _rf22 = pd.read_csv(OUT / "cost_repeats_fit.csv").groupby("model").wall_seconds.median()
+    _ri22 = pd.read_csv(OUT / "cost_repeats_inference.csv").groupby(["model", "batch"]).ms_per_guide.median()
+    _sz22 = pd.read_csv(OUT / "model_size.csv").set_index("model").bytes_file
+    _cf22 = pd.read_csv(OUT / "cost_facer.csv").set_index(["model", "batch"]).per_guide_ms
+    chk(P + "[D.5 entry 22] CatBoost over tuned FACER, fit (the sentence says 0.61x)",
+        float(_rf22["CatBoost (cat167x)"]) / float(_rf22["FACER tuned"]), 0.79, 2)
+    chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 100", 
+        float(_ri22[("CatBoost (cat167x)", 100)]) / float(_ri22[("FACER tuned", 100)]), 0.86, 2)
+    chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 10,000",
+        float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)]), 0.88, 2)
+    chk(P + "[D.5 entry 22]   storage, the one ratio the sentence gets right",
+        float(_sz22["CatBoost (cat167x)"]) / float(_sz22["FACER tuned"]), 0.14, 2)
+    _mo22 = float(_cf22[("CatBoost (cat167x)", 10000)]) / float(_cf22[("tuned XGBoost (d099x)", 10000)])
+    chk(P + "[D.5 entry 22]   model only, batch 10,000: where the sentence's 0.06x comes from", _mo22, 0.057, 3)
+    chk(P + "[D.5 entry 22]   the two harnesses disagree by",
+        (float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)])) / _mo22, 15.3, 1)
 
 
 if __name__ == "__main__":

@@ -285,14 +285,30 @@ def run(chk):
     CPU = {("FACER default", 1): (300, "0.629"), ("FACER default", 100): (60, "0.0726"), ("FACER default", 10000): (15, "0.0795"),
            ("FACER tuned", 1): (300, "0.716"), ("FACER tuned", 100): (60, "0.0885"), ("FACER tuned", 10000): (15, "0.0935"),
            ("BoostMEC", 1): (300, "2.94"), ("BoostMEC", 100): (60, "3.07"), ("BoostMEC", 10000): (15, "3.11"),
-           ("crisprHAL 2", 1): (200, "15.4"), ("crisprHAL 2", 100): (40, "1.37"), ("crisprHAL 2", 10000): (8, "1.22")}
+           ("crisprHAL 2", 1): (200, "15.4"), ("crisprHAL 2", 100): (40, "1.37"), ("crisprHAL 2", 10000): (8, "1.22"),
+           ("LightGBM (lgb045x)", 1): (300, "0.760"), ("LightGBM (lgb045x)", 100): (60, "0.1204"), ("LightGBM (lgb045x)", 10000): (15, "0.1289"),
+           ("CatBoost (cat167x)", 1): (300, "0.834"), ("CatBoost (cat167x)", 100): (60, "0.0763"), ("CatBoost (cat167x)", 10000): (15, "0.0820")}
     for (m, b), (n_, txt) in CPU.items():
         claim(f"[D15] repeats, {m}, batch {b:,}", cnt[(m, b)], str(n_))
         claim(f"[D15] median ms per guide, {m}, batch {b:,} (quiet CPU, one thread)", med[(m, b)], txt)
-    claim("[D15] largest coefficient of variation over the twelve configurations, %", (100 * sd / mean).max(), "4")
-    claim("[D15] load average while scoring, lowest", min(inf.load1_start.min(), inf.load1_end.min()), "1.8")
-    claim("[D15]   highest", max(inf.load1_start.max(), inf.load1_end.max()), "2.4")
-    assert inf.session.nunique() == 3, "scoring was timed in the three commands of one chained session"
+    # The spread and the load belong to a session, not to the file: the twelve configurations of the chained 24 November
+    # session are what the log's "coefficient of variation at most 4%" and "1.8 to 2.4" describe, and the two libraries
+    # added on 13 December were timed in their own session, so each is summarised against its own rows.
+    _nov, _dec = inf[inf.session.str.startswith("2026-11")], inf[inf.session.str.startswith("2026-12")]
+    _gn = _nov.groupby(["model", "batch"]).ms_per_guide
+    _gd = _dec.groupby(["model", "batch"]).ms_per_guide
+    claim("[D15] largest coefficient of variation over the twelve configurations of 24 November, %",
+          (100 * _gn.std(ddof=1) / _gn.mean()).max(), "4")
+    claim("[D15] load average while scoring those twelve, lowest", min(_nov.load1_start.min(), _nov.load1_end.min()), "1.8")
+    claim("[D15]   highest", max(_nov.load1_start.max(), _nov.load1_end.max()), "2.4")
+    claim("[D15] largest coefficient of variation over the six configurations of 13 December, %",
+          (100 * _gd.std(ddof=1) / _gd.mean()).max(), "6.8")
+    claim("[D15]   the configuration it belongs to is LightGBM at a batch of one (1 = yes)",
+          float((100 * _gd.std(ddof=1) / _gd.mean()).idxmax() == ("LightGBM (lgb045x)", 1)), "1")
+    claim("[D15] load average while scoring those six, lowest", min(_dec.load1_start.min(), _dec.load1_end.min()), "2.84")
+    claim("[D15]   highest", max(_dec.load1_start.max(), _dec.load1_end.max()), "3.04")
+    assert _nov.session.nunique() == 3, "scoring was timed in the three commands of one chained session"
+    assert _dec.session.nunique() == 1, "the two added libraries were timed in one session of their own"
 
     def ratio(num, den, b, seed=0, B=4000):
         rng = np.random.default_rng(seed)

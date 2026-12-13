@@ -62,6 +62,8 @@ EXEMPT_GLOBS = ()
 _IGNORE = re.compile(r"<!-- docrefs:ignore:begin -->.*?<!-- docrefs:ignore:end -->", re.S)
 _PATH = re.compile(r"(?<![\w/.])((?:Runjia/)?sgrna/[A-Za-z0-9_/]+\.py)")
 _DOT = re.compile(r"(?<![\w.])(sgrna(?:\.[A-Za-z_][A-Za-z_0-9]*)+)")
+# a markdown link whose target is a path: checked against the linking file's own folder, which is how a reader follows it.
+_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 _COLAB = re.compile(r"(?<![\w/])(colab/[A-Za-z0-9_]+\.py)")
 
 
@@ -118,6 +120,10 @@ def scan() -> list[tuple[str, int, str, str]]:
                 p = m.group(1).replace("Runjia/", "", 1)
                 if not (RUNJIA / p).exists() and p not in gone and Path(p).name not in {Path(g).name for g in gone}:
                     bad.append((rel, i, "path", p))
+            for m in (_LINK.finditer(line) if f.suffix == ".md" else ()):   # markdown only: `[x](y)` is also Python
+                t = m.group(1).split("#")[0]
+                if t and not t.startswith(("http://", "https://", "mailto:")) and not (f.parent / t).exists():
+                    bad.append((rel, i, "link", m.group(1)))
             for m in _COLAB.finditer(line):
                 if not (RUNJIA / m.group(1)).exists() and m.group(1) not in gone:
                     bad.append((rel, i, "colab", m.group(1)))

@@ -22,7 +22,7 @@ was timed in, and `cost_repeats_machine.json` the processor and library versions
 Run:
     (the part is the first command-line word; there are no `--` flags; the two crisprHAL 2 parts need the TensorFlow interpreter, `PY=<project>/.venv-crisprhal/bin/python
     ./run_ext.sh ...`, as `cost_chain.sh` does)
-    ./run_ext.sh sgrna.cost.cost_repeats inference        # FACER default and tuned, raw 20-mer plus flanks to score, one thread
+    ./run_ext.sh sgrna.cost.cost_repeats inference        # FACER default and tuned and the two other libraries, raw 20-mer plus flanks to score, one thread
     PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost_repeats hal          # crisprHAL 2 inference, one thread
     ./run_ext.sh sgrna.cost.cost_repeats fit              # FACER fit times
     PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost_repeats hal_fit      # crisprHAL 2 fit times, three fits of about 17 minutes
@@ -30,8 +30,11 @@ Run:
     ./run_ext.sh sgrna.cost.cost_repeats summary          # print the distributions and the crisprHAL 2 / FACER ratios; writes nothing
     ./run_ext.sh sgrna.cost.cost_repeats                  # no part, or an unknown one: prints this text
 
-Flags: none; the first command-line word selects the part (`sys.argv[1]`):
-    inference           FACER default (configuration `champion`) and FACER tuned (`d099x`), as `latency._make_models` builds them (trained on random data of
+Flags: none; the first command-line word selects the part (`sys.argv[1]`), and any further words restrict `inference` and `fit` to those
+    configurations by member name (`inference lgb045x cat167x` times only the two libraries, into their own session, keeping every other
+    model's rows -- the way BoostMEC and crisprHAL 2 entered these files from their own commands):
+    inference           FACER default (configuration `champion`), FACER tuned (`d099x`) and, from 12 December, the two other libraries at their 200-draw
+                        finalists (`lgb045x`, `cat167x`, the configurations appendix D.1 scores), as `latency._make_models` builds them (trained on random data of
                         the real width and tree count): the featurisers `base_fast.matrix_fast` and `a_flank_fast.build_matrix` on the first b curated guides, then the model;
                         batches b = 1, 100 and 10,000 with 300, 60 and 15 repeats
     featurisers         the FACER default model scored through the original featurisers (`featurise.matrix`, `features.a_flank.build`) and through the array
@@ -39,7 +42,8 @@ Flags: none; the first command-line word selects the part (`sys.argv[1]`):
                         same scores (atol 1e-5)
     hal                 crisprHAL 2 (the shipped WT-SPCAS9 Keras model) on random 378-nt contexts, one-hot encoded and predicted, with 200, 40 and 8 repeats at
                         batches 1, 100 and 10,000
-    fit                 FACER default (10 fits) and tuned (5 fits) on the training part of the first fold of a five-fold split with seed 41 (26,853 guides):
+    fit                 FACER default (10 fits), tuned (5 fits) and, from 12 December, LightGBM `lgb045x` and CatBoost `cat167x` (5 fits each) on the
+                        training part of the first fold of a five-fold split with seed 41 (26,853 guides):
                         process CPU seconds and wall seconds per fit
     hal_fit             crisprHAL 2's published configuration (48 epochs, batch 1,024) fitted 3 times on the same training part, wall and process CPU seconds;
                         every thread TensorFlow chooses is used
@@ -114,6 +118,22 @@ def machine(extra: dict | None = None) -> dict:
     return info
 
 
+def _only(members):
+    """The configurations named after the part on the command line, or all of them when none are named.
+
+    Adding a model to a table means timing that model, not re-timing the ones already in it: `inference lgb045x cat167x`
+    times the two libraries into their own session and `save_*` keeps every other model's rows, which is how BoostMEC and
+    crisprHAL 2 got into these files from their own commands.
+    """
+    want = set(sys.argv[2:])
+    if not want:
+        return members
+    bad = want - set(members)
+    if bad:
+        raise SystemExit(f"cost_repeats: no such configuration here: {sorted(bad)}; this part times {sorted(members)}")
+    return [m for m in members if m in want]
+
+
 def inference():
     sys.path.insert(0, str(RUNJIA))
     from sgrna import config
@@ -123,7 +143,10 @@ def inference():
     idx = pd.read_csv(config.INTERIM / "curated_guide_index.csv")
     idx["located"] = idx["located"].astype(bool)
     tables, vm = qct.load_tables(), featurise.load_v_mapping()
-    models = _make_models({"FACER default": ["champion"], "FACER tuned": ["d099x"]})
+    spec = {"FACER default": "champion", "FACER tuned": "d099x",
+            "LightGBM (lgb045x)": "lgb045x", "CatBoost (cat167x)": "cat167x"}
+    keep = _only(list(spec.values()))
+    models = _make_models({lab: [m] for lab, m in spec.items() if m in keep})
     machine()
     rows = []
     for lab, fns in models.items():
@@ -234,7 +257,10 @@ def fit():
     tr, va = next(iter(KFold(5, shuffle=True, random_state=41).split(np.arange(len(y)))))
     machine()
     rows = []
-    for lab, member, reps in (("FACER default", "champion", 10), ("FACER tuned", "d099x", 5)):
+    plan = (("FACER default", "champion", 10), ("FACER tuned", "d099x", 5),
+            ("LightGBM (lgb045x)", "lgb045x", 5), ("CatBoost (cat167x)", "cat167x", 5))
+    keep = _only([m for _, m, _ in plan])
+    for lab, member, reps in [t for t in plan if t[1] in keep]:
         specs = member_specs([member])
         for i in range(reps):
             l0 = load1()
