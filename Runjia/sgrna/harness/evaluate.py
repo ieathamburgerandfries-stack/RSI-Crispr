@@ -573,7 +573,7 @@ def concentration(importance: np.ndarray) -> dict:
     )
 
 
-def native_importance(model, X, y, names) -> np.ndarray | None:
+def native_importance(model) -> np.ndarray | None:
     if hasattr(model, "feature_importances_"):
         return np.asarray(model.feature_importances_, dtype=float)
     if hasattr(model, "coef_"):
@@ -600,13 +600,14 @@ def permutation_importance_fast(model, X, y, n_repeats: int = 3,
 def interpretability(families=("a_flank",), models=("xgboost",), seed: int = 41,
                      n_splits: int = 5, n_features: int | None = None,
                      n_permute: int = 40, verbose: bool = True,
-                     importance: str = "native") -> pd.DataFrame:
+                     importance: str = "shap") -> pd.DataFrame:
     """Stability, concentration, method agreement, faithfulness, direction.
 
     `importance` picks what the explanation is read from. `"native"` is split
     gain / impurity decrease / |coefficient| -- what these numbers were
-    originally computed with. `"shap"` is mean |SHAP value|, which is what the
-    docs now report: it agrees across model families where gain does not
+    originally computed with. `"shap"` is mean |SHAP value| -- the default
+    here and on the command line, and what the docs now report: it agrees
+    across model families where gain does not
     (`importance.py`, part `models`), so every metric here that depends on a ranking --
     stability, rank agreement, concentration -- is a different number under it.
     """
@@ -643,7 +644,7 @@ def interpretability(families=("a_flank",), models=("xgboost",), seed: int = 41,
                     model, b, seed=seed,
                     linear_std=a.std(axis=0) if needs_scale else None)
             else:
-                imp = native_importance(model, a, y_tr, names)
+                imp = native_importance(model)
             if imp is None:
                 if verbose:
                     print(f"    {name}: no {importance} importance, skipped")

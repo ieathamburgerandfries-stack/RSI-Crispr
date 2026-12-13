@@ -35,3 +35,6 @@ Runjia/results/ext/pam_variants/oof_*.npy
 # the design tool makes an empty project root for sgrna.config when none is set
 Runjia/.facer_root/
 Runjia/catboost_info/
+
+# Agent scratch worktrees (large, never part of the project)
+.claude/

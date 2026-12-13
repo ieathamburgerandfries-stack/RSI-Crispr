@@ -146,7 +146,7 @@ Within a group the order is alphabetical.
 | `importance_model_pairs.csv` | 20.0 | audited | `importance`, `report_checks_R3` | fold, method, model_a, model_b, rho_a, rho_b, rho_column … |
 | `importance_pool_accuracy.csv` | 0.3 | audited | `importance` | pool, draw, n_columns, spearman |
 | `importance_pool_ladder.csv` | 5.3 | audited | `importance` | pool, controls, pool_seed, n_columns, n_blocks, method, pairs … |
-| `importance_positions_ablate.csv` | 32.3 | cited | `importance`, `report_checks_R3` | seed, fold, depth, position, n_dropped, n_offered, spearman … |
+| `importance_positions_ablate.csv` | 58.6 | cited | `importance`, `report_checks_R3` | seed, fold, depth, position, n_dropped, n_offered, spearman … |
 | `importance_positions_audit.csv` | 0.5 | receipt | `importance`, `report_checks_R3` | check, value, expected, ok |
 | `importance_positions_compare.csv` | 7.6 | cited | `importance`, `report_checks_R3` | position, base, marginal_sd, marginal_clear, counterfactual_sd, counterfactual_sd_across_folds, same_sign … |
 | `importance_positions_profile.csv` | 15.6 | cited | `importance`, `report_checks_R3` | seed, fold, position, mean_range_sd, spearman, n_columns, n_columns_at_position |
@@ -264,9 +264,9 @@ Within a group the order is alphabetical.
 | `cost_flops.csv` | 0.6 | cited | `cost` | model, forward_flops_per_guide, train_flops, note, vs_crisprHAL |
 | `cost_panel.csv` | 0.7 | cited | `cost`, `paper_numbers_C`, `report_checks_R1`, `report_checks_R6`, `report_checks_R7` | model, train_flops, bytes_moved, flops_per_byte, cpu_seconds, wall_seconds, peak_gb … |
 | `cost_repeats_featurisers.csv` | 21.0 | cited | `cost_repeats`, `paper_numbers_D` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
-| `cost_repeats_fit.csv` | 2.5 | cited | `cost_repeats`, `paper_numbers_D`, `report_checks_R6` | model, rep, cpu_seconds, wall_seconds, n_train, session, load1_start … |
-| `cost_repeats_inference.csv` | 85.0 | cited | `cost_repeats`, `paper_numbers_D` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
-| `cost_repeats_machine.json` | 1.7 | cited | `cost_repeats` |  |
+| `cost_repeats_fit.csv` | 3.4 | cited | `cost_repeats`, `paper_marks`, `paper_numbers_D`, `report_checks_R6` | model, rep, cpu_seconds, wall_seconds, n_train, session, load1_start … |
+| `cost_repeats_inference.csv` | 137.0 | cited | `cost_repeats`, `paper_marks`, `paper_numbers_D` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
+| `cost_repeats_machine.json` | 2.5 | cited | `cost_repeats` |  |
 | `crisprhal_gene_grouped_3seeds.csv` | 1.5 | cited | `tune_cheap`, `gene_grouped3`, `lgb_vs_xgb`, `paper_numbers_D` | model, seed, fold, spearman, r2, fit_minutes, n_train … |
 | `crisprhal_gene_grouped_fcolab_b1024.csv` | 0.5 | cited | `vs_crisprhal`, `paper_numbers_D` | model, fold, spearman, r2, fit_minutes, n_train, n_test … |
 | `crisprhal_gene_grouped_fcolab_b256.csv` | 0.5 | cited | `vs_crisprhal` | model, fold, spearman, r2, fit_minutes, n_train, n_test … |
@@ -308,10 +308,10 @@ Within a group the order is alphabetical.
 | `memory_comparison_runs.csv` | 1.2 | receipt | `cost` | config, peak_gb, rep, columns, select_s, rho |
 | `mix_confirm.csv` | 3.2 | audited | `mix_ecoli`, `paper_marks` | arm, rho, rho_lo, rho_hi, d_vs_champion, dc_lo, dc_hi … |
 | `mix_finalists.csv` | 0.4 | audited | `mix_ecoli`, `vs_crisprhal`, `latency` | kind, name, k, stage1_rho |
-| `mix_nnls_weights.csv` | 0.1 | audited | `mix_ecoli`, `paper_marks` | family, weight |
+| `mix_nnls_weights.csv` | 0.1 | audited | `mix_ecoli` | family, weight |
 | `mix_pred_corr.csv` | 0.2 | audited | `mix_ecoli` | , xgb, lgb, cat, et, mlp, ridge |
 | `mix_residual_corr.csv` | 0.2 | audited | `mix_ecoli`, `report_checks_R7` | , xgb, lgb, cat, et, mlp, ridge |
-| `model_size.csv` | 0.9 | cited | `boostmec`, `model_size`, `paper_marks`, `paper_numbers_D`, `report_checks_R7` | model, trees, nodes, leaves, inner_nodes, columns_used, columns_selected … |
+| `model_size.csv` | 0.9 | cited | `boostmec`, `model_size`, `paper_marks`, `paper_numbers_D`, `report_checks_R6`, `report_checks_R7` | model, trees, nodes, leaves, inner_nodes, columns_used, columns_selected … |
 | `net_cost.csv` | 0.1 | receipt | `cost` | config, columns, params, train_s, rho, peak_gb |
 | `noshay_original.csv` | 1.7 | cited | `noshay_replicate`, `report_checks_CIT`, `report_checks_R6` | model, node_size, fold, seed, n_train, n_test, n_features … |
 | `panel_espcas9.csv` | 2.5 | audited | `paper_numbers_C` | split, arm, n, spearman, kendall_tau, pearson, r2 … |
@@ -390,7 +390,7 @@ Within a group the order is alphabetical.
 | `inference_onecore.csv` | 3.0 | cited | `paper_numbers_D`, `report_checks_R6` | model, device, n_guides, latency_ms, guides_per_s, source |
 | `interpretability.csv` | 1.3 | receipt | `evaluate`, `report_checks_R3` | model, importance, stability_kuncheva, importance_rank_agreement, method_agreement, faithfulness, direction_consistency … |
 | `kingdom_transfer.csv` | 0.4 | cited | `human_baseline`, `report_checks_R2` | direction, settings, n_shared, n_train, n_test, spearman, spearman_sd … |
-| `lgb_vs_xgb.csv` | 2.7 | cited | `lgb_vs_xgb`, `paper_marks`, `report_checks_R7` | model, mean, sd, n_folds, lead_mean_vs_crisprhal, lead_sd_vs_crisprhal, folds_ahead_vs_crisprhal … |
+| `lgb_vs_xgb.csv` | 2.7 | cited | `lgb_vs_xgb`, `report_checks_R7` | model, mean, sd, n_folds, lead_mean_vs_crisprhal, lead_sd_vs_crisprhal, folds_ahead_vs_crisprhal … |
 | `lgb_vs_xgb_confirm.csv` | 0.5 | cited | `lgb_vs_xgb`, `paper_marks`, `report_checks_R7` | arm, rho, rho_lo, rho_hi, d_vs_first, d_lo, d_hi |
 | `lgb_vs_xgb_folds.csv` | 7.9 | cited | `lgb_vs_xgb`, `paper_marks`, `report_checks_R7` | model, seed, fold, n_test, spearman, fit_seconds |
 | `matched_search_folds.csv` | 0.5 | cited | `paper_numbers_D`, `report_checks_R6` | fold, facer_tuned, facer_untuned, hal_default, hal_single_split, hal_matched, d_matched |
@@ -415,7 +415,7 @@ Within a group the order is alphabetical.
 | `selector_audit_ranks.csv` | 244.7 | cited | `selector_audit` | column, family, binary, gain, shap |
 | `selector_comparison.csv` | 2.0 | cited | `paper_numbers_D`, `report_checks_R5`, `report_checks_R7` | selector, fold, select_s, fit_s, spearman, r2 |
 | `selector_grid.csv` | 13.9 | cited | `selector_grid`, `paper_numbers_D`, `report_checks_R7` | stage, cell, depth, trees, reseed, seed, fold … |
-| `selector_model.csv` | 17.3 | cited | `selector_grid`, `paper_marks`, `paper_numbers_D`, `report_checks_R7` | stage, cell, kind, trees, lr, sub, seed … |
+| `selector_model.csv` | 17.3 | cited | `selector_grid`, `paper_numbers_D`, `report_checks_R7` | stage, cell, kind, trees, lr, sub, seed … |
 | `selector_model_confirm.csv` | 0.3 | cited | `selector_grid`, `paper_numbers_D` | arm, rho, rho_lo, rho_hi, d_vs_baseline, d_lo, d_hi … |
 | `selector_redundancy.csv` | 0.3 | cited | `selector_audit`, `report_checks_R7` | rule, k, lam, spearman, spearman_sd, binary_cols, a_flank_cols … |
 | `tune_esp_configs.json` | 14.8 | receipt | `tune_espcas9` |  |
@@ -546,7 +546,7 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `RESULTS.md` | 45.1 | document | — |  |
+| `RESULTS.md` | 45.5 | document | — |  |
 
 ### figures
 
