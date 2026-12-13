@@ -369,6 +369,26 @@ def run(chk):
         claim(f"[D19] columns of block {_lab}", _n, _txt)
         _tot += _n if _lab != "A" else 0
     claim("[D19] columns of the ten blocks other than A", _tot, "320")
+    # Which nearest-neighbour table family D actually uses. The module header and both reference lists said SantaLucia & Hicks (2004)
+    # until 13 December 2026; the numbers are Biopython's DNA_NN3, which that library attributes to Allawi & SantaLucia (1997) and
+    # which SantaLucia (1998) unified. The two sets differ at one dinucleotide only, which is how the wrong citation went unnoticed,
+    # so the citation is pinned to the numbers here: swap the table and this fails rather than the reference going quietly wrong.
+    from Bio.SeqUtils import MeltingTemp as _mt
+    from ..features import d_mechanics as _dm
+    _nn = {"AA/TT": "AA", "AT/TA": "AT", "TA/AT": "TA", "CA/GT": "CA", "GT/CA": "GT",
+           "CT/GA": "CT", "GA/CT": "GA", "CG/GC": "CG", "GC/CG": "GC", "GG/CC": "GG"}
+    _ours = {k: (_dm.NN_DH[v], _dm.NN_DS[v]) for k, v in _nn.items()}
+    claim("[D19] nearest-neighbour dinucleotides equal to Biopython DNA_NN3 (Allawi & SantaLucia 1997)",
+          sum(_mt.DNA_NN3[k] == _ours[k] for k in _nn), "10")
+    claim("[D19]   of the ten, how many also equal DNA_NN4 (SantaLucia & Hicks 2004)",
+          sum(_mt.DNA_NN4[k] == _ours[k] for k in _nn), "9")
+    claim("[D19]   the one that differs, AA/TT: dH here", _ours["AA/TT"][0], "\u22127.9")
+    claim("[D19]     dS here", _ours["AA/TT"][1], "\u221222.2")
+    claim("[D19]     dH in DNA_NN4", _mt.DNA_NN4["AA/TT"][0], "\u22127.6")
+    claim("[D19]     dS in DNA_NN4", _mt.DNA_NN4["AA/TT"][1], "\u221221.3")
+    for _t, _dh, _ds in (("GC", "init_G/C", "init_G/C"), ("AT", "init_A/T", "init_A/T")):
+        assert (_dm.INIT_DH[_t], _dm.INIT_DS[_t]) == _mt.DNA_NN3[_dh], f"initiation {_t} is not DNA_NN3's"
+        assert (_dm.INIT_DH[_t], _dm.INIT_DS[_t]) != _mt.DNA_NN4[_dh], f"initiation {_t} matches DNA_NN4"
     _hdr = [c for c in pd.read_csv(_I / "features" / "a_flank_curated.csv", nrows=1).columns if c != "sgRNAID"]
     for _pre, _txt in (("seq", "104"), ("qct", "156"), ("win", "64"), ("comp", "24")):
         claim(f"[D19] family A columns, eng.flank.{_pre}", sum(c.startswith(f"eng.flank.{_pre}.") for c in _hdr), _txt)

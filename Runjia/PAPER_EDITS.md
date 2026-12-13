@@ -2,7 +2,10 @@
 
 The live paper is two tabs of the shared Doc, **Actual Report (Uncut)** and **Appendix**. This file lists what is still
 outstanding in them, and nothing else: the record of what has already been changed, and when, is in `EXTENSION_LOG.md` sections
-70 and 72 to 80.
+70 and 72 to 80. Since 13 December a third tab is tracked at the end of this file: **Draft 2**, the cut-down draft, which now
+carries every change the Actual Report has accumulated and keeps its own Discussion. The Actual Report is deliberately the
+superset -- "we have Actual Report to list everything before cutting in the drafts" (the user, 13 December) -- so nothing is
+rolled back out of it.
 
 Two markers are used in the Doc, and nothing else is ever written there from this side:
 
@@ -472,9 +475,45 @@ table should say which configuration each row is.
 All ten figures above are pinned by `paper_marks.py` and recomputed on every audit, so the disagreement cannot drift unnoticed;
 they skip when the teammates' clone is absent.
 
-## One thing to decide
+## Two things to decide
 
 The lowest flank-GC decile is computed twice, with different answers. The paper quotes a mean activity of -3.154 and a gap of about
 3.16 units, which is `signal_decile.csv` exactly; `PROGRESS_REPORT.md` quotes -3.09 and a gap of 3.10 [-3.37, -2.78] from a second
 module. Both are audited against their own file, so neither is stale -- the same quantity comes out slightly differently from two
 code paths, and the paper's figure is the one tied to the decile table it describes. Worth deciding which the project quotes, once.
+
+**Where appendix A.1 belongs** (asked 13 December: "do you think A1 should be merged into D1, or into the methodology
+section?"). Neither, as it stands. A.1 is four sentences, and three of them are already in the main text: the locate-by-NGG
+step is the Methods paragraph on reconstruction, the window lengths 50, 250, 500 and 1000 nt are now stated under Table 5.1,
+and the organism and accession are in the NCBI reference entry. Only the fourth is not anywhere in the paper -- unlocated or
+incompletely decoded guides enter as NaN and are median-imputed -- and that is a modelling decision, so its home is one clause
+in the Methods, not an appendix section. Merging what is left into D.1 would be a category error: D holds one section per
+model, D.1 is specifically the reproduction of Noshay et al.'s iRF, and genome extraction is not a model. The "Codes used" and
+"Runtime artefacts" lines should stay in the appendix, where every other section keeps them. So: move the imputation clause up
+into the Methods, delete the rest of A.1's prose, and keep its two provenance lines where they are.
+
+
+## Draft 2 — the cut-down draft, after the 13 December merge
+
+Draft 2 now equals the Actual Report line for line, all twelve tables included, except its four Discussion and Conclusion
+paragraphs, which are its own and exist nowhere else in the Doc. Counted at 14:05 on 13 December: **five ♄ in Draft 2**, the
+same five sentences as the report tab, and **no 🜸**. Four of them are there because the merge copied the text they sit in; the
+fifth was placed during the merge, on the transfer paragraph, because the claim entry 11 is about is in Draft 2's own version of
+that paragraph too.
+
+**Nothing in Draft 2 is outstanding.** It was reviewed again on 13 December and two defects were found and replaced the same
+afternoon, both in text the Actual Report does not share, so no later merge could have reached them:
+
+* its Conclusion said *default FACER* where its own Tables 10 and 11 say *Untuned FACER*; the label its tables use was put in
+  its place. The three cost figures in that sentence were checked and are right for that model -- **81×** faster to fit,
+  **19×** faster to score end to end at a batch of 100 guides, and **92.92%** less stored (682,427 bytes against crisprHAL 2's
+  9,633,304) -- so only the name was wrong. The replacement leaves *Untuned* capitalised mid-sentence, as the tables have it.
+* "25,922 eSpCas9 guides outside the  SpCas9 library" had two spaces where *original* was deleted, in both tabs. Fixed in both
+  at once, 2 occurrences.
+
+**One reported defect was withdrawn, and it is worth recording why.** Draft 2's Discussion says GC composition was the most
+informative descriptor "across windows of approximately 150–500 nt", and that looked wrong against a stricter reading of the
+window sweep. It is not: 150 to 500 nt is the paper's own audited range, stated in the Results as the windows "within 0.01 of
+the maximum" and pinned twice in `paper_numbers_D` ([D5] and [D24], "windows within 0.01 of the highest are exactly 150, 200,
+250, 300, 400 and 500 nt"). The Discussion restates that range without repeating the tolerance. Narrowing the number would have
+contradicted the Results and broken two passing checks.

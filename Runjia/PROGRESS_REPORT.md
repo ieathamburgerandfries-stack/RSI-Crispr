@@ -2413,10 +2413,15 @@ Genome-wide CRISPR-dCas9 screens in *E. coli* identify essential genes and phage
 factors. *PLOS Genetics*, *14*(11), e1007749. https://doi.org/10.1371/journal.pgen.1007749
 — its dCas9 screen is the E75 arm of Cui et al.'s experiment (Appendix B5), not an independent screen.
 
-SantaLucia, J., & Hicks, D. (2004). The thermodynamics of DNA structural motifs.
-*Annual Review of Biophysics and Biomolecular Structure*, *33*(1), 415–440.
-https://doi.org/10.1146/annurev.biophys.32.110601.141800
-— nearest-neighbour thermodynamic parameters.
+SantaLucia, J. (1998). A unified view of polymer, dumbbell, and oligonucleotide DNA
+nearest-neighbor thermodynamics. *Proceedings of the National Academy of Sciences*,
+*95*(4), 1460–1465. https://doi.org/10.1073/pnas.95.4.1460
+— the nearest-neighbour thermodynamic parameters `d_mechanics` uses. All **10** Watson-Crick
+dinucleotides and both initiation terms are Biopython's `DNA_NN3` value for value, which that
+library attributes to Allawi & SantaLucia (1997). **9** of the 10 also match `DNA_NN4`
+(SantaLucia & Hicks, 2004), which is the citation this list and the module header carried until
+13 December 2026: the two sets differ at AA/TT alone (−7.9 / −22.2 here against −7.6 / −21.3
+there) and in the initiation scheme, which is how the wrong year went unnoticed.
 
 Sastry, A. V., Gao, Y., Szubin, R., Hefner, Y., Xu, S., Kim, D., Choudhary, K. S.,
 Yang, L., King, Z. A., & Palsson, B. O. (2019). The *Escherichia coli*

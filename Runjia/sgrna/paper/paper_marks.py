@@ -473,6 +473,15 @@ def run(chk) -> None:
     chk(P + "[D.5 entry 22]   the two harnesses disagree by",
         (float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)])) / _mo22, 15.3, 1)
 
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # Draft 2's Conclusion is its own text -- it exists in no other tab, so merging the Actual Report into it again cannot touch it.
+    # Its three cost figures were checked on 13 December when "default FACER" in it was replaced with the label its own tables use;
+    # the storage one is pinned here because it is a percentage the paper states and no file holds.
+    _szd = pd.read_csv(OUT / "model_size.csv").set_index("model").bytes_file
+    chk(P + "[draft 2] untuned FACER's stored bytes", float(_szd["FACER default"]), 682427, 0)
+    chk(P + "[draft 2]   crisprHAL 2's", float(_szd["crisprHAL 2"]), 9633304, 0)
+    chk(P + "[draft 2]   storage the Conclusion says is saved, %", 100 * (1 - float(_szd["FACER default"]) / float(_szd["crisprHAL 2"])), 92.92, 2)
+
 
 if __name__ == "__main__":
     from .standalone import run_alone

@@ -8,7 +8,7 @@ duplex was their single strongest predictor in E. coli, but the matrix carries
 only one global Tm column.
 
 This module computes the unified nearest-neighbour thermodynamics of
-SantaLucia & Hicks (2004) for DNA:DNA, then reads them out the way the
+SantaLucia (1998) for DNA:DNA, then reads them out the way the
 mechanism suggests: as a sliding profile, as the PAM-proximal versus
 PAM-distal split, and over the flanks that have to be pushed aside.
 
@@ -16,7 +16,10 @@ The three-window Tm split (positions 1-5, 6-13, 14-20) is the one used by the
 Doench/Azimuth rule set, kept here so E. coli and human models can be compared
 on the same footing.
 
-Parameters: SantaLucia & Hicks, Annu Rev Biophys Biomol Struct 33:415 (2004).
+Parameters: the unified set, SantaLucia, PNAS 95:1460 (1998); the ten Watson-Crick dinucleotides and both initiation terms below are
+    Biopython's `MeltingTemp.DNA_NN3` value for value, which that library attributes to Allawi & SantaLucia, Biochemistry 36:10581 (1997).
+    They are NOT SantaLucia & Hicks (2004), which this header cited until 13 December 2026: that set (Biopython `DNA_NN4`) has AA/TT at
+    -7.6 / -21.3 against -7.9 / -22.2 here, and replaces the per-terminal-base initiation used here with a global term plus an A-T penalty.
 Units: dH kcal/mol, dS cal/(mol K), dG37 kcal/mol.
 
 Run:
@@ -47,7 +50,7 @@ from .. import config
 
 PREFIX = "eng.mech"
 
-# Unified nearest-neighbour parameters, 1 M NaCl.
+# Unified nearest-neighbour parameters, 1 M NaCl (= Biopython MeltingTemp.DNA_NN3; see the citation note in the header).
 NN_DH = {
     "AA": -7.9, "TT": -7.9, "AT": -7.2, "TA": -7.2,
     "CA": -8.5, "TG": -8.5, "GT": -8.4, "AC": -8.4,

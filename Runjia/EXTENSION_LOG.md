@@ -4192,3 +4192,52 @@ to the same thing only where every section has exactly one table.
 
 **Not done.** `Table B.3 Family C columns` (section B.3) is written with a dot and without the period that `Table B4.`,
 `Table B5.` and the rest carry. It is a style slip in a letter nothing asked about, so it is recorded here rather than changed.
+
+## 104. The nearest-neighbour citation was the wrong paper, and the reference lists are numbered (13 Dec; the user: "fix the citations, though. It should be numbered list in alphabetical order everywhere")
+
+The teammate's source-method match gate flagged family D as mis-cited. It was right, and the error was in four places.
+
+(1) **The parameters are not SantaLucia & Hicks (2004).** `features/d_mechanics.py` cited that paper in two header lines while holding, value for value, Biopython's
+`MeltingTemp.DNA_NN3` -- all ten Watson-Crick dinucleotides and both initiation terms -- which Biopython attributes to Allawi & SantaLucia (1997) and which
+SantaLucia (1998) unified. Checked by importing both tables from the pinned Biopython (1.88, the version `README.md` installs): 10 of 10 dinucleotides equal
+`DNA_NN3`, 9 of 10 also equal `DNA_NN4`, and the one that does not is AA/TT, -7.9 / -22.2 here against -7.6 / -21.3 there. The initiation terms separate them
+outright: 0.1 / -2.8 and 2.3 / 4.1 here, where `DNA_NN4` uses a global 0.2 / -5.7 plus an A-T penalty of 2.2 / 6.9. Nine of ten values agreeing is why the wrong
+year survived this long, so the citation is now pinned to the numbers in `paper_numbers_D` (six claims and two asserts under [D19]): swapping the table fails the
+audit instead of leaving the reference quietly wrong.
+
+(2) The header now cites SantaLucia, PNAS 95:1460 (1998), names `DNA_NN3` and Allawi & SantaLucia (1997) as the source of the values, and says what 2004 would
+have given instead. `PROGRESS_REPORT.md`'s reference list was replaced the same way, with the curation sentence stating the 10, the 9 and the four AA/TT values.
+
+(3) In the Doc, the appendix's B.4 sentence and its reference entry both said 2004. Both were corrected, and so was the DOI *hyperlink*, which `replaceAllText`
+leaves pointing at the old target even once the visible text has changed -- the link had to be reset with `updateTextStyle`. Only the citation was touched; the
+sentence around it is the teammate's and was left alone, and no marker was placed, because a citation is a fact and facts are corrected on request.
+
+(4) **The reference lists are numbered now, in all four tabs that have one**: the report (10 entries), the appendix (23), Draft 2 (10) and Draft 1 (10), by
+`createParagraphBullets` with `NUMBERED_DECIMAL_ALPHA_ROMAN` over each list's range. "Everywhere" was taken to include Draft 1, the record of what was sent to the
+prof, because the change is formatting only and leaves its text identical; one `deleteParagraphBullets` puts it back if that tab is meant to stay exactly as sent.
+All four were already in alphabetical order, checked by sorting the
+author-and-year keys; nothing was reordered. Two appendix entries (the two UCSC ones) had lost their list formatting entirely and were plain paragraphs -- they
+joined the numbered list and that inconsistency is gone. Read back after: all four lists `DECIMAL`, 53 entries, none unnumbered, all four still alphabetical, and
+`References`, `D: Models` and `D.1` all correctly outside the range. `Hicks` now appears nowhere in any of the thirteen tabs, and `SantaLucia` twice, both 1998.
+
+**A scanner bug worth recording.** My first pass reported 17 appendix entries, not 23, because it looked for the year in the first 200 characters of each
+paragraph and two entries have author lists longer than that. The miscount would have truncated the bullet range and left six entries unnumbered. Match on the
+whole paragraph.
+
+**Draft 2, reviewed again, and two defects replaced** (the user, the same afternoon: "change the numbers and make simple edits where necessary. do not write, only
+replace"). It equals the Actual Report line for line except its four Discussion and Conclusion paragraphs, so both defects were in text no later merge could have
+reached: the Conclusion said *default FACER* where its own Tables 10 and 11 say *Untuned FACER*, and the label its tables use was put in its place -- its three
+cost figures were checked and are right for that model (81x, 19x and 92.92% less stored, that last one 682,427 bytes against crisprHAL 2's 9,633,304), so only the
+name was wrong -- and the double space in "25,922 eSpCas9 guides outside the  SpCas9 library" was closed in both tabs at once, 2 occurrences. All twelve in-text
+table references resolve to captions. Three claims under [draft 2] in `paper_marks` pin the storage percentage, which no file holds.
+
+**A third finding was withdrawn before it was acted on, which is the whole value of looking before replacing.** I had reported that the Discussion's "windows of
+approximately 150-500 nt" overstated the range, on the grounds that only 150 to 300 nt are statistically indistinguishable from the best window (the ten symmetric
+GC arms put the best at 200 nt, and 400 and 500 sit 2.73 and 2.38 sd below the 250 nt reference). That was the wrong criterion. **150 to 500 nt is the paper's own
+audited range**: the Results state it as the windows "within 0.01 of the maximum", and `paper_numbers_D` pins it twice already -- [D5] counts six such windows and
+[D24] asserts they are exactly 150, 200, 250, 300, 400 and 500 nt. Narrowing the Discussion to 150-300 would have contradicted the Results and broken two passing
+checks. The six pins I had added for the stricter reading were removed; the reasoning is recorded at the end of `PAPER_EDITS.md` so the question is not reopened.
+
+**Where A.1 belongs** (asked the same day): neither D.1 nor, mostly, the Methods. Three of its four sentences are already in the main text, the fourth -- NaN and
+median imputation -- is in no tab at all and belongs in the Methods as one clause, and D holds one section per model, so iRF's section is the wrong home for
+genome extraction. Written up at the end of `PAPER_EDITS.md`.
