@@ -4150,3 +4150,45 @@ add`, not before.
 **Not done, and the user's call.** Nothing has been moved to the cloud: this makes a container possible to set up, it
 does not set one up. Hosting the 198 MB matrix somewhere a container can fetch is the one step that cannot be done from
 here.
+
+## 103. A gate for the command that adds a model to a cost table, and appendix E renumbered (13 Dec; the user: "yes, do both")
+
+**`cost_repeats` had no `--reproduce` case, and could not have one.** The reproduce harness re-runs a module and fails if a
+tracked file changes by a byte; a module whose output *is* a timing can never pass that. What can be checked is the thing a
+rename would quietly break: the selection `_only` makes from the command line. `cost_repeats plan lgb045x cat167x` prints what
+`inference` and `fit` would time under those names, what each part falls back to when none are given, and the message an unknown
+name gets, and times nothing; `results/cost_repeats_plan.txt` is that output, and `cost-repeats-plan` is the 55th case. The
+configuration tables moved out of `inference()` and `fit()` to module level (`SPEC`, `FITS`) so that `plan` reads the same objects
+the timed parts run from -- a gate reading its own copy of the data gates nothing. The case bites: with `champion cat167x`, or
+with `lgb045x` alone, the output no longer matches the stored file, and a name that is not in the table exits 1.
+
+Writing it turned up three defects in the module's own header. Both libraries were dated **12 December** where the sessions in
+the files say 13 December (`2026-12-13 09:20` and `09:23`). And the header claimed "all rows of one table come from one session",
+which is the sentence that made me warn the user that adding a model would cascade through about 35 pinned numbers: it is false,
+and was false before this week, because BoostMEC and crisprHAL 2 entered both files from their own commands. Each table holds
+**four** sessions, one per command, which `paper_numbers_D` now asserts for the fit table as it already did for the scoring one.
+
+**Appendix E renumbered in the Doc**, E.6 to E.5 and E.7 to E.6, closing the gap the deleted E.5 left: two `replaceAllText`
+requests scoped to the appendix tab, one occurrence each, no other paragraph of any tab touched. The appendix's three
+cross-references point at E.1, E.2 and E.4, all of them before the gap, so none needed changing. Markers unchanged at twelve ♄
+(five in the report, seven in the appendix) and no 🜸.
+
+**The quoted blocks in `PAPER_EDITS.md` had drifted, and nothing checks them.** `paper_marks.py` recomputes every number stated
+about a marked sentence but cannot see the Doc, so a quote of it goes stale silently. Checking all **16** blocks against the live
+tabs: the appendix's table labels had moved from the `3.x` series to `Ex` from the other side, so four references here and in
+`paper_marks.py` were stale, and are corrected (3.3 is E4, and after the renumber below 3.5 is E5 and 3.6 is E6). Two entries are about sentences that are no longer in the paper
+at all: entry 21's "unseen by every draw of every search", and the clause entry 20 records as having been fixed. D.5's paragraph
+has been rewritten from the other side into four sentences, which is why the last 🜸 is gone and why entry 22's cost sentence --
+still there verbatim, still ♄ -- is the only live mark in that section. Both entries are left standing rather than deleted,
+because a sentence that is gone from the live tab may have been moved rather than dropped, and deleting entry 20 or 21 would also
+retire their pins.
+
+**The captions were renumbered too, on instruction** ("do the captions too"). They ran E1, E2, E2, E4, E6, E8 -- a duplicate and
+three gaps -- and are now E1 to E6, one per section: three more `replaceAllText` requests in the appendix tab, one occurrence
+each. Nothing referred to them. Neither tab's prose cites a table of appendix E anywhere, and the appendix's own
+cross-reference list points at sections, so the only references to update were the four in this fork. Appendix E is the only
+letter whose captions now line up with its section numbers; A, B and F number theirs sequentially within the letter, which comes
+to the same thing only where every section has exactly one table.
+
+**Not done.** `Table B.3 Family C columns` (section B.3) is written with a dot and without the period that `Table B4.`,
+`Table B5.` and the rest carry. It is a style slip in a letter nothing asked about, so it is recorded here rather than changed.

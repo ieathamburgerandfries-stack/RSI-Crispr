@@ -128,6 +128,10 @@ CASES = [
     # byte-level gate. Both of these read stored rows and fit nothing, so they are cheap and exactly reproducible.
     dict(name="search-plateau", cmd=["sgrna.tuning.mix_ecoli", "--plateau"], writes=["search_plateau.csv"]),
     dict(name="lgb-vs-xgb-summary", cmd=["sgrna.compare.lgb_vs_xgb", "--parts", "summary"], writes=["lgb_vs_xgb.csv"]),
+    # `cost_repeats` measures, so its tables cannot reproduce bytes and the command that adds a model to one had no gate at all.
+    # What can be checked is the selection its configuration filter makes: this is the command the 13 December session was timed
+    # under, and the case fails if those names no longer pick out those two configurations and nothing else (`cost_repeats.plan`).
+    dict(name="cost-repeats-plan", cmd=["sgrna.cost.cost_repeats", "plan", "lgb045x", "cat167x"], stdout="cost_repeats_plan.txt"),
 ]
 
 

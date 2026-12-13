@@ -544,6 +544,8 @@ def run(chk):
             claim("[D18] an earlier Colab session: crisprHAL 2 on the card at 10,000 guides, ms per guide", float(q[-3]) / 10000, "0.0762")
     # fits on the laptop
     fit = pd.read_csv(OUT / "cost_repeats_fit.csv")
+    # Four commands, one session each, as in the scoring table: FACER's two models, BoostMEC's two, crisprHAL 2, and the two libraries of 13 December.
+    assert fit.session.nunique() == 4, "the fit table collects one session per command, not one session in all"
     FIT = {"FACER default": (10, "12.8", "81.5"), "FACER tuned": (5, "24.5", "132"), "BoostMEC, final fit": (5, "13.2", "46.0"), "BoostMEC, with its tree count": (5, "29.2", "181"), "crisprHAL 2": (3, "1,037", "9,617")}
     for m, (n_, w_, c_) in FIT.items():
         q = fit[fit.model == m]

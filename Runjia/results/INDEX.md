@@ -22,7 +22,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**508 files** in 23 groups.
+**509 files** in 23 groups.
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
 
@@ -572,6 +572,7 @@ Within a group the order is alphabetical.
 |---|---:|---|---|---|
 | `attribution_shap.csv` | 1.1 | receipt | — | picked_by, column, kind, closest_in_other_set, abs_corr |
 | `boostmec_shipped_image.txt` | 0.4 | receipt | — |  |
+| `cost_repeats_plan.txt` | 0.8 | cited | — |  |
 | `crisprhal_wide_window_f2.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f3.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f4.csv` | 0.2 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |

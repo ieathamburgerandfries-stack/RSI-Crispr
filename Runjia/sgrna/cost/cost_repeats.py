@@ -10,7 +10,8 @@ the width experiment (`crisprhal_wide_window_folds.csv`) are stored results, not
 
 Quiet means that nothing of ours runs at the same time (the commands are chained one after another by `cost_chain.sh`) and that the machine's one-minute load
 average is written next to every configuration (`load1_start`, `load1_end`; browsers and chat programs were open, nothing else). Each row carries the session it
-was timed in, and `cost_repeats_machine.json` the processor and library versions; all rows of one table come from one session.
+was timed in, and `cost_repeats_machine.json` the processor and library versions. A table collects the sessions that timed its models, one per command and four
+in each of the two files, because a model is added to a table by timing that model alone and never by re-timing the ones already in it (see `_only`).
 
     OMP_NUM_THREADS=1 python -m sgrna.cost.cost_repeats inference          # FACER, main environment
     .venv-crisprhal/bin/python -m sgrna.cost.cost_repeats hal              # crisprHAL 2, TensorFlow environment
@@ -28,12 +29,13 @@ Run:
     PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost_repeats hal_fit      # crisprHAL 2 fit times, three fits of about 17 minutes
     ./run_ext.sh sgrna.cost.cost_repeats featurisers      # original against array featurisers
     ./run_ext.sh sgrna.cost.cost_repeats summary          # print the distributions and the crisprHAL 2 / FACER ratios; writes nothing
+    ./run_ext.sh sgrna.cost.cost_repeats plan lgb045x cat167x   # which configurations `inference` and `fit` would time under those names; times nothing (the `--reproduce` case)
     ./run_ext.sh sgrna.cost.cost_repeats                  # no part, or an unknown one: prints this text
 
 Flags: none; the first command-line word selects the part (`sys.argv[1]`), and any further words restrict `inference` and `fit` to those
     configurations by member name (`inference lgb045x cat167x` times only the two libraries, into their own session, keeping every other
     model's rows -- the way BoostMEC and crisprHAL 2 entered these files from their own commands):
-    inference           FACER default (configuration `champion`), FACER tuned (`d099x`) and, from 12 December, the two other libraries at their 200-draw
+    inference           FACER default (configuration `champion`), FACER tuned (`d099x`) and, from 13 December, the two other libraries at their 200-draw
                         finalists (`lgb045x`, `cat167x`, the configurations appendix D.1 scores), as `latency._make_models` builds them (trained on random data of
                         the real width and tree count): the featurisers `base_fast.matrix_fast` and `a_flank_fast.build_matrix` on the first b curated guides, then the model;
                         batches b = 1, 100 and 10,000 with 300, 60 and 15 repeats
@@ -42,13 +44,15 @@ Flags: none; the first command-line word selects the part (`sys.argv[1]`), and a
                         same scores (atol 1e-5)
     hal                 crisprHAL 2 (the shipped WT-SPCAS9 Keras model) on random 378-nt contexts, one-hot encoded and predicted, with 200, 40 and 8 repeats at
                         batches 1, 100 and 10,000
-    fit                 FACER default (10 fits), tuned (5 fits) and, from 12 December, LightGBM `lgb045x` and CatBoost `cat167x` (5 fits each) on the
+    fit                 FACER default (10 fits), tuned (5 fits) and, from 13 December, LightGBM `lgb045x` and CatBoost `cat167x` (5 fits each) on the
                         training part of the first fold of a five-fold split with seed 41 (26,853 guides):
                         process CPU seconds and wall seconds per fit
     hal_fit             crisprHAL 2's published configuration (48 epochs, batch 1,024) fitted 3 times on the same training part, wall and process CPU seconds;
                         every thread TensorFlow chooses is used
     summary             per model and batch the number of repeats, median, mean, sd and 2.5% and 97.5% quantiles of the ms per guide, and crisprHAL 2 / FACER
                         time ratios (median and 95% range of 4,000 random pairings)
+    plan                the configurations `inference` and `fit` would time, both under the names given and unrestricted, and the message an unknown name gets;
+                        times nothing and writes nothing, which makes it the one part `./run_audit.sh --reproduce` can check (against `results/cost_repeats_plan.txt`)
 Environment: for `inference`, `hal` and `featurisers` the module sets OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, VECLIB_MAXIMUM_THREADS and MKL_NUM_THREADS to 1
     before importing anything (whatever the caller set); `hal` and `hal_fit` set TF_CPP_MIN_LOG_LEVEL to 3; environment variable EXT_OUT names the folder of
     every file below (default `Runjia/results`).
@@ -85,6 +89,10 @@ RESULTS = Path(os.environ.get("EXT_OUT") or RUNJIA / "results")          # EXT_O
 INF = RESULTS / "cost_repeats_inference.csv"
 FIT = RESULTS / "cost_repeats_fit.csv"
 REPS = {1: 300, 100: 60, 10_000: 15}
+SPEC = {"FACER default": "champion", "FACER tuned": "d099x",                     # label in the two tables -> configuration name, for `inference`
+        "LightGBM (lgb045x)": "lgb045x", "CatBoost (cat167x)": "cat167x"}
+FITS = (("FACER default", "champion", 10), ("FACER tuned", "d099x", 5),          # the same, with the number of fits, for `fit`
+        ("LightGBM (lgb045x)", "lgb045x", 5), ("CatBoost (cat167x)", "cat167x", 5))
 
 
 SESSION = time.strftime("%Y-%m-%d %H:%M")
@@ -118,14 +126,14 @@ def machine(extra: dict | None = None) -> dict:
     return info
 
 
-def _only(members):
-    """The configurations named after the part on the command line, or all of them when none are named.
+def _only(members, want=None):
+    """The configurations named after the part on the command line, or all of them when none are named (`want` overrides the command line, for `plan`).
 
     Adding a model to a table means timing that model, not re-timing the ones already in it: `inference lgb045x cat167x`
     times the two libraries into their own session and `save_*` keeps every other model's rows, which is how BoostMEC and
-    crisprHAL 2 got into these files from their own commands.
+    crisprHAL 2 got into these files from their own commands. An unknown name stops the command instead of timing nothing.
     """
-    want = set(sys.argv[2:])
+    want = set(sys.argv[2:]) if want is None else set(want)
     if not want:
         return members
     bad = want - set(members)
@@ -143,10 +151,8 @@ def inference():
     idx = pd.read_csv(config.INTERIM / "curated_guide_index.csv")
     idx["located"] = idx["located"].astype(bool)
     tables, vm = qct.load_tables(), featurise.load_v_mapping()
-    spec = {"FACER default": "champion", "FACER tuned": "d099x",
-            "LightGBM (lgb045x)": "lgb045x", "CatBoost (cat167x)": "cat167x"}
-    keep = _only(list(spec.values()))
-    models = _make_models({lab: [m] for lab, m in spec.items() if m in keep})
+    keep = _only(list(SPEC.values()))
+    models = _make_models({lab: [m] for lab, m in SPEC.items() if m in keep})
     machine()
     rows = []
     for lab, fns in models.items():
@@ -257,10 +263,8 @@ def fit():
     tr, va = next(iter(KFold(5, shuffle=True, random_state=41).split(np.arange(len(y)))))
     machine()
     rows = []
-    plan = (("FACER default", "champion", 10), ("FACER tuned", "d099x", 5),
-            ("LightGBM (lgb045x)", "lgb045x", 5), ("CatBoost (cat167x)", "cat167x", 5))
-    keep = _only([m for _, m, _ in plan])
-    for lab, member, reps in [t for t in plan if t[1] in keep]:
+    keep = _only([m for _, m, _ in FITS])
+    for lab, member, reps in [t for t in FITS if t[1] in keep]:
         specs = member_specs([member])
         for i in range(reps):
             l0 = load1()
@@ -330,6 +334,29 @@ def hal_fit(reps: int = 3):
         save_fit(rows)
 
 
+def plan():
+    """Which configurations the timed parts would run, printing and timing nothing: the one part of this module that can be reproduced.
+
+    `inference` and `fit` measure, so they cannot be checked against stored bytes, and before this part the command that added a model to a table
+    had no gate at all. What can be checked is the selection `_only` makes, which is what renaming a configuration would break -- silently, if an
+    unknown name were let through. `./run_audit.sh --reproduce --only cost-repeats` runs `plan lgb045x cat167x`, the selection the 13 December 2026
+    session was timed under, and fails if those names no longer pick out those two configurations and nothing else.
+    """
+    named = sorted(set(sys.argv[2:]))
+    print("cost_repeats plan: what the timed parts would run, timing nothing")
+    print("  named on the command line: " + (", ".join(named) if named else "(none, so every configuration)"))
+    for part, rows, note in (("inference", [(lab, m, "") for lab, m in SPEC.items()], "  batches " + ", ".join(f"{b} x {r} repeats" for b, r in REPS.items())),
+                             ("fit", [(lab, m, f", {r} fits") for lab, m, r in FITS], "")):
+        print(f"  {part}{note}")
+        members = [m for _, m, _ in rows]
+        for tag, sel in (("named", _only(members)), ("all", members)):
+            print(f"    {tag:5s} ({len(sel)})  " + "; ".join(f"{lab} -> {m}{rep}" for lab, m, rep in rows if m in sel))
+    try:
+        _only(list(SPEC.values()), {"nosuch"})
+    except SystemExit as exc:
+        print(f"  an unknown name is refused: {exc}")
+
+
 def summary():
     d = pd.read_csv(INF)
     g = d.groupby(["model", "batch"]).ms_per_guide
@@ -347,4 +374,5 @@ def summary():
 
 
 if __name__ == "__main__":
-    {"inference": inference, "featurisers": featurisers, "hal": hal, "fit": fit, "hal_fit": hal_fit, "summary": summary}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: print(__doc__))()
+    {"inference": inference, "featurisers": featurisers, "hal": hal, "fit": fit, "hal_fit": hal_fit, "summary": summary,
+     "plan": plan}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: print(__doc__))()

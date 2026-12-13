@@ -122,17 +122,17 @@ be separated from no transfer at all is not a baseline a difference can be measu
 > Family A was rebuilt at a genomic coordinate shifted by [equation] bp from the true cut site.
 <!-- quoted:end -->
 
-Table 3.3 under it is not a rebuild: that arm re-pairs the *stored* family A rows to a circularly shifted position, which is why
+Table E4 under it is not a rebuild: that arm re-pairs the *stored* family A rows to a circularly shifted position, which is why
 its smallest offset is 1 kb and it has no row below that. The rebuild-from-genome arm is the main text's Table 4. The offset itself is
 there, in an equation element, so only the description is wrong.
 
 **Suggested:** "Each guide was given the Family A row of a position shifted 1 kb or more along the chromosome, so that the column
 distributions and the autocorrelation are preserved and only the correspondence to the guide is broken."
 
-### Part 2, entry 14 — Appendix E.7: correct, and unreferenced
+### Part 2, entry 14 — Appendix E.6: correct, and unreferenced
 
 <!-- quoted:begin -->
-> Table 3.6. Controls
+> Table E6. Controls
 <!-- quoted:end -->
 
 Every number checks out against the teammates' files. Two things remain. The main text never mentions TSS orientation, recA, the
@@ -416,7 +416,7 @@ renumbering it belongs with rewriting the passage.
 `sgrna/build/a_flank_fast.py`, the only one of the **26** code files the appendix names that does not resolve: the other 25 all
 exist, 23 in the fork and two (`run_human_boundary.py`, `run_human_strand_audit.py`) in `Jacky/human-boundary/scripts/`. A typo in
 a file name is not a wrong claim, so it is listed here rather than marked in the Doc. Numbers that replaced numbers in cells that
-already existed -- Tables 5, 6 and 8 and Appendix Table 3.5
+already existed -- Tables 5, 6 and 8 and Appendix Table E5
 -- are measurements put there on instruction, so they carry no authorship and are left unmarked. Whole rows and columns added from
 this side are marked at their label or header, which is the only prose in them.
 

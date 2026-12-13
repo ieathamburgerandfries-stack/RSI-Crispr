@@ -11,7 +11,7 @@ seeds a source file holds, which library fitted it).
 
 Numbers quoted from the paper itself (a table cell, a sentence) sit in `<!-- quoted -->` blocks in `PAPER_EDITS.md` and are exempt from
 the document-token rule in `verify_numbers`, so they are not pinned here either: the defect being reported is that the paper says them.
-Three figures of the human arm (Appendix F.6.1 and F.6.3) and the five rows of Appendix E.7 come from the teammates' files, which the
+Three figures of the human arm (Appendix F.6.1 and F.6.3) and the five rows of Appendix E.6 come from the teammates' files, which the
 fork does not track; `PAPER_EDITS.md` quotes those from the paper and names the shared file, so nothing here reads them.
 
     ./run_ext.sh sgrna.paper.paper_marks
@@ -241,7 +241,7 @@ def run(chk) -> None:
     chk(P + "[13] published, protospacer-GC strata: family A's increment in the lowest stratum (0.20-0.40)", float(d.loc[0]), 0.1277, 4)
     chk(P + "[13]   in the 0.55-0.60 stratum, where it is smallest", float(d.loc[3]), 0.0460, 4)
     chk(P + "[13]   the stratum it is smallest in", float(int(d.idxmin())), 3, 0)
-    # the other three strata, which went into the paper's Table 3.5 as a new column on 7 December
+    # the other three strata, which went into the paper's GC strata table (Table E5) as a new column on 7 December
     for _st, _rng, _claim in ((1, "0.40-0.50", 0.0752), (2, "0.50-0.55", 0.0595), (4, "0.60-0.85", 0.0580)):
         chk(P + f"[13]   in the {_rng} stratum", float(d.loc[_st]), _claim, 4)
 

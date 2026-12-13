@@ -1,0 +1,9 @@
+cost_repeats plan: what the timed parts would run, timing nothing
+  named on the command line: cat167x, lgb045x
+  inference  batches 1 x 300 repeats, 100 x 60 repeats, 10000 x 15 repeats
+    named (2)  LightGBM (lgb045x) -> lgb045x; CatBoost (cat167x) -> cat167x
+    all   (4)  FACER default -> champion; FACER tuned -> d099x; LightGBM (lgb045x) -> lgb045x; CatBoost (cat167x) -> cat167x
+  fit
+    named (2)  LightGBM (lgb045x) -> lgb045x, 5 fits; CatBoost (cat167x) -> cat167x, 5 fits
+    all   (4)  FACER default -> champion, 10 fits; FACER tuned -> d099x, 5 fits; LightGBM (lgb045x) -> lgb045x, 5 fits; CatBoost (cat167x) -> cat167x, 5 fits
+  an unknown name is refused: cost_repeats: no such configuration here: ['nosuch']; this part times ['cat167x', 'champion', 'd099x', 'lgb045x']
