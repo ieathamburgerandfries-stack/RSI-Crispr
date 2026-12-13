@@ -66,6 +66,10 @@ report tab went from four ♄ to five because the sentence under Table 11 was ma
 The appendix stayed at seven although a mark was added to D.5's cost sentence this session (entry 22), so one appendix mark was
 resolved between sessions; which one is not identifiable from this side, because the marker goes when the sentence does.
 
+Read again at 15:10 on 13 December, after entry 22 was fixed: **eleven ♄**, five in the report tab and **six** in the appendix,
+and **no 🜸**. The appendix lost one because entry 22's sentence is now right and its mark was taken off with it, which is the
+only mark this side has ever removed. The six that remain are entries 19, 12, 14, 17, 16 and 4, in that order down the tab.
+
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
@@ -275,23 +279,23 @@ paired interval in every cell (cells and a header, which are corrected on instru
 under it was replaced. **Only the paragraph carries 🜸: it has to be rewritten in the authors' own voice.** Its measurements are
 recomputed on every audit and can stay.
 
-### Part 2, entry 22 — Appendix D.5: CatBoost's cost, measured on the wrong instrument (new, 13 December)
+### Part 2, entry 22 — Appendix D.5: CatBoost's cost, measured on the wrong instrument (new, 13 December; **fixed**)
 
 <!-- quoted:begin -->
-> As a cost comparison, CatBoost fits in 0.61×, scores a guide in 0.06× and stores in 0.14× the shipped model's cost.
+> As a cost comparison, CatBoost fits in 0.79×, scores a guide in 0.86× and stores in 0.14× the shipped model's cost.
 <!-- quoted:end -->
 
-The 0.14× storage ratio identifies *the shipped model* here as the tuned one, and on that baseline it is right. The other two are
-not. Scoring a guide is quoted from `cost_facer.csv`, which times **model prediction only**; Table 11 and the rest of the cost
-work are measured end to end, featurisation included, and featurisation dominates. On that instrument CatBoost scores a guide in
-0.86× at a batch of 100 and 0.88× at 10,000, not 0.06× -- the two harnesses disagree by about fifteenfold, and the sentence
-quotes the one that flatters CatBoost. The fit ratio is a fold-fit figure of a different session; re-timed beside the rest of
-Table 11 on 13 December it is 0.79×, not 0.61×. So the sentence reads as though CatBoost scores sixteen times more cheaply than
-the shipped model, when end to end it is a little cheaper than the tuned model and dearer than the frozen one.
+As first written the sentence read *0.61×*, *0.06×* and *0.14×*, and the three ratios were against three different things. The
+0.14× storage ratio identifies *the shipped model* as the tuned one, and on that baseline it was right. The other two were not.
+Scoring a guide was quoted from `cost_facer.csv`, which times **model prediction only**; Table 11 and the rest of the cost work
+are measured end to end, featurisation included, and featurisation dominates — the two harnesses disagree by about fifteenfold
+(15.3), and the sentence quoted the one that flatters CatBoost. The fit ratio was a fold-fit figure of a different session.
 
-**Suggested:** *CatBoost fits in 0.79× and stores in 0.14× the tuned model's cost, and scores a guide in 0.86× once featurisation
-is counted; on prediction alone, which is not how the pipeline is used, it is 0.06×.* Naming the instrument matters more than the
-number here, because every other cost figure in the paper is end to end.
+Fixed on 13 December by replacing the two numbers, so all three ratios are now CatBoost over the tuned model on the instrument
+every other cost figure in the paper uses: **0.79×** to fit, re-timed beside the rest of Table 11, and **0.86×** to score a
+guide end to end at the batch of 100 Table 11 is measured at (0.88× at 10,000). Nothing was reworded, and the ♄ on the sentence
+was taken off, which leaves **six** in the appendix. The old 0.06× stays pinned in `paper_marks` as the figure the model-only
+timer gives, because that is the ratio the sentence must not drift back to.
 
 ### Part 2, entry 21 — Appendix D.5: "unseen by every draw of every search" (new, 11 December)
 

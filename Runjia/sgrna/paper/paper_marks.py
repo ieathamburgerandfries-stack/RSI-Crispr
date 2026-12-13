@@ -453,23 +453,27 @@ def run(chk) -> None:
     chk(P + "[D.5]   twenty protospacer positions given as categorical columns", float(_cd.n_positional / 4), 22.0, 0)
     chk(P + "[D.5]   family A given to the narrow arms", float(_cd.n_flank_given_to_narrow), 348, 0)
 
-    # Entry 22: D.5's cost sentence. "The shipped model" is the tuned one -- its 0.14x storage ratio is the only one that
-    # identifies a baseline, and it only matches the tuned model. The 0.06x is `cost_facer.csv`, which times the model and
-    # nothing else; every other cost figure in the paper, Table 11 included, is the end-to-end path of `cost_repeats`.
+    # Entry 22 (fixed 13 December): D.5's cost sentence. "The shipped model" is the tuned one -- its 0.14x storage ratio was the
+    # only one of the three that identified a baseline, and it only matches the tuned model. The sentence used to say 0.61x for
+    # the fit (a fold-fit figure of another session) and 0.06x for scoring, the latter from `cost_facer.csv`, which times the
+    # model and nothing else; every other cost figure in the paper, Table 11 included, is the end-to-end path of `cost_repeats`,
+    # so the two numbers were replaced with that instrument's: 0.79x and 0.86x at the batch of 100 Table 11 is measured at. All
+    # three ratios are now CatBoost over the tuned model, which is what the sentence says. The old numbers stay checked below:
+    # 0.06x is kept as the figure the model-only timer gives, because that is the ratio the sentence must not drift back to.
     _rf22 = pd.read_csv(OUT / "cost_repeats_fit.csv").groupby("model").wall_seconds.median()
     _ri22 = pd.read_csv(OUT / "cost_repeats_inference.csv").groupby(["model", "batch"]).ms_per_guide.median()
     _sz22 = pd.read_csv(OUT / "model_size.csv").set_index("model").bytes_file
     _cf22 = pd.read_csv(OUT / "cost_facer.csv").set_index(["model", "batch"]).per_guide_ms
-    chk(P + "[D.5 entry 22] CatBoost over tuned FACER, fit (the sentence says 0.61x)",
+    chk(P + "[D.5 entry 22] CatBoost over tuned FACER, fit (the sentence says 0.79x)",
         float(_rf22["CatBoost (cat167x)"]) / float(_rf22["FACER tuned"]), 0.79, 2)
-    chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 100", 
+    chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 100 (the sentence says 0.86x)", 
         float(_ri22[("CatBoost (cat167x)", 100)]) / float(_ri22[("FACER tuned", 100)]), 0.86, 2)
     chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 10,000",
         float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)]), 0.88, 2)
-    chk(P + "[D.5 entry 22]   storage, the one ratio the sentence gets right",
+    chk(P + "[D.5 entry 22]   storage, the one ratio the sentence always got right",
         float(_sz22["CatBoost (cat167x)"]) / float(_sz22["FACER tuned"]), 0.14, 2)
     _mo22 = float(_cf22[("CatBoost (cat167x)", 10000)]) / float(_cf22[("tuned XGBoost (d099x)", 10000)])
-    chk(P + "[D.5 entry 22]   model only, batch 10,000: where the sentence's 0.06x comes from", _mo22, 0.057, 3)
+    chk(P + "[D.5 entry 22]   model only, batch 10,000: where the sentence's old 0.06x came from", _mo22, 0.057, 3)
     chk(P + "[D.5 entry 22]   the two harnesses disagree by",
         (float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)])) / _mo22, 15.3, 1)
 

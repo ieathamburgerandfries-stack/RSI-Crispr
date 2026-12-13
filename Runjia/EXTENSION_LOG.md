@@ -4241,3 +4241,19 @@ checks. The six pins I had added for the stricter reading were removed; the reas
 **Where A.1 belongs** (asked the same day): neither D.1 nor, mostly, the Methods. Three of its four sentences are already in the main text, the fourth -- NaN and
 median imputation -- is in no tab at all and belongs in the Methods as one clause, and D holds one section per model, so iRF's section is the wrong home for
 genome extraction. Written up at the end of `PAPER_EDITS.md`.
+
+**Entry 22 fixed, and the mid-sentence label lower-cased** (the user: "lowercase the untuned mid-sentence, then fix entry 22"). Draft 2's Conclusion now reads
+*untuned FACER*; the three *Untuned FACER* that remain in that tab are its two table labels and one sentence-initial use, so nothing else needed changing, and the
+report tab had no mid-sentence case to fix.
+
+D.5's cost sentence used to read "CatBoost fits in 0.61x, scores a guide in 0.06x and stores in 0.14x the shipped model's cost", and its three ratios were against
+three different things: the 0.14x is CatBoost over the tuned model and was right, the 0.61x was a fold-fit figure of another session, and the 0.06x came from
+`cost_facer.csv`, which times model prediction only, where Table 11 and every other cost figure in the paper are end to end with featurisation included. Fixed by
+replacing the two numbers with that instrument's -- **0.79x** to fit, re-timed beside the rest of Table 11, and **0.86x** to score a guide end to end at the batch
+of 100 Table 11 is measured at -- so all three ratios are now CatBoost over the tuned model. Nothing was reworded, which is the point: the defect was arithmetic
+and the sentence needed no new prose, so the paper stays human-written. The old 0.06x stays pinned in `paper_marks` as what the model-only timer gives, so the
+sentence cannot drift back to it, and the 15.3x disagreement between the two harnesses stays recorded.
+
+**The first mark this side has ever taken off.** The ♄ on that sentence was removed with the fix, because a mark on a sentence that is now right is worse than no
+mark. The appendix therefore goes from seven ♄ to **six** (entries 19, 12, 14, 17, 16 and 4), the report tab stays at **five**, and there are still no 🜸. Marks
+are only ever removed when the sentence they sit on has been corrected on instruction; a wording mark still waits for a person.
