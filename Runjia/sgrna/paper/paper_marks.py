@@ -20,9 +20,11 @@ Same idiom as `report_checks_R8`: `run(chk)` takes `chk(label, got, claimed, dec
 quoted digit); `got` is computed from a file, `claimed` is the value exactly as `PAPER_EDITS.md` writes it. Labels start 'paper marks: '
 and name the entry of Part 2 they belong to.
 
-An entry whose defect the paper has since fixed is taken out of `PAPER_EDITS.md` and becomes a row of its "Closed" table, which keeps the
-figures the entry rested on. Its checks stay here, marked `(closed)`, so those figures remain audited; entries 1, 4, 5, 6, 9, 10 and 13 are in
-that state since 7 December, the last three because the Doc now carries the numbers they were asking for.
+An entry whose sentence has been corrected or is gone leaves `PAPER_EDITS.md`'s outstanding list and becomes a row of its "Closed" table,
+which keeps the figures the entry rested on. Its checks stay here so those figures remain audited, and that row is what a label naming the
+entry number refers to. Closed as of 13 December: 2, 3, 5 to 10, 13 and 20 to 22, together with the written-from-this-side blocks whose labels
+are `[D.1]`, `[D.2]` and `[D.5]`. The labels `[1]`, `[4]`, `[12]`, `[16]`, `[18]` and `[19]` back entries that are still open: both tabs
+carried their marks when the Doc was last read on 13 December.
 Entries 15 to 17 were added on 8 December; 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A`, 17 quotes the paper only,
 and 16's are below.
 

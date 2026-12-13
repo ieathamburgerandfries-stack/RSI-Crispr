@@ -4257,3 +4257,40 @@ sentence cannot drift back to it, and the 15.3x disagreement between the two har
 **The first mark this side has ever taken off.** The ♄ on that sentence was removed with the fix, because a mark on a sentence that is now right is worse than no
 mark. The appendix therefore goes from seven ♄ to **six** (entries 19, 12, 14, 17, 16 and 4), the report tab stays at **five**, and there are still no 🜸. Marks
 are only ever removed when the sentence they sit on has been corrected on instruction; a wording mark still waits for a person.
+
+## 105. Appendix A.1 deleted into the Methods, and appendix A renumbered (13 Dec; the user: "delete A1 and merge it into methodology. bump the numbering for A appendices up, and also those D appendices affected")
+
+A.1 *Extraction of genomic sequence* was four sentences. Three were already in the main text: locating the 20-mer, the window lengths 50, 250, 500 and 1000nt, and the
+position-specific features from the immediate target site are all in the Methods paragraph that begins "In order to construct features associated with long-range genomic
+context", and the organism and accession are in the NCBI reference entry. The fourth was in no tab at all -- `impute`, `NaN` and `median` each counted zero in the report
+tab -- so it was moved verbatim, as one sentence, to sit directly after the mapping sentence: "Unlocated or incompletely decoded guides are input as NaN (Not a Number)
+and median-imputed inside the CSV." Applied to the report tab and Draft 2 in one request so the two stay identical (both paragraphs 898 characters before, 1,006 after);
+Draft 1 was left as sent, at 898. Nothing was reworded.
+
+The rest of A.1 was deleted and the section renumbered: **A.2, A.3 and A.4 are now A.1, A.2 and A.3**. The deletion was sent first, alone and under a revision guard, so
+the document never held two A.1 headings. Tables A1 and A2 keep their labels: the appendix numbers its A tables in one series, not by section, and A.1 held no table.
+
+**The provenance was kept rather than dropped.** A.1's "Codes used" and "Runtime artefacts" filenames were folded into the new A.1's own two lines, which is where
+section G's single cross-reference "(A.1)" already pointed, so that pointer still resolves and G needed no edit. Folding them in also dropped three bogus autolinks:
+`genome.py`, `qct.py` and `config.py` in the deleted line were linked to `http://genome.py` and the like, Google's autolinking of a bare filename, which no other
+"Codes used" line in the appendix carries.
+
+**Nothing in appendix D needed bumping, and that is a measured answer, not an assumption.** Every `A.<digit>` in all thirteen tabs was listed before the change and
+again after: three section headings and one pointer in G, and no section of D -- nor of B, C, E or F -- names an A subsection anywhere. D.1 to D.5 are untouched. The
+one numbering oddity in D is a style slip rather than a sequence one: `Table D.1.` has a dot where its sibling `Table D2.` does not, the same inconsistency as
+`Table B.3` against `Table B4`. It is a label question tied to rewriting that passage, so it was left alone and is recorded in `PAPER_EDITS.md`.
+
+The one wording consequence worth a person's eye: moved into the Methods, "inside the CSV" has no antecedent nearby, where in A.1 it followed the artefact list. The
+sentence was moved verbatim because the instruction was to replace, not to write, so the choice of noun is left to the authors.
+
+## 106. PAPER_EDITS.md cut back to outstanding work only (13 Dec; the user: "for paper edits, take out unnecessary history-keeping, don't list out every change ive already made")
+
+540 lines to 277. What went: nine chronological "read again at HH:MM" paragraphs that tracked the marker counts session by session, replaced by one current count; the whole 🜸 section, because the Doc has no 🜸 left; entries 20, 21 and 22; the record of the Draft 2 merge; and the record of what was done to A.1. All of it is history, and history belongs in this file.
+
+What stayed: the ten entries whose marks the Doc still carries (1, 4, 11, 12, 14, 15, 16, 17, 18, 19 -- eleven marks, entry 1 having two), the two Table 8 sections, the observations that are deliberately not marked, and the one thing left to decide.
+
+**The mechanism was already specified, and unimplemented.** `paper_marks.py`'s own header said a closed entry "is taken out of `PAPER_EDITS.md` and becomes a row of its 'Closed' table, which keeps the figures the entry rested on" -- but no such table had ever been written. It exists now, seven rows, and it is what makes the trim safe: `EXTENSION_LOG.md`, `PROGRESS_REPORT.md` and `paper_marks.py` all cite entries by number, and every label in `paper_marks` that names a closed entry (`[5]` to `[7]`, `[9]`, `[10]`, `[13]`, `[D.1]`, `[D.2]`, `[D.5]`, `[D.5 entry 22]`, `[draft 2]`) now resolves to a row rather than to a deleted section. No check was removed, so nothing lost its audit: still 204.
+
+That header was also wrong on a point of fact and is corrected: it listed entries **1 and 4 as closed since 7 December**, and both tabs carry their marks. It now names the closed set and says which labels back open entries.
+
+**One mistake worth recording, caught by checking rather than by care.** My first pass of the rewrite assembled the kept sections and silently dropped two of them -- "Table 8 -- the three rows that still carry no interval" and "Two bootstrapped pairs for Table 8's first row, and they disagree" -- because the variable holding them was built and never concatenated. The file went from 540 lines to 225 instead of 277, and both dropped sections were outstanding work, not history. It was found by listing the headings of the result and comparing them with `git show HEAD`'s, and the two sections were restored from HEAD by line range. The lesson is the cheap one: after rewriting a document wholesale, diff its section list against the version in git before trusting it.
