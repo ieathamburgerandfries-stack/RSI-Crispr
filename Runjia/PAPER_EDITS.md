@@ -10,16 +10,18 @@ Two markers are used in the Doc, and nothing else is ever written there from thi
 
 **Wording is never fixed from this side** (the user: "never fix the wording ones, only mark them out. the report needs to be
 human written"). Numbers, cells, rows and columns are corrected in the Doc when asked for; prose is marked and left for a person.
-A mark comes off only when the sentence it sits on has been corrected on instruction.
+A mark comes off only when the sentence it sits on has been corrected on instruction. The one route by which prose enters from
+this side is an instruction to write a named passage, and then it goes in carrying 🜸 so that a person rewrites it rather than
+inherits it: the three 🜸 in the Doc are all of that kind, and each is an entry below until it has been rewritten.
 
-The Doc carries **eleven ♄**, five in the report tab and six in the appendix, and **two 🜸**, both in the report tab. The teammate edits the Doc
+The Doc carries **ten ♄**, five in each live tab, and **three 🜸**: two in the report tab and one in the appendix. The teammate edits the Doc
 between sessions, so re-read both tabs before relying on an entry: one whose sentence no longer carries ♄ is done.
 
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## ♄ -- the eleven marks that remain
+## ♄ -- the ten marks that remain
 
 ### Entry 1 -- Table 12's first row, and the sentence under the table (two marks)
 
@@ -145,7 +147,7 @@ Changing the header for two of five rows is the one option that does not work.
 row's label onto one line -- **and put back on instruction the same day.** The cells themselves never changed: both still read `-`
 beside a maximum. If they are removed again while the cells stand, that is worth asking about rather than re-marking a third time.
 
-### Entry 25 -- Appendix D.2: the input-width runs are not crisprHAL 2 "as shipped"
+### Entry 25 -- Appendix D.2: the batch-256 clause was written from this side (one 🜸, no ♄)
 
 <!-- quoted:begin -->
 > Other tests (e.g. changing the input width) are run.
@@ -164,8 +166,22 @@ fails for the width sweep that the sentence immediately above it introduces.
 decline from 378 nt to 2,023 nt is measured at a constant batch and stands. What does not stand is reading any absolute score from
 those arms, or any lead over them, as a score against crisprHAL 2 as its authors ship it.
 
-**Suggested:** one clause in D.2 saying the width arms were trained at batch 256 for a memory reason, with the cost at 378 nt
-beside it, and a narrowing of "not re-tuned" to the runs where it is true.
+**This was done on instruction on 14 December, so the ♄ came off the sentence and a 🜸 went on what replaced it.** D.2 now
+reads, immediately after the "as shipped" sentence:
+
+<!-- quoted:begin -->
+> One exception: the input-width arms were trained at batch 256, not the published 1,024, because cuDNN cannot allocate the GRU
+> workspace at 2,023 nt and batch 1,024. At 378 nt, where both batches were run, the batch alone costs ρ 0.0161 (0.6810 against
+> 0.6971 on the same five folds), and 0.0131 on the whole-gene folds, so an absolute score from those arms, or a lead over them,
+> is not a comparison with crisprHAL 2 as its authors ship it; the decline across widths is paired at a constant batch and stands.
+<!-- quoted:end -->
+
+Every number in it is pinned under [25] below. The sentence it qualifies was left exactly as its author wrote it: the narrowing is
+done by the added sentence rather than by editing theirs, which is why the claim and its exception now sit side by side.
+
+**Still outstanding:** the words are not a person's. **Suggested:** rewrite it in the authors' voice and drop the 🜸 -- two facts
+have to survive the rewrite, the memory reason for the lower batch and the cost it carries, since without the second a reader has
+no way to tell that the width arms cannot be read against crisprHAL 2's published scores.
 
 ### Entry 26 -- Table 11 gained two rows and a decimal place, and Appendix G still names two files (one ♄, two 🜸)
 
