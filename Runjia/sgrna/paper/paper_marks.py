@@ -88,12 +88,12 @@ def run(chk) -> None:
     chk(P + "[1]   and behind every arm of its parts window and partition", float(fs[fs.part.isin(("window", "partition"))].seeds.min()), 3, 0)
     chk(P + "[1] Table 4 (genomic offsets): seeds behind the reach ladder", float(fs.loc["family A window shifted 1", "seeds"]), 3, 0)
     tm = pd.read_csv(OUT / "transfer_model.csv")
-    chk(P + "[1] Table 6 (transfer): fits by a library other than XGBoost", float((tm.model != "lightgbm").sum()), 0, 0)
+    chk(P + "[1] Table 7 (transfer): fits by a library other than XGBoost", float((tm.model != "lightgbm").sum()), 0, 0)
     hb = pd.read_csv(OUT / "folds_human_base_cv.csv")
-    chk(P + "[1] Table 7, random-row row (human): folds", float(len(hb)), 5, 0)
-    chk(P + "[1] Table 7, random-row row (human): seeds", float(hb.seed.nunique()), 1, 0)
+    chk(P + "[1] Table 8, random-row row (human): folds", float(len(hb)), 5, 0)
+    chk(P + "[1] Table 8, random-row row (human): seeds", float(hb.seed.nunique()), 1, 0)
     tw = pd.read_csv(OUT / "human_shape_ablation_twin.csv").set_index("arm")
-    chk(P + "[1] Table 7, guide-grouped row (human): folds",
+    chk(P + "[1] Table 8, guide-grouped row (human): folds",
         float(len(str(tw.loc["h_base", "fold_rho"]).split(";"))), 15, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
@@ -145,7 +145,7 @@ def run(chk) -> None:
     chk(P + "[9]     the one that does not is 1,000 nt (1 = yes)", float([W for W, v in _lead.items() if v[1] <= 0] == [1000]), 1, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 5 (closed: the paired row is in Table 6 now): the eSpCas9 retention percentage, with and without the guides the model trained on.
+    # Part 2, entry 5 (closed: the paired row is in Table 7 now): the eSpCas9 retention percentage, with and without the guides the model trained on.
     u = pd.read_csv(OUT / "transfer_esp_unseen_guides.csv").set_index(["arm", "scope"])["spearman"]
     esp = tm[(tm.source == "WT-SpCas9") & (tm.target == "eSpCas9") & (tm.arm == "base+a_flank")]
     loc = pd.read_csv(OUT / "transfer.csv")
@@ -214,9 +214,9 @@ def run(chk) -> None:
 
     # The teammate published a second bootstrap of the same two transfers on 9 December (`Jacky/human-boundary/results/
     # cross_kingdom_bootstrap.json`, which nothing else in the audit reads). It agrees with the fork on E. coli -> human and
-    # disagrees on human -> E. coli, where it excludes zero and the fork's interval does not -- the direction the paper's Table 8
+    # disagrees on human -> E. coli, where it excludes zero and the fork's interval does not -- the direction the paper's Table 9
     # and its discussion rest on. Pinned here so the disagreement cannot drift unnoticed; see PAPER_EDITS.md, "Two bootstrapped
-    # pairs for Table 8's first row".
+    # pairs for Table 9's first row".
     _jb = config.ROOT / "RSI-Crispr" / "Jacky" / "human-boundary" / "results"
     if (_jb / "cross_kingdom_bootstrap.json").is_file():
         import json
@@ -229,7 +229,7 @@ def run(chk) -> None:
         chk(P + "[16]   its interval excludes zero", float(_ck["human_to_ecoli"]["hi"] < 0), 1, 0)
         chk(P + "[16]   the fork's point for the same direction", float(kb.loc[h2e, "spearman"]), -0.0157, 4)
         chk(P + "[16]   they differ by", abs(float(_ck["human_to_ecoli"]["point"]) - float(kb.loc[h2e, "spearman"])), 0.0398, 4)
-        # the teammate's own aligned-flank run, which Table 8's three Family A rows come from, is the third figure for this quantity
+        # the teammate's own aligned-flank run, which Table 9's three Family A rows come from, is the third figure for this quantity
         _fa = pd.read_csv(_jb / "family_a_kingdom_transfer.csv").set_index("arm")
         chk(P + "[16]   their aligned-flank base arm, human -> E. coli", float(_fa.loc["base", "human_to_ecoli"]), -0.0101, 4)
         chk(P + "[16]   which is nearer the fork's figure than their own bootstrap is",
@@ -458,8 +458,8 @@ def run(chk) -> None:
     # Entry 22 (fixed 13 December): D.5's cost sentence. "The shipped model" is the tuned one -- its 0.14x storage ratio was the
     # only one of the three that identified a baseline, and it only matches the tuned model. The sentence used to say 0.61x for
     # the fit (a fold-fit figure of another session) and 0.06x for scoring, the latter from `cost_facer.csv`, which times the
-    # model and nothing else; every other cost figure in the paper, Table 11 included, is the end-to-end path of `cost_repeats`,
-    # so the two numbers were replaced with that instrument's: 0.79x and 0.86x at the batch of 100 Table 11 is measured at. All
+    # model and nothing else; every other cost figure in the paper, Table 12 included, is the end-to-end path of `cost_repeats`,
+    # so the two numbers were replaced with that instrument's: 0.79x and 0.86x at the batch of 100 Table 12 is measured at. All
     # three ratios are now CatBoost over the tuned model, which is what the sentence says. The old numbers stay checked below:
     # 0.06x is kept as the figure the model-only timer gives, because that is the ratio the sentence must not drift back to.
     _rf22 = pd.read_csv(OUT / "cost_repeats_fit.csv").groupby("model").wall_seconds.median()

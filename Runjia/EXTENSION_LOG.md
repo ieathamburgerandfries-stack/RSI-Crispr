@@ -4330,4 +4330,37 @@ The marks are untouched by all of this: **5** ♄ in the report, **6** in the ap
 
 **Still not done, and recorded in `PAPER_EDITS.md` rather than changed.** `Table 5.1: Window robustness results` sits between Tables 5
 and 6 in the main sequence. A sub-number is what a robustness check on Table 5's windows should have, so it reads as deliberate; giving
-it a number of its own would renumber 6 to 11 in three tabs. That is the authors' structural call, not a style slip.
+it a number of its own would renumber 6 to 11 in three tabs. That is the authors' structural call, not a style slip. (They made it the same day: §108.)
+
+## 108. Table 5.1 became Table 6 and the rest moved up one (14 Dec; the user: "make 5.1 into table 6 and bump the rest")
+
+**Eight `replaceAllText` requests in one batch, sent in descending order so that no replacement could be re-matched by a later one:**
+11 to 12, 10 to 11, 9 to 10, 8 to 9, 7 to 8, 6 to 7, then 5.1 to 6, and last `Tables 6 to 8` to `Tables 7 to 9`, the one range
+reference, which the singular searches never touch because `Tables 6` is not `Table 6`. **28** occurrences changed: 4, 5, 5, 4, 3, 3,
+3 and 1, each one predicted from an enumeration of every `Table <n>` in every tab made before the batch was built.
+
+**Four tabs, named by `tabsCriteria`, and one left out on purpose.** The report, the appendix, Draft 2 and the draft-material tab all
+carry the live numbering. **Draft 1 was excluded**: it has no Table 5.1 and its own captions run 1 to 11 without a gap, so bumping it
+would have opened one at 6 in the copy that was sent to the professor. It still reads 1 to 11, checked after the batch. The scratch
+tabs were excluded for the same reason -- one of them records a "Table 6" of its own.
+
+**What the read-back shows.** The report's and Draft 2's captions now run **1 to 12** in document order, no gap and no sub-number
+anywhere in any tab. The appendix's section G source list reads 1 to 12 in order, and its four prose pointers resolve: D.1 and E.1 to
+Table 10 (the published dataset), D.2 to Table 11 (existing predictors), F.3 to Table 9 of the report (bidirectional transfer). The
+draft-material tab's five resolve too -- Tables 3, 5, 7 to 9, 11 and 12. The **25** lettered appendix captions are untouched, and so are
+the marks: **5** ♄ in the report, **6** in the appendix, **5** in Draft 2, no 🜸.
+
+**No caption lost its formatting, and that was established before sending rather than after.** The report's and Draft 2's captions are
+three text runs with three styles each, so a match crossing a run boundary would have taken the first run's style for the whole span.
+Every match was checked for that first: all 28 lay inside a single run, because the style changes after the number, not inside it.
+
+**The fork's own references were bumped with the Doc, and a different paper's were not.** `PAPER_EDITS.md`: twelve references to Table
+8 became Table 9, three to Table 11 became Table 12, three `Tables 10 and 11` became `Tables 11 and 12`, one Table 10 became Table 11,
+and the list of cells that carry no authorship now reads `Tables 5, 7 and 9`. `paper_marks.py`: ten check labels and comments.
+`report_checks_R6.py`: three. The references to Noshay et al.'s own Tables 1, 2 and 3 in `report_checks_CIT.py`, `report_checks_R8.py`,
+`noshay_replicate.py`, `human_shape.py`, `human_baseline.py`, `genome_build.py` and `PROGRESS_REPORT.md` are another paper's tables and
+were left exactly as they were; each was read before being ruled out, rather than filtered by pattern.
+
+`PAPER_EDITS.md`'s quoted block for entry 17 now reads "used in Table 9 of report", which is what the appendix cell says after the
+batch -- a quoted block is the Doc's words, so it moves when the Doc does. **4,998** checks, 0 mismatches; no check changed value,
+since a table number appears in labels and prose only.

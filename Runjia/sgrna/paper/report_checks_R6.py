@@ -185,11 +185,11 @@ def run(chk):
     chk(P + "quiet-session wall-clock to fit a fold, FACER tuned, s", float(_rf["FACER tuned"]), 24.5, 1)
     chk(P + "quiet-session wall-clock to fit a fold, crisprHAL 2, s", float(_rf["crisprHAL 2"]), 1037, 0)
     chk(P + "  the ratio quoted in the lead and the table", float(_rf["crisprHAL 2"]) / float(_rf["FACER default"]), 81, 0)
-    # Table 11's two added rows (13 December session; the inference column is pinned as [D15] in paper_numbers_D).
+    # Table 12's two added rows (13 December session; the inference column is pinned as [D15] in paper_numbers_D).
     _sz = pd.read_csv(RES / "model_size.csv").set_index("model").bytes_file
     for _m, _w, _mb in (("LightGBM (lgb045x)", 21.4, 5.78), ("CatBoost (cat167x)", 19.4, 1.45)):
-        chk(P + f"Table 11, {_m}: wall-clock to fit a fold, s", float(_rf[_m]), _w, 1)
-        chk(P + f"Table 11, {_m}: stored model, MB", float(_sz[_m]) / 1e6, _mb, 2)
+        chk(P + f"Table 12, {_m}: wall-clock to fit a fold, s", float(_rf[_m]), _w, 1)
+        chk(P + f"Table 12, {_m}: stored model, MB", float(_sz[_m]) / 1e6, _mb, 2)
     # the forward pass alone is the case a user of the published feature matrix gets, so the tuned model's own ratio is quoted too
     _cf = pd.read_csv(RES / "cost_facer.csv").set_index(["model", "batch"]).per_guide_ms
     _ch = pd.read_csv(RES / "cost_crisprhal.csv").set_index("batch").per_guide_ms
