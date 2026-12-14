@@ -15,14 +15,14 @@ Two markers are used in the Doc, and nothing else is ever written there from thi
 to be human written"). Numbers, cells, rows and columns are corrected in the Doc when asked for; prose is marked and left for a
 person. A mark comes off only when the sentence it sits on has been corrected on instruction.
 
-Counted at 15:10 on 13 December: **eleven ♄**, five in the report tab and six in the appendix, and **no 🜸**. The teammate edits
+Counted on 14 December: **twelve ♄**, five in the report tab and seven in the appendix, and **no 🜸**. The teammate edits
 the Doc between sessions, so re-read both tabs before relying on an entry: one whose sentence no longer carries ♄ is done.
 
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## ♄ — the eleven marks that remain
+## ♄ — the twelve marks that remain
 
 ### Part 1, entry 1 — Table 12's first row, and the sentence under the table (two marks)
 
@@ -77,7 +77,7 @@ be separated from no transfer at all is not a baseline a difference can be measu
 > Family A was rebuilt at a genomic coordinate shifted by [equation] bp from the true cut site.
 <!-- quoted:end -->
 
-Table E4 under it is not a rebuild: that arm re-pairs the *stored* family A rows to a circularly shifted position, which is why
+Table S15 under it is not a rebuild: that arm re-pairs the *stored* family A rows to a circularly shifted position, which is why
 its smallest offset is 1 kb and it has no row below that. The rebuild-from-genome arm is the main text's Table 4. The offset itself is
 there, in an equation element, so only the description is wrong.
 
@@ -87,7 +87,7 @@ distributions and the autocorrelation are preserved and only the correspondence 
 ### Part 2, entry 14 — Appendix E.6: correct, and unreferenced
 
 <!-- quoted:begin -->
-> Table E6. Controls
+> Table S17. Controls
 <!-- quoted:end -->
 
 Every number checks out against the teammates' files. Two things remain. The main text never mentions TSS orientation, recA, the
@@ -187,6 +187,25 @@ sentence also points to, are in the same repository.
 **Suggested:** replace the URL with the shared repository's, and, if the intention was to publish a smaller tree for readers, say
 which repository holds the code and which holds the files.
 
+### Part 2, entry 23 — Appendix B.9: family I's column count does not follow from its own factors (new, 14 December)
+
+<!-- quoted:begin -->
+> Hence we get 9 × 2 × 2 × 4 + 24 = 152 columns under the prefix eng.shape.*.
+<!-- quoted:end -->
+
+The operators are equation objects, which a Doc read returns empty, so the quote above reconstructs them from the digits that do
+come back -- 9, 2, 2, 4 and then +24 = 152 -- and from what the module does. Read either way the sentence cannot reach its own
+total: no arrangement of 9, 2, 2 and 4 gives the 128 that +24 would need.
+
+The product is right and the term added to it is not. `features/i_shape.py` reads **nine** scales (ten in
+`dinucleotide_shape_scales.tsv`, with `stiff_roll` excluded as that file's own header says), takes the mean and the SD of each on
+**four** widths and **two** sides, which is the **144** the four factors give; it then adds the curvature proxy, one column per
+side and width, `eng.shape.curv.<side><width>`, which is **8** and not 24. 144 + 8 = **152**, the count Table S3 gives for family
+I, the number of feature columns the built `i_shape.csv` has, and the figure every family-I ablation in the appendix rests on. So
+the total is right and one term of the sum is wrong.
+
+**Suggested:** `+8` in place of `+24`, or drop the arithmetic and give the two parts in words.
+
 ## Table 9 — the three rows that still carry no interval
 
 The first row is bootstrapped; rows 2 to 4 are single fits, and the fork cannot give them an interval. The bootstrap resamples the
@@ -241,21 +260,61 @@ they skip when the teammates' clone is absent.
 
 ## Not marked in the Doc, and why
 
+**Two more typos, listed for the same reason.** Appendix D.5's second table gives the partial-least-squares row as **PLSt**,
+where the class is `pls` in `curated_models_protocol.csv` and PLS everywhere else. Appendix A.2 names the lookup table
+`Qct_lookup_tables.json`; the file is `qct_lookup_tables.json`, lower case, in both `models/resources/` and `sgrna/build/`. Neither
+is a wrong claim, and the code-file check behind entry 19 covers only the `.py` names, so neither would be caught by it.
+
+**Three captions sit below their tables and twenty-two above.** Tables S1, S10 and S11 are under theirs; every other caption in
+the appendix is over its table, which is also where a caption goes in the convention the numbering now follows. Moving a paragraph
+is not a replacement, so the three are listed rather than moved.
+
+**The appendix's reference list sits in the middle of it,** between section C and section D, while D, F and the rest cite works in
+it -- Browne et al. (2026) in D.2, Zarate et al. (2022) in D.3, UCSC in F.1, ENCODE in F.5.2. Nothing is missing from the list;
+it is where it sits that reads oddly.
+
+**Appendix D.5 and F.5.3 name no file,** where D.1 to D.3 and every other subsection of E and F name theirs. D.5's two tables come
+from `lgb_vs_xgb_confirm.csv`, `vs_crisprhal_espcas9.csv` and `curated_models_protocol.csv`, all three in `results/` and all pinned
+here, so that gap is one line away from closing. Table S24's four rows are harder: none of them is in any file of
+`Runjia/results/`, which was checked value by value, so a reader has nothing to go on but the appendix's closing sentence about the
+teammate's folders.
+
+**One figure is listed and none is cited.** The appendix's last section offers *Fig. 1: Illustration of workflow for development of
+FACER*; the report tab contains no "Fig." or "Figure" anywhere, so nothing in the text points at it.
+
+**crisprHAL 2's reproduction is quoted a digit short.** Appendix D.2 says the recreation reaches ρ 0.694 "against their published
+0.695", which reads as a gap of 0.001. The measured value is **0.6945**, which `PROGRESS_REPORT.md` quotes to four places and
+which the project's own sentence calls an exact reproduction of the published figure. The conclusion that follows it, "thus the
+recreation is faithful", is right either way.
+
+**Table S12 lists six families where Table S13 lists eleven,** and a reader cannot tell "not run" from "left out". The table is
+faithful to its file: `ablation_main.csv` holds exactly A, B, C, D, F and H plus their permuted controls, so E, G, I, J and K were
+never run on the published matrix. One clause would say so.
+
 **Not marked, and why.** `a_flank_fast.pyw` in appendix A.1's "Codes used" line (A.2's until A.1 was deleted on 13 December,
 and the line that absorbed the old A.1's filenames) is a one-character slip for
 `sgrna/build/a_flank_fast.py`, the only one of the **26** code files the appendix names that does not resolve: the other 25 all
 exist, 23 in the fork and two (`run_human_boundary.py`, `run_human_strand_audit.py`) in `Jacky/human-boundary/scripts/`. A typo in
 a file name is not a wrong claim, so it is listed here rather than marked in the Doc. Numbers that replaced numbers in cells that
-already existed -- Tables 5, 7 and 9 and Appendix Table E5
+already existed -- Tables 5, 7 and 9 and Appendix Table S16
 -- are measurements put there on instruction, so they carry no authorship and are left unmarked. Whole rows and columns added from
 this side are marked at their label or header, which is the only prose in them.
 
-## One thing to decide
+## Three things to decide
 
 The lowest flank-GC decile is computed twice, with different answers. The paper quotes a mean activity of -3.154 and a gap of about
 3.16 units, which is `signal_decile.csv` exactly; `PROGRESS_REPORT.md` quotes -3.09 and a gap of 3.10 [-3.37, -2.78] from a second
 module. Both are audited against their own file, so neither is stale -- the same quantity comes out slightly differently from two
 code paths, and the paper's figure is the one tied to the decile table it describes. Worth deciding which the project quotes, once.
+
+**Section C's table has no caption, and it is the only one in the appendix without one.** The numbering now runs S1 to S25 with no
+gap, so a caption added there takes S10 and moves the sixteen after it along by one -- one batch, and the kind of renumbering this
+file now records as routine. The caption itself is a sentence, so it is a person's to write.
+
+**Human baseline + A is quoted twice, as 0.4343 and as 0.4310.** F.5.3 measures its four stacks against "baseline + A (0.4343)",
+which agrees with Table S18's 0.434 and with F.5.1's +0.0525 over the 0.382 baseline; F.6.1's bacterial-champion column gives the
+same arm as 0.4310, on three seeds. The two are probably different protocols rather than a contradiction, but the appendix does not
+say so, and the file behind the first of them is not named.
 
 ## Closed
 
@@ -268,6 +327,6 @@ figures remain audited, and its row here is what those labels refer to.
 | 20 | Appendix D.5's closing sentence said a gain-based reading of the model "has not been measured ... and so is not claimed". It had been measured the same day, in `importance_model_pairs_lossless.csv` | corrected on instruction, 11 December. The clause now gives the three libraries agreeing at 0.64 over the pool, 0.62 over blocks and 0.31 column by column, plus a width-matched control that agrees more still. Checks under `[D.5]` |
 | 21 | Appendix D.5's "unseen by every draw of every search" was true of crisprHAL 2's eSpCas9 **labels** and false of its **guides**: 6,778 of its 11,898 test guides, 57.0%, are curated-cohort guides that every draw scored under their WT-SpCas9 labels | the sentence is no longer in the appendix. Its conclusion was never in doubt: no protocol leaks across its own split, and the three finalists had near-equal exposure, 202, 200 and 200 draws |
 | 22 | Appendix D.5's cost sentence gave CatBoost's three ratios against three different things -- 0.61× from a fold fit of another session, 0.06× from the model-only timer, 0.14× from the tuned model | fixed 13 December by replacing two numbers with the end-to-end harness's, 0.79× and 0.86×, so all three are now CatBoost over the tuned model. The ♄ came off with it. Checks under `[D.5 entry 22]`, which keeps the old 0.06× pinned so the sentence cannot drift back to it |
-| D.5's note, its roster and categorical-encoding paragraphs, and the whole of appendix D.6 (four marks) | written from this side on instruction, 10 and 11 December, and marked 🜸 so a person would rewrite them | the teammate rewrote them in their own words and the user removed D.6; no 🜸 remains anywhere in the Doc. Their figures stay pinned under `[D.5]`, `[D1]` and `[D2]` |
+| D.5's note, its roster and categorical-encoding paragraphs, and the whole of appendix D.6 (four marks) | written from this side on instruction, 10 and 11 December, and marked 🜸 so a person would rewrite them | the teammate rewrote them in their own words and the user removed D.6; no 🜸 remains anywhere in the Doc. Their figures stay pinned under `[D.5]`, `[S10]` and `[S11]` |
 | Draft 2's Conclusion: *default FACER*, and a double space in both tabs | the label its own Tables 11 and 12 use, and one space, 13 December. Its cost figures were checked first and were right: 81×, 19× and 92.92% less stored. Checks under `[draft 2]` |
 | Appendix A.1 *Extraction of genomic sequence* | deleted into the Methods, 13 December; A.2 to A.4 became A.1 to A.3 and the provenance was folded into the new A.1 |

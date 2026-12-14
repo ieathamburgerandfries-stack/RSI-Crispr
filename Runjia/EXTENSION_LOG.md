@@ -4364,3 +4364,65 @@ were left exactly as they were; each was read before being ruled out, rather tha
 `PAPER_EDITS.md`'s quoted block for entry 17 now reads "used in Table 9 of report", which is what the appendix cell says after the
 batch -- a quoted block is the Doc's words, so it moves when the Doc does. **4,998** checks, 0 mismatches; no check changed value,
 since a table number appears in labels and prose only.
+
+## 109. The appendix read again, its tables renumbered S1 to S25, and its duplicate section letter fixed (14 Dec; the user: "read through the appendix again and check for issues. standardise the numbering for tables, maybe to ACS convention")
+
+**What the numbering became, and on what authority.** The 25 lettered captions -- A1, A2, B1 to B7, D1, D2, E1 to E6 and F1 to F8 --
+are now **Table S1 to Table S25**, consecutive in order of appearance. That is what supporting-information tables are numbered in
+ACS and PNAS practice, with the "S" prefix restarting at 1 for each item type; I could not find ACS's own text prescribing it for
+tables, so it is the common convention rather than a cited rule, and the batch is one `replaceAllText` set to undo if the letters
+are wanted back. The main text keeps 1 to 12. The scheme it replaces was already broken in three ways: letter C had no table
+label at all, both D tables sat in subsection D.5, and letter B's seven spanned eleven subsections, so the letter never told a
+reader which section a table was in.
+
+**26 requests, one occurrence each, scoped by `tabsCriteria` to the appendix tab.** Every label was checked to sit inside a single
+text run before sending, so none could take a neighbouring run's style; the read-back shows S1 to S25 contiguous in document
+order, no lettered label left anywhere, and no S-label leaked into another tab. Nothing in any of the thirteen tabs referenced a
+lettered appendix table in prose -- each of the 25 occurred exactly once, as its own caption -- so the renumbering touched no
+cross-reference.
+
+**The 26th request fixed a duplicate section letter.** The appendix ran A, B, C, D, E, F, G, **G**: "G: Source files for the main
+tables" and then "G. Figures", which was also the only heading written with a dot instead of the colon the other seven use. It is
+now **"H: Figures"**. No tab references Appendix G or H; the report cites A, B, D, E and F, and never C or the last section.
+
+**The fork's references follow.** `PAPER_EDITS.md`: E4 to S15, E5 to S16, and E6 to S17 inside a quoted block, which is the Doc's
+own words and so moves with it. `paper_marks.py`: the check labels `[D1]` (20 checks) and `[D2]` (6), plus four comments.
+`reproduce.py`: one. Renaming those labels also removed a collision that had been there all along -- `paper_numbers_D.py` uses
+`[D1]` and `[D2]` for the report's **claim** numbers, which are a different thing entirely, and the two schemes had the same
+spelling.
+
+### What the read found
+
+**One wrong number, marked ♄ as entry 23.** Appendix B.9's family I arithmetic cannot reach its own total: the sentence's digits
+are 9, 2, 2, 4 and then +24 = 152, and no arrangement of the first four gives the 128 that +24 would need. `features/i_shape.py`
+reads **nine** scales (ten in `dinucleotide_shape_scales.tsv`, `stiff_roll` excluded as that file's header says), takes the mean
+and SD of each on four widths and two sides -- **144** columns -- then adds the curvature proxy, one column per side and width,
+which is **8**. 144 + 8 = **152**: Table S3's count for family I, and exactly what the built `i_shape.csv` holds, 153 columns of
+which one is the guide ID and **8** are `.curv.`. Seven checks under `[23]` pin it, derived from the module's constants so they
+run on a clone with no built features, and counted off the built file where it exists. The appendix now carries **7** ♄ and the
+report **5**, twelve in all, still no 🜸.
+
+**Nine more observations, listed in `PAPER_EDITS.md` rather than marked.** Two typos: **PLSt** for PLS in D.5's second table (the
+class is `pls` in `curated_models_protocol.csv`), and `Qct_lookup_tables.json` for `qct_lookup_tables.json` in A.2 -- the
+code-file check behind entry 19 covers only the `.py` names, so it would not catch either. Three captions (S1, S10, S11) sit below
+their tables where twenty-two sit above. The reference list sits between sections C and D while D, F and the rest cite works in
+it. D.5 and F.5.3 name no file, where D.1 to D.3 and every other subsection of E and F do; D.5's are
+`lgb_vs_xgb_confirm.csv`, `vs_crisprhal_espcas9.csv` and `curated_models_protocol.csv`, while Table S24's four rows are in no file
+of `results/` at all, checked value by value. One figure is listed in the last section and the report tab contains no "Fig." or
+"Figure" anywhere, so nothing cites it. D.2 quotes crisprHAL 2's reproduction as ρ 0.694 against a published 0.695, where the
+measured value is **0.6945** and `PROGRESS_REPORT.md` calls it an exact reproduction. Human baseline + A is quoted as **0.4343**
+in F.5.3 and **0.4310** in F.6.1's bacterial-champion column; the first agrees with Table S18's **0.434** and with F.5.1's
+**+0.0525** over a **0.382** baseline, and the two are probably different protocols rather than a contradiction. And Table S12
+lists six families where S13 lists eleven, which is faithful to `ablation_main.csv` -- it holds exactly A, B, C, D, F and H plus
+their permuted controls, so the other five were never run on the published matrix -- but a reader cannot tell that from the table.
+
+**Three things are now in the decisions section:** the flank-GC decile that two modules answer differently, section C's uncaptioned
+table (a caption there takes S10 and moves the sixteen after it along by one, and the caption itself is a person's sentence to
+write), and the two values for human baseline + A.
+
+**The read also produced four false positives, all caught before they were written down.** Missing `×` and `−` signs, the missing
+`Δ` in E.6's and F.4's cells, and the blank first header of Table S15 are all **equation objects**, which a Doc read returns
+empty; each was checked at run level, where the elements come back as `eq` exactly where the symbol belongs. The headings that
+look run together -- "F.4 GC mismatch autopsyTests whether..." and six like it -- are vertical tabs, which render as line breaks.
+This is the second session in which the equation artefact invented a defect, and the first in which it invented five; checking the
+element kinds costs one script and is now the first thing to do with any missing symbol.
