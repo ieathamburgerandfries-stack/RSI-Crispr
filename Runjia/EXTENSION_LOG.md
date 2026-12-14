@@ -4294,3 +4294,40 @@ What stayed: the ten entries whose marks the Doc still carries (1, 4, 11, 12, 14
 That header was also wrong on a point of fact and is corrected: it listed entries **1 and 4 as closed since 7 December**, and both tabs carry their marks. It now names the closed set and says which labels back open entries.
 
 **One mistake worth recording, caught by checking rather than by care.** My first pass of the rewrite assembled the kept sections and silently dropped two of them -- "Table 8 -- the three rows that still carry no interval" and "Two bootstrapped pairs for Table 8's first row, and they disagree" -- because the variable holding them was built and never concatenated. The file went from 540 lines to 225 instead of 277, and both dropped sections were outstanding work, not history. It was found by listing the headings of the result and comparing them with `git show HEAD`'s, and the two sections were restored from HEAD by line range. The lesson is the cheap one: after rewriting a document wholesale, diff its section list against the version in git before trusting it.
+
+## 107. The two table labels that broke the appendix's one rule, and "the CSV" (14 Dec; the user: "fix the table numberings too, and change CSV to feature matrix")
+
+**The rule the appendix actually follows.** Every lettered caption is `Table <letter><n>.` -- a sequential count inside the letter,
+not a copy of the subsection number. Letter B shows that plainly: its seven tables sit in subsections B.1, B.2, B.3, B.4, B.5, **B.7**
+and **B.11**, so the number after the letter counts tables, not sections. The whole set was listed before the change and again after:
+**25** captions, A1 to A2, B1 to B7, D1 to D2, E1 to E6 and F1 to F8, each appearing exactly once, with no gap and no duplicate inside
+any letter.
+
+**Two of the 25 were written against that rule, and both are now fixed.** `Table B.3 Family C columns` carried a dot its siblings do
+not and dropped the period they all end with; it sits in subsection B.3, which is how the subsection number came to be typed as the
+table label. `Table D.1.` had the dot that `Table D2.` lacks, with both tables in subsection D.5. Two `replaceAllText` requests, one
+occurrence each, matched on enough of the caption to be unique: they now read `Table B3.` and `Table D1.`. Nothing referred to either
+label anywhere -- every `Table <letter><n>` in all thirteen tabs was enumerated, and the appendix's cross-reference list in section G
+points at the numbered main-text tables only. The captions' runs all carried one style (Times New Roman, weight 400), checked before
+sending, so the replacement could not strip formatting; read-back confirms it did not.
+
+**The check labels were renamed with them.** `paper_marks.py` grouped these pins under `[D.1]` (**20** checks) and `[D.2]` (**6**),
+which pointed at the Doc's table labels and would now point at nothing -- worse, a reader grepping the Doc for "D.1" lands on section
+D.1, *Noshay et al.'s iRF*, which is the wrong place. They are `[D1]` and `[D2]`, and `[D.5]` keeps its dot because it names a section
+rather than a table, so the two kinds of label are now told apart by their spelling. Four prose comments in `paper_marks.py` and one in
+`reproduce.py` that named `Table D.1` were corrected with them. No check changed value.
+
+**"Inside the CSV" is now "inside the feature matrix",** in both the report and Draft 2 (one `replaceAllText`, 2 occurrences; Draft 1
+still carries the pre-merge paragraph and does not contain the sentence). This closes the one wording consequence §105 left for a
+person: the sentence lost its antecedent when A.1 was folded into the Methods, and "feature matrix" is what the artefact behind it is
+called everywhere else, `ecoli_feature_matrix.csv` included.
+
+**The appendix's other 12 CSVs were left alone, deliberately.** Eleven are `Runtime CSV: <family>.csv` provenance lines and one is
+F.4's "Refer to CSV file for full table"; each names a real `.csv` artefact, where "feature matrix" would be wrong. The only other
+occurrence in any tab is "R's CSV reader" in the draft-material tab, describing `predict.R`'s behaviour.
+
+The marks are untouched by all of this: **5** ♄ in the report, **6** in the appendix, **5** in Draft 2, and no 🜸 anywhere.
+
+**Still not done, and recorded in `PAPER_EDITS.md` rather than changed.** `Table 5.1: Window robustness results` sits between Tables 5
+and 6 in the main sequence. A sub-number is what a robustness check on Table 5's windows should have, so it reads as deliberate; giving
+it a number of its own would renumber 6 to 11 in three tabs. That is the authors' structural call, not a style slip.

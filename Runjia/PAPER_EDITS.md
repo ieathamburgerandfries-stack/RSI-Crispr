@@ -241,9 +241,10 @@ they skip when the teammates' clone is absent.
 
 ## Not marked in the Doc, and why
 
-**Table D.1 is a label, not a number in the appendix's own series.** The appendix numbers its tables by section, and section D has
-none, so there is no free number in that series to take. The label was chosen so that it cannot collide with an existing one;
-renumbering it belongs with rewriting the passage.
+**Table 5.1 is the one label outside the main sequence, and it reads as deliberate.** The report's tables run 1 to 11 with
+`Table 5.1: Window robustness results` between 5 and 6, which is what a sub-number is for: it tests the windows of Table 5. Giving
+it a number of its own would push 6 to 11 along by one in the report, the appendix and Draft 2, so it is a structural choice for the
+authors rather than a slip. The lettered captions of the appendix have no sub-numbers to match it against.
 
 **Not marked, and why.** `a_flank_fast.pyw` in appendix A.1's "Codes used" line (A.2's until A.1 was deleted on 13 December,
 and the line that absorbed the old A.1's filenames) is a one-character slip for
@@ -272,6 +273,6 @@ figures remain audited, and its row here is what those labels refer to.
 | 20 | Appendix D.5's closing sentence said a gain-based reading of the model "has not been measured ... and so is not claimed". It had been measured the same day, in `importance_model_pairs_lossless.csv` | corrected on instruction, 11 December. The clause now gives the three libraries agreeing at 0.64 over the pool, 0.62 over blocks and 0.31 column by column, plus a width-matched control that agrees more still. Checks under `[D.5]` |
 | 21 | Appendix D.5's "unseen by every draw of every search" was true of crisprHAL 2's eSpCas9 **labels** and false of its **guides**: 6,778 of its 11,898 test guides, 57.0%, are curated-cohort guides that every draw scored under their WT-SpCas9 labels | the sentence is no longer in the appendix. Its conclusion was never in doubt: no protocol leaks across its own split, and the three finalists had near-equal exposure, 202, 200 and 200 draws |
 | 22 | Appendix D.5's cost sentence gave CatBoost's three ratios against three different things -- 0.61× from a fold fit of another session, 0.06× from the model-only timer, 0.14× from the tuned model | fixed 13 December by replacing two numbers with the end-to-end harness's, 0.79× and 0.86×, so all three are now CatBoost over the tuned model. The ♄ came off with it. Checks under `[D.5 entry 22]`, which keeps the old 0.06× pinned so the sentence cannot drift back to it |
-| D.5's note, its roster and categorical-encoding paragraphs, and the whole of appendix D.6 (four marks) | written from this side on instruction, 10 and 11 December, and marked 🜸 so a person would rewrite them | the teammate rewrote them in their own words and the user removed D.6; no 🜸 remains anywhere in the Doc. Their figures stay pinned under `[D.5]`, `[D.1]` and `[D.2]` |
+| D.5's note, its roster and categorical-encoding paragraphs, and the whole of appendix D.6 (four marks) | written from this side on instruction, 10 and 11 December, and marked 🜸 so a person would rewrite them | the teammate rewrote them in their own words and the user removed D.6; no 🜸 remains anywhere in the Doc. Their figures stay pinned under `[D.5]`, `[D1]` and `[D2]` |
 | Draft 2's Conclusion: *default FACER*, and a double space in both tabs | the label its own Tables 10 and 11 use, and one space, 13 December. Its cost figures were checked first and were right: 81×, 19× and 92.92% less stored. Checks under `[draft 2]` |
 | Appendix A.1 *Extraction of genomic sequence* | deleted into the Methods, 13 December; A.2 to A.4 became A.1 to A.3 and the provenance was folded into the new A.1 |
