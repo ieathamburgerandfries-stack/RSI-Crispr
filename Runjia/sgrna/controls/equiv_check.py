@@ -18,8 +18,10 @@ Run:
 Flags:
     --fit-helper   record the fit helper instead of the featurisers, in `fit_helper_equivalence.csv`: `folds.fit` and `folds.boost` against the inline
       `XGBRegressor(**champion_params(seed))` fit that each experiment used to write out for itself, on the same 24,000/3,000 split, at four settings (the
-      champion at seeds 41 and 42, depth 5 on top of it, and 200 trees at a learning rate of 0.1 at seed 43), and the champion at three thread counts. The only
-      flag, and the two parts are kept apart because the featuriser part records timings, which do not reproduce between runs, and the report quotes them.
+      champion at seeds 41 and 42, depth 5 on top of it, and 200 trees at a learning rate of 0.1 at seed 43), and the champion at three thread counts; then the
+      settings of the seven models `interpret/importance._model` builds, read off the built objects, as a tripwire on that module's `OWN_SETTINGS` and on
+      `harness.evaluate._make`. The only flag, and the two parts are kept apart because the featuriser part records timings, which do not reproduce between runs,
+      and the report quotes them.
     (bare command)   rebuilds the base and family A matrices of the curated cohort with the array-based featurisers, compares them with the stored
   ones, fits the champion and d099x models (the selected tree count of each, from the stage-2 tuning table) on the first 24,000 guides with the stored
   features, predicts guides 24,000 to 26,999 from the stored and from the fast features, and writes the record. Importing the module does nothing; the work is in
@@ -31,7 +33,8 @@ Reads:   data/interim/expanded_X.npy and expanded_meta.json (the stored base mat
 Writes:  results/featuriser_equivalence.csv (columns item, value: name equality, NaN-pattern equality and largest absolute difference of the base and family A
          columns, the number of guides, milliseconds per guide of each featuriser, and the largest absolute prediction difference of each model)
          results/fit_helper_equivalence.csv, under --fit-helper (columns item, value: the settings compared, whether `folds.fit` and `folds.boost` match the
-         inline fit exactly, their largest absolute difference from it, and whether the champion predicts the same at n_jobs -1, 3 and 1)
+         inline fit exactly, their largest absolute difference from it, whether the champion predicts the same at n_jobs -1, 3 and 1, and nine rows for the model
+         factory: how many names it builds, and the tree counts, leaves and alphas of each)
 """
 import json
 import time
@@ -111,6 +114,25 @@ def fit_helper():
             dict(item="folds.fit and folds.boost: max abs prediction difference", value=worst),
             dict(item="champion prediction identical at n_jobs -1, 3 and 1",
                  value=float(all(np.array_equal(threads[0], q) for q in threads[1:])))]
+
+    # The model factory, read off the models it builds rather than off the source. `interpret/importance.py` used to construct these
+    # seven itself, five of them from a LightGBM block written out five times; it now calls `harness.evaluate._make` with three
+    # settings of its own on top. These rows are the settings that collapse could have moved, so a later edit to either the factory
+    # or `importance.OWN_SETTINGS` fails the audit instead of quietly changing `importance_model_*.csv`.
+    from ..interpret.importance import _model
+
+    names = ("xgboost", "lightgbm", "random_forest", "extra_trees", "ridge", "elastic_net", "catboost")
+    built = {n: _model(n, 41) for n in names}
+    gp = {n: m.get_params() for n, m in built.items()}        # CatBoost's get_all_params needs a fitted model; get_params does not
+    rows += [dict(item="model factory: names the importance run builds", value=float(len(built))),
+             dict(item="model factory: xgboost trees", value=float(gp["xgboost"]["n_estimators"])),
+             dict(item="model factory: lightgbm trees", value=float(gp["lightgbm"]["n_estimators"])),
+             dict(item="model factory: lightgbm leaves", value=float(gp["lightgbm"]["num_leaves"])),
+             dict(item="model factory: random_forest trees, this module's own setting", value=float(gp["random_forest"]["n_estimators"])),
+             dict(item="model factory: extra_trees trees, this module's own setting", value=float(gp["extra_trees"]["n_estimators"])),
+             dict(item="model factory: ridge alpha", value=float(gp["ridge"]["alpha"])),
+             dict(item="model factory: elastic_net alpha, this module's own setting", value=float(gp["elastic_net"]["alpha"])),
+             dict(item="model factory: catboost iterations", value=float(gp["catboost"]["iterations"]))]
     pd.DataFrame(rows).to_csv(OUT / "fit_helper_equivalence.csv", index=False)
     print(pd.DataFrame(rows).to_string(index=False))
 

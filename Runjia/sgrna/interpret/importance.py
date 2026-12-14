@@ -348,7 +348,12 @@ Flags:
 
 Other modules import `block_of(name)` (the block of a column name), `shap_importance(model, X, n_rows, seed, linear_std)` (mean |SHAP| per column, or None) and `kuncheva(a, b, n_total)`
 (chance-corrected overlap of two selections); the private `_models`, `_native`, `_shap`, `IS_TREE` and `_v_positions` are used by `compact_model` and `tuned_settings`. The importers are
-`harness/evaluate`, `interpret/mechanism`, `interpret/tuned_settings`, `interpret/interp_extra`, `interpret/compact_model` and `interpret/vs_crisprhal_interpret`.
+`harness/evaluate`, `interpret/mechanism`, `interpret/tuned_settings`, `interpret/interp_extra`, `interpret/compact_model`, `interpret/vs_crisprhal_interpret` and `controls/equiv_check`
+(for `_model`).
+
+Every model this module fits is built by `_model(name, seed)`, which is `harness.evaluate._make` with `OWN_SETTINGS` on top. Those are the three settings that predate the shared factory and
+that every stored number here was measured at -- the two forests at 200 trees rather than 400, the elastic net at alpha 0.001 rather than 0.05 -- declared in one place instead of written out
+again. `controls/equiv_check --fit-helper` records what the seven names come out as, so an edit to either side fails the audit rather than moving `importance_model_*.csv`.
 
 Reads:   data/interim/base_X.npy and base_meta.json (the published matrix, cached from data/raw/ecoli_feature_matrix.csv on first use),
          data/interim/features/a_flank.csv, data/interim/v_column_mapping.json (which guide position each indicator column V... stands for, through
@@ -550,12 +555,10 @@ def _permutation(model, X, y, idx, n_repeats: int = 3, seed: int = 0):
 
 def agreement(families=("a_flank",), seed: int = 41, n_splits: int = 3,
         n_features: int | None = None, verbose: bool = True):
-    import lightgbm as lgb
-    import xgboost as xgb
     from sklearn.model_selection import KFold
 
     from ..build.build_matrix import load_dataset
-    from ..harness.run_ablation import _impute, champion_params
+    from ..harness.run_ablation import _impute
 
     n_features = n_features or config.N_FEATURES
     X, y, names, _, _ = load_dataset(list(families), verbose=verbose)
@@ -570,13 +573,7 @@ def agreement(families=("a_flank",), seed: int = 41, n_splits: int = 3,
         X_tr, X_va = _impute(X[tr], X[va])
         y_tr, y_va = y[tr], y[va]
 
-        models = {
-            "xgboost": xgb.XGBRegressor(**champion_params(seed)),
-            "lightgbm": lgb.LGBMRegressor(
-                n_estimators=400, learning_rate=0.05, num_leaves=16,
-                max_depth=4, subsample=0.8, subsample_freq=1,
-                colsample_bytree=0.8, random_state=seed, n_jobs=-1, verbose=-1),
-        }
+        models = {name: _model(name, seed) for name in ("xgboost", "lightgbm")}
 
         gains, tops, perms = {}, {}, {}
         for name, m in models.items():
@@ -735,36 +732,28 @@ def pool_columns(pool: str, names, family_of, pool_seed: int = 41) -> np.ndarray
     return np.sort(np.concatenate([keep, extra]))
 
 
+# `harness.evaluate._make` is the one place the model settings live. Three of the names this module fits carry settings of their own,
+# from before that factory existed, and every number in `importance_model_pairs.csv`, `_methods.csv` and `_blocks.csv` was measured at them: the two forests
+# at 200 trees rather than 400, and the elastic net at alpha 0.001 rather than 0.05. They are declared here rather than written out
+# again, so the difference stays visible and the stored figures do not move. Everything else -- XGBoost at the champion's settings,
+# LightGBM, CatBoost, ridge -- is the factory's verbatim.
+OWN_SETTINGS = {"random_forest": dict(n_estimators=200), "extra_trees": dict(n_estimators=200), "elastic_net": dict(alpha=0.001)}
+
+
+def _model(name: str, seed: int):
+    """The model this module fits under `name`: the shared factory, with this module's own settings on top where it has them."""
+    from ..harness.evaluate import _make
+
+    m = _make(name, seed)[0]
+    return m.set_params(**OWN_SETTINGS[name]) if name in OWN_SETTINGS else m
+
+
 def _models(seed: int):
     """Four routes to a prediction: boosting, bagging, ordered boosting, linear."""
-    import lightgbm as lgb
-    import xgboost as xgb
-    from sklearn.ensemble import ExtraTreesRegressor, RandomForestRegressor
-    from sklearn.linear_model import ElasticNet, Ridge
-
-    from ..harness.run_ablation import champion_params
-
-    out = {
-        "xgboost": xgb.XGBRegressor(**champion_params(seed)),
-        "lightgbm": lgb.LGBMRegressor(
-            n_estimators=400, learning_rate=0.05, num_leaves=16, max_depth=4,
-            subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
-            random_state=seed, n_jobs=-1, verbose=-1),
-        "random_forest": RandomForestRegressor(
-            n_estimators=200, max_depth=None, min_samples_leaf=5,
-            max_features="sqrt", random_state=seed, n_jobs=-1),
-        "extra_trees": ExtraTreesRegressor(
-            n_estimators=200, max_depth=None, min_samples_leaf=5,
-            max_features="sqrt", random_state=seed, n_jobs=-1),
-        "ridge": Ridge(alpha=10.0, random_state=seed),
-        "elastic_net": ElasticNet(alpha=0.001, l1_ratio=0.5, random_state=seed,
-                                  max_iter=5000),
-    }
+    out = {name: _model(name, seed) for name in
+           ("xgboost", "lightgbm", "random_forest", "extra_trees", "ridge", "elastic_net")}
     try:
-        from catboost import CatBoostRegressor
-        out["catboost"] = CatBoostRegressor(
-            iterations=400, learning_rate=0.05, depth=4, random_seed=seed,
-            verbose=0, allow_writing_files=False)
+        out["catboost"] = _model("catboost", seed)
     except ImportError:
         pass
     return out
@@ -1179,12 +1168,10 @@ def _kind(name: str) -> str:
 def attribution(families=("a_flank",), seed: int = 41, n_features: int = 300,
         top: int = 50, verbose: bool = True,
         importance: str = "shap") -> pd.DataFrame:
-    import lightgbm as lgb
-    import xgboost as xgb
     from sklearn.model_selection import KFold
 
     from ..build.build_matrix import load_dataset
-    from ..harness.run_ablation import _impute, champion_params
+    from ..harness.run_ablation import _impute
 
     if importance not in ("native", "shap"):
         raise ValueError(f"unknown importance {importance!r}")
@@ -1201,13 +1188,7 @@ def attribution(families=("a_flank",), seed: int = 41, n_features: int = 300,
     # the question is what each one chooses when left to itself.
     fits = {}
     for tag in ("xgboost", "lightgbm"):
-        if tag == "xgboost":
-            sel = xgb.XGBRegressor(**champion_params(seed))
-        else:
-            sel = lgb.LGBMRegressor(n_estimators=400, learning_rate=0.05,
-                                    num_leaves=16, max_depth=4, subsample=0.8,
-                                    subsample_freq=1, colsample_bytree=0.8,
-                                    random_state=seed, n_jobs=-1, verbose=-1)
+        sel = _model(tag, seed)
         sel.fit(X_tr, y_tr)
         if importance == "shap":
             imp = shap_importance(sel, X_va, seed=seed)
@@ -1218,13 +1199,7 @@ def attribution(families=("a_flank",), seed: int = 41, n_features: int = 300,
             imp = np.asarray(sel.feature_importances_, dtype=float)
         order = np.argsort(imp)[::-1][:n_features]
 
-        if tag == "xgboost":
-            model = xgb.XGBRegressor(**champion_params(seed))
-        else:
-            model = lgb.LGBMRegressor(n_estimators=400, learning_rate=0.05,
-                                      num_leaves=16, max_depth=4, subsample=0.8,
-                                      subsample_freq=1, colsample_bytree=0.8,
-                                      random_state=seed, n_jobs=-1, verbose=-1)
+        model = _model(tag, seed)
         model.fit(X_tr[:, order], y_tr)
         pred = np.asarray(model.predict(X_va[:, order])).ravel()
         fits[tag] = dict(order=order, imp=imp,
@@ -1378,13 +1353,11 @@ def faithfulness(families=("a_flank",), models=("xgboost", "lightgbm"), seed: in
         n_splits: int = 3, tau: float = 0.7, depths=(1, 2, 3, 5),
         fixed=(20, 50, 100), reduced: bool = False, top_columns: int = 40,
         verbose: bool = True) -> pd.DataFrame:
-    import lightgbm as lgb
-    import xgboost as xgb
     from scipy.stats import spearmanr
     from sklearn.model_selection import KFold
 
     from ..build.build_matrix import load_dataset
-    from ..harness.run_ablation import _impute, champion_params
+    from ..harness.run_ablation import _impute
 
     X, y, names, _, family_of = load_dataset(list(families), verbose=verbose)
     if reduced:
@@ -1399,14 +1372,6 @@ def faithfulness(families=("a_flank",), models=("xgboost", "lightgbm"), seed: in
                          else (FAITH_OUT, FAITH_CLUSTERS_OUT))
     out_cols = FAITH_COLS_REDUCED_OUT if reduced else FAITH_COLS_OUT
 
-    def _make(kind):
-        if kind == "xgboost":
-            return xgb.XGBRegressor(**champion_params(seed))
-        return lgb.LGBMRegressor(
-            n_estimators=400, learning_rate=0.05, num_leaves=16, max_depth=4,
-            subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
-            random_state=seed, n_jobs=-1, verbose=-1)
-
     rows, cluster_rows, col_rows = [], [], []
     kf = KFold(n_splits=n_splits, shuffle=True, random_state=seed)
     for fold, (tr, va) in enumerate(kf.split(X), start=1):
@@ -1416,7 +1381,7 @@ def faithfulness(families=("a_flank",), models=("xgboost", "lightgbm"), seed: in
         rng = np.random.default_rng(seed + fold)
 
         for kind in models:
-            full = _make(kind)
+            full = _model(kind, seed)
             full.fit(X_tr, y_tr)
             imp = shap_importance(full, X_va, seed=seed)
             if imp is None:
@@ -1441,11 +1406,11 @@ def faithfulness(families=("a_flank",), models=("xgboost", "lightgbm"), seed: in
                                      share_of_total=float(imp[j] / imp.sum())))
 
             base_rho = float(spearmanr(
-                y_va, _make(kind).fit(X_tr, y_tr).predict(X_va)).statistic)
+                y_va, _model(kind, seed).fit(X_tr, y_tr).predict(X_va)).statistic)
 
             def _refit(drop_mask, label, k, n_dropped):
                 keep = np.where(~drop_mask)[0]
-                m = _make(kind)
+                m = _model(kind, seed)
                 m.fit(X_tr[:, keep], y_tr)
                 rho = float(spearmanr(y_va, m.predict(X_va[:, keep])).statistic)
                 rows.append(dict(fold=fold, model=kind, arm=label,

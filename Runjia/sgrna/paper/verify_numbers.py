@@ -375,6 +375,11 @@ def main():
     chk("fit helper: folds.fit and folds.boost identical to the inline fit", float(fh2["folds.fit and folds.boost: predictions identical to the inline fit"]), 1, 0)
     chk("fit helper: max abs prediction difference from it", float(fh2["folds.fit and folds.boost: max abs prediction difference"]), 0.0, 6)
     chk("fit helper: champion identical at n_jobs -1, 3 and 1", float(fh2["champion prediction identical at n_jobs -1, 3 and 1"]), 1, 0)
+    chk("model factory: names the importance run builds", float(fh2["model factory: names the importance run builds"]), 7, 0)
+    for _n, _v in (("xgboost trees", 400), ("lightgbm trees", 400), ("lightgbm leaves", 16), ("ridge alpha", 10.0), ("catboost iterations", 400)):
+        chk(f"model factory: {_n}", float(fh2[f"model factory: {_n}"]), _v, 1)
+    for _n, _v in (("random_forest trees", 200), ("extra_trees trees", 200), ("elastic_net alpha", 0.001)):
+        chk(f"model factory: {_n}, importance.py's own", float(fh2[f"model factory: {_n}, this module's own setting"]), _v, 3)
 
 
     em = de[de.arm == "tuned d099x, early-stopped"].groupby("n_train").rho.mean()

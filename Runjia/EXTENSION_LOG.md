@@ -4559,3 +4559,53 @@ six-estimator dict and once as a local `_make(kind)` that shadows the harness na
 definitions (`harness/folds`, `tuning/tune_ecoli`, `tuning/mix_ecoli`, `compare/topend`). Also worth knowing before that pass:
 `tune_ecoli.xgb_params(cfg, seed)` is itself `champion_params(seed)` updated with ten keys, so the thirteen tuned sites are already
 compatible with `boost(params=...)` -- the composition is the same dict.
+
+## 112. One model factory, and a stale result file it uncovered (14 December)
+
+`harness/evaluate._make(name, seed)` builds any of about a dozen model classes at the project's settings and returns
+`(model, needs_scale)`. `interpret/importance.py` never used it: it built its own, three times over -- a seven-estimator dict,
+two `if tag == "xgboost" ... else` pairs, and a local `_make(kind)` that shadowed the harness name -- with the canonical LightGBM
+block written out **five times** in the one module. Those five were the only verbatim copies of that block in the repository;
+every other LightGBM in the tree is parameterised and not a duplicate.
+
+**Three of the seven settings were not the factory's, and that is why this is not a straight collapse.** Read side by side, the
+module's random forest and extra-trees are **200** trees where the factory says 400, and its elastic net is **alpha 0.001** where
+the factory says 0.05. Collapsing them would have moved `importance_model_pairs.csv`, `_methods.csv` and `_blocks.csv`, which are
+cited. They are now declared in one `OWN_SETTINGS` dict and applied on top of the factory with `set_params`, so the difference is
+visible in one place instead of hidden in a second implementation, and nothing moves. Checked before the edit: for all **seven**
+names the factory plus `OWN_SETTINGS` constructs an object of the same class with an identical `get_params()` -- 40 parameters for
+XGBoost, 20 for LightGBM, 18 for each forest, 11 for the elastic net, 8 for ridge, 7 for CatBoost. Eight construction sites and
+sixteen dead imports went; `importance.py` is 35 lines shorter and holds no model literal at all.
+
+The static scan found two sites the hand pass missed -- `faithfulness` called the local `_make(kind)` twice more, once inside a
+nested `_refit` -- and named them as "name bound nowhere" and "call that does not fit". The settings are now pinned by
+`controls/equiv_check --fit-helper`, read off the built objects rather than the source, so an edit to either `_make` or
+`OWN_SETTINGS` fails the audit instead of quietly changing those files.
+
+**Not collapsed, with reasons.** `controls/rederive.py`'s LightGBM is a different model (no `num_leaves`, no subsampling,
+`config.N_ESTIMATORS` trees) and the module exists to reproduce result files whose producer was lost, so its settings are the lost
+producer's and must stay. `cost/cost.py`'s copy lives inside a string template executed in a clean subprocess, which is the point
+of the measurement -- importing the package there would change what is being timed. Everything else that mentions these classes is
+parameterised: `tune.py`, `panel.py`, `sample_complexity.py`, `boostmec.py`, `mix_ecoli.py`, `selector_grid.py`,
+`additivity_gam.py`, `latency.py`, `model_size.py`.
+
+### The gate found a result file that does not reproduce, and it is not from this change
+
+Re-running `--parts attribution --importance native` and diffing gave different bytes. The cause was run down rather than assumed:
+
+* Old and new construction, fitted on the same fold of the same matrix, give **bit-identical** `feature_importances_` and
+  predictions for both XGBoost and LightGBM, and two identical XGBoost constructions agree exactly, so the fit is deterministic.
+* The **pre-change file**, checked out from `HEAD` and run, writes the same two md5s as the changed file -- `19da1c94…` and
+  `44de0ffc…` -- and both differ from the stored `f2ba47ee…` and `45a1c244…`.
+
+So `attribution.csv` and `attribution_summary.csv` have not reproduced from this code for some time, independently of today. The
+LightGBM column of the summary is reproduced **exactly** (0.1382, 0.1163, 0.1729, 0.0619, 0.1803, 0.3304); only the XGBoost column
+moves, by up to 0.021 of a share -- the pattern a change in XGBoost's own gain accounting would leave, and the installed version is
+now 3.4.1. The stored files were restored rather than committed, because `attribution_summary.csv` is cited and `report_checks_R3`
+reads it: regenerating it would move report numbers on the back of a refactor, which is the one thing this pass was supposed not to
+do. **The discrepancy is recorded here and left for a decision**, since fixing it means either re-measuring that paragraph under
+the current XGBoost or pinning the version the figures were taken at.
+
+**Gate otherwise.** `attribution` is the only part of `importance.py` re-run; the rest of the module, and the three settings, rest
+on the parameter-level equivalence above plus the static scan. The costly parts (`models`, `faithfulness`, the SHAP arms) were not
+re-run.
