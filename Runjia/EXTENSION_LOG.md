@@ -4426,3 +4426,88 @@ empty; each was checked at run level, where the elements come back as `eq` exact
 look run together -- "F.4 GC mismatch autopsyTests whether..." and six like it -- are vertical tabs, which render as line breaks.
 This is the second session in which the equation artefact invented a defect, and the first in which it invented five; checking the
 element kinds costs one script and is now the first thing to do with any missing symbol.
+
+## 110. The reference list moved into the report, section C got a caption, and the kingdom transfer was replicated (14 December)
+
+Fourteen things were asked for in one message. What follows is each of them and what it took.
+
+**The appendix's reference list is now the report's.** The appendix carried 23 entries between sections C and D; the report carried
+10 at the end under `REFERENCES`. Seventeen of the 23 were not in the report, so those seventeen were inserted at their alphabetical
+positions among the report's ten -- nine `insertText` calls, highest index first so the earlier ones stayed valid -- and the whole
+range was then renumbered with one `createParagraphBullets`. The report's ten were never retyped, which is why none of them could be
+damaged in the move. The appendix's heading and all 23 entries were deleted in the same batch as the rest of the appendix work.
+The merged list is **27** entries: 23 + 10 is 33, and six are the same work cited in both places. The 34th would have been UCSC,
+which the report cited once as `(n.d.)` and the appendix twice as `(n.d.-a)` and `(n.d.-b)` for the assembly and the refGene track;
+the lettered pair was kept, and the report's one in-text `(... [UCSC], n.d.)` became `n.d.-a` so the citation still resolves. The
+first attempt at the merge dropped `(n.d.-b)`, because the dedupe key was 34 characters and both UCSC entries begin with the same
+30; lengthening the key to 70 fixed it. Read back: 27 bulleted paragraphs, alphabetical, matching the computed list character for
+character, and no `References` heading left in the appendix.
+
+**Section C's table has a caption, so the appendix is now S1 to S26.** It was the only labelled table in the appendix without one.
+The caption is the user's own wording. Because it takes S10, the sixteen captions from the old S10 up were each moved up one, in
+descending order; the old S10 had to be matched on its caption text rather than its label, since the new caption had already taken
+that string. All sixteen returned one occurrence, and the read-back is contiguous S1 to S26.
+
+**Appendix E.4's shift-null sentence was replaced,** not marked: the user asked for the suggested text. It said Family A was rebuilt
+at a coordinate shifted by *d* bp; it now says each guide was given the Family A row of a position shifted 1 kb or more along the
+chromosome, so the column distributions and the autocorrelation are preserved and only the correspondence to the guide is broken.
+The paragraph held an equation element, so it was deleted by range and reinserted rather than replaced by text match.
+
+**Two more subsections name their files.** Scanning all 37 subsections for a `File:`, `Files:`, `Codes used:` or `Runtime CSV:`
+line, or any file name at all, found five with none: D.4, D.5, F.2, F.5 and F.5.3. D.5 now names `lgb_vs_xgb_confirm.csv`,
+`vs_crisprhal_espcas9.csv` and `curated_models_protocol.csv`; D.4, which is the FACER build protocol, now names `train_model.py`,
+`design_guide.py` and `qct.py` with the three shipped artefacts they write. Both lines were inserted before their paragraph's own
+newline, so they would not inherit the bold of the heading below. F.5 and F.6 are bare parent headings with nothing of their own.
+F.2 and F.5.3 are left alone on instruction, there being nothing in the fork to point them at: Table S25's four rows are in no file
+of `Runjia/results/`, checked value by value, and Table S20's counts come from the human build, whose artefacts are the teammate's.
+
+**Table 5's purine and amino cells carry a real interval now.** They held `0 [-0.0006, +0.0002)` and `0 [-0.0006, +0.0006)`, which
+are the spans of each family's fourteen window estimates, under a caption promising 95% intervals. A span of fourteen point
+estimates cannot be converted into an interval for one of them: it is a different object, and here the narrower one. Each cell now
+gives the largest of its fourteen gains with that arm's own interval -- purine **+0.0002 [-0.0010, +0.0013]**, amino
+**+0.0006 [-0.0002, +0.0014]** -- both containing zero, which is the finding. Purine's fourteen gains span **0.0008** where one
+arm's interval is **0.0023** wide; amino's span **0.0013** against **0.0016**. The caption's mark came off, since every row now
+has what it claims.
+
+**The 412-column sentence got its interval,** `0.00003 [-0.0029, +0.0030]`, already pinned in `report_checks_R1`, and its mark
+came off with it.
+
+**Table 9's first row is the teammate's bootstrap,** on instruction: `-0.048 [-0.062, -0.033]` and `-0.056 [-0.073, -0.038]`, from
+`Jacky/human-boundary/results/cross_kingdom_bootstrap.json`. The appendix's F.3 bootstrap paragraph, which was marked for having no
+file, turned out to be quoting that file correctly all along and now names it; its mark came off too.
+
+**The replication: the disagreement is the column budget, for half of it.** The fork's own bootstrap of the same two transfers
+agrees on *E. coli* to human and not on human to *E. coli*, where it gives `-0.0157 [-0.0323, +0.0009]` against their `-0.0555`.
+One seed-41 fit per cell, 2,000 test-row resamples, run from the scratchpad and not stored: with the fork's 300-column budget,
+human to *E. coli* is **-0.0114 [-0.0283, +0.0057]**; fitting all **6,216** shared columns instead, **-0.0278 [-0.0448, -0.0107]**.
+That is half the distance to their figure and enough to put the interval below zero. The other direction hardly moves, **-0.0474**
+at 300 columns against **-0.0443** at all of them, which is why the two sides never disagreed about it. Their file reports
+`n_shared_features` 6216 and no selection step, so this is consistent with it; the script that wrote the file is not in the shared
+repository, so the remaining half cannot be read off the tree.
+
+**The lowest flank-GC decile has one value, and the two quotations differ by where the edge goes.** Recomputed from the same
+arrays: 30,203 genic guides, an exact tenth of 3,020.3, and a decile edge at a flank GC of 0.444. `flank_signal.decile` uses
+`searchsorted(side="right")`, which puts the guides sitting exactly on the edge into the second decile and leaves **2,981** in the
+first, mean **-3.154**; the hypotheses modules use `f <= quantile(f, 0.10)`, which keeps them, giving **3,086** and **-3.091**. The
+**105** guides between the two cuts are all on the edge, and their mean label is **-1.261** -- far above either figure, which is the
+whole of the **0.063** between them. An equal-count cut of 3,020 falls between the two at -3.129. All three intervals are about
+**0.416** wide, so nothing in the paper turns on the choice; the reproduced interval for the paper's own cut matches
+`signal_decile.csv` to the digit, so the bootstrap behind it is the module's own.
+
+**The first mark's row is the frozen baseline, not XGBoost's defaults.** `models/facer_default.json` is 400 trees, depth 4,
+learning rate 0.05, subsample 0.8, colsample 0.8 and a 300-column budget. Five of the library's ten settings differ from that --
+and only five: writing *six* in `paper_marks.py` and auditing it in the same edit caught the error immediately, the sixth being the
+column budget, which is not a library setting. So *Untuned* overstates it exactly as *Default* did.
+
+**`PAPER_EDITS.md` was rewritten without its history.** The `Closed` table, the dates on each entry, the "(new, N December)" tags
+and every sentence about what an entry used to say are gone: they are in this log and in the Doc's own history. What is left is
+six open entries, Table 9's missing intervals, what is deliberately not marked, and one thing to decide. Entry numbers were kept,
+because `paper_marks.py` labels its checks with them.
+
+**Marks: eleven down to seven,** three in the report and four in the appendix. Four came off because the sentence they sat on was
+corrected on instruction (E.4, Table 5's caption, the 412-column sentence, F.3's bootstrap paragraph) and one because the control
+experiments it asked for are in Draft 2 (Table S18). Two typos were fixed in passing: `PLSt` to `PLS`, and `Qct_lookup_tables.json`
+to its real lower-case name.
+
+`paper_marks.py` grew from 211 checks to 237: the new Table 5 cells, the decile reconciliation, and which configuration
+`facer_default` is. The entry numbers in the check labels are unchanged.

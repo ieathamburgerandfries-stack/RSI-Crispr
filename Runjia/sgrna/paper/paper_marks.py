@@ -20,17 +20,17 @@ Same idiom as `report_checks_R8`: `run(chk)` takes `chk(label, got, claimed, dec
 quoted digit); `got` is computed from a file, `claimed` is the value exactly as `PAPER_EDITS.md` writes it. Labels start 'paper marks: '
 and name the entry of Part 2 they belong to.
 
-An entry whose sentence has been corrected or is gone leaves `PAPER_EDITS.md`'s outstanding list and becomes a row of its "Closed" table,
-which keeps the figures the entry rested on. Its checks stay here so those figures remain audited, and that row is what a label naming the
-entry number refers to. Closed as of 13 December: 2, 3, 5 to 10, 13 and 20 to 22, together with the written-from-this-side blocks whose labels
-are `[S10]`, `[S11]` and `[D.5]`. The labels `[1]`, `[4]`, `[12]`, `[16]`, `[18]` and `[19]` back entries that are still open: both tabs
-carried their marks when the Doc was last read on 14 December.
-Entries 15 to 17 were added on 8 December; 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A`, 17 quotes the paper only,
-and 16's are below.
+`PAPER_EDITS.md` lists only what is still outstanding, so most labels here no longer have an entry beside them: an entry leaves that file
+once its sentence has been corrected, and its checks stay here so the figures it rested on remain audited. The labels that an open entry still
+back open entries are `[1]`, `[4]`, `[19]` and `[23]`. Six entries are open, carrying seven marks, three in the report tab and four in the
+appendix as the Doc read on 14 December; the two without a label of their own are 11, whose figures are the kingdom-transfer ones pinned under
+`[16]`, and 17, which quotes the paper only. Every other label pins a figure whose sentence is now right, which is a reason to keep checking it,
+not to stop. Entry 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A` rather than here, and the lowest flank-GC decile,
+quoted differently by the paper and by PROGRESS_REPORT, is reconciled under the label `[decile]`.
 
-The one 🜸 entry is the opposite case: its note and table were written into appendix D.4 from this side on 10 December, on instruction, so
+The one 🜸 entry is the opposite case: its note and table were written into appendix D.4 from this side, on instruction, so
 their figures *are* the paper's and are pinned here anyway -- the passage is to be rewritten by a person, and the rewrite must not change what
-the numbers say. The checks labelled `[S10]` cover both of its columns, the three comparison statistics the note quotes, and the search depth
+the numbers say. The checks labelled `[S11]` cover both of its columns, the three comparison statistics the note quotes, and the search depth
 each row claims.
 
 The cohort and protocol behind each number, because the same value recurs for different quantities:
@@ -46,7 +46,8 @@ The cohort and protocol behind each number, because the same value recurs for di
                 (`folds_human_base_cv.csv`, `folds_human_base_plus_a_flank.csv`) against twin-grouped folds, 3 seeds x 5
                 (`human_shape_ablation_twin.csv`)
     kingdom     the columns the E. coli and human matrices share, champion settings, test rows resampled 2,000 times
-                (`kingdom_transfer_boot.csv`)
+                (`kingdom_transfer_boot.csv`), against the teammate's own bootstrap over all 6,216 shared columns, which is what
+                Table 9's first row now quotes (`Jacky/human-boundary/results/cross_kingdom_bootstrap.json`)
 
 Run:
     ./run_ext.sh sgrna.paper.paper_marks      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
@@ -57,11 +58,14 @@ Reads:   results/ (the fork's): ablation_main.csv, ablation_paper_folds_summary.
          flank_window_tune_summary.csv, folds_human_base_cv.csv, folds_human_base_plus_a_flank.csv, gc_strata_ablation.csv,
          human_shape_ablation_twin.csv, kingdom_transfer_boot.csv, lgb_vs_xgb.csv, lgb_vs_xgb_confirm.csv, mix_cat_stage1.csv,
          mix_lgb_stage1.csv, shift_null.csv, transfer.csv, transfer_esp_unseen_guides.csv, transfer_model.csv, tune_stage1.csv
-         Also data/interim/features/i_shape.csv, where the features have been built: entry 23 counts its columns as well as deriving them.
+         Also hypotheses_h2_curve.csv, hypotheses_followup_concentration.csv and signal_decile.csv for the decile reconciliation,
+         models/facer_default.json for which configuration the frozen baseline is, and data/interim/features/i_shape.csv, where the
+         features have been built: entry 23 counts its columns as well as deriving them.
 Writes:  nothing.
 """
 from __future__ import annotations
 
+import json
 import pandas as pd
 
 from .. import config
@@ -88,6 +92,17 @@ def run(chk) -> None:
     chk(P + "[1] Table 5 (flank composition): seeds behind the GC window sweep, three since 7 December", float(fs.loc["gc W=250", "seeds"]), 3, 0)
     chk(P + "[1]   and behind every arm of its parts window and partition", float(fs[fs.part.isin(("window", "partition"))].seeds.min()), 3, 0)
     chk(P + "[1] Table 4 (genomic offsets): seeds behind the reach ladder", float(fs.loc["family A window shifted 1", "seeds"]), 3, 0)
+    # Which configuration the "Untuned FACER" row of Tables 11 and 12 is: the frozen baseline that ships as
+    # `models/facer_default.json`, not XGBoost's own defaults. Five of the library's ten settings differ (depth, learning
+    # rate, trees, subsample and colsample), and the 300-column budget beside them is not a library setting at all.
+    _fd = json.loads((OUT.parent / "models" / "facer_default.json").read_text())["settings"]
+    _lib = dict(max_depth=6, learning_rate=0.3, n_estimators=100, subsample=1.0, colsample_bytree=1.0,
+                min_child_weight=1, reg_lambda=1.0, reg_alpha=0.0, gamma=0.0, max_bin=256)
+    chk(P + "[1] facer_default settings that differ from XGBoost's library defaults",
+        float(sum(_fd[k] != v for k, v in _lib.items())), 5, 0)
+    chk(P + "[1]   and the settings the library would have agreed on", float(sum(_fd[k] == v for k, v in _lib.items())), 5, 0)
+    for _k, _v in (("n_estimators", 400), ("max_depth", 4), ("learning_rate", 0.05), ("nf", 300)):
+        chk(P + f"[1]   the frozen baseline's {_k}", float(_fd[_k]), _v, 3)
     tm = pd.read_csv(OUT / "transfer_model.csv")
     chk(P + "[1] Table 7 (transfer): fits by a library other than XGBoost", float((tm.model != "lightgbm").sum()), 0, 0)
     hb = pd.read_csv(OUT / "folds_human_base_cv.csv")
@@ -220,7 +235,6 @@ def run(chk) -> None:
     # pairs for Table 9's first row".
     _jb = config.ROOT / "RSI-Crispr" / "Jacky" / "human-boundary" / "results"
     if (_jb / "cross_kingdom_bootstrap.json").is_file():
-        import json
 
         _ck = {t["name"]: t for t in json.loads((_jb / "cross_kingdom_bootstrap.json").read_text())["transfers"]}
         chk(P + "[16] teammate's bootstrap, E. coli -> human: the point", float(_ck["ecoli_to_human"]["point"]), -0.0479, 4)
@@ -244,7 +258,7 @@ def run(chk) -> None:
     chk(P + "[13] published, protospacer-GC strata: family A's increment in the lowest stratum (0.20-0.40)", float(d.loc[0]), 0.1277, 4)
     chk(P + "[13]   in the 0.55-0.60 stratum, where it is smallest", float(d.loc[3]), 0.0460, 4)
     chk(P + "[13]   the stratum it is smallest in", float(int(d.idxmin())), 3, 0)
-    # the other three strata, which went into the paper's GC strata table (Table S16) as a new column on 7 December
+    # the other three strata, which went into the paper's GC strata table (Table S17) as a new column on 7 December
     for _st, _rng, _claim in ((1, "0.40-0.50", 0.0752), (2, "0.50-0.55", 0.0595), (4, "0.60-0.85", 0.0580)):
         chk(P + f"[13]   in the {_rng} stratum", float(d.loc[_st]), _claim, 4)
 
@@ -259,10 +273,43 @@ def run(chk) -> None:
         chk(P + f"[18]   the smallest of their gains", float(_f.gain.min()), _lo, 4)
         chk(P + f"[18]   the largest", float(_f.gain.max()), _hi, 4)
         chk(P + f"[18]   arms whose own interval excludes zero", float(((_f.gain_lo > 0) | (_f.gain_hi < 0)).sum()), 0, 0)
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # The lowest flank-GC decile, quoted twice with different answers (the paper -3.154, PROGRESS_REPORT.md -3.09 and a
+    # deficit of -3.10). It is one statistic on one support: both cuts run over the same 30,203 genic guides, and they
+    # differ only in whether the guides sitting exactly on the decile edge are in or out. `flank_signal.decile` uses
+    # searchsorted(side="right"), which puts them in the second decile; the hypotheses modules use f <= quantile(f, 0.10),
+    # which keeps them. Recomputed from the same arrays on 14 December, the 103 guides on the edge average -1.261, far
+    # above either figure, which is the whole of the 0.063 between them; an equal-count cut of 3,020 falls between the
+    # two at -3.129 [-3.331, -2.920]. All three intervals are about 0.42 wide, so no reading turns on the choice.
+    _de = pd.read_csv(OUT / "signal_decile.csv")
+    _cv = pd.read_csv(OUT / "hypotheses_h2_curve.csv"); _cv = _cv[_cv.kind == "pooled"].sort_values("bin")
+    _cc = pd.read_csv(OUT / "hypotheses_followup_concentration.csv").iloc[0]
+    chk(P + "[decile] the paper's cut: guides in the lowest decile", float(_de.n.iloc[0]), 2981, 0)
+    chk(P + "[decile]   PROGRESS_REPORT.md's cut, same quantity", float(_cv.n.iloc[0]), 3086, 0)
+    chk(P + "[decile]   guides the two cuts disagree about, all of them on the edge", float(_cv.n.iloc[0] - _de.n.iloc[0]), 105, 0)
+    chk(P + "[decile]   an exact tenth of the support both of them run over", float(_de.n.sum()) / 10, 3020.3, 1)
+    chk(P + "[decile]   and the other cut's support, so the same guides", float(_cv.n.sum()), 30203, 0)
+    chk(P + "[decile] the paper's mean label there", float(_de.mean_label.iloc[0]), -3.154, 3)
+    chk(P + "[decile]   PROGRESS_REPORT.md's", float(_cv.mean_label.iloc[0]), -3.091, 3)
+    chk(P + "[decile]   so the two differ by", float(_cv.mean_label.iloc[0] - _de.mean_label.iloc[0]), 0.063, 3)
+    chk(P + "[decile]   against the width of the paper's own interval", float(_de.hi.iloc[0] - _de.lo.iloc[0]), 0.416, 3)
+    chk(P + "[decile]   the deficit PROGRESS_REPORT.md quotes beside it", float(_cc.deficit), -3.103, 3)
+
     _w = _pa[_pa.arm == "purine W=400"].iloc[0]
     chk(P + "[18] curated: the widest single arm, purine at 400 nt", float(_w.gain), -0.0006, 4)
     chk(P + "[18]   lower end", float(_w.gain_lo), -0.0017, 4)
     chk(P + "[18]   upper end", float(_w.gain_hi), 0.0004, 4)
+    # Corrected on 14 December: each cell now gives the largest of the fourteen gains with that arm's own 95% interval,
+    # so the caption's claim holds for every row. A span of fourteen point estimates is not an interval for one of them,
+    # and here it is the narrower object: purine's fourteen gains span 0.0008 while one arm's interval is about 0.0023 wide.
+    for _fam, _g, _lo, _hi in (("purine", 0.0002, -0.0010, 0.0013), ("amino", 0.0006, -0.0002, 0.0014)):
+        _f = _pa[_pa.arm.str.startswith(_fam)]
+        _b = _f.loc[_f.gain.idxmax()]
+        chk(P + f"[18] Table 5, {_fam}: the largest of the fourteen gains, which the cell now gives", float(_b.gain), _g, 4)
+        chk(P + f"[18]   its own lower end", float(_b.gain_lo), _lo, 4)
+        chk(P + f"[18]   its own upper end, so the interval contains zero", float(_b.gain_hi), _hi, 4)
+        chk(P + f"[18]   the span of the fourteen, which the cell used to give", float(_f.gain.max() - _f.gain.min()), 0.0008 if _fam == "purine" else 0.0013, 4)
+        chk(P + f"[18]   against the width of that one arm's interval", float(_b.gain_hi - _b.gain_lo), 0.0023 if _fam == "purine" else 0.0016, 4)
 
     # ------------------------------------------------------------------------------------------------------------------------------
     # Part 2, entry 12: Appendix E.4's table cannot be a rebuild at 1 bp -- it re-pairs stored rows, so it starts at 1 kb.
@@ -307,7 +354,7 @@ def run(chk) -> None:
         chk(P + "[23]   built file: of them curvature", float(sum(".curv." in c for c in _cols)), 8, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # The 🜸 entry: Table S10 and the note of appendix D.5, restructured on 10 December to one table with a withheld-genes
+    # The 🜸 entry: Table S11 and the note of appendix D.5, restructured on 10 December to one table with a withheld-genes
     # column and a transfer column, each carrying the paired difference against the shipped fit. The matched-folds column
     # and the cat015 row are gone from the Doc, so the statistics that belonged to them are no longer pinned here -- a
     # pin for a number a document has stopped making is a pin that cannot fail, which is worse than none.
@@ -318,47 +365,47 @@ def run(chk) -> None:
     for name, label, claimed, lo_, hi_ in (("FACER tuned (refit)", "XGBoost (tuned, 202 draws)", 0.7215, 0.7078, 0.7349),
                                            ("lgb045x", "LightGBM (tuned, 200 draws)", 0.7221, 0.7086, 0.7356),
                                            ("cat167x", "CatBoost (tuned, 200 draws)", 0.7229, 0.7088, 0.7367)):
-        chk(P + f"[S10] withheld CONFIRM genes: {label}", float(lc.loc[name, "rho"]), claimed, 4)
-        chk(P + "[S10]   low end of its own interval", float(lc.loc[name, "rho_lo"]), lo_, 4)
-        chk(P + "[S10]   high end of its own interval", float(lc.loc[name, "rho_hi"]), hi_, 4)
+        chk(P + f"[S11] withheld CONFIRM genes: {label}", float(lc.loc[name, "rho"]), claimed, 4)
+        chk(P + "[S11]   low end of its own interval", float(lc.loc[name, "rho_lo"]), lo_, 4)
+        chk(P + "[S11]   high end of its own interval", float(lc.loc[name, "rho_hi"]), hi_, 4)
     for name, d_, lo_, hi_ in (("lgb045x", 0.0005, -0.0009, 0.0021), ("cat167x", 0.0013, -0.0009, 0.0037)):
-        chk(P + f"[S10]   {name} against the shipped fit, paired", float(lc.loc[name, "d_vs_first"]), d_, 4)
-        chk(P + "[S10]     low end", float(lc.loc[name, "d_lo"]), lo_, 4)
-        chk(P + "[S10]     high end, so the interval contains zero", float(lc.loc[name, "d_hi"]), hi_, 4)
+        chk(P + f"[S11]   {name} against the shipped fit, paired", float(lc.loc[name, "d_vs_first"]), d_, 4)
+        chk(P + "[S11]     low end", float(lc.loc[name, "d_lo"]), lo_, 4)
+        chk(P + "[S11]     high end, so the interval contains zero", float(lc.loc[name, "d_hi"]), hi_, 4)
     # the transfer column, new on 10 December: the same three models on crisprHAL 2's eSpCas9 split
     le = pd.read_csv(OUT / "vs_crisprhal_espcas9.csv").set_index("arm")
     for name, label, claimed in (("tuned XGBoost (d099x)", "XGBoost (tuned, 202 draws)", 0.8107),
                                  ("LightGBM (lgb045x)", "LightGBM (tuned, 200 draws)", 0.8090),
                                  ("CatBoost (cat167x)", "CatBoost (tuned, 200 draws)", 0.8081)):
-        chk(P + f"[S10] crisprHAL 2 eSpCas9 split: {label}", float(le.loc[name, "rho"]), claimed, 4)
+        chk(P + f"[S11] crisprHAL 2 eSpCas9 split: {label}", float(le.loc[name, "rho"]), claimed, 4)
     for name, d_, lo_, hi_ in (("LightGBM (lgb045x)", -0.0017, -0.0028, -0.0006),
                                ("CatBoost (cat167x)", -0.0026, -0.0043, -0.0010)):
-        chk(P + f"[S10]   {name} against the shipped fit, paired", float(le.loc[name, "d_vs_ref"]), d_, 4)
-        chk(P + "[S10]     low end", float(le.loc[name, "ref_lo"]), lo_, 4)
-        chk(P + "[S10]     high end, below zero, which is what the note turns on", float(le.loc[name, "ref_hi"]), hi_, 4)
+        chk(P + f"[S11]   {name} against the shipped fit, paired", float(le.loc[name, "d_vs_ref"]), d_, 4)
+        chk(P + "[S11]     low end", float(le.loc[name, "ref_lo"]), lo_, 4)
+        chk(P + "[S11]     high end, below zero, which is what the note turns on", float(le.loc[name, "ref_hi"]), hi_, 4)
     # what the note says the deeper search bought, by the same construction report_checks_R7 uses
     _cbk = pd.read_csv(OUT / "mix_cat_stage1.csv").groupby(["draw", "k"]).rho.mean().groupby("draw").max()
-    chk(P + "[S10] the note: what the extra 170 draws were worth on the development folds",
+    chk(P + "[S11] the note: what the extra 170 draws were worth on the development folds",
         float(_cbk.max() - _cbk[_cbk.index.isin([f"cat{i:03d}" for i in range(30)])].max()), 0.0021, 4)
     # and the three cost ratios it quotes, each against the shipped fit
     _l10 = (lambda c: c[c.batch == 10000].set_index("model").per_guide_ms)(pd.read_csv(OUT / "cost_facer.csv"))
     _msz = pd.read_csv(OUT / "model_size.csv").set_index("model").bytes_file
     _fs = pd.read_csv(OUT / "lgb_vs_xgb_folds.csv").groupby("model").fit_seconds.mean()
-    chk(P + "[S10]   CatBoost fit time, as a share of the shipped fit's",
+    chk(P + "[S11]   CatBoost fit time, as a share of the shipped fit's",
         float(_fs["cat167x"] / _fs["FACER tuned (refit)"]), 0.61, 2)
-    chk(P + "[S10]   ... its time to score a guide", float(_l10["CatBoost (cat167x)"] / _l10["tuned XGBoost (d099x)"]), 0.06, 2)
-    chk(P + "[S10]   ... its bytes on disk", float(_msz["CatBoost (cat167x)"] / _msz["FACER tuned"]), 0.14, 2)
+    chk(P + "[S11]   ... its time to score a guide", float(_l10["CatBoost (cat167x)"] / _l10["tuned XGBoost (d099x)"]), 0.06, 2)
+    chk(P + "[S11]   ... its bytes on disk", float(_msz["CatBoost (cat167x)"] / _msz["FACER tuned"]), 0.14, 2)
     for f_, claimed in (("tune_stage1.csv", 202), ("mix_lgb_stage1.csv", 200), ("mix_cat_stage1.csv", 200)):
-        chk(P + f"[S10] draws the row labels claim: {f_}", float(pd.read_csv(OUT / f_).draw.nunique()), claimed, 0)
+        chk(P + f"[S11] draws the row labels claim: {f_}", float(pd.read_csv(OUT / f_).draw.nunique()), claimed, 0)
     # All three rows now claim the same depth, so all three need a second stage: the finalist is the draw with the
     # highest mean rho across seeds 42-44 at its own best tree count, the rule that reproduces lgb045x from LightGBM's file.
-    chk(P + "[S10]   searches with a second stage, one per row",
+    chk(P + "[S11]   searches with a second stage, one per row",
         float(sum((OUT / f_).exists() for f_ in ("tune_stage2.csv", "mix_lgb_stage2.csv", "mix_cat_stage2.csv"))), 3, 0)
     for f_, name in (("mix_lgb_stage2.csv", "lgb045x"), ("mix_cat_stage2.csv", "cat167x")):
         _s2 = pd.read_csv(OUT / f_)
-        chk(P + f"[S10]   and the finalist that rule picks from {f_}: {name}",
+        chk(P + f"[S11]   and the finalist that rule picks from {f_}: {name}",
             float(_s2.groupby(["draw", "k"]).rho.mean().groupby("draw").max().idxmax() == name), 1, 0)
-    chk(P + "[S10]   the tree count behind the CatBoost row",
+    chk(P + "[S11]   the tree count behind the CatBoost row",
         float(pd.read_csv(OUT / "mix_cat_stage2.csv").query("draw == 'cat167x'").groupby("k").rho.mean().idxmax()), 2400, 0)
 
     # Appendix D.6 and the table that was then its Table D.2 (a property removed per row) were taken out of the Doc by the user on 12 December:
@@ -384,11 +431,11 @@ def run(chk) -> None:
                                   ("pls", "PLS", 0.6452, 0.0074),
                                   ("elastic_net", "Elastic net", 0.6365, 0.0079),
                                   ("knn", "k-nearest neighbours", 0.6016, 0.0093)):
-        chk(P + f"[S11] {_label}", float(_d2.loc[_m, "spearman"]), _rho, 4)
-        chk(P + "[S11]   ... its sd over the three seeds", float(_d2.loc[_m, "spearman_sd"]), _sd, 4)
-    chk(P + "[S11] rows in the table, which is every class this protocol covers", float(len(_d2)), 10, 0)
-    chk(P + "[S11]   ... every one of them on three seeds", float((_d2.n_seeds == 3).all()), 1, 0)
-    chk(P + "[S11]   ... and on one arm, so the rows are comparable", float(_d2.arm.nunique()), 1, 0)
+        chk(P + f"[S12] {_label}", float(_d2.loc[_m, "spearman"]), _rho, 4)
+        chk(P + "[S12]   ... its sd over the three seeds", float(_d2.loc[_m, "spearman_sd"]), _sd, 4)
+    chk(P + "[S12] rows in the table, which is every class this protocol covers", float(len(_d2)), 10, 0)
+    chk(P + "[S12]   ... every one of them on three seeds", float((_d2.n_seeds == 3).all()), 1, 0)
+    chk(P + "[S12]   ... and on one arm, so the rows are comparable", float(_d2.arm.nunique()), 1, 0)
 
     # The sentence D.5 ends on, corrected on instruction on 11 December and marked ♄: it used to say a gain-based
     # reading had not been measured on the lossless representation, which the 11 December ladder had made false.
