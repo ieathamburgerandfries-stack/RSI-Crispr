@@ -60,40 +60,14 @@ PYTHONPATH=. python -m sgrna.design.family_a_table --genome genome.fasta --out f
 
 For a mammalian genome run one chromosome at a time and add `--linear`.
 
-Does family A help in another organism? `python -m sgrna.compare.family_a_by_organism` prints the held-out gain from the stored runs: +0.161 ρ in *E. coli* SpCas9 down to +0.023 on human data, positive in all 15 folds of each of the four cross-validated cases.
-
 These steps were run from a clean export of the tracked files with every other third-party package made unimportable, so the five packages above are all they need (step 6: numpy and pandas). The `pip install` line was not re-run; its versions are those of the environments the steps ran in.
 
 ### What the score means, and what it does not
 
 The score is FACER's prediction of the *E. coli* screen's cutting score (higher cuts more). It ranks guides within a site; it is not a probability of cutting. It is validated for SpCas9 in *E. coli* and one other bacterium (*C. rodentium*); it is not for eukaryotes, whose guide rules differ. There is no off-target model: `sites sharing the seed` is a coarse count of NGG sites sharing the 12 PAM-proximal nucleotides.
 
-## Reproduce the research
+## Next
 
-[`Runjia/README.md`](Runjia/README.md) is the step-by-step guide from here: rebuild the features and the shipped models from the raw data (two minutes), reproduce the headline numbers, rerun the comparisons with crisprHAL 2, BoostMEC and Noshay et al.'s iRF, and run the audit that recomputes every number the report quotes. It lists the raw inputs, which are other people's published data and are not in this repository.
-
-## What is in the repository
-
-```
-Runjia/
-├── sgrna/        the pipeline, by function: build, features, harness, tuning, cohorts, controls, interpret, compare, cost, design, paper
-├── models/       the two shipped models (facer, facer_default) and the lookup tables they need
-├── results/      every tracked result file, in one flat folder
-├── colab/        the GPU runs that had to happen on Colab
-└── run_ext.sh, run_audit.sh      run any module with the environment it needs; the audit
-```
-
-| read | for |
-|---|---|
-| [`Runjia/PROGRESS_REPORT.md`](Runjia/PROGRESS_REPORT.md) | the claims, with the evidence and the limit of each |
-| [`Runjia/CODE_MAP.md`](Runjia/CODE_MAP.md) | a tour of the code and every module, by the report section it supports |
-| [`Runjia/results/INDEX.md`](Runjia/results/INDEX.md), [`RESULTS.md`](Runjia/results/RESULTS.md) | every result file with the module that wrote it; each claim with its file and command |
-| [`Runjia/EXTENSION_LOG.md`](Runjia/EXTENSION_LOG.md) | the working record: what was tried, merged and deleted, and why (deleted files are in git history) |
-
-`USE THIS!! FINAL_baseline_ecoli_sgRNA_model_5seeds.py` is the team's original baseline script (XGBoost, five seeds, Colab); `Runjia/` reproduces its figure as a check on every change, and `Runjia/baseline_ecoli_sgRNA_model_swappable.py` is the same baseline with the model swappable (XGBoost, LightGBM, CatBoost, random forest, Ridge). The shared repository also holds `Jacky/` and `Joshua/`, teammates' experiments. Third-party terms for the files in `Runjia/models/` are in [`Runjia/models/NOTICE.md`](Runjia/models/NOTICE.md).
-
-## Data and credits
-
-The project extends the quantum chemical tensor feature set of [Noshay et al. 2023, NAR 51:10147](https://doi.org/10.1093/nar/gkad736). The models train on the 33,567 curated guides of crisprHAL 2 ([Browne et al.](https://github.com/tbrowne5/crisprHAL)) from the *E. coli* screen of Guo et al. (2018). Large outputs (`*.npy`, `*.pkl`, reference genomes) are not versioned; see [`.gitignore`](.gitignore).
-
-FACER was called SLICER until 1 December 2026. The old name survives in git history.
+[`Runjia/README.md`](Runjia/README.md) is the step-by-step research guide from here, and the rest of [`Runjia/`](Runjia/) holds the pipeline, the results and the documents that state what was found. Third-party terms for the
+shipped models are in [`Runjia/models/NOTICE.md`](Runjia/models/NOTICE.md). The project extends the quantum chemical tensor feature set of [Noshay et al. 2023, NAR 51:10147](https://doi.org/10.1093/nar/gkad736) and trains on the
+33,567 curated guides of crisprHAL 2 ([Browne et al.](https://github.com/tbrowne5/crisprHAL)) from the *E. coli* screen of Guo et al. (2018).

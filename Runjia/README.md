@@ -2,12 +2,33 @@
 
 This guide continues the quick start in the [repository README](../README.md), which installs the model and runs the design tool. From there it takes you, one command at a time, to everything else the project can do: rebuilding the
 features and the shipped models from the raw data, reproducing the headline numbers, running the comparisons with crisprHAL 2, BoostMEC and Noshay et al.'s iRF, and checking that nothing in the repository has drifted.
-This folder holds the pipeline (`sgrna/`), the shipped models (`models/`), every result file the pipeline wrote (`results/`) and the documents that state and defend what was found.
+This folder holds the pipeline, the shipped models, every result file the pipeline wrote and the documents that state and defend what was found:
+
+```
+Runjia/
+├── sgrna/        the pipeline, by function: build, features, harness, tuning, cohorts, controls, interpret, compare, cost, design, paper
+├── models/       the two shipped models (facer, facer_default) and the lookup tables they need
+├── results/      every tracked result file, in one flat folder
+├── colab/        the GPU runs that had to happen on Colab
+└── run_ext.sh, run_audit.sh      run any module with the environment it needs; the audit
+```
+
+| read | for |
+|---|---|
+| [`PROGRESS_REPORT.md`](PROGRESS_REPORT.md) | the claims, with the evidence and the limit of each |
+| [`CODE_MAP.md`](CODE_MAP.md) | a tour of the code and every module, by the report section it supports |
+| [`results/INDEX.md`](results/INDEX.md), [`results/RESULTS.md`](results/RESULTS.md) | every result file with the module that wrote it; each claim with its file and command |
+| [`EXTENSION_LOG.md`](EXTENSION_LOG.md) | the working record: what was tried, merged and deleted, and why (deleted files are in git history) |
+| [`PAPER_EDITS.md`](PAPER_EDITS.md) | the edits the paper still needs |
+
+`../USE THIS!! FINAL_baseline_ecoli_sgRNA_model_5seeds.py` is the team's original baseline script (XGBoost, five seeds, Colab); this folder reproduces its figure as a check on every change, and
+[`baseline_ecoli_sgRNA_model_swappable.py`](baseline_ecoli_sgRNA_model_swappable.py) is the same baseline with the model swappable (XGBoost, LightGBM, CatBoost, random forest, Ridge). The shared
+repository also holds `Jacky/` and `Joshua/`, teammates' experiments. Large outputs (`*.npy`, `*.pkl`, reference genomes) are not versioned; see [`../.gitignore`](../.gitignore). FACER was called
+SLICER until 1 December 2026, and the old name survives in git history.
 
 Part 1 and steps 2.1 and 2.2 were run from a clean export of the tracked files (an empty `data/interim/`, the inputs of Part 1.1), and the files they write were compared with the stored ones; the times are those of one laptop
 (Apple M5, 10 cores). The `pip install` commands were not re-run for this guide; the versions in them are those of the environments the steps were run in. Part 4 is run before every commit of this folder. The long runs (2.3 to 2.5) and
-Part 3 are the commands recorded with the stored results and were run for the report (Part 3 again on 28 November, `EXTENSION_LOG.md` section 48), not for this guide. The results, and what they mean, are in
-[`PROGRESS_REPORT.md`](PROGRESS_REPORT.md); the code is explained in [`CODE_MAP.md`](CODE_MAP.md); the edits the paper still needs are listed in [`PAPER_EDITS.md`](PAPER_EDITS.md).
+Part 3 are the commands recorded with the stored results and were run for the report (Part 3 again on 28 November, `EXTENSION_LOG.md` section 48), not for this guide.
 
 | I want to | go to | you need | it takes |
 |---|---|---|---|

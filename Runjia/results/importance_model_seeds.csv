@@ -1,0 +1,49 @@
+seed,statistic,value
+41,"trees, native: agreement per column",0.0505
+41,"trees, native: agreement per block",0.5311
+41,"all 21 pairs, native: agreement per column",-0.0568
+41,"all 21 pairs, native: agreement per block",0.5216
+41,"trees, permutation: agreement per column",0.2585
+41,"trees, permutation: agreement per block",0.5812
+41,"all 21 pairs, permutation: agreement per column",0.1868
+41,"all 21 pairs, permutation: agreement per block",0.512
+41,"trees, shap: agreement per column",0.4963
+41,"trees, shap: agreement per block",0.8004
+41,"all 21 pairs, shap: agreement per column",0.4963
+41,"all 21 pairs, shap: agreement per block",0.8004
+41,"xgboost share on binary indicators, native",0.5745
+41,"lightgbm share on binary indicators, native",0.2968
+41,"xgboost share on binary indicators, shap",0.31
+41,"lightgbm share on binary indicators, shap",0.3102
+42,"trees, native: agreement per column",0.0384
+42,"trees, native: agreement per block",0.5389
+42,"all 21 pairs, native: agreement per column",-0.0608
+42,"all 21 pairs, native: agreement per block",0.5311
+42,"trees, permutation: agreement per column",0.2401
+42,"trees, permutation: agreement per block",0.5906
+42,"all 21 pairs, permutation: agreement per column",0.1757
+42,"all 21 pairs, permutation: agreement per block",0.5325
+42,"trees, shap: agreement per column",0.4942
+42,"trees, shap: agreement per block",0.7738
+42,"all 21 pairs, shap: agreement per column",0.4942
+42,"all 21 pairs, shap: agreement per block",0.7738
+42,"xgboost share on binary indicators, native",0.5753
+42,"lightgbm share on binary indicators, native",0.2946
+42,"xgboost share on binary indicators, shap",0.3107
+42,"lightgbm share on binary indicators, shap",0.314
+43,"trees, native: agreement per column",0.0295
+43,"trees, native: agreement per block",0.5432
+43,"all 21 pairs, native: agreement per column",-0.0748
+43,"all 21 pairs, native: agreement per block",0.5325
+43,"trees, permutation: agreement per column",0.2598
+43,"trees, permutation: agreement per block",0.5758
+43,"all 21 pairs, permutation: agreement per column",0.1843
+43,"all 21 pairs, permutation: agreement per block",0.5114
+43,"trees, shap: agreement per column",0.4883
+43,"trees, shap: agreement per block",0.7657
+43,"all 21 pairs, shap: agreement per column",0.4883
+43,"all 21 pairs, shap: agreement per block",0.7657
+43,"xgboost share on binary indicators, native",0.5702
+43,"lightgbm share on binary indicators, native",0.295
+43,"xgboost share on binary indicators, shap",0.3171
+43,"lightgbm share on binary indicators, shap",0.306

@@ -22,14 +22,14 @@ Run:
 
 Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`, so `./run_audit.sh` covers them.
 
-Reads:   results/ (the fork's): additivity_reduced.csv, compact_model_shap_columns.csv, curated_ceiling.json, faithfulness_groups.csv,
+Reads:   results/ (the fork's): additivity_reduced.csv, attribution_seeds.csv, attribution_seeds_shap.csv, attribution_summary.csv, attribution_summary_shap.csv,
+         compact_model_shap_columns.csv, curated_ceiling.json, faithfulness_groups.csv, faithfulness_shap_share.csv,
          faithfulness_groups_reduced.csv, faithfulness_top20_full.csv, family_a_at_tuned_summary.csv, importance_model_blocks.csv, importance_model_pairs.csv,
          importance_positions_ablate.csv, importance_positions_profile.csv, importance_positions_compare.csv, importance_positions_audit.csv,
          importance_positions_shipped.csv,
          interp_compare_faithfulness.csv, interp_compare_faithfulness_diff.csv, interp_compare_flank_edits.csv, interp_compare_readable.csv,
          interp_compare_stability.csv, interp_compare_validity.csv, interp_compare_validity_diff.csv, interp_counterfactual.csv, interp_interaction_blocks.csv,
          interp_interaction_pairs.csv, interp_interactions.csv, interp_sensitivity_n.csv, interpretability.csv, tune_confirm.csv
-         the main project's results/ (`config.RESULTS`): attribution_summary.csv, attribution_summary_shap.csv, faithfulness_shap_share.csv
          external_data/crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv and external_data/crisprHAL/data/WT-SpCas9_{training,testing}_data.csv (the ceiling);
          data/interim/expanded_X.npy and expanded_meta.json
          the checks that refit or recompute go through the audit's hooks (`a_flank`, `interp_extra`, `vs_crisprhal_interpret`, `load_curated_index`, `_edit`,
@@ -58,24 +58,29 @@ from sgrna import config
 P = "report R3: "
 
 
+def _full_arm(d):
+    """The published arm of a `models` table: the full pool at seed 41 (the table also holds the narrow-pool arms and seeds 42, 43)."""
+    return d[(d["pool"] == "full") & (d.pool_seed == 41) & (d.seed == 41)].reset_index(drop=True)
+
+
 def _binary(block):
     """The binary-indicator kinds: the guide's one-hot columns and the flank's bases within 10 nt."""
     return block.startswith("protospacer indicators") or block == "flank: bases within 10 nt"
 
 
-def _importance(chk, RES, MAIN):
+def _importance(chk, RES):
     print("R3 importance: the gain artefact, and what the faithfulness probe reads")
-    b = pd.read_csv(RES / "importance_model_blocks.csv")
+    b = _full_arm(pd.read_csv(RES / "importance_model_blocks.csv"))
     b["binary"] = b.block.map(_binary)
     s = (b[b.binary].groupby(["method", "model", "fold"]).share.sum().groupby(["method", "model"]).mean() * 100)
     chk(P + "XGBoost share on binary indicators, gain (published matrix + A, 3 folds)", float(s[("native", "xgboost")]), 57, 0)
     chk(P + "XGBoost share on binary indicators, SHAP", float(s[("shap", "xgboost")]), 31, 0)
     chk(P + "LightGBM share on binary indicators, SHAP", float(s[("shap", "lightgbm")]), 31, 0)
     chk(P + "blocks in the seven-family importance run", float(b.block.nunique()), 14, 0)
-    ag = pd.read_csv(MAIN / "attribution_summary.csv").set_index("kind")
-    chk(P + "two-model run, gain: guide-indicator share, XGBoost (%)", float(ag.loc["target: position/k-mer indicator", "xgboost_share"] * 100), 49, 0)
+    ag = pd.read_csv(OUT / "attribution_summary.csv").set_index("kind")
+    chk(P + "two-model run, gain: guide-indicator share, XGBoost (%)", float(ag.loc["target: position/k-mer indicator", "xgboost_share"] * 100), 48, 0)
     chk(P + "two-model run, gain: guide-indicator share, LightGBM (%)", float(ag.loc["target: position/k-mer indicator", "lightgbm_share"] * 100), 18, 0)
-    chk(P + "two-model run, gain: largest gap on any of six kinds (points)", float(ag["difference"].abs().max() * 100), 31, 0)
+    chk(P + "two-model run, gain: largest gap on any of six kinds (points)", float(ag["difference"].abs().max() * 100), 30, 0)
     # The precision of those three figures: the same part at three seeds (`attribution_seeds.csv`, the fork's results/).
     sd = pd.read_csv(OUT / "attribution_seeds.csv")
     ind = sd[sd.kind == "target: position/k-mer indicator"].set_index("seed").xgboost_share * 100
@@ -92,11 +97,53 @@ def _importance(chk, RES, MAIN):
     # and that the stored single draw sits inside the three-seed range on both
     stored_share = float(ag.loc["target: position/k-mer indicator", "xgboost_share"] * 100)
     stored_gap = float(ag["difference"].abs().max() * 100)
-    chk(P + "two-model run: the stored draw lies inside the seed range, share and gap",
-        float(ind.min() <= stored_share <= ind.max()) + float(gap.min() <= stored_gap <= gap.max()), 2, 0)
-    ags = pd.read_csv(MAIN / "attribution_summary_shap.csv")
+    chk(P + "two-model run: the stored files are the sweep's own seed 41, share and gap",
+        float(abs(stored_share - ind[41]) < 1e-9) + float(abs(stored_gap - gap[41]) < 1e-9), 2, 0)
+    # the SHAP reading of the same run, and its own seed spread
+    sdx = pd.read_csv(OUT / "attribution_seeds_shap.csv")
+    indx = sdx[sdx.kind == "target: position/k-mer indicator"].set_index("seed").xgboost_share * 100
+    chk(P + "two-model run, SHAP: three-seed spread of the guide-indicator share (points)", float(indx.max() - indx.min()), 0.9, 1)
+    shared = sdx.groupby("seed").shared_in_top.first()
+    chk(P + "two-model run, SHAP: top-50 columns shared, fewest", float(shared.min()), 41, 0)
+    chk(P + "two-model run, SHAP: top-50 columns shared, most", float(shared.max()), 45, 0)
+    sharedg = sd.groupby("seed").shared_in_top.first()
+    chk(P + "two-model run, gain: top-50 columns shared, fewest", float(sharedg.min()), 14, 0)
+    chk(P + "two-model run, gain: top-50 columns shared, most", float(sharedg.max()), 21, 0)
+    ags = pd.read_csv(OUT / "attribution_summary_shap.csv")
     chk(P + "two-model run, SHAP: kinds of column", float(len(ags)), 6, 0)
     chk(P + "two-model run, SHAP: largest gap on any kind (points)", float(ags["difference"].abs().max() * 100), 0.3, 1)
+
+    # The seven-family run on three seeds, as the paragraph after the table quotes it. Every bound is read off the
+    # sweep's own summary, and the two contrasts are computed against the spreads rather than written down.
+    _mb = pd.read_csv(OUT / "importance_model_blocks.csv")
+    _mb = _mb[(_mb["pool"] == "full") & (_mb.pool_seed == 41)]
+    chk(P + "seven families, three seeds: fits behind the sweep", float(_mb.groupby(["seed", "fold", "model"]).ngroups), 63, 0)
+    ms = pd.read_csv(OUT / "importance_model_seeds.csv").groupby("statistic").value.agg(["min", "max"])
+    for label, row, lo, hi in (
+            ("SHAP per column", "trees, shap: agreement per column", 0.4883, 0.4963),
+            ("SHAP per block", "trees, shap: agreement per block", 0.7657, 0.8004),
+            ("the library default per column", "trees, native: agreement per column", 0.0295, 0.0505),
+            ("the library default per block", "trees, native: agreement per block", 0.5311, 0.5432),
+            ("the default over all 21 pairs", "all 21 pairs, native: agreement per column", -0.0748, -0.0568)):
+        chk(P + f"seven families, three seeds: {label}, lowest", float(ms.loc[row, "min"]), lo, 4)
+        chk(P + f"seven families, three seeds: {label}, highest", float(ms.loc[row, "max"]), hi, 4)
+    _spread = lambda r: float(ms.loc[r, "max"] - ms.loc[r, "min"])
+    _shc, _shb = _spread("trees, shap: agreement per column"), _spread("trees, shap: agreement per block")
+    chk(P + "seven families: the column-against-block gap the two spreads are read against",
+        float(ms.loc["trees, shap: agreement per block", "max"] - ms.loc["trees, shap: agreement per column", "max"]), 0.304, 3)
+    chk(P + "  ... the column spread behind it", _shc, 0.008, 3)
+    chk(P + "  ... the block spread behind it", _shb, 0.035, 3)
+    chk(P + "  ... so the gap is this many times the larger spread", float(0.304 / max(_shc, _shb)), 8.8, 1)
+    chk(P + "seven families: XGBoost's binary share under gain, spread (points)",
+        _spread("xgboost share on binary indicators, native") * 100, 0.5, 1)
+    chk(P + "seven families: XGBoost's binary share under SHAP, spread (points)",
+        _spread("xgboost share on binary indicators, shap") * 100, 0.7, 1)
+    chk(P + "seven families: the 57-against-31 share contrast those spreads are read against (points)",
+        float(ms.loc["xgboost share on binary indicators, native", "max"]
+              - ms.loc["xgboost share on binary indicators, shap", "max"]) * 100, 26, 0)
+    chk(P + "seven families: seed 41 is the highest of the three on both SHAP figures, so the table quotes the top of each range",
+        float(abs(ms.loc["trees, shap: agreement per column", "max"] - 0.4963) < 1e-4)
+        + float(abs(ms.loc["trees, shap: agreement per block", "max"] - 0.8004) < 1e-4), 2, 0)
 
     # the drop-and-refit probe
     red = pd.read_csv(RES / "faithfulness_groups_reduced.csv")
@@ -110,7 +157,7 @@ def _importance(chk, RES, MAIN):
     chk(P + "full matrix: fewest columns in the 'top things removed' arm", float(thing.min()), 3, 0)
     chk(P + "full matrix: most columns in the 'top things removed' arm", float(thing.max()), 12, 0)
     chk(P + "full matrix: 'top things removed', largest |mean change| over the depths", float(full[full.arm == "top things removed"].groupby("things_removed").delta.mean().abs().max()), 0.0, 2)
-    sh = pd.read_csv(MAIN / "faithfulness_shap_share.csv")
+    sh = pd.read_csv(OUT / "faithfulness_shap_share.csv")
     g = lambda rep, n: sh[(sh.representation == rep) & (sh.top_n.astype(str) == str(n))].iloc[0]
     chk(P + "share of SHAP in the top 20, full matrix (%)", float(g("full", 20).pct_of_shap), 34.6, 1)
     chk(P + "share of SHAP in the top 20, reduced set (%)", float(g("reduced", 20).pct_of_shap), 37.5, 1)
@@ -134,7 +181,7 @@ def _importance(chk, RES, MAIN):
     ip = pd.read_csv(RES / "interpretability.csv")
     chk(P + "drop-top-20 probe, four models, largest |faithfulness|", float(ip.faithfulness.abs().max()), 0.02, 2)
     chk(P + "drop-top-20 probe: models", float(ip.model.nunique()), 4, 0)
-    pr = pd.read_csv(RES / "importance_model_pairs.csv")
+    pr = _full_arm(pd.read_csv(RES / "importance_model_pairs.csv"))
     nat = pr[pr.method == "native"].copy()
     nat["pair"] = nat.model_a + "-" + nat.model_b
     boost = {"xgboost", "lightgbm", "catboost"}
@@ -569,8 +616,7 @@ def _positions(chk, RES):
 def run(chk):
     """Run every check of review R3 through `chk(label, got, claimed, dec)`."""
     RES = OUT                 # the fork's results/
-    MAIN = config.RESULTS            # the main project's results/, which holds attribution_summary_shap.csv and faithfulness_shap_share.csv
-    _importance(chk, RES, MAIN)
+    _importance(chk, RES)
     _positions(chk, RES)
     _interp_extra(chk, RES)
     _shuffle(chk)        # re-runs the flank-edit refits (about a minute)

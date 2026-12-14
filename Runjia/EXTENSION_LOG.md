@@ -4661,7 +4661,8 @@ are the ones the figures were taken at. Re-measuring would swap one draw for ano
 31 to 48 and 30, and tell a reader nothing they did not have -- while the claim those numbers serve is that a 31-point gain gap
 **collapses to 0.3 under SHAP**, which no part of a 2.7-point spread touches. So the stored files stand, and what was missing has
 been added instead: the precision, measured, in the report next to the figures and pinned in the audit, with the cause of the
-residual drift stated as not identified rather than guessed at.
+residual drift stated as not identified rather than guessed at. **Section 114 then found the cause and reversed this**: the files
+predate the package, and they have been regenerated.
 
 **Limits.** The seed sweep is on the gain path only; the SHAP files (`attribution_shap.csv`, `attribution_summary_shap.csv`, 4
 October) were not re-run, nor were `importance_model_*.csv` or `faithfulness_*.csv`, which are also single-seed (seed 41, three
@@ -4669,3 +4670,97 @@ folds). The same near-tie argument applies to them by construction, since they r
 but it has not been measured there. What is established for them is only that the module's own headline -- per-column importance is
 a statement about the selector, and only block-level and position-level readings survive -- is what their numbers were always
 asked to carry.
+
+## 114. The gain files were written before the package: regenerated, and the spread measured on both readings (14 December)
+
+Section 113 kept `attribution.csv` and `attribution_summary.csv` and stated their precision. Asked to measure the same spread for
+the SHAP and the seven-family files, the measurement found the cause instead, and it reverses that decision.
+
+### The two files are older than the code that claims them
+
+`results/attribution.csv` and `results/attribution_summary.csv` were written **3 October at 13:18:55**. `sgrna/` -- the whole
+package, `attribution.py` included -- was first committed **3 October at 22:53**, nine and a half hours later; before that commit
+`Runjia/` held loose prototype scripts and no package at all. The files written after it reproduce:
+
+| file | written | reproduces today |
+|---|---|---|
+| `attribution.csv`, `attribution_summary.csv` | 3 Oct 13:18, before the package | **no** |
+| `attribution_shap.csv`, `attribution_summary_shap.csv` | 4 Oct 17:34 | **yes, to the digit** -- all twelve shares identical |
+| `importance_model_{pairs,methods,blocks}.csv` | 4 Oct 15:40 | **yes, bit for bit** -- all 156 rows of `pairs`, every statistic, max abs difference 0.0 |
+
+A commit's date is when the code was committed, not when it was written, so this does not prove the prototype's code differed; it
+proves that nothing in git reproduces those two files while everything written after the package does. Before concluding that, the
+alternatives were ruled out by running them, not by argument: no cutoff of today's ranking (top 50, 100, 200, 400, 500, every
+non-zero column, all 6,580) and no other fold (2 or 3) gives the stored vector, and neither does any other `importance_type`
+(`weight`, `cover`, `total_gain`, `total_cover`); `gain` at the top 300 is the closest and still differs by up to 0.021 per kind.
+
+**So they were regenerated from the module that writes them**, and the two figures the report quotes moved from 49% and 31 points
+to **48%** and **30**. That is a provenance correction, not a re-measurement: a cited file that no committed code can reproduce is
+worth less than one point of a figure whose own seed spread is 2.7 points.
+
+### The spread, on both readings and on the seven families
+
+`--seed-spread` now runs the attribution part at seeds 41, 42 and 43 on either reading, and the `models` part likewise.
+
+| | seed 41 | 42 | 43 | spread |
+|---|---|---|---|---|
+| gain: XGBoost's guide-indicator share | 47.8% | 48.5% | 50.5% | **2.7 pts** |
+| gain: largest gap on any of six kinds | 29.8 | 31.7 | 32.6 pts | 2.9 pts |
+| gain: top-50 columns the two models share | 14 | 18 | 21 | 7 |
+| SHAP: the same share | 21.4% | 20.7% | 21.6% | **0.9 pts** |
+| SHAP: top-50 columns shared | 41 | 42 | 45 | 4 |
+| seven families, SHAP: agreement per column | 0.4963 | 0.4942 | 0.4883 | **0.0080** |
+| seven families, SHAP: agreement per block | 0.8004 | 0.7738 | 0.7657 | 0.0347 |
+| seven families, gain: XGBoost's share on binary indicators | 57.5% | 57.5% | 57.0% | 0.5 pts |
+
+**The conclusion is far larger than the spread on every count.** The reported contrast is 0.496 by column against 0.800 by block,
+a gap of 0.304 against spreads of 0.008 and 0.035; the share contrast is 57% under gain against 31% under SHAP, 26 points against
+0.5. And the two readings are not equally steady: SHAP's spread is a third of gain's on the same share, and the two models share 41
+to 45 of their top 50 columns under SHAP against 14 to 21 under gain -- the same finding as the block-level agreement, from a second
+direction. Worth stating plainly: seed 41 is the **highest** of the three on both SHAP agreement figures, so 0.496 and 0.800 are the
+top of their ranges, not the middle.
+
+### Two things the measurement turned up on the way
+
+`paper/report_checks_R3` read `attribution_summary.csv`, `attribution_summary_shap.csv` and `faithfulness_shap_share.csv` from the
+project root's **untracked** `results/` while all three are tracked here and listed in `INDEX.md`. That is how the audit kept
+passing while the tracked copy drifted -- the regeneration was invisible to it until the read was pointed at the tracked copies.
+It now reads them from `OUT`, like every other check.
+
+`models` rewrites its three files after every fold, so a file that exists may hold a part-finished seed; the sweep's resume check
+counts folds rather than testing for the file.
+
+## 115. What a third consolidation pass can and cannot take out (14 December)
+
+Fourteen candidates were put to the repository, and the answer to most of them is in the code rather than in taste. Two scans
+decide the general question:
+
+* **Nothing is unreachable.** All **498** tracked result files are reached by a literal reference, a `glob` or an f-string pattern
+  in the code or the documents (46 such patterns). There is no dead file to delete.
+* **Nothing is contained in anything.** Of 443 tracked CSVs on **325** distinct column signatures, **not one** file's rows are a
+  subset of another's. The "same data in many files" is not duplication: every file carries rows nothing else has.
+
+What there was instead is **37 column signatures shared by more than one file** -- families keyed by their file name where the key
+could be a column. Two of those were merged:
+
+| merged | from | to | checked by |
+|---|---|---|---|
+| the `models` tables | **40** files on two schemas (`_lossless`, `_matched41`, `_compact`, ..., plus `_s41/_s42/_s43`) | **4**: three tables keyed by `pool`, `pool_seed`, `seed`, and the seed summary | the published 156, 51 and 798 rows are identical to the merged tables' `full/41/41` slice on every column they carried |
+| the whole-gene head-to-head | 4 files (a one-seed pair and a three-seed pair) | **2**, keyed by `seed` and by `seeds`/`n_folds` | the one-seed per-fold rows were the three-seed file's seed-41 slice, to the digit |
+
+The published `models` files carried neither `pool` nor `seed` although every row of them was one pool at one seed -- the schema
+from before the pool arms existed. The merged tables take the richer schema, so the full-pool rows of `importance_pool_ladder.csv`
+gained three values that were blank for want of a column, and nothing else in it moved.
+
+**Declined, with the reason:**
+
+| candidate | why it stays |
+|---|---|
+| the six "orphan" `mix_{et,mlp,ridge}` files | read by `mix_ecoli` through `OUT.glob("mix_configs_*.json")` and `f"mix_{kind}_stage1.csv"`, which the index's reader column cannot see; the report names those three families in the blending work |
+| **all** the mix files | `mix_finalists.csv` is the finalist registry of every family, and `d099x` -- the tuned model that ships -- is a row of it. `compare/vs_crisprhal` resolves a model name through it and `interpret/vs_crisprhal_interpret` names it as the source of the d099x settings. Mixing is absent from the paper (both live tabs checked: no "mix", "blend", "ensemble", "averaging") but present in this report as a stated negative finding |
+| `interp_hal_cache`'s `full1/full2/halfA1/halfA2/halfB1/halfB2` | not six copies: two refits on all rows at different seeds and two pairs of disjoint halves. The report cites the min and max across them separately (crisprHAL 2 0.662-0.671 on halves against 0.691-0.692 on full). One fit cannot give a split-half agreement, each is an expensive refit, and `.npz` cannot be appended, so one archive would have to be rewritten to add a tag |
+| the one-seed head-to-head | the paper quotes it as [D22] and `paper_numbers_D` keeps it as the three-seed run's positive control; it also holds the only crisprHAL 2 rows at batch 256, which the report discusses (0.6810 against 0.6971). Folded into the keyed table instead of deleted |
+| `additivity_gam` into `tuned_settings` | not the same experiment: the base-only published matrix (6,232 columns, rho 0.53, GAM splines and stumps against a LightGBM control) against the curated cohort at tuned settings (rho 0.69-0.73, depth 1 to 8, each with its own learning rate and searched tree count) |
+| the four `cost` modules into one | the end-to-end option already exists (`latency --e2e` writes `e2e_facer.csv`, `--locus` the design path) and `cost_repeats` imports `e2e_runner` from `latency`, so they already share code rather than copy it; they measure four different quantities, and their files store timings, which do not reproduce between runs, so such a merge could not be gated by re-running it |
+| the ten `ablation_*` files | ten different runs, each with its own `baseline` row, and `a_flank` appears in five of them at different values because the protocol differs. The key is the harness's `--tag`, so a merge is possible, but `ablation_main.csv` carries the headline +0.161 |
+| the `_gene_grouped` suffix | whole-gene folds are the standard, so the suffix is redundant -- but the plain names (`facer.csv`, `vs_crisprhal.csv`) are ambiguous beside `vs_crisprhal_*.csv`, and the files' real key is the model and the seed count, which is now in the table |

@@ -41,7 +41,7 @@ the swap costs the *XGBoost* model -0.0023: `results/selector_model.csv`.)
 
 The folds are the 15 of the standard protocol -- whole genes, intergenic guides
 grouped by 100 kb block, three seeds -- exactly the ones
-`gene_grouped_facer_3seeds.csv` and `crisprhal_gene_grouped_3seeds.csv` already
+`gene_grouped_facer.csv` and `crisprhal_gene_grouped_3seeds.csv` already
 hold, so the comparison is paired fold by fold and neither stored arm is refitted.
 
     ./run_ext.sh sgrna.compare.lgb_vs_xgb                      # fit the LightGBM arms, then print and write the summary
@@ -72,7 +72,7 @@ Flags:
 Reads:   the curated base and family A block (`harness.curated`), the cohort and its folds (`harness.curated.standard_folds`), the
          configurations through `compare.vs_crisprhal.member_specs` (results/tune_configs.json, mix_finalists.csv,
          mix_configs_*.json, mix_*_stage2.csv, tune_stage2.csv), and for the pairing
-         results/gene_grouped_facer_3seeds.csv and results/crisprhal_gene_grouped_3seeds.csv. `--confirm` also reads the
+         results/gene_grouped_facer.csv and results/crisprhal_gene_grouped_3seeds.csv. `--confirm` also reads the
          DEV / CONFIRM gene split and the column rankings of `tuning.tune_ecoli` (rank_devall_s{seed}.npy).
 Writes:  results/lgb_vs_xgb_folds.csv (model, seed, fold, n_test, spearman, fit_seconds) -- resumes, one row per cell; and
          results/lgb_vs_xgb.csv (model, mean, sd, n_folds, then against crisprHAL 2 and against FACER tuned: lead_mean,
@@ -198,7 +198,7 @@ def _paired(a: pd.Series, b: pd.Series) -> dict:
 def summary() -> pd.DataFrame:
     """Every arm on the 15 folds, paired against crisprHAL 2 and against the shipped FACER."""
     mine = pd.read_csv(FOLDS_OUT)
-    facer = pd.read_csv(OUT / "gene_grouped_facer_3seeds.csv")
+    facer = pd.read_csv(OUT / "gene_grouped_facer.csv")
     hal = pd.read_csv(OUT / "crisprhal_gene_grouped_3seeds.csv")[["model", "seed", "fold", "spearman"]]
     all_ = pd.concat([mine[["model", "seed", "fold", "spearman"]], facer[["model", "seed", "fold", "spearman"]], hal])
     wide = all_.pivot_table(index=["seed", "fold"], columns="model", values="spearman")

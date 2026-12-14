@@ -31,7 +31,7 @@ Flags:
 
 Reads:   results/ -- flank_scale.csv, flank_reach_retention.csv, flank_window_tune.csv (optional), signal_decile.csv, signal_slope.csv,
          novel_resolution.csv (reach, signal, composition); crisprhal_gene_grouped_3seeds.csv, boostmec_released.csv,
-         gene_grouped_facer_3seeds.csv, cost_repeats_inference.csv, model_size.csv (accuracy_cost, ceiling); data_efficiency.csv,
+         gene_grouped_facer.csv, cost_repeats_inference.csv, model_size.csv (accuracy_cost, ceiling); data_efficiency.csv,
          sample_complexity.csv (labels). The ceiling figure also reads the screen's raw counts from `config.EXTERNAL`
          (crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv), the one input outside this repository.
 Writes:  results/figures/<name>.pdf and results/figures/<name>.png (600 dpi) for each figure drawn, and results/figure_manifest.csv
@@ -380,7 +380,7 @@ def _fold_scores():
     hal = pd.read_csv(R / "crisprhal_gene_grouped_3seeds.csv")
     hal = hal[hal.model == "crisprHAL 2"].sort_values(["seed", "fold"]).spearman.to_numpy()
     bm = pd.read_csv(R / "boostmec_released.csv").sort_values(["seed", "fold"]).rho.to_numpy()
-    sl = pd.read_csv(R / "gene_grouped_facer_3seeds.csv").sort_values(["seed", "fold"])
+    sl = pd.read_csv(R / "gene_grouped_facer.csv").sort_values(["seed", "fold"])
     return {"crisprHAL 2": hal, "BoostMEC": bm, "FACER default": sl[sl.model == "FACER default"].spearman.to_numpy(),
             "FACER tuned": sl[sl.model == "FACER tuned"].spearman.to_numpy()}
 

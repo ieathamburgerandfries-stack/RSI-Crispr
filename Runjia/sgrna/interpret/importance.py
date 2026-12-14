@@ -257,6 +257,8 @@ Run:
     ./run_ext.sh sgrna.interpret.importance --parts agreement models attribution faithfulness      # all four parts, in the order of the argument
     ./run_ext.sh sgrna.interpret.importance --parts attribution --importance native --top 50      # one part, with its own flags
     ./run_ext.sh sgrna.interpret.importance --parts attribution --importance native --seed-spread   # that part at three seeds, for the spread of its shares
+    ./run_ext.sh sgrna.interpret.importance --parts attribution --importance shap --seed-spread     # the same for the SHAP arm (attribution_seeds_shap.csv)
+    ./run_ext.sh sgrna.interpret.importance --parts models --seed-spread [--seeds 41 42 43]         # the seven-family run at three seeds, each in its own files
     ./run_ext.sh sgrna.interpret.importance --parts agreement models faithfulness --summary-only  # print the stored summaries and fit nothing
     ./run_ext.sh sgrna.interpret.importance --parts faithfulness --reduced --fixed 5 15 30        # faithfulness on the reduced representation
     ./run_ext.sh sgrna.interpret.importance --parts models --pool lossless                        # models on design F's lossless pool
@@ -277,7 +279,8 @@ Flags:
                      between models within a method, and the share per block, on the columns `--pool` names. Writes results/importance_model_pairs.csv,
                      results/importance_model_methods.csv and results/importance_model_blocks.csv (a pool other than `full` writes the same three names suffixed
                      with the pool, and a width control with its draw seed too -- `_lossless`, `_matched41` -- so a narrow-pool arm never overwrites the numbers
-                     the audit pins), then prints the summaries.
+                     the audit pins), then prints the summaries. Those numbers are one draw of a three-fold split at one seed, so `--seed-spread` runs the arm at
+                     each of `--seeds` into `_s<seed>` files of its own and writes results/importance_model_seeds.csv, the figures the report quotes at each seed.
       attribution    one fold (the first of a five-fold shuffled split): XGBoost and LightGBM each pick their top 300 columns by `--importance`; the top `--top` of
                      each are compared (how many are shared; |correlation| of each column only XGBoost picked with its closest column in the LightGBM set, against
                      random columns as a null; share of importance by kind of column). Always fits (ignores `--summary-only`). Writes results/attribution_shap.csv
@@ -361,8 +364,8 @@ Reads:   data/interim/base_X.npy and base_meta.json (the published matrix, cache
          data/interim/features/a_flank.csv, data/interim/v_column_mapping.json (which guide position each indicator column V... stands for, through
          `build.decode_v_columns.load`), and for the summaries the result files named above; `positions` reads the curated cohort through
          `cohorts.data_ablation.load`, results/mechanism_position_base.csv (its `compare` step) and models/facer*.json (its `--shipped` step)
-Writes:  results/attribution_seeds.csv (--seed-spread), results/importance_pool_ladder.csv, results/importance_restatement.csv, results/importance_pool_accuracy.csv, results/importance_agreement.csv, results/importance_blocks.csv, results/importance_model_pairs.csv, results/importance_model_methods.csv,
-         results/importance_model_blocks.csv (and, with `--pool`, those three names suffixed `_{pool}`, a width control carrying its draw seed as well), results/attribution_shap.csv, results/attribution_summary_shap.csv (or results/attribution.csv,
+Writes:  results/attribution_seeds.csv and results/attribution_seeds_shap.csv, results/importance_model_seeds.csv, the sweep's own rows going into the three tables below (--seed-spread), results/importance_pool_ladder.csv, results/importance_restatement.csv, results/importance_pool_accuracy.csv, results/importance_agreement.csv, results/importance_blocks.csv, results/importance_model_pairs.csv, results/importance_model_methods.csv,
+         results/importance_model_blocks.csv (one table each since 14 December, keyed by `pool`, `pool_seed` and `seed`: `--pool` and `--seeds` replace their own arm's rows and leave every other arm's alone), results/attribution_shap.csv, results/attribution_summary_shap.csv (or results/attribution.csv,
          results/attribution_summary.csv), results/faithfulness_groups.csv, results/faithfulness_clusters.csv, results/faithfulness_shap_columns.csv (the SHAP
          ranking itself, named: fold, model, rank, column, mean_abs_shap, share_of_total -- the cluster file names only each cluster's first column, so which
          columns SHAP ranks highest could not be read off it) (and the `_reduced` trio with `--reduced`), results/importance_positions_audit.csv,
@@ -373,6 +376,7 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import pathlib
 import re
 import time
 
@@ -672,15 +676,33 @@ _POOL_SPEC = {
 }
 
 
-def _model_paths(pool: str, pool_seed: int):
-    """The three `models` files. `full` keeps the published names; every other pool gets its
-    own, so a narrow-pool arm can never overwrite the numbers the audit pins."""
-    if pool == "full":
-        return PAIRS, METHODS, SHARES
-    tag = f"{pool}{pool_seed}" if _POOL_SPEC[pool][2] else pool
-    return (OUT / f"importance_model_pairs_{tag}.csv",
-            OUT / f"importance_model_methods_{tag}.csv",
-            OUT / f"importance_model_blocks_{tag}.csv")
+def _model_rows(frame: pd.DataFrame, pool: str = "full", pool_seed: int = 41, seed: int = 41) -> pd.DataFrame:
+    """The rows of one `models` arm, out of the merged table: the arm and the seed are columns.
+
+    Until 14 December each arm and each seed had three files of its own -- 40 in all, on two schemas, the
+    published three carrying neither `pool` nor `seed` although every row of them was one pool at one seed.
+    They are now three tables keyed by `pool`, `pool_seed` and `seed`, which is the same information with the
+    key inside the file rather than in its name. Nothing was recomputed in the merge: the full-pool seed-41
+    rows are the ones the sweep refitted, and they matched the published file on every shared column, all 156
+    rows of `pairs`, to the digit.
+    """
+    d = frame
+    for col, val in (("pool", pool), ("pool_seed", pool_seed), ("seed", seed)):
+        if col in d.columns:
+            d = d[d[col] == val]
+    return d.reset_index(drop=True)
+
+
+def _write_model_rows(frame: pd.DataFrame, path: pathlib.Path, pool: str, pool_seed: int, seed: int):
+    """Replace this arm's rows in the merged table, keeping every other arm's."""
+    frame = frame.assign(seed=seed)
+    if path.exists():
+        old = pd.read_csv(path)
+        if {"pool", "pool_seed", "seed"} <= set(old.columns):
+            old = old[~((old.pool == pool) & (old.pool_seed == pool_seed) & (old.seed == seed))]
+        frame = pd.concat([old, frame], ignore_index=True)
+        frame = frame.sort_values([c for c in ("pool", "pool_seed", "seed", "fold") if c in frame.columns])
+    frame.to_csv(path, index=False)
 
 
 def pool_columns(pool: str, names, family_of, pool_seed: int = 41) -> np.ndarray:
@@ -824,7 +846,7 @@ def models(families=("a_flank",), seed: int = 41, n_splits: int = 3,
     shared = np.where(np.asarray(family_of)[keep] != "base")[0]
     blocks = np.array([block_of(n) for n in names])
     labels = sorted(set(blocks))
-    pairs_out, methods_out, shares_out = _model_paths(pool, pool_seed)
+    pairs_out, methods_out, shares_out = PAIRS, METHODS, SHARES
     if verbose:
         print(f"  pool {pool} (seed {pool_seed}): {X.shape[1]:,} columns in "
               f"{len(labels)} blocks, {len(shared)} from family A", flush=True)
@@ -918,19 +940,77 @@ def models(families=("a_flank",), seed: int = 41, n_splits: int = 3,
                     share=float(g[lab] / tot) if tot else 0.0,
                 ))
 
-        pd.DataFrame(pair_rows).to_csv(pairs_out, index=False)
-        pd.DataFrame(method_rows).to_csv(methods_out, index=False)
-        pd.DataFrame(share_rows).to_csv(shares_out, index=False)
+        _write_model_rows(pd.DataFrame(pair_rows), pairs_out, pool, pool_seed, seed)
+        _write_model_rows(pd.DataFrame(method_rows), methods_out, pool, pool_seed, seed)
+        _write_model_rows(pd.DataFrame(share_rows), shares_out, pool, pool_seed, seed)
 
     return (pd.DataFrame(pair_rows), pd.DataFrame(method_rows),
             pd.DataFrame(share_rows))
 
 
-def models_summary(pool: str = "full", pool_seed: int = 41):
-    pairs_out, methods_out, shares_out = _model_paths(pool, pool_seed)
-    pairs = pd.read_csv(pairs_out)
-    meth = pd.read_csv(methods_out)
-    sh = pd.read_csv(shares_out)
+MODEL_SEEDS_OUT = OUT / "importance_model_seeds.csv"
+
+_BINARY_BLOCKS = ("protospacer indicators", "flank: bases within 10 nt")   # as `paper/report_checks_R3._binary` reads them
+
+
+def models_seeds(families=("a_flank",), seeds=(41, 42, 43), n_splits: int = 3, shap_rows: int = 1000,
+        pool: str = "full", pool_seed: int = 41, verbose: bool = True) -> pd.DataFrame:
+    """The seven-family run's headline figures at each seed, and whether the stored arm reproduces.
+
+    `models` splits the rows three ways at one seed, so everything it writes -- the agreement between two
+    models' importance vectors, and the share of importance on the binary indicators -- is a single draw of
+    the same kind as `attribution`'s. This runs it at each of `seeds` into its own files (`_s41`, `_s42`,
+    `_s43`; the published names are never touched, so the sweep's own seed 41 is a check that the stored
+    arm reproduces), then records the figures the report quotes. A seed whose files already hold all
+    `n_splits` folds is not refitted, so an interrupted sweep resumes -- and a seed interrupted part way
+    through, whose file `models` rewrote after each fold, is run again rather than read as finished.
+    """
+    for s in seeds:
+        done = _model_rows(pd.read_csv(PAIRS), pool, pool_seed, s) if PAIRS.exists() else pd.DataFrame()
+        if not done.empty and done.fold.nunique() == n_splits:
+            if verbose:
+                print(f"  seed {s}: already run", flush=True)
+            continue
+        if verbose:
+            print(f"  seed {s}", flush=True)
+        models(families, seed=s, n_splits=n_splits, shap_rows=shap_rows, pool=pool,
+               pool_seed=pool_seed, verbose=verbose)
+
+    trees = {"catboost", "extra_trees", "lightgbm", "random_forest", "xgboost"}
+    rows = []
+    for s in seeds:
+        ip = _model_rows(pd.read_csv(PAIRS), pool, pool_seed, s)
+        it = ip[ip.model_a.isin(trees) & ip.model_b.isin(trees)]
+        for meth in ("native", "permutation", "shap"):
+            for lab, frame in (("trees", it), ("all 21 pairs", ip)):
+                g = frame[frame.method == meth]
+                if g.empty:
+                    continue
+                rows.append(dict(seed=s, statistic=f"{lab}, {meth}: agreement per column", value=round(float(g.rho_column.mean()), 4)))
+                rows.append(dict(seed=s, statistic=f"{lab}, {meth}: agreement per block", value=round(float(g.rho_block.mean()), 4)))
+        bl = _model_rows(pd.read_csv(SHARES), pool, pool_seed, s)
+        bl["binary"] = [str(b).startswith(_BINARY_BLOCKS[0]) or b == _BINARY_BLOCKS[1] for b in bl.block]
+        share = (bl[bl.binary].groupby(["method", "model", "fold"]).share.sum()
+                 .groupby(["method", "model"]).mean())
+        for meth in ("native", "shap"):
+            for model in ("xgboost", "lightgbm"):
+                if (meth, model) in share.index:
+                    rows.append(dict(seed=s, statistic=f"{model} share on binary indicators, {meth}",
+                                     value=round(float(share[(meth, model)]), 4)))
+    out = pd.DataFrame(rows)
+    out.to_csv(MODEL_SEEDS_OUT, index=False)
+    if verbose:
+        g = out.groupby("statistic").value
+        print()
+        print(f"  the seven-family run over seeds {', '.join(str(s) for s in seeds)}:")
+        print(pd.DataFrame(dict(lowest=g.min(), highest=g.max(), spread=(g.max() - g.min()).round(4))).to_string())
+    return out
+
+
+def models_summary(pool: str = "full", pool_seed: int = 41, seed: int = 41):
+    pairs = _model_rows(pd.read_csv(PAIRS), pool, pool_seed, seed)
+    meth = _model_rows(pd.read_csv(METHODS), pool, pool_seed, seed)
+    sh = _model_rows(pd.read_csv(SHARES), pool, pool_seed, seed)
 
     # `rho_column_shared` was added with the pool arms, so the stored full-pool files do not
     # carry it; printing it only where it exists keeps `--pool full --summary-only` working
@@ -1067,6 +1147,13 @@ def restatement_audit(verbose: bool = True) -> pd.DataFrame:
     return out
 
 
+def _ladder_pairs(_cache={}):
+    """`importance_model_pairs.csv`, read once for the whole ladder."""
+    if "d" not in _cache:
+        _cache["d"] = pd.read_csv(PAIRS)
+    return _cache["d"]
+
+
 def pool_ladder(verbose: bool = True) -> pd.DataFrame:
     """One table over every `--pool` arm that has been run: the redundancy ladder.
 
@@ -1082,20 +1169,19 @@ def pool_ladder(verbose: bool = True) -> pd.DataFrame:
     rows = []
     for pool in POOLS:
         for pool_seed in ((41, 42, 43) if pool in _CONTROLS else (41,)):
-            f = _model_paths(pool, pool_seed)[0]
-            if not f.exists():
+            d = _model_rows(_ladder_pairs(), pool, pool_seed, 41)
+            if d.empty:
                 continue
             keep = pool_columns(pool, list(names), family_of, pool_seed)
             n_cols = len(keep)
             n_blocks = len({block_of(names[i]) for i in keep})
             n_shared = int((np.asarray(family_of)[keep] != "base").sum())
-            d = pd.read_csv(f)
             # Widths and supports are recomputed, never read: the arms run before a column
             # existed would otherwise show a blank where the number is perfectly knowable,
             # and an arm that does carry it gets checked against the pool as defined now.
             for col, val in (("n_columns", n_cols), ("n_shared", n_shared)):
                 if col in d and int(d[col].iloc[0]) != val:
-                    raise ValueError(f"{f.name}: stored {col} {int(d[col].iloc[0])} but "
+                    raise ValueError(f"{PAIRS.name}: stored {col} {int(d[col].iloc[0])} but "
                                      f"{pool}/{pool_seed} gives {val}")
             t = d[d.model_a.isin(trees) & d.model_b.isin(trees)]
             for meth in ("native", "shap", "permutation"):
@@ -1290,7 +1376,7 @@ def attribution(families=("a_flank",), seed: int = 41, n_features: int = 300,
 
 
 # ======================================================================================================  faithfulness
-ATTR_SEEDS_OUT = OUT / "attribution_seeds.csv"
+ATTR_SEEDS_OUT = OUT / "attribution_seeds.csv"              # and attribution_seeds_shap.csv for the SHAP arm, as `_paths` does
 
 
 def attribution_seeds(families=("a_flank",), seeds=(41, 42, 43), n_features: int = 300,
@@ -1315,7 +1401,7 @@ def attribution_seeds(families=("a_flank",), seeds=(41, 42, 43), n_features: int
                              lightgbm_share=r["lightgbm_share"], difference=r["difference"],
                              shared_in_top=sh.attrs["shared_in_top"]))
     out = pd.DataFrame(rows)
-    out.to_csv(ATTR_SEEDS_OUT, index=False)
+    out.to_csv(ATTR_SEEDS_OUT if importance == "native" else OUT / f"attribution_seeds_{importance}.csv", index=False)
     if verbose:
         g = out.groupby("kind").xgboost_share
         summary = pd.DataFrame(dict(lowest=g.min(), highest=g.max(), spread=(g.max() - g.min()).round(4)))
@@ -1344,7 +1430,7 @@ def reduced_columns(names, family_of) -> np.ndarray:
     columns and that one 712, and the lossless pool is a strict subset -- the 63 columns
     only this one holds are the `published hand-named` and `protospacer indicators:
     unmapped` blocks. Both are kept because each belongs to a stored result (this to
-    `faithfulness_groups_reduced.csv`, that to the `_lossless` model files), and neither
+    `faithfulness_groups_reduced.csv`, that to the `lossless` rows of the model tables), and neither
     should be quoted as the other. Note also that neither is non-redundant: 252 of the 290
     dinucleotide indicators both of them carry are exactly the product of two mononucleotide
     indicators. For a pool where nothing restates anything, see `--pool compact`."""
@@ -1886,7 +1972,7 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=41, help="attribution")
     ap.add_argument("--importance", choices=["native", "shap"], default="shap", help="attribution")
     ap.add_argument("--seed-spread", action="store_true",
-                    help="attribution: run the part at seeds 41, 42 and 43 and record the spread of the shares instead of writing the single-draw files")
+                    help="attribution and models: run the part at --seeds (41, 42, 43 by default) and record the spread of the figures the report quotes, each seed in its own files, instead of writing the single-draw ones")
     ap.add_argument("--tau", type=float, default=0.7, help="faithfulness: correlation threshold of a 'quantity'")
     ap.add_argument("--fixed", type=int, nargs="*", default=None,
                     help="faithfulness: column counts for the original drop-top-N test; pass matched *fractions* when comparing representations of different widths")
@@ -1897,7 +1983,7 @@ def main(argv=None) -> int:
                     choices=["audit", "substitute", "ablate", "compare"],
                     help="positions: which of the part's four steps to run (default all four, in this order)")
     ap.add_argument("--seeds", nargs="+", type=int, default=[41, 42, 43],
-                    help="positions: KFold shuffle seeds, one five-fold split each (not --seed, which is attribution's)")
+                    help="positions: KFold shuffle seeds, one five-fold split each (not --seed, which is attribution's); models: the seeds of --seed-spread")
     ap.add_argument("--positions", nargs="+", type=int, default=list(POSITIONS),
                     help="positions: which protospacer positions `ablate` removes (default all 20; `substitute` always sweeps all 20)")
     ap.add_argument("--depths", nargs="+", type=int, default=[4, 8], help="positions: max_depth values `ablate` fits at")
@@ -1917,6 +2003,10 @@ def main(argv=None) -> int:
         elif part == "models":
             if a.pool_ladder:
                 pool_ladder()
+                continue
+            if a.seed_spread:
+                models_seeds(seeds=tuple(a.seeds), n_splits=a.folds, shap_rows=a.shap_rows,
+                             pool=a.pool, pool_seed=a.pool_seed)
                 continue
             if not a.summary_only:
                 models(n_splits=a.folds, shap_rows=a.shap_rows, pool=a.pool,

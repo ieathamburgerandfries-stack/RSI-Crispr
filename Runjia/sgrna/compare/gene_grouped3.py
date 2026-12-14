@@ -7,18 +7,20 @@ number in the comparison that could be on the standard protocol and is not is th
 is on crisprHAL 2's own train/test splits, which is protocol (6) of Appendix A3 and cannot be moved: retraining their model
 on our folds would destroy the "as released" claim that comparison makes.
 
-This module adds the two further seeds without touching the one-seed files. `gene_grouped_facer.csv` and
-`gene_grouped_vs_crisprhal.csv` are read by `figures_paper.py`, `paper_numbers_D.py` and `reproduce.py`, so their schema is
-left exactly as it is and the three-seed arm is written beside them under its own names.
+This module adds the two further seeds. Since 14 December there is one table for each of the two outputs rather than a
+one-seed file and a three-seed file beside it: `gene_grouped_facer.csv` is keyed by `seed` and this module replaces the rows
+of the seeds it runs, and `gene_grouped_vs_crisprhal.csv` is keyed by `seeds` (1 or 3) and `n_folds` (5 or 15), so the
+five-fold arms -- which are the only ones that carry crisprHAL 2 at batch 256, and are the positive control this run is
+checked against -- sit beside the fifteen-fold ones instead of in a file of their own.
 
 Grouping, as in `gene-folds`: whole genes, with guides outside every annotated gene grouped by their 100 kb block
 (`harness.curated.load_groups("gene_else_block100k", ...)`, through `standard_folds`), so all 33,567 curated guides are kept. Note that this is **not** the 30,203-guide genic
 subset of `tune_fullcv.csv`, so 0.7151 there and 0.7070 here are different cohorts and are not interchangeable.
 
     prepare    FACER's default (champion) and tuned (d099x) models on 5 folds x 3 seeds, and the Colab input file with one
-               fold column per seed                                       gene_grouped_facer_3seeds.csv
+               fold column per seed                                       gene_grouped_facer.csv (rows of the seeds run)
     assemble   crisprHAL 2's 15 per-fold rho from the Colab run, paired against FACER's on the same folds
-                                                                          gene_grouped_vs_crisprhal_3seeds.csv
+                                                                          gene_grouped_vs_crisprhal.csv (its seeds=3 rows)
 
 Run:
     ./run_ext.sh sgrna.compare.gene_grouped3 --run prepare          # resumes: a (seed, fold) already in the file is skipped
@@ -32,9 +34,9 @@ Flags:
 Reads:   data/interim/crisprhal_widewindow_input.csv.gz (the 2,023 nt windows and labels), the curated base features and the
          family A block (`harness.curated`), results/tune_configs.json and tune_stage2.csv (via `vs_crisprhal.member_specs`);
          `assemble` reads results/crisprhal_gene_grouped_3seeds.csv (written by the Colab file)
-Writes:  results/gene_grouped_facer_3seeds.csv (model, seed, fold, n_test, spearman),
+Writes:  results/gene_grouped_facer.csv (model, seed, fold, n_test, spearman; the rows of the seeds run, the others kept),
          data/interim/crisprhal_widewindow_input_genefolds3.csv.gz (the Colab input: one `gene_fold_s<seed>` column per seed),
-         results/gene_grouped_vs_crisprhal_3seeds.csv (model, against, mean, sd, n_folds, crisprhal_mean, crisprhal_sd,
+         results/gene_grouped_vs_crisprhal.csv, its seeds=3 rows (model, against, seeds, n_folds, mean, sd, crisprhal_mean, crisprhal_sd,
          lead_mean, lead_sd, folds_ahead, paired_t_p)
 """
 
@@ -53,9 +55,9 @@ from .vs_crisprhal import member_specs, train_predict
 
 SEEDS = (41, 42, 43)
 ARMS = (("FACER default", "champion"), ("FACER tuned", "d099x"))
-FACER_OUT = OUT / "gene_grouped_facer_3seeds.csv"
+FACER_OUT = OUT / "gene_grouped_facer.csv"
 HAL_IN = OUT / "crisprhal_gene_grouped_3seeds.csv"
-RESULT = OUT / "gene_grouped_vs_crisprhal_3seeds.csv"
+RESULT = OUT / "gene_grouped_vs_crisprhal.csv"
 COLAB_IN = config.INTERIM / "crisprhal_widewindow_input_genefolds3.csv.gz"
 
 

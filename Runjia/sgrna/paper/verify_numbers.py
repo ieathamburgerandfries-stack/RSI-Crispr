@@ -765,7 +765,11 @@ def main():
     chk("human ladder: family A increment", float(ha - hb), 0.052, 3)
 
     print("5. importance across seven model families (importance_model_pairs.csv, restored 22 Nov)")
-    ip = pd.read_csv(OUT / "importance_model_pairs.csv")
+    # One table per kind since 14 December, keyed by pool/pool_seed/seed; the published arm is full/41/41.
+    def _mrows(kind, pool="full", pool_seed=41, seed=41):
+        d = pd.read_csv(OUT / f"importance_model_{kind}.csv")
+        return d[(d["pool"] == pool) & (d.pool_seed == pool_seed) & (d.seed == seed)].reset_index(drop=True)
+    ip = _mrows("pairs")
     trees = {"catboost", "extra_trees", "lightgbm", "random_forest", "xgboost"}
     it = ip[ip.model_a.isin(trees) & ip.model_b.isin(trees)]
     chk("5. model pairs (all families)", float(len(ip[ip.method == "native"]) / ip.fold.nunique()), 21, 0)
@@ -843,7 +847,7 @@ def main():
     chk("5. full arm: union of the two top-300 sets",
         600 - float(it[it.method == "shap"].selected_overlap.mean()), 445.867, 3)
     chk("5. the union identity holds where both are stored",
-        600 - float(pd.read_csv(OUT / "importance_model_pairs_lossless.csv").pipe(
+        600 - float(_mrows("pairs", "lossless").pipe(
             lambda d: d[d.model_a.isin(trees) & d.model_b.isin(trees)]).pipe(
             lambda d: d[d.method == "shap"]).selected_overlap.mean()), 404.433, 3)
     chk("5. ladder block counts, full / lossless / compact",
@@ -861,7 +865,7 @@ def main():
     # reads the two side by side, so both supports are pinned here and the pair count that defines each.
     _LIB3 = ("xgboost", "lightgbm", "catboost")
     _TREE5 = _LIB3 + ("random_forest", "extra_trees")
-    _mp = pd.read_csv(OUT / "importance_model_pairs_lossless.csv")
+    _mp = _mrows("pairs", "lossless")
     def _mean(names, col):
         q = _mp[_mp.model_a.isin(names) & _mp.model_b.isin(names) & (_mp.method == "native")]
         return float(q[col].mean())
@@ -878,7 +882,7 @@ def main():
     # "the width-matched control agrees more than they do in all three draws (0.73-0.75 over the pool)"
     _ctl = []
     for _s in (41, 42, 43):
-        _m = pd.read_csv(OUT / f"importance_model_pairs_matched{_s}.csv")
+        _m = _mrows("pairs", "matched", _s)
         _q = _m[_m.model_a.isin(_LIB3) & _m.model_b.isin(_LIB3) & (_m.method == "native")]
         _ctl.append(float(_q.rho_column_all.mean()))
     chk("5. control draws agreeing more than the three libraries do, of three",

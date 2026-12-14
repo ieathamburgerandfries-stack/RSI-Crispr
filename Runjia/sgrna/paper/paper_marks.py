@@ -442,17 +442,19 @@ def run(chk) -> None:
     # "The change" there is a change of library, so the three libraries are the subset that answers it -- not the
     # five tree families the report's own ladder quotes, and not all seven classes in the file.
     _LIBS = ("xgboost", "lightgbm", "catboost")
-    def _pairs(_f):
-        _d = pd.read_csv(OUT / _f)
+    # One table since 14 December, keyed by `pool`, `pool_seed` and `seed`; every arm here is at seed 41.
+    def _pairs(_pool, _pool_seed=41):
+        _d = pd.read_csv(OUT / "importance_model_pairs.csv")
+        _d = _d[(_d["pool"] == _pool) & (_d.pool_seed == _pool_seed) & (_d.seed == 41)]
         return _d[_d.model_a.isin(_LIBS) & _d.model_b.isin(_LIBS) & (_d.method == "native")]
-    _l6 = _pairs("importance_model_pairs_lossless.csv")
+    _l6 = _pairs("lossless")
     chk(P + "[D.5] the three libraries' gain rankings, over the pool", float(_l6.rho_column_all.mean()), 0.64, 2)
     chk(P + "[D.5]   ... over blocks", float(_l6.rho_block.mean()), 0.62, 2)
     chk(P + "[D.5]   ... column by column, on the union support", float(_l6.rho_column.mean()), 0.31, 2)
     chk(P + "[D.5]   ... and the three pairs behind those means", float(_l6.groupby(["model_a", "model_b"]).ngroups), 3, 0)
     # "a width-matched control ... agrees more still": every draw has to beat the rung, or the sentence is wrong
     chk(P + "[D.5] width-matched draws that agree more than the rung they control",
-        float(sum(_pairs(f"importance_model_pairs_matched{_s}.csv").rho_column_all.mean() > _l6.rho_column_all.mean()
+        float(sum(_pairs("matched", _s).rho_column_all.mean() > _l6.rho_column_all.mean()
                   for _s in (41, 42, 43))), 3, 0)
 
     # D.5's roster paragraph, added on instruction on 11 December: every class that was run and what tuning it got.

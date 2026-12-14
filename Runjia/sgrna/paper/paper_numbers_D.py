@@ -667,7 +667,8 @@ def run(chk):
     claim("[D21] the paper's worked examples, published predictions", orc2.paper_prediction.iloc[0], "49.53")
     claim("[D21]   second", orc2.paper_prediction.iloc[1], "28.42")
     # ---------------------------------------------------------------------------------------------------- the head-to-head on whole-gene folds, and the window sweep
-    gg = pd.read_csv(OUT / "gene_grouped_vs_crisprhal.csv").set_index(["model", "against"])
+    _ggall = pd.read_csv(OUT / "gene_grouped_vs_crisprhal.csv")          # one table since 14 December, keyed by `seeds` (1 or 3)
+    gg = _ggall[_ggall.seeds == 1].set_index(["model", "against"])
     pub = gg.loc[("FACER default", "crisprHAL 2")]
     claim("[D22] whole-gene folds, crisprHAL 2 at its published batch (1,024): mean rho over the five folds", pub.crisprhal_mean, "0.693")
     claim("[D22]   FACER default model on the same folds", pub["mean"], "0.707")
@@ -1000,7 +1001,8 @@ def run(chk):
     claim("[D31]   so the matched search widens the increment by", (float(fc.loc[fwin, "rho"]) - float(bc.loc[bwin, "rho"])) - (float(fc.loc["champion", "rho"]) - float(bc.loc["champion", "rho"])), "0.0070")
     # The whole-gene head-to-head on all three seeds (colab/crisprhal_gene_grouped_3seeds.py -> compare/gene_grouped3.py --run assemble).
     # Supersedes [D22]'s one-seed figures, which stay as this run's positive control: seed 41 must reproduce them within GPU noise.
-    g3 = pd.read_csv(OUT / "gene_grouped_vs_crisprhal_3seeds.csv").set_index(["model", "against"])
+    _g3all = pd.read_csv(OUT / "gene_grouped_vs_crisprhal.csv")
+    g3 = _g3all[_g3all.seeds == 3].set_index(["model", "against"])
     h3 = pd.read_csv(OUT / "crisprhal_gene_grouped_3seeds.csv")
     h1 = pd.read_csv(OUT / "crisprhal_gene_grouped_fcolab_b1024.csv")
     d3 = g3.loc[("FACER default", "crisprHAL 2")]; t3 = g3.loc[("FACER tuned", "crisprHAL 2")]

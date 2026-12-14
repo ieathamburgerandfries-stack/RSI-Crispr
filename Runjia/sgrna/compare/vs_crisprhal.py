@@ -120,7 +120,7 @@ The head-to-head of Part 5 is on crisprHAL 2's own random splits, as it ships. A
 up the same comparison on the gene-grouped folds used everywhere else (whole genes in a fold, guides outside genes grouped by 100 kb block; seed 41):
 
   folds    writes `data/interim/crisprhal_widewindow_input_genefolds.csv.gz` (the Colab input file with one more column, `gene_fold`, 0-4) and the per-fold rho of FACER's
-           default and tuned models on exactly those folds (`gene_grouped_facer.csv`)
+           default and tuned models on exactly those folds (the seed-41 rows of `gene_grouped_facer.csv`)
   assemble reads crisprHAL 2's per-fold rho from `results/crisprhal_gene_grouped_fcolab_b1024.csv` (written by `colab/crisprhal_gene_grouped.py`, about 30 minutes on a T4, at
            crisprHAL 2's published batch size of 1,024) and writes the paired comparison (`gene_grouped_vs_crisprhal.csv`). A first run used batch 256 and is kept in
            `crisprhal_gene_grouped_fcolab_b256.csv`; it handicaps crisprHAL 2 (256 cost it 0.016 on random-row folds) and is reported only as that, beside the published batch
@@ -507,13 +507,21 @@ def gene_folds() -> None:
         va = fold == k
         preds, _ = train_predict(member_specs(["champion", "d099x"]), X[~va], y[~va], X[va], GG_SEED)
         for arm, name in (("FACER default", "champion"), ("FACER tuned", "d099x")):
-            rows.append(dict(model=arm, fold=k, n_test=int(va.sum()), spearman=float(spearmanr(y[va], preds[name]).statistic)))
+            rows.append(dict(model=arm, seed=GG_SEED, fold=k, n_test=int(va.sum()), spearman=float(spearmanr(y[va], preds[name]).statistic)))
         print(f"  fold {k}: default {rows[-2]['spearman']:.4f}  tuned {rows[-1]['spearman']:.4f}", flush=True)
-    pd.DataFrame(rows).to_csv(GG_FACER, index=False)
+    # One table keyed by seed since 14 December: this step owns its own seed's rows and leaves `compare/gene_grouped3`'s alone.
+    d = pd.DataFrame(rows)
+    if GG_FACER.exists():
+        old_rows = pd.read_csv(GG_FACER)
+        if "seed" in old_rows.columns:
+            d = pd.concat([old_rows[old_rows.seed != GG_SEED], d], ignore_index=True)
+    d.sort_values(["seed", "model", "fold"]).to_csv(GG_FACER, index=False)
 
 
 def gene_assemble() -> None:
     s = pd.read_csv(GG_FACER)
+    if "seed" in s.columns:
+        s = s[s.seed == GG_SEED]
     parts = [("crisprHAL 2", GG_HAL), ("crisprHAL 2 (batch 256)", GG_HAL256)]
     d = s[["model", "fold", "spearman"]]
     have = []
@@ -529,7 +537,12 @@ def gene_assemble() -> None:
             rows.append(dict(model=m, against=h, mean=float(p[m].mean()), sd=float(p[m].std(ddof=1)), crisprhal_mean=float(p[h].mean()), crisprhal_sd=float(p[h].std(ddof=1)),
                              lead_mean=float(diff.mean()), lead_sd=float(diff.std(ddof=1)), folds_ahead=int((diff > 0).sum())))
     r = pd.DataFrame(rows)
-    r.to_csv(GG_RESULT, index=False)
+    r = r.assign(seeds=1, n_folds=5)
+    if GG_RESULT.exists():
+        old_rows = pd.read_csv(GG_RESULT)
+        if "seeds" in old_rows.columns:
+            r = pd.concat([old_rows[old_rows.seeds != 1], r], ignore_index=True)
+    r.sort_values(["seeds", "model", "against"]).to_csv(GG_RESULT, index=False)
     print(p.round(4).to_string())
     print(r.round(4).to_string(index=False))
 

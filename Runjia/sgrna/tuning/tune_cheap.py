@@ -2,7 +2,7 @@
 
 The published feature matrix means a user never runs a featuriser, so their only cost is the forward pass, and a boosted ensemble's
 forward cost is one root-to-leaf walk per tree: `n_estimators x max_depth` comparisons per guide. The frozen baseline spends 400 x 4 = 1,600
-of them and leads crisprHAL 2 by +0.01405 rho on the standard protocol (`gene_grouped_vs_crisprhal_3seeds.csv`). That lead is headroom:
+of them and leads crisprHAL 2 by +0.01405 rho on the standard protocol (`gene_grouped_vs_crisprhal.csv`, its seeds=3 rows). That lead is headroom:
 this module spends it on cost.
 
 Steps 0 to 3 are the first question, with the frozen baseline as the anchor and crisprHAL 2 as the floor. Step 4 is the second, with the deployed tuned
@@ -87,8 +87,8 @@ Flags:
     --quick         a 24-point grid instead of the full one, for a smoke test; the files it writes are not the reported ones
 
 Reads:   the curated cohort through `harness.curated.load_base` and `load_block("a_flank")`, the DEV / CONFIRM split of `tuning.tune_ecoli`,
-         results/gene_grouped_vs_crisprhal_3seeds.csv (the floor) and results/crisprhal_gene_grouped_3seeds.csv (crisprHAL 2 per fold);
-         for step 4 also results/tune_configs.json (the tuned configuration and the baseline), results/tune_stage2.csv and results/tune_confirm.csv (the two controls) and results/gene_grouped_facer_3seeds.csv (the tuned configuration per standard fold)
+         results/gene_grouped_vs_crisprhal.csv (the floor, its seeds=3 rows) and results/crisprhal_gene_grouped_3seeds.csv (crisprHAL 2 per fold);
+         for step 4 also results/tune_configs.json (the tuned configuration and the baseline), results/tune_stage2.csv and results/tune_confirm.csv (the two controls) and results/gene_grouped_facer.csv (the tuned configuration per standard fold)
 Writes:  data/interim/post_freeze/tune_cheap/rank_standard_s<seed>_f<fold>.npy (the standard protocol's own column rankings, cached outside the
              repository so a re-run of step 2 does not refit the selector), results/tune_cheap_costmodel.csv (the fitted per-tree and per-level cost, and the error of each model),
          results/tune_cheap_costpoints.csv (the timed (trees, depth) grid behind it), results/tune_cheap_search.csv (grid, seed 41, DEV folds: n_estimators, max_depth, learning_rate, n_columns, comparisons, rho,
@@ -122,7 +122,7 @@ from ..harness.run_ablation import _impute, champion_params, top_columns
 SEEDS = (41, 42, 43)
 FLOOR_LEAD = 0.01405            # the champion's measured paired lead over crisprHAL 2 on the standard protocol
 HAL_IN = OUT / "crisprhal_gene_grouped_3seeds.csv"
-LEAD_IN = OUT / "gene_grouped_vs_crisprhal_3seeds.csv"
+LEAD_IN = OUT / "gene_grouped_vs_crisprhal.csv"
 
 
 def grid(quick: bool = False):
@@ -258,7 +258,7 @@ def dev_floor():
     """The champion on the DEV folds, and the floor a candidate has to clear: its rho less its own measured lead over crisprHAL 2."""
     from .tune_ecoli import Cohort, rankings
 
-    lead = pd.read_csv(LEAD_IN).set_index(["model", "against"])
+    lead = pd.read_csv(LEAD_IN).query("seeds == 3").set_index(["model", "against"])
     stored_lead = float(lead.loc[("FACER default", "crisprHAL 2"), "lead_mean"])
     assert abs(stored_lead - FLOOR_LEAD) < 5e-5, f"the stored lead moved: {stored_lead}"
 
@@ -748,7 +748,7 @@ def lr_confirm():
     print(f"  the configuration step 4b chose: {tag} -- {int(cfg['n_estimators']):,} trees at learning rate {cfg['learning_rate']:g}", flush=True)
 
     hal = pd.read_csv(HAL_IN).set_index(["seed", "fold"])
-    mine_ref = pd.read_csv(OUT / "gene_grouped_facer_3seeds.csv")
+    mine_ref = pd.read_csv(OUT / "gene_grouped_facer.csv")
     ref = mine_ref[mine_ref.model == "FACER tuned"].set_index(["seed", "fold"]).spearman
     ref0 = mine_ref[mine_ref.model == "FACER default"].set_index(["seed", "fold"]).spearman
     from ..harness.curated import standard_folds
@@ -802,7 +802,7 @@ def main() -> int:
     if not (a.calibrate or a.search or a.seeds or a.confirm or a.sealed or a.cost or a.lr_sweep or a.lr_sealed or a.lr_cost or a.lr_confirm):
         from .tune_ecoli import Cohort
         co = Cohort()
-        lead = pd.read_csv(LEAD_IN).set_index(["model", "against"])
+        lead = pd.read_csv(LEAD_IN).query("seeds == 3").set_index(["model", "against"])
         print(f"cohort {co.X.shape}, DEV {len(co.dev):,} guides, CONFIRM {len(co.conf):,}")
         print(f"the champion leads crisprHAL 2 by {float(lead.loc[('FACER default', 'crisprHAL 2'), 'lead_mean']):+.5f} "
               f"on the standard protocol; that is the headroom this module spends on cost")

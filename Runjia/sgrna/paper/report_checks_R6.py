@@ -28,7 +28,7 @@ Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv,
          tune_cheap_search.csv, tune_cheap_seeds.csv, tune_fullcv.csv, tuning.csv, vs_crisprhal_wt.csv
          the main project's results/ (`sgrna.common.MAIN_RESULTS`, files the fork does not track): folds_ladder_base_full+a_flank.csv, tuning_trials12.csv
          data/interim/transfer_WT-SpCas9/meta.json; external_data/crisprHAL/data/{WT-SpCas9_training,WT-SpCas9_testing,eSpCas9_testing}_data.csv; tune_cheap_tuned_lr.csv, tune_cheap_tuned_sealed.csv, tune_cheap_tuned_cost.csv, tune_cheap_tuned_confirm.csv, tune_configs.json,
-         gene_grouped_facer_3seeds.csv; the source
+         gene_grouped_facer.csv; the source
          text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s); models/facer_default.json and models/facer.json and .ubj (the shipped models' settings and
          size, against the searches that chose them)
 Writes:  nothing
@@ -380,7 +380,7 @@ def run(chk):
     _g = _cf[_cf.config == "300/d3/lr0.12/300"]
     chk(P + "300/d3/lr0.12/300: standard-protocol rho", float(_g.spearman.mean()), 0.707367, 6)
     chk(P + "  the champion's, from its own file", float(
-        pd.read_csv(OUT / "gene_grouped_facer_3seeds.csv").query("model == 'FACER default'").spearman.mean()), 0.707398, 6)
+        pd.read_csv(OUT / "gene_grouped_facer.csv").query("model == 'FACER default'").spearman.mean()), 0.707398, 6)
     chk(P + "  the gap between them", abs(float(_g.spearman.mean()) - 0.7073981532332426), 0.00003, 5)
     chk(P + "150/d3/lr0.2/300: cheaper than the frozen model by", _champ_ms / float(_cost.loc["150/d3/lr0.2/300", "ms_per_guide"]), 2.55, 2)
     chk(P + "150/d3/lr0.2/300: sealed-gene difference from the champion",
