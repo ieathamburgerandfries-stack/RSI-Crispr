@@ -155,6 +155,18 @@ def run(chk) -> None:
     chk(P + "[9]   GC minus the four fractions there, paired", _ci(_g("gc W=250") - _g("base4 W=250"))[0], 0.0030, 4)
     chk(P + "[9]     lower end of that interval (clear of zero)", _ci(_g("gc W=250") - _g("base4 W=250"))[1], 0.0020, 4)
     chk(P + "[9]     upper end", _ci(_g("gc W=250") - _g("base4 W=250"))[2], 0.0040, 4)
+    # [24] Table 5 leaves the best window blank for purine and amino while its column header promises the maximum.
+    # These are the windows those maxima sit at, recomputed the same way as every other cell of the table.
+    for _desc, _W, _pt, _lo, _hi in (("purine", 5000, 0.0002, -0.0010, 0.0013),
+                                     ("amino", 250, 0.0006, -0.0002, 0.0014)):
+        _ws = sorted(int(a.split("W=")[1]) for a in _fsd.arm.unique() if a.startswith(f"{_desc} W="))
+        chk(P + f"[24] {_desc}: windows swept, as the GC row", float(len(_ws)), 14, 0)
+        _best = max(_ws, key=lambda W: _ci(_g(f"{_desc} W={W}"))[0])
+        chk(P + f"[24]   the window its maximum sits at, which the table leaves blank", float(_best), _W, 0)
+        chk(P + f"[24]   that maximum, the figure the table does give", _ci(_g(f"{_desc} W={_best}"))[0], _pt, 4)
+        chk(P + f"[24]     lower end (the interval contains zero)", _ci(_g(f"{_desc} W={_best}"))[1], _lo, 4)
+        chk(P + f"[24]     upper end", _ci(_g(f"{_desc} W={_best}"))[2], _hi, 4)
+        chk(P + f"[24]   and it is not GC's 200 nt", float(_best == 200), 0, 0)
     _b4w = sorted(int(a.split("W=")[1]) for a in _fsd.arm.unique() if a.startswith("base4 W="))
     _lead = {W: _ci(_g(f"gc W={W}") - _g(f"base4 W={W}")) for W in _b4w}
     chk(P + "[9]   windows of the nine where GC wins with an interval clear of zero", float(sum(1 for v in _lead.values() if v[1] > 0)), 8, 0)

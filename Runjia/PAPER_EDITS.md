@@ -12,14 +12,14 @@ Two markers are used in the Doc, and nothing else is ever written there from thi
 human written"). Numbers, cells, rows and columns are corrected in the Doc when asked for; prose is marked and left for a person.
 A mark comes off only when the sentence it sits on has been corrected on instruction.
 
-The Doc carries **seven ♄**, three in the report tab and four in the appendix, and **no 🜸**. The teammate edits the Doc
+The Doc carries **nine ♄**, five in the report tab and four in the appendix, and **no 🜸**. The teammate edits the Doc
 between sessions, so re-read both tabs before relying on an entry: one whose sentence no longer carries ♄ is done.
 
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## ♄ -- the seven marks that remain
+## ♄ -- the nine marks that remain
 
 ### Entry 1 -- Table 12's first row, and the sentence under the table (two marks)
 
@@ -118,6 +118,28 @@ I, the number of feature columns the built `i_shape.csv` has, and the figure eve
 the total is right and one term of the sum is wrong.
 
 **Suggested:** `+8` in place of `+24`, or drop the arithmetic and give the two parts in words.
+
+### Entry 24 -- Table 5: the best window is left blank for two rows whose maxima the same table quotes (two marks)
+
+<!-- quoted:begin -->
+> Compositional descriptor | No. of features per window length | Best-performing window length (nt) | Maximum Δ
+> Purine fraction (A + G) | 2 | - | +0.0002 [−0.0010, +0.0013]
+> Amino-base fraction (A + C) | 2 | - | +0.0006 [−0.0002, +0.0014]
+<!-- quoted:end -->
+
+**The dash and the column header disagree.** The header promises the *maximum* over the window sweep and the cell beside it gives
+one, so a reader is entitled to ask which window produced it. Both rows swept the same **14** windows the GC row did, and their
+maxima sit at **5,000 nt** for purine and **250 nt** for amino -- neither of them GC's 200 nt, and neither named anywhere in the
+paper. The two cells the dash replaces are therefore knowable, and the GC row two lines above fills the same cell in.
+
+**The dash is defensible and the mark is not a claim that it is wrong.** Every one of the 28 arms has an interval containing zero,
+so on a null the position of the maximum carries no information and naming a window would imply a peak that is not there. That is
+the argument for the dash, and it is also the argument for not quoting a maximum: the table does both, and only one of them can be
+the intended reading.
+
+**Suggested:** either fill the two cells (5,000 and 250 nt) and let the intervals say the effect is null, or keep the dash and give
+the two rows a bound -- *< +0.0013 at every window* and *< +0.0014 at every window* -- in place of a maximum that names no window.
+Changing the header for two of five rows is the one option that does not work.
 
 ## Table 9 -- the three Family A rows still carry no interval
 
