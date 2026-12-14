@@ -12,14 +12,14 @@ Two markers are used in the Doc, and nothing else is ever written there from thi
 human written"). Numbers, cells, rows and columns are corrected in the Doc when asked for; prose is marked and left for a person.
 A mark comes off only when the sentence it sits on has been corrected on instruction.
 
-The Doc carries **ten ♄**, five in the report tab and five in the appendix, and **no 🜸**. The teammate edits the Doc
+The Doc carries **eleven ♄**, five in the report tab and six in the appendix, and **two 🜸**, both in the report tab. The teammate edits the Doc
 between sessions, so re-read both tabs before relying on an entry: one whose sentence no longer carries ♄ is done.
 
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## ♄ -- the ten marks that remain
+## ♄ -- the eleven marks that remain
 
 ### Entry 1 -- Table 12's first row, and the sentence under the table (two marks)
 
@@ -166,6 +166,45 @@ those arms, or any lead over them, as a score against crisprHAL 2 as its authors
 
 **Suggested:** one clause in D.2 saying the width arms were trained at batch 256 for a memory reason, with the cost at 378 nt
 beside it, and a narrowing of "not re-tuned" to the runs where it is true.
+
+### Entry 26 -- Table 11 gained two rows and a decimal place, and Appendix G still names two files (one ♄, two 🜸)
+
+<!-- quoted:begin -->
+> Model | Mean Spearman's ρ
+> Untuned FACER | 0.7074
+> Tuned FACER | 0.7236
+> LightGBM (tuned) | 0.7237
+> CatBoost (tuned) | 0.7243
+> BoostMEC (retrained) | 0.6201
+> crisprHAL 2 (retrained) | 0.6933
+> Table 11, against existing predictors: gene_grouped_vs_crisprhal.csv for FACER and crisprHAL 2, boostmec_released.csv for BoostMEC.
+<!-- quoted:end -->
+
+and the two cells as they stood before this edit:
+
+<!-- quoted:begin -->
+> Tuned FACER | 0.723
+> BoostMEC (retrained) | 0.619
+<!-- quoted:end -->
+
+**The two rows were added on instruction, because Table 12 already prices both models.** Its cost rows are `lgb045x` and
+`cat167x` -- the arms `cost_repeats_inference.csv` and `model_size.csv` name, 5.78 MB and 1.45 MB, not the `lgb045`/`cat167` rows
+beside them -- and the same two arms were run on Table 11's own 15 folds, so the accuracy pairs with the cost exactly. Their labels
+carry 🜸 because a whole row added from this side is marked at its label, which is the only prose in it.
+
+**The column went to four decimals in the same edit, on instruction, and two cells changed value doing so.** All three tuned arms
+agree to three decimals (0.724), the shipped model's cell *truncated* 0.7236 to 0.723 where every other cell rounded, and
+BoostMEC's was wrong outright against a stored **0.620**, which `results/RESULTS.md` and `[D16]` both give. At three decimals the two
+new rows would therefore have shown a 0.001 lead over the shipped model that does not exist: the real gaps are **+0.0001** and
+**+0.0007**, ahead in 8 and 9 of 15 folds, paired p 0.77 and 0.14. The four decimals are what make the table a tie rather than a
+ranking, and nothing in the table yet says so.
+
+**The ♄ is on Appendix G's provenance row**, which names two files for a table whose rows now come from three. It was left
+unwritten rather than extended, because a source list is still wording.
+
+**Suggested:** add `lgb_vs_xgb.csv` to that row for the LightGBM and CatBoost rows, and one clause under the table saying the three
+tuned arms are within 0.0007 of each other and that neither library difference is significant -- otherwise a reader will take
+0.7243 over 0.7236 as CatBoost beating the model that ships.
 
 ## Table 9 -- the three Family A rows still carry no interval
 

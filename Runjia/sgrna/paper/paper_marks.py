@@ -155,6 +155,29 @@ def run(chk) -> None:
     chk(P + "[9]   GC minus the four fractions there, paired", _ci(_g("gc W=250") - _g("base4 W=250"))[0], 0.0030, 4)
     chk(P + "[9]     lower end of that interval (clear of zero)", _ci(_g("gc W=250") - _g("base4 W=250"))[1], 0.0020, 4)
     chk(P + "[9]     upper end", _ci(_g("gc W=250") - _g("base4 W=250"))[2], 0.0040, 4)
+    # [26] Table 11, after the LightGBM and CatBoost rows were added on instruction and the whole rho column
+    # was taken to four decimals: every cell of it, recomputed from the file that arm lives in. The three tuned
+    # arms are a tie, so the precision matters -- at three decimals all three read 0.724 and the table used to
+    # truncate the shipped model's to 0.723, which would have shown a 0.001 loss that is not there.
+    _t11 = pd.read_csv(OUT / "lgb_vs_xgb.csv").set_index("model")
+    _gg3 = pd.read_csv(OUT / "gene_grouped_vs_crisprhal.csv")
+    _gg3 = _gg3[_gg3.seeds == 3].set_index("model")
+    _bm = pd.read_csv(OUT / "boostmec_released.csv")
+    for _label, _got, _want in (
+            ("Untuned FACER", float(_gg3.loc["FACER default", "mean"]), 0.7074),
+            ("Tuned FACER", float(_gg3.loc["FACER tuned", "mean"]), 0.7236),
+            ("LightGBM (tuned), lgb045x", float(_t11.loc["lgb045x", "mean"]), 0.7237),
+            ("CatBoost (tuned), cat167x", float(_t11.loc["cat167x", "mean"]), 0.7243),
+            ("BoostMEC (retrained)", float(_bm.rho.mean()), 0.6201),
+            ("crisprHAL 2 (retrained)", float(_gg3.loc["FACER default", "crisprhal_mean"]), 0.6933)):
+        chk(P + f"[26] Table 11: {_label}", _got, _want, 4)
+    chk(P + "[26] Table 11: folds behind every row, the standard protocol", float(len(_bm)), 15, 0)
+    chk(P + "[26]   and the same count for the two rows added", float(_t11.loc["lgb045x", "n_folds"] + _t11.loc["cat167x", "n_folds"]), 30, 0)
+    # the reason the rows cannot be read as a ranking
+    chk(P + "[26] Table 11: the three tuned arms span", float(_t11.loc[["lgb045x", "FACER tuned", "cat167x"], "mean"].max()
+                                                             - _t11.loc[["lgb045x", "FACER tuned", "cat167x"], "mean"].min()), 0.0007, 4)
+    chk(P + "[26]   at three decimals all three would read this", float(round(float(_t11.loc["cat167x", "mean"]), 3)), 0.724, 3)
+
     # [24] Table 5 leaves the best window blank for purine and amino while its column header promises the maximum.
     # These are the windows those maxima sit at, recomputed the same way as every other cell of the table.
     for _desc, _W, _pt, _lo, _hi in (("purine", 5000, 0.0002, -0.0010, 0.0013),
