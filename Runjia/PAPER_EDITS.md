@@ -153,8 +153,8 @@ the figure turns on.
 ## Not marked in the Doc, and why
 
 **Section C's caption was written from this side,** which no other sentence in the Doc is: *Table S10. Summary of all feature
-family tested and their source*, the user's own words, inserted because the table was the only one in the appendix without a
-caption. The plural does not agree -- *families ... sources* -- and that is a person's to change, not this side's.
+families tested and their sources*, the user's own words, inserted because the table was the only one in the appendix without a
+caption. It is listed here because it is not a person's sentence yet, not because anything in it is wrong.
 
 **Three captions sit below their tables and twenty-three above.** Tables S1, S11 and S12 are under theirs; every other caption in
 the appendix is over its table, which is also where a caption goes in the convention the numbering now follows. Moving a paragraph

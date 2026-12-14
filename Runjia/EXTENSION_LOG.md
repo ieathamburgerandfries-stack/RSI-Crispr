@@ -4444,7 +4444,7 @@ first attempt at the merge dropped `(n.d.-b)`, because the dedupe key was 34 cha
 character, and no `References` heading left in the appendix.
 
 **Section C's table has a caption, so the appendix is now S1 to S26.** It was the only labelled table in the appendix without one.
-The caption is the user's own wording. Because it takes S10, the sixteen captions from the old S10 up were each moved up one, in
+The caption is the user's own wording, with the plural corrected to *families ... sources* on instruction. Because it takes S10, the sixteen captions from the old S10 up were each moved up one, in
 descending order; the old S10 had to be matched on its caption text rather than its label, since the new caption had already taken
 that string. All sixteen returned one occurrence, and the read-back is contiguous S1 to S26.
 
