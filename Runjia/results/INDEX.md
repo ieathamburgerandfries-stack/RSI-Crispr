@@ -22,7 +22,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**509 files** in 23 groups.
+**510 files** in 23 groups.
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
 
@@ -61,7 +61,7 @@ Within a group the order is alphabetical.
 | `seqnet_matched.csv` | 1.3 | cited | `seqnet`, `report_checks_R2` | model, flank, seed, fold, r2, spearman, seconds |
 | `shift_null.csv` | 0.5 | audited | `family_a_controls`, `paper_marks`, `paper_numbers_A`, `report_checks_R2`, `report_checks_R7` | shift_bp, n_flank_cols, spearman, spearman_sd, r2 |
 | `signal_corr.csv` | 6.2 | cited | `flank_signal`, `paper_numbers_D` | window_nt, side, statistic, marginal, partial_given_target_gc |
-| `signal_decile.csv` | 0.9 | cited | `flank_signal`, `paper_numbers_D` | decile, n, flank_gc, mean_label, lo, hi, gap_vs_rest |
+| `signal_decile.csv` | 0.9 | cited | `flank_signal`, `paper_marks`, `paper_numbers_D` | decile, n, flank_gc, mean_label, lo, hi, gap_vs_rest |
 | `signal_slope.csv` | 2.1 | cited | `flank_signal`, `paper_numbers_D` | base, n, spearman, lo, hi, quintile, flank_gc … |
 | `signal_target_gc.csv` | 0.7 | cited | `flank_signal`, `paper_numbers_D` | quintile, target_gc_mean, n, rho_base, rho_with_flank, gain, gain_lo … |
 | `why_inflation.csv` | 0.5 | cited | `family_a_controls`, `paper_numbers_C`, `report_checks_R8` | sub_seed, n_rows, family, spearman, d_spearman |
@@ -184,7 +184,7 @@ Within a group the order is alphabetical.
 | `hypotheses_audit_gate.csv` | 0.4 | audited | `mechanism` | base_at_20, n, label_sd, share_in_lowest_quartile, rho_all, rho_above_global_q25, n_above |
 | `hypotheses_audit_scale.csv` | 0.6 | audited | `mechanism`, `paper_numbers_A` | window_nt, flank_gc_at_decile_edge, deficit, deficit_in_sd, rho_below, rho_above, rho_full |
 | `hypotheses_followup_absolute.csv` | 0.2 | audited | `mechanism` | dataset, absolute_threshold_gc, n_below, share_below, deficit, lo, hi |
-| `hypotheses_followup_concentration.csv` | 0.2 | audited | `mechanism`, `paper_numbers_A` | deficit, lo, hi, flank_gc_at_decile_edge, n_lowest_decile, genes_in_lowest_decile, top10_genes_share … |
+| `hypotheses_followup_concentration.csv` | 0.2 | audited | `mechanism`, `paper_marks`, `paper_numbers_A` | deficit, lo, hi, flank_gc_at_decile_edge, n_lowest_decile, genes_in_lowest_decile, top10_genes_share … |
 | `hypotheses_followup_curve20.csv` | 2.0 | receipt | `mechanism` | window, bin, flank_gc, mean_label, n |
 | `hypotheses_followup_expression.csv` | 0.3 | audited | `mechanism`, `report_checks_R4` | stratum, n, n_lowest_decile, share_lowest_decile, mean_expression, deficit |
 | `hypotheses_followup_expression_partial.csv` | 0.2 | audited | `mechanism`, `paper_numbers_A` | rho_gc_expression, rho_expression_label, gc_label_marginal, gc_label_given_expression, mean_expression_lowest_decile, mean_expression_rest |
@@ -194,7 +194,7 @@ Within a group the order is alphabetical.
 | `hypotheses_followup_within.csv` | 0.2 | audited | `mechanism`, `paper_numbers_C` | excluded_lowest_share, n, rho_within_genes |
 | `hypotheses_h1_contrasts.csv` | 0.3 | audited | `mechanism`, `paper_numbers_A`, `report_checks_R4` | position, steepest, shallowest, difference, lo, hi |
 | `hypotheses_h1_strata.csv` | 0.9 | audited | `mechanism`, `paper_numbers_A` | position, base, n, mean_label, rho, ols_slope, lo … |
-| `hypotheses_h2_curve.csv` | 1.2 | audited | `mechanism`, `paper_numbers_C` | bin, kind, flank_gc, mean_label, n |
+| `hypotheses_h2_curve.csv` | 1.2 | audited | `mechanism`, `paper_marks`, `paper_numbers_C` | bin, kind, flank_gc, mean_label, n |
 | `hypotheses_h2_thirds.csv` | 0.5 | audited | `mechanism` | kind, slope_low_third, lo_low, hi_low, slope_high_third, lo_high, hi_high … |
 | `hypotheses_h3_pam_density.csv` | 0.3 | audited | `mechanism`, `paper_numbers_A` | marginal_gc, marginal_pam, pam_given_gc, gc_given_pam, null_mean, null_sd, null_p2_5 … |
 | `hypotheses_h3_trimer_classes.csv` | 0.9 | receipt | `mechanism` | class, partial_given_gc |
@@ -284,6 +284,7 @@ Within a group the order is alphabetical.
 | `e2e_facer_locus.csv` | 0.7 | audited | `latency`, `paper_numbers_C`, `report_checks_R6` | model, width_nt, n_guides, ms_per_call, ms_per_guide |
 | `featuriser_equivalence.csv` | 0.5 | audited | `equiv_check`, `paper_numbers_D` | item, value |
 | `final_eval_espcas9.csv` | 0.6 | cited | `vs_crisprhal`, `report_checks_R6`, `report_checks_R7` | arm, model, n_train, n_test, spearman, kendall_tau, pearson … |
+| `fit_helper_equivalence.csv` | 0.3 | audited | `equiv_check` | item, value |
 | `flank_locus_bench.csv` | 0.7 | audited | `flank_locus`, `paper_numbers_D` | width_nt, n_guides, nt_per_guide, a_flank_fast_ms_per_guide, flank_locus_ms_per_guide, precompute_ms, precompute_ms_per_guide … |
 | `fold_distance.csv` | 0.3 | audited | `fold_distance` | scheme, n_guides, guide_len, min, p1, median, frac_identical … |
 | `folds_ladder_base_full+a_flank.csv` | 1.6 | cited | `paper_numbers_C`, `report_checks_R6` | experiment, seed, fold, r2, spearman, pearson, mse … |
@@ -590,7 +591,7 @@ Within a group the order is alphabetical.
 | `genome_build_cv.csv` | 1.4 | receipt | `genome_build` | arm, seed, fold, rho |
 | `human_shape_ablation_locus_n900.csv` | 0.9 | audited | — | arm, n, n_cols, n_ext, spearman, spearman_sd, r2 … |
 | `human_transfer.csv` | 0.7 | cited | — | arm, rho, sd, n_train, n_test, seed |
-| `import_check.json` | 0.3 | audited | — |  |
+| `import_check.json` | 0.4 | audited | — |  |
 | `importance_model_blocks_compact.csv` | 20.7 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |
 | `importance_model_blocks_compact_matched41.csv` | 47.9 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |
 | `importance_model_blocks_compact_matched42.csv` | 37.6 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |

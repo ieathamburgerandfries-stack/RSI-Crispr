@@ -4,16 +4,19 @@
 and the design benchmark use it. `fit_predict` is the one fit those experiments repeat: impute, rank the columns with the throw-away selector (`run_ablation.top_columns`), keep the top `n_features`, fit the champion (`boost`) and predict.
 Both were helpers of `controls/sealed_holdout_gene.py`, which other modules imported as `sg` and whose module-level `N_JOBS` five of them set (`folds.N_JOBS = threads`).
 
-Library: no command line; imported by sgrna.cohorts.curated_ablation, sgrna.cohorts.shape_ablate, sgrna.compare.boostmec, sgrna.compare.human_baseline,
-  sgrna.compare.human_shape, sgrna.compare.vs_crisprhal, sgrna.controls.mappability_stratum, sgrna.controls.sealed, sgrna.design.design_benchmark, sgrna.interpret.flank_scale, sgrna.interpret.flank_signal and
-  sgrna.interpret.interp_extra.
+Library: no command line; imported by sgrna.cohorts.curated_ablation, sgrna.cohorts.data_ablation, sgrna.cohorts.shape_ablate, sgrna.compare.boostmec,
+  sgrna.compare.cui_screen, sgrna.compare.human_baseline, sgrna.compare.human_shape, sgrna.compare.vs_crisprhal, sgrna.controls.diagnose, sgrna.controls.equiv_check,
+  sgrna.controls.genome_build, sgrna.controls.mappability_stratum, sgrna.controls.rederive, sgrna.controls.sealed, sgrna.controls.selector_audit,
+  sgrna.design.design_benchmark, sgrna.interpret.flank_scale, sgrna.interpret.flank_signal, sgrna.interpret.importance, sgrna.interpret.interp_extra,
+  sgrna.interpret.redescription and sgrna.interpret.representation.
 
 Provides:
     N_JOBS   threads used by the fits below when `n_jobs` is not given (3); callers set `folds.N_JOBS = threads` before a long run
     fold_ids(groups, n_splits=5, seed=41)   an integer array, the fold (0 to n_splits - 1) of each row: whole groups in random order, each placed in the fold
       that is smallest so far
-    boost(X_tr, y_tr, X_te, seed=41, params=None, n_jobs=...)   predictions on `X_te` of the champion XGBoost (with `params` on top) fitted on columns that
-      are already imputed and selected
+    fit(X_tr, y_tr, seed=41, params=None, n_jobs=..., sample_weight=None)   the champion XGBoost (with `params` on top), fitted on columns that
+      are already imputed and selected, returned as the model: the experiments that read SHAP, importances or the booster off a fit need it
+    boost(X_tr, y_tr, X_te, seed=41, params=None, n_jobs=...)   predictions on `X_te` of that same fit, which is all it is -- `fit(...).predict(X_te)`
     fit_predict(X_tr, y_tr, X_te, params=None, n_features=None, seed=41, n_jobs=...)   median-impute from the training rows, keep the top `n_features` columns
       by `run_ablation.top_columns` (all columns when it is None), fit the champion and return the predictions on `X_te`; `n_jobs=None` leaves both models at their own
       n_jobs of -1
@@ -44,11 +47,16 @@ def fold_ids(groups: np.ndarray, n_splits: int = 5, seed: int = 41) -> np.ndarra
     return fold_of[inv]
 
 
-def boost(X_tr, y_tr, X_te, seed=41, params=None, n_jobs=...):
-    """Fit the champion (with `params` on top) on already-imputed, already-selected columns and predict `X_te`."""
+def fit(X_tr, y_tr, seed=41, params=None, n_jobs=..., sample_weight=None):
+    """Fit the champion (with `params` on top) on already-imputed, already-selected columns and return the fitted model.
+
+    The model itself, not its predictions, because more than half of the experiments that fit the champion need it afterwards: to read
+    SHAP off it, to read `feature_importances_`, to dump or save the booster, to time `predict` on its own, or to score several
+    perturbed test matrices from the one fit. `boost` is this function followed by `predict`.
+    """
     import xgboost as xgb
 
-    from .run_ablation import champion_params, top_columns
+    from .run_ablation import champion_params
 
     jobs = N_JOBS if n_jobs is ... else n_jobs
     p = dict(champion_params(seed))
@@ -56,8 +64,13 @@ def boost(X_tr, y_tr, X_te, seed=41, params=None, n_jobs=...):
     if jobs is not None:
         p["n_jobs"] = jobs
     m = xgb.XGBRegressor(**p)
-    m.fit(X_tr, y_tr)
-    return m.predict(X_te)
+    m.fit(X_tr, y_tr, sample_weight=sample_weight)
+    return m
+
+
+def boost(X_tr, y_tr, X_te, seed=41, params=None, n_jobs=...):
+    """Fit the champion (with `params` on top) on already-imputed, already-selected columns and predict `X_te`."""
+    return fit(X_tr, y_tr, seed, params, n_jobs).predict(X_te)
 
 
 def fit_predict(X_tr, y_tr, X_te, params=None, n_features=None, seed=41, n_jobs=...):

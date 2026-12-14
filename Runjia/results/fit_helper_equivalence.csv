@@ -1,0 +1,5 @@
+item,value
+folds.fit and folds.boost: settings compared with the inline champion fit,4.0
+folds.fit and folds.boost: predictions identical to the inline fit,1.0
+folds.fit and folds.boost: max abs prediction difference,0.0
+"champion prediction identical at n_jobs -1, 3 and 1",1.0

@@ -597,9 +597,8 @@ def _final_append(row: dict, path=None, order=None):
 
 def final_facer(verbose: bool = True) -> dict:
     """Champion XGBoost, trained on their training rows only."""
-    import xgboost as xgb
-
-    from ..harness.run_ablation import _impute, champion_params, top_columns
+    from ..harness import folds as fh
+    from ..harness.run_ablation import _impute, top_columns
 
     tr, te, _ = _split_frames()
     X = np.asarray(np.load(CACHE / "X.npy", mmap_mode="r"), dtype=np.float32)
@@ -626,9 +625,7 @@ def final_facer(verbose: bool = True) -> dict:
     X_tr, X_te = _impute(X[i_tr], X[i_te])
     y_tr, y_te = y_all[i_tr], y_all[i_te]
     top = top_columns(X_tr, y_tr, 41, config.N_FEATURES)
-    m = xgb.XGBRegressor(**champion_params(41))
-    m.fit(X_tr[:, top], y_tr)
-    pred = m.predict(X_te[:, top])
+    pred = fh.boost(X_tr[:, top], y_tr, X_te[:, top], 41, n_jobs=None)
 
     pd.DataFrame({"protospacer": protos[i_te], "y": y_te, "pred": pred}).to_csv(
         str(PRED).format(arm="facer"), index=False)

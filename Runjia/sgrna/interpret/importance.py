@@ -995,12 +995,12 @@ def pool_accuracy_probe(seed: int = 41, verbose: bool = True) -> pd.DataFrame:
     because the question is only whether the accuracies match; the ladder's `model_rho` is
     the properly measured figure for the arms that were run.
     """
-    import xgboost as xgb
     from sklearn.model_selection import KFold
 
     from ..build.build_matrix import load_dataset
     from ..cohorts.curated_ablation import _unit_columns
-    from ..harness.run_ablation import _impute, champion_params
+    from ..harness import folds as fh
+    from ..harness.run_ablation import _impute
 
     X, y, names, _, family_of = load_dataset(["a_flank"], verbose=False)
     fo = np.asarray(family_of)
@@ -1012,8 +1012,7 @@ def pool_accuracy_probe(seed: int = 41, verbose: bool = True) -> pd.DataFrame:
 
     def rho(cols):
         A, B = _impute(X[np.ix_(tr, cols)], X[np.ix_(va, cols)])
-        m = xgb.XGBRegressor(**champion_params(seed)).fit(A, y[tr])
-        return float(spearmanr(y[va], m.predict(B)).statistic)
+        return float(spearmanr(y[va], fh.boost(A, y[tr], B, seed, n_jobs=None)).statistic)
 
     rows = [dict(pool="lossless", draw=0, n_columns=len(md) + len(extra),
                  spearman=rho(np.sort(np.concatenate([md, extra]))))]

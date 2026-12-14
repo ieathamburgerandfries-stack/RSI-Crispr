@@ -4511,3 +4511,51 @@ to its real lower-case name.
 
 `paper_marks.py` grew from 211 checks to 237: the new Table 5 cells, the decile reconciliation, and which configuration
 `facer_default` is. The entry numbers in the check labels are unchanged.
+
+## 111. One fit helper instead of ten copies of the same three lines (14 December)
+
+`harness/folds.py` had `boost`, which fits the champion and returns **predictions**. Thirty-two modules never used it: they wrote
+`xgb.XGBRegressor(**champion_params(seed))`, `.fit(...)`, `.predict(...)` out for themselves, 57 times in all. Counting the
+constructions rather than grepping the module names, the inventory is 112 estimator constructions in 37 modules, of which 57 are
+`XGBRegressor`.
+
+**Why most of them could not have used `boost`.** It throws the model away. More than half the sites keep it: to read SHAP off it,
+to read `feature_importances_`, to dump or save the booster, to time `predict` on its own, or -- `compare/strand.py` -- to score
+several perturbed test matrices from the one fit. So `folds.fit` was added, returning the fitted model, with `boost` rewritten as
+`fit(...).predict(X_te)` and nothing else. `fit` also takes `sample_weight`, which `boost` never could, so the four weighted sites
+can migrate later. The rest of the module is unchanged.
+
+**Proof that the helper is the same fit.** `fit(...).predict(X_te)` and `boost(...)` were compared with the inline
+`XGBRegressor(**champion_params(seed))` fit on the same 24,000/3,000 split at four settings -- the champion at seeds 41 and 42,
+depth 5 on top of it, 200 trees at a learning rate of 0.1 at seed 43 -- and all three agree **to the last bit**, largest absolute
+difference **0**. The thread count was the risk worth measuring, because `boost` defaults to `folds.N_JOBS` (3) where
+`champion_params` asks for -1: the champion's predictions are **identical at n_jobs -1, 3 and 1**, so a migrated call site cannot
+move a number by inheriting the default, though it can lose time (2.9 s, 3.6 s and 8.4 s a fit). Every migrated call passes
+`n_jobs=None` regardless, which keeps the -1 the call site had. The record is `results/fit_helper_equivalence.csv`, written by
+`controls/equiv_check.py --fit-helper` and checked by `verify_numbers`.
+
+That flag is new, and the two halves of `equiv_check` are deliberately separate: the featuriser half records milliseconds per guide,
+which do not reproduce between runs, and `PROGRESS_REPORT.md` quotes them. Regenerating the whole file to add four rows moved family
+A's figure from 0.068 to 0.081 ms per guide and would have broken two claims, for no reason but machine load. The fit-helper rows
+went to their own file instead, and `featuriser_equivalence.csv` was restored to the values that were actually measured.
+
+**Ten call sites migrated,** each champion settings, a plain fit and one prediction with the model discarded: `vs_crisprhal`,
+`cui_screen`, `data_ablation`, `diagnose`, `redescription`, `representation` (twice), `importance`, `selector_audit` and `rederive`.
+Each loses three lines and its local `import xgboost as xgb`, and nine of them no longer import `champion_params` at all.
+
+**Two of the twelve the scope named were dropped,** and this is a correction to that scope: `importance.py:1223` and
+`rederive.py:149` choose between XGBoost and LightGBM in an `if`/`else` and then fit whichever they built, so pointing only the
+XGBoost branch at `boost` would duplicate the shared fit below it. They belong to the factory consolidation instead --
+`harness/evaluate._make(name, seed)` already returns exactly that choice -- which is the next step and not this one.
+
+**Gate.** Two modules were re-run end to end and their result files compared byte for byte with the stored ones:
+`data_ablation.csv` and `representation_headroom.csv`, both identical by md5. That is transcription cover for two of the nine
+modules; for the other seven the cover is the recorded equivalence plus a read of each diff, which is weaker and is stated as such.
+`importance.py` and the costly parts of `selector_audit` and `rederive` were not re-run.
+
+**What the factory consolidation would still find,** recorded here so the next pass does not have to re-derive it: the LightGBM
+champion block appears verbatim in four modules; `importance.py` re-implements `evaluate._make`'s body twice, once as a
+six-estimator dict and once as a local `_make(kind)` that shadows the harness name; and there are four separate `fit_predict`
+definitions (`harness/folds`, `tuning/tune_ecoli`, `tuning/mix_ecoli`, `compare/topend`). Also worth knowing before that pass:
+`tune_ecoli.xgb_params(cfg, seed)` is itself `champion_params(seed)` updated with ten keys, so the thirteen tuned sites are already
+compatible with `boost(params=...)` -- the composition is the same dict.

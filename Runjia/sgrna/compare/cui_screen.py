@@ -715,10 +715,9 @@ def _within_gene(y, pred, gene, min_guides: int = 10) -> float:
 
 def final_facer(verbose: bool = True) -> dict:
     """Champion trained on the curated Cas9 cohort, predicting Cui's guides."""
-    import xgboost as xgb
-
+    from ..harness import folds as fh
     from ..harness.curated import load_base, load_block
-    from ..harness.run_ablation import _impute, champion_params, top_columns
+    from ..harness.run_ablation import _impute, top_columns
 
     X, y, names, protos = load_base()
     A, anames = load_block("a_flank", protos)
@@ -741,9 +740,7 @@ def final_facer(verbose: bool = True) -> dict:
     t0 = time.time()
     Xtr, Xte = _impute(Xtr, Xte)
     top = top_columns(Xtr, y, 41, config.N_FEATURES)
-    m = xgb.XGBRegressor(**champion_params(41))
-    m.fit(Xtr[:, top], y)
-    pred = m.predict(Xte[:, top])
+    pred = fh.boost(Xtr[:, top], y, Xte[:, top], 41, n_jobs=None)
 
     yc = np.asarray(meta["y"], dtype=float)
     gene = np.asarray([g if isinstance(g, str) else "" for g in meta["gene"]],

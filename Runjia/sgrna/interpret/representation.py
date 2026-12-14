@@ -441,10 +441,10 @@ def run_headroom(seeds=(41,), n_splits: int = 5, with_flank: bool = True,
     """
     from scipy.stats import spearmanr
     from sklearn.model_selection import KFold
-    import xgboost as xgb
 
     from ..build.build_matrix import load_dataset
-    from ..harness.run_ablation import _impute, champion_params, top_columns
+    from ..harness import folds as fh
+    from ..harness.run_ablation import _impute, top_columns
 
     families = ["a_flank"] if with_flank else []
     X, y, names, _, family_of = load_dataset(families, verbose=verbose)
@@ -471,9 +471,7 @@ def run_headroom(seeds=(41,), n_splits: int = 5, with_flank: bool = True,
         for fold, (tr, va) in enumerate(kf.split(X), start=1):
             X_tr, X_va = _impute(X[tr][:, cols], X[va][:, cols])
             top = top_columns(X_tr, y[tr], seed, min(config.N_FEATURES, len(cols)))
-            model = xgb.XGBRegressor(**champion_params(seed))
-            model.fit(X_tr[:, top], y[tr])
-            pred[va] = model.predict(X_va[:, top])
+            pred[va] = fh.boost(X_tr[:, top], y[tr], X_va[:, top], seed, n_jobs=None)
         resid = y - pred
         rho_oof = float(spearmanr(y, pred).statistic)
         if verbose:
@@ -780,11 +778,12 @@ def scarce(sizes=SCARCE_SIZES, seeds=None, n_splits=None, verbose: bool = True):
     The report's +0.00003 for 412 columns is measured at full size and says nothing about scarcity, which is what the
     paper's Discussion claims ("deterministic transformations ... particularly useful when training data is limited").
     """
-    import xgboost as xgb
     from scipy.stats import spearmanr
     from sklearn.model_selection import KFold
+
     from ..build.build_matrix import load_dataset
-    from ..harness.run_ablation import _impute, champion_params, top_columns
+    from ..harness import folds as fh
+    from ..harness.run_ablation import _impute, top_columns
 
     seeds = list(seeds or config.SEEDS)
     n_splits = n_splits or config.N_SPLITS
@@ -813,9 +812,8 @@ def scarce(sizes=SCARCE_SIZES, seeds=None, n_splits=None, verbose: bool = True):
                         continue
                     X_tr, X_va = _impute(X[np.ix_(idx, cols)], X[np.ix_(va, cols)])
                     top = top_columns(X_tr, y[idx], seed, config.N_FEATURES)
-                    model = xgb.XGBRegressor(**champion_params(seed))
-                    model.fit(X_tr[:, top], y[idx])
-                    rho = float(spearmanr(y[va], model.predict(X_va[:, top])).statistic)
+                    pred = fh.boost(X_tr[:, top], y[idx], X_va[:, top], seed, n_jobs=None)
+                    rho = float(spearmanr(y[va], pred).statistic)
                     rows.append(dict(arm=arm, n_columns=len(cols), n_train=int(n), seed=seed, fold=fold, rho=rho))
                     pd.DataFrame(rows).to_csv(SCARCE_OUT, index=False)
                     if verbose:

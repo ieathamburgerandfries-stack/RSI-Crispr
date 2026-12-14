@@ -1,26 +1,37 @@
-"""Recorded equivalence of the array-based featurisers with the originals, and of the predictions built on them.
+"""Recorded equivalence of the array-based featurisers with the originals, of the predictions built on them, and of the shared fit helper with the inline fit it replaced.
 
 Whole curated cohort (33,567 guides): `base_fast.matrix_fast` against the stored base matrix, `a_flank_fast.build_matrix` against the
 stored family A block; then a model trained on the stored matrices predicts 3,000 held-out guides from the stored features and from
-the fast ones; the largest absolute difference is recorded.
+the fast ones; the largest absolute difference is recorded. Under `--fit-helper` the module does a second, separate thing on the same
+split: `folds.fit` and `folds.boost` against the inline `XGBRegressor(**champion_params(seed))` fit that each experiment used to write
+out for itself, at four settings, and the same fit at three thread counts, because `folds.boost` defaults to `folds.N_JOBS` where
+`champion_params` asks for -1. The two write different files and never run together.
 
     python -m sgrna.controls.equiv_check
 
 Report section: Part 5.
 
 Run:
-    ./run_ext.sh sgrna.controls.equiv_check
+    ./run_ext.sh sgrna.controls.equiv_check                 # the featurisers and the predictions built on them
+    ./run_ext.sh sgrna.controls.equiv_check --fit-helper    # the shared fit helper against the inline champion fit
 
-Flags: none. The bare command rebuilds the base and family A matrices of the curated cohort with the array-based featurisers, compares them with the stored
+Flags:
+    --fit-helper   record the fit helper instead of the featurisers, in `fit_helper_equivalence.csv`: `folds.fit` and `folds.boost` against the inline
+      `XGBRegressor(**champion_params(seed))` fit that each experiment used to write out for itself, on the same 24,000/3,000 split, at four settings (the
+      champion at seeds 41 and 42, depth 5 on top of it, and 200 trees at a learning rate of 0.1 at seed 43), and the champion at three thread counts. The only
+      flag, and the two parts are kept apart because the featuriser part records timings, which do not reproduce between runs, and the report quotes them.
+    (bare command)   rebuilds the base and family A matrices of the curated cohort with the array-based featurisers, compares them with the stored
   ones, fits the champion and d099x models (the selected tree count of each, from the stage-2 tuning table) on the first 24,000 guides with the stored
-  features, predicts guides 24,000 to 26,999 from the stored and from the fast features, and writes the record. Importing the module does nothing; the work is
-  in main().
+  features, predicts guides 24,000 to 26,999 from the stored and from the fast features, and writes the record. Importing the module does nothing; the work is in
+  main() and fit_helper().
 
 Reads:   data/interim/expanded_X.npy and expanded_meta.json (the stored base matrix); data/interim/features/a_flank_curated.csv (the stored family A block);
          data/interim/curated_guide_index.csv; data/interim/qct_lookup_tables.json; data/interim/v_column_mapping.json; results/tune_configs.json and
          results/tune_stage2.csv (the model settings and their tree counts)
 Writes:  results/featuriser_equivalence.csv (columns item, value: name equality, NaN-pattern equality and largest absolute difference of the base and family A
          columns, the number of guides, milliseconds per guide of each featuriser, and the largest absolute prediction difference of each model)
+         results/fit_helper_equivalence.csv, under --fit-helper (columns item, value: the settings compared, whether `folds.fit` and `folds.boost` match the
+         inline fit exactly, their largest absolute difference from it, and whether the champion predicts the same at n_jobs -1, 3 and 1)
 """
 import json
 import time
@@ -68,5 +79,46 @@ def main():
     print(pd.DataFrame(rows).to_string(index=False))
 
 
+def fit_helper():
+    """`folds.fit` and `folds.boost` against the inline champion fit they replaced, and the same fit at three thread counts."""
+    # The shared fit helper against the inline champion fit that the experiments used to spell out for themselves. `folds.fit`
+    # returns the fitted model and `folds.boost` is that fit followed by `predict`, so both have to agree with the inline fit to
+    # the last bit, at the champion's settings and with overrides on top. The thread count is recorded beside them because
+    # `folds.boost` defaults to `folds.N_JOBS` where `champion_params` asks for -1, and a migrated call site inherits that default.
+    import xgboost as xgb
+
+    from ..harness import folds as fh
+    from ..harness.run_ablation import champion_params
+
+    X, y, names, protos = load_base(); A, An = load_block("a_flank", protos)
+    Xs = np.hstack([X, A])
+    tr, te = np.arange(0, 24000), np.arange(24000, 27000)
+    Xa, Xb = _impute(Xs[tr], Xs[te])
+    top = top_columns(Xa, y[tr], 41, config.N_FEATURES)
+    rows, ytr = [], y[tr]
+    Atr, Ate = Xa[:, top], Xb[:, top]
+    worst, same = 0.0, True
+    for seed, extra in ((41, None), (42, None), (41, dict(max_depth=5)), (43, dict(n_estimators=200, learning_rate=0.1))):
+        pp = dict(champion_params(seed)); pp.update(extra or {})
+        inline = xgb.XGBRegressor(**pp).fit(Atr, ytr).predict(Ate)
+        viafit = fh.fit(Atr, ytr, seed, extra, n_jobs=None).predict(Ate)
+        viabst = fh.boost(Atr, ytr, Ate, seed, extra, n_jobs=None)
+        same &= bool(np.array_equal(inline, viafit) and np.array_equal(inline, viabst))
+        worst = max(worst, float(np.abs(inline - viafit).max()), float(np.abs(inline - viabst).max()))
+    threads = [xgb.XGBRegressor(**dict(champion_params(41), n_jobs=j)).fit(Atr, ytr).predict(Ate) for j in (-1, 3, 1)]
+    rows = [dict(item="folds.fit and folds.boost: settings compared with the inline champion fit", value=4.0),
+            dict(item="folds.fit and folds.boost: predictions identical to the inline fit", value=float(same)),
+            dict(item="folds.fit and folds.boost: max abs prediction difference", value=worst),
+            dict(item="champion prediction identical at n_jobs -1, 3 and 1",
+                 value=float(all(np.array_equal(threads[0], q) for q in threads[1:])))]
+    pd.DataFrame(rows).to_csv(OUT / "fit_helper_equivalence.csv", index=False)
+    print(pd.DataFrame(rows).to_string(index=False))
+
+
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--fit-helper", action="store_true",
+                    help="record the fit helper against the inline champion fit instead of the featurisers")
+    fit_helper() if ap.parse_args().fit_helper else main()

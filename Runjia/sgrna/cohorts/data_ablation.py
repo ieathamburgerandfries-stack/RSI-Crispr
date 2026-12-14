@@ -101,15 +101,13 @@ def load(verbose: bool = True):
 
 def _fit_score(X, y_train_target, train, test, y_test, seed=41,
                n_features=config.N_FEATURES):
-    import xgboost as xgb
-
-    from ..harness.run_ablation import _impute, champion_params, top_columns
+    from ..harness import folds as fh
+    from ..harness.run_ablation import _impute, top_columns
 
     X_tr, X_te = _impute(X[train], X[test])
     top = top_columns(X_tr, y_train_target, seed, n_features)
-    m = xgb.XGBRegressor(**champion_params(seed))
-    m.fit(X_tr[:, top], y_train_target)
-    return float(spearmanr(y_test, m.predict(X_te[:, top])).statistic)
+    pred = fh.boost(X_tr[:, top], y_train_target, X_te[:, top], seed, n_jobs=None)
+    return float(spearmanr(y_test, pred).statistic)
 
 
 def run(verbose: bool = True):

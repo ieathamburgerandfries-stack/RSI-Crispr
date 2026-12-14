@@ -137,10 +137,10 @@ def _oof_r2(Y: np.ndarray, A: np.ndarray, n_splits: int = 5) -> np.ndarray:
 
 
 def _cv(X, y, n_features=None, seeds=(41, 42, 43), n_splits=5):
-    import xgboost as xgb
     from scipy.stats import spearmanr
 
-    from ..harness.run_ablation import _impute, champion_params, top_columns
+    from ..harness import folds as fh
+    from ..harness.run_ablation import _impute, top_columns
 
     nf = config.N_FEATURES if n_features is None else n_features
     rhos = []
@@ -150,9 +150,8 @@ def _cv(X, y, n_features=None, seeds=(41, 42, 43), n_splits=5):
             if nf < A.shape[1]:
                 top = top_columns(A, y[tr], seed, nf)
                 A, B = A[:, top], B[:, top]
-            m = xgb.XGBRegressor(**champion_params(seed))
-            m.fit(A, y[tr])
-            rhos.append(float(spearmanr(y[va], m.predict(B)).statistic))
+            pred = fh.boost(A, y[tr], B, seed, n_jobs=None)
+            rhos.append(float(spearmanr(y[va], pred).statistic))
     return float(np.mean(rhos)), float(np.std(rhos, ddof=1))
 
 

@@ -291,7 +291,8 @@ def headroom(families=("a_flank",), extra=("b_energy", "c_folding",
     means the feature set, not the model, is exhausted.
     """
     from sklearn.model_selection import KFold
-    import xgboost as xgb
+
+    from ..harness import folds as fh
 
     n_features = n_features or config.N_FEATURES
     all_fams = list(dict.fromkeys(list(families) + list(extra)))
@@ -309,9 +310,7 @@ def headroom(families=("a_flank",), extra=("b_energy", "c_folding",
     for fold, (tr, va) in enumerate(kf.split(X), start=1):
         X_tr, X_va = _impute(X[tr][:, usable], X[va][:, usable])
         top = top_columns(X_tr, y[tr], seed, n_features)
-        model = xgb.XGBRegressor(**champion_params(seed))
-        model.fit(X_tr[:, top], y[tr])
-        pred[va] = model.predict(X_va[:, top])
+        pred[va] = fh.boost(X_tr[:, top], y[tr], X_va[:, top], seed, n_jobs=None)
         if verbose:
             print(f"    fold {fold} rho {_safe_spearman(y[va], pred[va]):.4f}")
 

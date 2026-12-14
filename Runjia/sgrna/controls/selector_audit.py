@@ -235,11 +235,11 @@ def _mrmr(Xtr: np.ndarray, rel: np.ndarray, k: int, lam: float = 1.0):
 def redundancy(seeds=(41, 42, 43), n_splits=None, k=None, lam: float = 1.0,
                verbose: bool = True):
     """Does a redundancy-penalised rule beat taking the top k of the ranking?"""
-    import xgboost as xgb
     from scipy.stats import spearmanr
     from sklearn.model_selection import KFold
 
-    from ..harness.run_ablation import _impute, champion_params, make_selector
+    from ..harness import folds as fh
+    from ..harness.run_ablation import _impute, make_selector
 
     k = k or config.N_FEATURES
     n_splits = n_splits or config.N_SPLITS
@@ -258,9 +258,8 @@ def redundancy(seeds=(41, 42, 43), n_splits=None, k=None, lam: float = 1.0,
                 rel = np.asarray(sel.feature_importances_, dtype=np.float64)
                 top = (np.argsort(rel)[::-1][:k] if rule == "gain_top_k"
                        else _mrmr(A, rel, k, lam))
-                m = xgb.XGBRegressor(**champion_params(seed))
-                m.fit(A[:, top], y[tr])
-                rhos.append(float(spearmanr(y[va], m.predict(B[:, top])).statistic))
+                pred = fh.boost(A[:, top], y[tr], B[:, top], seed, n_jobs=None)
+                rhos.append(float(spearmanr(y[va], pred).statistic))
                 n_bin.append(int(binary[top].sum()))
                 n_flank.append(int((top >= n_base).sum()))
                 # How redundant is the chosen set? Mean of each column's largest

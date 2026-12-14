@@ -370,6 +370,11 @@ def main():
     chk("featurisers: family A max abs difference", float(fe["family A columns: max abs difference after float32 cast"]), 0.0, 6)
     chk("featurisers: champion prediction difference", float(fe["champion: prediction max abs difference, stored vs fast features"]), 0.0, 6)
     chk("featurisers: d099x prediction difference", float(fe["d099x: prediction max abs difference, stored vs fast features"]), 0.0, 6)
+    fh2 = pd.read_csv(OUT / "fit_helper_equivalence.csv").set_index("item").value
+    chk("fit helper: settings compared with the inline champion fit", float(fh2["folds.fit and folds.boost: settings compared with the inline champion fit"]), 4, 0)
+    chk("fit helper: folds.fit and folds.boost identical to the inline fit", float(fh2["folds.fit and folds.boost: predictions identical to the inline fit"]), 1, 0)
+    chk("fit helper: max abs prediction difference from it", float(fh2["folds.fit and folds.boost: max abs prediction difference"]), 0.0, 6)
+    chk("fit helper: champion identical at n_jobs -1, 3 and 1", float(fh2["champion prediction identical at n_jobs -1, 3 and 1"]), 1, 0)
 
 
     em = de[de.arm == "tuned d099x, early-stopped"].groupby("n_train").rho.mean()

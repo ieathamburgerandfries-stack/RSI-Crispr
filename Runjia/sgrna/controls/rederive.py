@@ -397,12 +397,12 @@ def their_split_facer() -> pd.DataFrame:
     """FACER on crisprHAL's shipped SpCas9 split, full metric panel."""
     import time
 
-    import xgboost as xgb
     from scipy.stats import kendalltau
     from sklearn.metrics import r2_score
 
     from ..cohorts.data_ablation import load
-    from ..harness.run_ablation import _impute, champion_params, top_columns
+    from ..harness import folds as fh
+    from ..harness.run_ablation import _impute, top_columns
 
     X, y, names, protos, in_test, is_noshay, nos, n_base = load(verbose=False)
     te = np.where(in_test)[0]
@@ -410,9 +410,7 @@ def their_split_facer() -> pd.DataFrame:
     t0 = time.time()
     A, B = _impute(X[tr], X[te])
     top = top_columns(A, y[tr], 41, config.N_FEATURES)
-    m = xgb.XGBRegressor(**champion_params(41))
-    m.fit(A[:, top], y[tr])
-    p = m.predict(B[:, top])
+    p = fh.boost(A[:, top], y[tr], B[:, top], 41, n_jobs=None)
     yt = y[te]
     k, tp = 10, int(len(yt) * 0.1)
     order = np.argsort(p)[::-1]
