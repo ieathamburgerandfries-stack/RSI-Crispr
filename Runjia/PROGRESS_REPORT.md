@@ -244,6 +244,9 @@ cohorts differ, so that gap mixes architecture and data.
 Retrained at four input widths on the same rows, label and folds, on all five folds (batch 256, as cuDNN cannot allocate
 the GRU workspace at 2,023 nt and batch 1,024; the 378 nt arm at both batches bounds that cost at
 **−0.011** on fold 1, a fifth of the effect below, and its five-fold mean is 0.6810 at batch 256 against 0.6971 at the published batch).
+**The batch is therefore worth −0.0161 on those five folds, and −0.0131 on the whole-gene folds** (0.6796 against 0.6928), which is the one
+hyperparameter of crisprHAL 2's that these runs do not leave at the authors' setting: the width comparison is internally paired and unaffected,
+but a lead quoted against the batch-256 arm is not a lead over crisprHAL 2 as shipped.
 Of the twenty arms, the 378 nt arms of folds 2 and 3 and the 23 nt arms of folds 2 to 5 were trained on a CPU and the other fourteen on a T4.
 Fold 1's four T4 arms are in the first run's file; the other ten were transcribed from the Colab console, because its csv files were not downloaded
 (`crisprhal_wide_window_fcolab.csv` and `crisprhal_wide_window_fcolab2.csv`: seven to four decimals, fold 5's three to six);

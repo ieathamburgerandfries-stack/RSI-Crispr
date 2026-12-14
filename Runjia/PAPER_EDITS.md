@@ -12,14 +12,14 @@ Two markers are used in the Doc, and nothing else is ever written there from thi
 human written"). Numbers, cells, rows and columns are corrected in the Doc when asked for; prose is marked and left for a person.
 A mark comes off only when the sentence it sits on has been corrected on instruction.
 
-The Doc carries **nine ♄**, five in the report tab and four in the appendix, and **no 🜸**. The teammate edits the Doc
+The Doc carries **ten ♄**, five in the report tab and five in the appendix, and **no 🜸**. The teammate edits the Doc
 between sessions, so re-read both tabs before relying on an entry: one whose sentence no longer carries ♄ is done.
 
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## ♄ -- the nine marks that remain
+## ♄ -- the ten marks that remain
 
 ### Entry 1 -- Table 12's first row, and the sentence under the table (two marks)
 
@@ -140,6 +140,32 @@ the intended reading.
 **Suggested:** either fill the two cells (5,000 and 250 nt) and let the intervals say the effect is null, or keep the dash and give
 the two rows a bound -- *< +0.0013 at every window* and *< +0.0014 at every window* -- in place of a maximum that names no window.
 Changing the header for two of five rows is the one option that does not work.
+
+**These two marks were placed on 14 December, removed from the Doc within the hour** -- in the same edit that reflowed the purine
+row's label onto one line -- **and put back on instruction the same day.** The cells themselves never changed: both still read `-`
+beside a maximum. If they are removed again while the cells stand, that is worth asking about rather than re-marking a third time.
+
+### Entry 25 -- Appendix D.2: the input-width runs are not crisprHAL 2 "as shipped"
+
+<!-- quoted:begin -->
+> Other tests (e.g. changing the input width) are run.
+> Hyperparameters are not re-tuned for these runs: crisprHAL 2 is used as shipped, with the configuration chosen by its authors,
+> who tuned learning rate, batch size, epochs, input length and read-count cutoff by five-fold cross-validation
+<!-- quoted:end -->
+
+**The sentence names batch size among the settings left to the authors, and the input-width runs are the one place that is not
+true.** Those four arms were retrained at **batch 256**, not the published 1,024, because cuDNN cannot allocate the GRU workspace at
+2,023 nt and batch 1,024. The batch is not free: at 378 nt, where both were run, the five-fold mean is **0.6810** at batch 256
+against **0.6971** at the published batch, a cost of **−0.0161**; on the whole-gene folds the same substitution costs **−0.0131**
+(**0.6796** against **0.6928**). So the claim holds for the eSpCas9 scoring, the five-fold re-run and the gene-grouped re-run, and
+fails for the width sweep that the sentence immediately above it introduces.
+
+**What this does and does not undermine.** The width comparison itself is internally paired -- every arm is at batch 256, so the
+decline from 378 nt to 2,023 nt is measured at a constant batch and stands. What does not stand is reading any absolute score from
+those arms, or any lead over them, as a score against crisprHAL 2 as its authors ship it.
+
+**Suggested:** one clause in D.2 saying the width arms were trained at batch 256 for a memory reason, with the cost at 378 nt
+beside it, and a narrowing of "not re-tuned" to the runs where it is true.
 
 ## Table 9 -- the three Family A rows still carry no interval
 

@@ -167,6 +167,21 @@ def run(chk) -> None:
         chk(P + f"[24]     lower end (the interval contains zero)", _ci(_g(f"{_desc} W={_best}"))[1], _lo, 4)
         chk(P + f"[24]     upper end", _ci(_g(f"{_desc} W={_best}"))[2], _hi, 4)
         chk(P + f"[24]   and it is not GC's 200 nt", float(_best == 200), 0, 0)
+    # [25] D.2 says crisprHAL 2 is used as shipped for every re-run in that section, but the input-width runs
+    # were at batch 256, and the batch alone costs this much on the two protocols where both batches were run.
+    _ws = pd.read_csv(OUT / "crisprhal_wide_window_summary.csv").set_index("arm")
+    _hr = pd.read_csv(OUT / "crisprhal_rerun.csv")
+    _pub = _hr[(_hr.arm == "our_folds") & (_hr.seed == 41)].spearman
+    chk(P + "[25] 378 nt at batch 256, five random-row folds", float(_ws.loc["native_378", "crisprhal_mean"]), 0.6810, 4)
+    chk(P + "[25]   the same folds at the published batch of 1,024", float(_pub.mean()), 0.6971, 4)
+    chk(P + "[25]   so the batch alone costs", float(_ws.loc["native_378", "crisprhal_mean"] - _pub.mean()), -0.0161, 4)
+    _gg = pd.read_csv(OUT / "gene_grouped_vs_crisprhal.csv")
+    _gg = _gg[_gg.seeds == 1]
+    _g256 = float(_gg[_gg.against.str.contains("256")].crisprhal_mean.iloc[0])
+    _g1024 = float(_gg[_gg.against == "crisprHAL 2"].crisprhal_mean.iloc[0])
+    chk(P + "[25] whole-gene folds at batch 256", _g256, 0.6796, 4)
+    chk(P + "[25]   and at the published batch", _g1024, 0.6928, 4)
+    chk(P + "[25]   the same cost on that protocol", _g256 - _g1024, -0.0131, 4)
     _b4w = sorted(int(a.split("W=")[1]) for a in _fsd.arm.unique() if a.startswith("base4 W="))
     _lead = {W: _ci(_g(f"gc W={W}") - _g(f"base4 W={W}")) for W in _b4w}
     chk(P + "[9]   windows of the nine where GC wins with an interval clear of zero", float(sum(1 for v in _lead.values() if v[1] > 0)), 8, 0)
