@@ -4600,12 +4600,72 @@ Re-running `--parts attribution --importance native` and diffing gave different 
 
 So `attribution.csv` and `attribution_summary.csv` have not reproduced from this code for some time, independently of today. The
 LightGBM column of the summary is reproduced **exactly** (0.1382, 0.1163, 0.1729, 0.0619, 0.1803, 0.3304); only the XGBoost column
-moves, by up to 0.021 of a share -- the pattern a change in XGBoost's own gain accounting would leave, and the installed version is
-now 3.4.1. The stored files were restored rather than committed, because `attribution_summary.csv` is cited and `report_checks_R3`
-reads it: regenerating it would move report numbers on the back of a refactor, which is the one thing this pass was supposed not to
-do. **The discrepancy is recorded here and left for a decision**, since fixing it means either re-measuring that paragraph under
-the current XGBoost or pinning the version the figures were taken at.
+moves, by up to 0.021 of a share. The stored files were restored rather than committed, because `attribution_summary.csv` is cited
+and `report_checks_R3` reads it: regenerating it would move report numbers on the back of a refactor, which is the one thing this
+pass was supposed not to do. The cause was run down the same day, in section 113, which corrects the guess made here: it is **not**
+a change of XGBoost version, and no version pin would help.
 
 **Gate otherwise.** `attribution` is the only part of `importance.py` re-run; the rest of the module, and the three settings, rest
 on the parameter-level equivalence above plus the static scan. The costly parts (`models`, `faithfulness`, the SHAP arms) were not
 re-run.
+
+## 113. The attribution files: not a version, a single draw (14 December)
+
+Section 112 left `attribution.csv` and `attribution_summary.csv` not reproducing and guessed at an XGBoost version change. That
+guess is wrong. What the files are is **one draw of a quantity whose seed-to-seed spread is larger than the drift**, and the right
+response was to measure that spread rather than to re-freeze the file.
+
+### What was ruled out, each by reading rather than by argument
+
+| Candidate | Checked | Result |
+|---|---|---|
+| A library version | `pip`'s `dist-info` mtimes in the project venv | xgboost 3.4.1, numpy 2.5.3, lightgbm 4.7.0 and scikit-learn 1.9.1 were all installed **2 October**, the day before the files were written. Unchanged since. The README pins 3.4.1, which is what is installed |
+| The input matrices | mtimes of `base_X.npy`, `base_meta.json`, `a_flank.csv` | 12-13 **September**, untouched |
+| The champion's settings | `champion_params` at the 3 October commit against today | character-identical, `N_ESTIMATORS = 400` since 3 October |
+| The loader and the imputer | `git diff` of `build_matrix.py` and `run_ablation.py` | documentation only (the header pass of 29 November); no code line changed |
+| The part's own code | the 3 October `sgrna/attribution.py` against today's `attribution()` | 63 lines of diff, every one of them packaging: the import paths, the `--importance` switch and the SHAP branch. The gain path, `_kind` and `_corr_matrix` are character-identical |
+| Thread count | the wide selection fit (6,580 columns, `colsample_bytree` 0.8) at `n_jobs` -1, 8, 4 and 1 | importances **bit-identical**, all 300 selected columns shared. The fit is deterministic on this machine |
+| A different seed | seeds 42 and 43 | 0.4849 and 0.5049 against the stored 0.4901, so the file is not another seed's output mislabelled |
+
+The dates matter: the files carry 22 November because that is when the repository was reorganised, but both the tracked copies and
+the project root's are byte-identical and stamped **3 October 13:18**. The window to search was never the one section 112 searched.
+
+### Why the quantity moves at all, and by how much
+
+`attribution` fits one fold of one shuffled split and splits each model's gain, over its own 300 selected columns, between six
+kinds of column. XGBoost's gain is continuous and nearly tied at the cut: the 300th column scores 0.00092355 and the 301st
+0.00092282, a gap of **7.4e-07**, 0.08% of the value, with three columns within 1e-6 of it; at the top-50 cut used for the overlap
+test the gap is **3.4e-06**, 0.15%. LightGBM's native importance on the same matrix is an integer split count (16, 16, 5, 5, ...),
+so its ties are exact and break by index, which is why **its column of the summary reproduces to the digit and XGBoost's does not**.
+The correlation column tells the same story from the other end: the stored `abs_corr` of a perfectly correlated pair is
+**1.000001**, and the same float32 formula gives 1.00000012 or 0.99999982 today depending only on the shape of the matmul it sits
+in, against exactly 1.0 in float64.
+
+So the figures are a draw, and the spread is now measured rather than guessed. `--seed-spread` runs the part at seeds 41, 42 and 43
+(`attribution_seeds.csv`, 13 pins in `report_checks_R3`):
+
+| | seed 41 | seed 42 | seed 43 | spread | stored (3 Oct) |
+|---|---|---|---|---|---|
+| XGBoost's guide-indicator share | 47.8% | 48.5% | 50.5% | **2.7 points** | 49.0% |
+| largest gap on any of the six kinds | 29.8 | 31.7 | 32.6 points | **2.9 points** | 31.0 |
+| columns shared in the top 50 | 14 | 18 | 21 | 7 | 14 |
+
+**The stored draw sits inside both ranges**, and the drift from re-running its own seed today -- 49.0% to 47.8%, 31.0 to 29.8
+points -- is smaller than one seed step. LightGBM's indicator share reproduces at 0.1803 exactly, as the integer importance
+predicts.
+
+### The decision, and what it rests on
+
+Neither option section 112 offered was taken, because the evidence rules both out. Pinning a version fixes nothing: the versions
+are the ones the figures were taken at. Re-measuring would swap one draw for another, move two audited report integers from 49 and
+31 to 48 and 30, and tell a reader nothing they did not have -- while the claim those numbers serve is that a 31-point gain gap
+**collapses to 0.3 under SHAP**, which no part of a 2.7-point spread touches. So the stored files stand, and what was missing has
+been added instead: the precision, measured, in the report next to the figures and pinned in the audit, with the cause of the
+residual drift stated as not identified rather than guessed at.
+
+**Limits.** The seed sweep is on the gain path only; the SHAP files (`attribution_shap.csv`, `attribution_summary_shap.csv`, 4
+October) were not re-run, nor were `importance_model_*.csv` or `faithfulness_*.csv`, which are also single-seed (seed 41, three
+folds). The same near-tie argument applies to them by construction, since they rank the same continuous gain on the same matrix,
+but it has not been measured there. What is established for them is only that the module's own headline -- per-column importance is
+a statement about the selector, and only block-level and position-level readings survive -- is what their numbers were always
+asked to carry.

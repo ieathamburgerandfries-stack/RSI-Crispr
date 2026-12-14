@@ -76,6 +76,24 @@ def _importance(chk, RES, MAIN):
     chk(P + "two-model run, gain: guide-indicator share, XGBoost (%)", float(ag.loc["target: position/k-mer indicator", "xgboost_share"] * 100), 49, 0)
     chk(P + "two-model run, gain: guide-indicator share, LightGBM (%)", float(ag.loc["target: position/k-mer indicator", "lightgbm_share"] * 100), 18, 0)
     chk(P + "two-model run, gain: largest gap on any of six kinds (points)", float(ag["difference"].abs().max() * 100), 31, 0)
+    # The precision of those three figures: the same part at three seeds (`attribution_seeds.csv`, the fork's results/).
+    sd = pd.read_csv(OUT / "attribution_seeds.csv")
+    ind = sd[sd.kind == "target: position/k-mer indicator"].set_index("seed").xgboost_share * 100
+    gap = sd.groupby("seed").difference.apply(lambda v: v.abs().max()) * 100
+    chk(P + "two-model run: seeds compared", float(sd.seed.nunique()), 3, 0)
+    chk(P + "two-model run, gain: guide-indicator share at seed 42 (%)", float(ind[42]), 48, 0)
+    chk(P + "two-model run, gain: guide-indicator share at seed 43 (%)", float(ind[43]), 50, 0)
+    chk(P + "two-model run, gain: largest gap at seed 42 (points)", float(gap[42]), 32, 0)
+    chk(P + "two-model run, gain: largest gap at seed 43 (points)", float(gap[43]), 33, 0)
+    chk(P + "two-model run, gain: three-seed spread of the share (points)", float(ind.max() - ind.min()), 2.7, 1)
+    chk(P + "two-model run, gain: three-seed spread of the gap (points)", float(gap.max() - gap.min()), 2.9, 1)
+    chk(P + "two-model run, gain: seed 41 re-run today, share (%)", float(ind[41]), 48, 0)
+    chk(P + "two-model run, gain: seed 41 re-run today, gap (points)", float(gap[41]), 30, 0)
+    # and that the stored single draw sits inside the three-seed range on both
+    stored_share = float(ag.loc["target: position/k-mer indicator", "xgboost_share"] * 100)
+    stored_gap = float(ag["difference"].abs().max() * 100)
+    chk(P + "two-model run: the stored draw lies inside the seed range, share and gap",
+        float(ind.min() <= stored_share <= ind.max()) + float(gap.min() <= stored_gap <= gap.max()), 2, 0)
     ags = pd.read_csv(MAIN / "attribution_summary_shap.csv")
     chk(P + "two-model run, SHAP: kinds of column", float(len(ags)), 6, 0)
     chk(P + "two-model run, SHAP: largest gap on any kind (points)", float(ags["difference"].abs().max() * 100), 0.3, 1)

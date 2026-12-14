@@ -1,0 +1,19 @@
+seed,kind,xgboost_share,lightgbm_share,difference,shared_in_top
+41,flank window (dnstream),0.0391,0.1382,-0.0991,14
+41,flank window (upstream),0.0458,0.1163,-0.0705,14
+41,"flank, nearest 10 nt",0.1218,0.1729,-0.0511,14
+41,target: other published column,0.1002,0.0619,0.0383,14
+41,target: position/k-mer indicator,0.478,0.1803,0.2977,14
+41,target: quantum descriptor,0.215,0.3304,-0.1154,14
+42,flank window (dnstream),0.0335,0.13,-0.0965,18
+42,flank window (upstream),0.0369,0.1084,-0.0715,18
+42,"flank, nearest 10 nt",0.1052,0.1842,-0.079,18
+42,target: other published column,0.0989,0.0662,0.0327,18
+42,target: position/k-mer indicator,0.4849,0.1682,0.3167,18
+42,target: quantum descriptor,0.2406,0.343,-0.1024,18
+43,flank window (dnstream),0.0447,0.1268,-0.0821,21
+43,flank window (upstream),0.0401,0.1143,-0.0742,21
+43,"flank, nearest 10 nt",0.1136,0.1762,-0.0626,21
+43,target: other published column,0.0977,0.0676,0.0301,21
+43,target: position/k-mer indicator,0.5049,0.1786,0.3263,21
+43,target: quantum descriptor,0.1991,0.3364,-0.1373,21

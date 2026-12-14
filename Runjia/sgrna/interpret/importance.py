@@ -256,6 +256,7 @@ the order given; the other flags each belong to one or two parts and are ignored
 Run:
     ./run_ext.sh sgrna.interpret.importance --parts agreement models attribution faithfulness      # all four parts, in the order of the argument
     ./run_ext.sh sgrna.interpret.importance --parts attribution --importance native --top 50      # one part, with its own flags
+    ./run_ext.sh sgrna.interpret.importance --parts attribution --importance native --seed-spread   # that part at three seeds, for the spread of its shares
     ./run_ext.sh sgrna.interpret.importance --parts agreement models faithfulness --summary-only  # print the stored summaries and fit nothing
     ./run_ext.sh sgrna.interpret.importance --parts faithfulness --reduced --fixed 5 15 30        # faithfulness on the reduced representation
     ./run_ext.sh sgrna.interpret.importance --parts models --pool lossless                        # models on design F's lossless pool
@@ -281,7 +282,8 @@ Flags:
                      each are compared (how many are shared; |correlation| of each column only XGBoost picked with its closest column in the LightGBM set, against
                      random columns as a null; share of importance by kind of column). Always fits (ignores `--summary-only`). Writes results/attribution_shap.csv
                      (one row per column only XGBoost picked) and results/attribution_summary_shap.csv (share by kind); with `--importance native` the files are
-                     results/attribution.csv and results/attribution_summary.csv.
+                     results/attribution.csv and results/attribution_summary.csv. Everything it writes is one draw -- one fold of one split at one seed -- so
+                     `--seed-spread` runs it at seeds 41, 42 and 43 and writes results/attribution_seeds.csv instead, which is the precision to read the shares at.
       faithfulness   remove from XGBoost and from LightGBM their top SHAP-ranked "quantities" (a column together with every column correlated with it at |r| >=
                      `--tau`; 1, 2, 3 and 5 of them), refit and measure the change in held-out rho, against three controls of the same size (random columns; random
                      whole clusters; the same number of top single columns), and the original test at fixed counts of top and random columns (`--fixed`). Writes
@@ -359,7 +361,7 @@ Reads:   data/interim/base_X.npy and base_meta.json (the published matrix, cache
          data/interim/features/a_flank.csv, data/interim/v_column_mapping.json (which guide position each indicator column V... stands for, through
          `build.decode_v_columns.load`), and for the summaries the result files named above; `positions` reads the curated cohort through
          `cohorts.data_ablation.load`, results/mechanism_position_base.csv (its `compare` step) and models/facer*.json (its `--shipped` step)
-Writes:  results/importance_pool_ladder.csv, results/importance_restatement.csv, results/importance_pool_accuracy.csv, results/importance_agreement.csv, results/importance_blocks.csv, results/importance_model_pairs.csv, results/importance_model_methods.csv,
+Writes:  results/attribution_seeds.csv (--seed-spread), results/importance_pool_ladder.csv, results/importance_restatement.csv, results/importance_pool_accuracy.csv, results/importance_agreement.csv, results/importance_blocks.csv, results/importance_model_pairs.csv, results/importance_model_methods.csv,
          results/importance_model_blocks.csv (and, with `--pool`, those three names suffixed `_{pool}`, a width control carrying its draw seed as well), results/attribution_shap.csv, results/attribution_summary_shap.csv (or results/attribution.csv,
          results/attribution_summary.csv), results/faithfulness_groups.csv, results/faithfulness_clusters.csv, results/faithfulness_shap_columns.csv (the SHAP
          ranking itself, named: fold, model, rank, column, mean_abs_shap, share_of_total -- the cluster file names only each cluster's first column, so which
@@ -1167,7 +1169,7 @@ def _kind(name: str) -> str:
 
 def attribution(families=("a_flank",), seed: int = 41, n_features: int = 300,
         top: int = 50, verbose: bool = True,
-        importance: str = "shap") -> pd.DataFrame:
+        importance: str = "shap", write: bool = True) -> pd.DataFrame:
     from sklearn.model_selection import KFold
 
     from ..build.build_matrix import load_dataset
@@ -1242,7 +1244,8 @@ def attribution(families=("a_flank",), seed: int = 41, n_features: int = 300,
                          abs_corr=float(_corr_matrix(np.array([j]), b)[0][k])))
     out, out_summary = _paths(importance)
     df = pd.DataFrame(rows)
-    df.to_csv(out, index=False)
+    if write:
+        df.to_csv(out, index=False)
 
     # --- test 3: importance share by kind of feature
     share = {}
@@ -1261,7 +1264,9 @@ def attribution(families=("a_flank",), seed: int = 41, n_features: int = 300,
         "lightgbm_share": [round(share["lightgbm"].get(k, 0.0), 4) for k in kinds],
     })
     sh["difference"] = (sh["xgboost_share"] - sh["lightgbm_share"]).round(4)
-    sh.to_csv(out_summary, index=False)
+    if write:
+        sh.to_csv(out_summary, index=False)
+    sh.attrs["shared_in_top"] = len(shared)  # so `attribution_seeds` can read it without a file
 
     if verbose:
         print()
@@ -1285,6 +1290,43 @@ def attribution(families=("a_flank",), seed: int = 41, n_features: int = 300,
 
 
 # ======================================================================================================  faithfulness
+ATTR_SEEDS_OUT = OUT / "attribution_seeds.csv"
+
+
+def attribution_seeds(families=("a_flank",), seeds=(41, 42, 43), n_features: int = 300,
+        top: int = 50, importance: str = "native", verbose: bool = True) -> pd.DataFrame:
+    """The share by kind at each seed: how much of one draw the stored figures are.
+
+    `attribution` fits the first fold of one shuffled five-fold split, so every figure it writes is a single draw. The share is
+    the fraction of the model's own gain, over its own 300 selected columns, that falls on each kind of column -- and XGBoost's
+    gain is a continuous quantity whose 300th and 301st columns on this matrix sit 7e-07 apart, so which columns make the cut,
+    and how the gain divides between the kinds, both move from draw to draw. This runs the same part at each of `seeds` and
+    records the spread, which is the precision the figures should be read at. Writes results/attribution_seeds.csv and prints
+    the range per kind.
+    """
+    rows = []
+    for s in seeds:
+        if verbose:
+            print(f"  seed {s}", flush=True)
+        sh = attribution(families, seed=s, n_features=n_features, top=top, verbose=False,
+                         importance=importance, write=False)
+        for _, r in sh.iterrows():
+            rows.append(dict(seed=s, kind=r["kind"], xgboost_share=r["xgboost_share"],
+                             lightgbm_share=r["lightgbm_share"], difference=r["difference"],
+                             shared_in_top=sh.attrs["shared_in_top"]))
+    out = pd.DataFrame(rows)
+    out.to_csv(ATTR_SEEDS_OUT, index=False)
+    if verbose:
+        g = out.groupby("kind").xgboost_share
+        summary = pd.DataFrame(dict(lowest=g.min(), highest=g.max(), spread=(g.max() - g.min()).round(4)))
+        print()
+        print(f"  XGBoost's share by kind over seeds {', '.join(str(s) for s in seeds)}:")
+        print(summary.to_string())
+        print(f"\n  columns shared in the top {top}: "
+              f"{', '.join(str(int(v)) for v in out.groupby('seed').shared_in_top.first())}")
+    return out
+
+
 FAITH_OUT = OUT / "faithfulness_groups.csv"
 FAITH_CLUSTERS_OUT = OUT / "faithfulness_clusters.csv"
 FAITH_REDUCED_OUT = OUT / "faithfulness_groups_reduced.csv"
@@ -1843,6 +1885,8 @@ def main(argv=None) -> int:
     ap.add_argument("--top", type=int, default=50, help="attribution")
     ap.add_argument("--seed", type=int, default=41, help="attribution")
     ap.add_argument("--importance", choices=["native", "shap"], default="shap", help="attribution")
+    ap.add_argument("--seed-spread", action="store_true",
+                    help="attribution: run the part at seeds 41, 42 and 43 and record the spread of the shares instead of writing the single-draw files")
     ap.add_argument("--tau", type=float, default=0.7, help="faithfulness: correlation threshold of a 'quantity'")
     ap.add_argument("--fixed", type=int, nargs="*", default=None,
                     help="faithfulness: column counts for the original drop-top-N test; pass matched *fractions* when comparing representations of different widths")
@@ -1879,7 +1923,10 @@ def main(argv=None) -> int:
                        pool_seed=a.pool_seed)
             models_summary(pool=a.pool, pool_seed=a.pool_seed)
         elif part == "attribution":
-            attribution(top=a.top, seed=a.seed, importance=a.importance)
+            if a.seed_spread:
+                attribution_seeds(top=a.top, importance=a.importance)
+            else:
+                attribution(top=a.top, seed=a.seed, importance=a.importance)
         elif part == "positions":
             positions(seeds=tuple(a.seeds), which=tuple(a.steps), positions_=tuple(a.positions),
                       depths=tuple(a.depths), settings=a.settings, shipped=a.shipped, append=a.append,

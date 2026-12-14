@@ -22,7 +22,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**510 files** in 23 groups.
+**511 files** in 23 groups.
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
 
@@ -119,7 +119,8 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `attribution.csv` | 3.9 | receipt | `importance` | picked_by, column, kind, closest_in_other_set, abs_corr |
+| `attribution.csv` | 3.9 | cited | `importance` | picked_by, column, kind, closest_in_other_set, abs_corr |
+| `attribution_seeds.csv` | 1.0 | cited | `importance`, `report_checks_R3` | seed, kind, xgboost_share, lightgbm_share, difference, shared_in_top |
 | `attribution_summary.csv` | 0.3 | cited | `importance`, `report_checks_R3` | kind, xgboost_share, lightgbm_share, difference |
 | `attribution_summary_shap.csv` | 0.3 | cited | `report_checks_R3` | kind, xgboost_share, lightgbm_share, difference |
 | `categorical_encoding.csv` | 24.8 | audited | `categorical_encoding`, `paper_marks` | seed, fold, depth, arm, n_columns, spearman, seconds |
@@ -284,7 +285,7 @@ Within a group the order is alphabetical.
 | `e2e_facer_locus.csv` | 0.7 | audited | `latency`, `paper_numbers_C`, `report_checks_R6` | model, width_nt, n_guides, ms_per_call, ms_per_guide |
 | `featuriser_equivalence.csv` | 0.5 | audited | `equiv_check`, `paper_numbers_D` | item, value |
 | `final_eval_espcas9.csv` | 0.6 | cited | `vs_crisprhal`, `report_checks_R6`, `report_checks_R7` | arm, model, n_train, n_test, spearman, kendall_tau, pearson … |
-| `fit_helper_equivalence.csv` | 0.3 | audited | `equiv_check` | item, value |
+| `fit_helper_equivalence.csv` | 0.7 | audited | `equiv_check` | item, value |
 | `flank_locus_bench.csv` | 0.7 | audited | `flank_locus`, `paper_numbers_D` | width_nt, n_guides, nt_per_guide, a_flank_fast_ms_per_guide, flank_locus_ms_per_guide, precompute_ms, precompute_ms_per_guide … |
 | `fold_distance.csv` | 0.3 | audited | `fold_distance` | scheme, n_guides, guide_len, min, p1, median, frac_identical … |
 | `folds_ladder_base_full+a_flank.csv` | 1.6 | cited | `paper_numbers_C`, `report_checks_R6` | experiment, seed, fold, r2, spearman, pearson, mse … |
@@ -571,7 +572,7 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `attribution_shap.csv` | 1.1 | receipt | — | picked_by, column, kind, closest_in_other_set, abs_corr |
+| `attribution_shap.csv` | 1.1 | cited | — | picked_by, column, kind, closest_in_other_set, abs_corr |
 | `boostmec_shipped_image.txt` | 0.4 | receipt | — |  |
 | `cost_repeats_plan.txt` | 0.8 | cited | — |  |
 | `crisprhal_wide_window_f2.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
@@ -591,7 +592,7 @@ Within a group the order is alphabetical.
 | `genome_build_cv.csv` | 1.4 | receipt | `genome_build` | arm, seed, fold, rho |
 | `human_shape_ablation_locus_n900.csv` | 0.9 | audited | — | arm, n, n_cols, n_ext, spearman, spearman_sd, r2 … |
 | `human_transfer.csv` | 0.7 | cited | — | arm, rho, sd, n_train, n_test, seed |
-| `import_check.json` | 0.4 | audited | — |  |
+| `import_check.json` | 0.3 | audited | — |  |
 | `importance_model_blocks_compact.csv` | 20.7 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |
 | `importance_model_blocks_compact_matched41.csv` | 47.9 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |
 | `importance_model_blocks_compact_matched42.csv` | 37.6 | receipt | — | fold, pool, pool_seed, model, method, block, n_cols … |
