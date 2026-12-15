@@ -22,15 +22,17 @@ and name the entry of Part 2 they belong to.
 
 `PAPER_EDITS.md` lists only what is still outstanding, so most labels here no longer have an entry beside them: an entry leaves that file
 once its sentence has been corrected, and its checks stay here so the figures it rested on remain audited. The labels that still back an open
-entry are `[1]`, `[19]`, `[26]` and `[27]`. Five entries are open, carrying six ♄ -- four in the report tab and two in the appendix -- beside seven 🜸, the reference entries written in on 15 December,
-as the Doc read on 15 December, after the authors rewrote all five written-from-here passages that day and after Table 9's first row was marked;
+entry are `[1]`, `[19]`, `[26]` and `[27]`. Five entries are open, carrying six ♄ -- four in the report tab and two in the appendix -- and
+no 🜸 at all, recounted from a full read of the Doc on 15 December, after the authors rewrote all five written-from-here passages that day,
+after Table 9's first row was marked, and after the seven marks on the new reference entries were taken off again;
 the one without a label of its own is 11, whose figures are the kingdom-transfer ones pinned under `[16]` and, since 15 December, `[27]`. Every other label pins a figure whose sentence is now right, which is a reason to keep checking it, not to
 stop. Entry 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A` rather than here, and the lowest flank-GC decile,
 quoted differently by the paper and by PROGRESS_REPORT, is reconciled under the label `[decile]`.
 
 A 🜸 passage is the opposite case: appendix D.4's note and table were written from this side, on instruction, so
-their figures *are* the paper's and are pinned here anyway -- the passage is to be rewritten by a person, and the rewrite must not change what
-the numbers say. The checks labelled `[S11]` cover both of its columns, the three comparison statistics the note quotes, and the search depth
+their figures *are* the paper's and are pinned here anyway -- the passage was to be rewritten by a person, and the rewrite must not change what
+the numbers say. No 🜸 is left in the Doc, but the pins stay: what they guard is the numbers surviving a rewrite, which is as true after the
+mark comes off as before. The checks labelled `[S11]` cover both of its columns, the three comparison statistics the note quotes, and the search depth
 each row claims.
 
 The cohort and protocol behind each number, because the same value recurs for different quantities:
@@ -488,7 +490,7 @@ def run(chk) -> None:
         chk(P + "[23]   built file: of them curvature", float(sum(".curv." in c for c in _cols)), 8, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # The 🜸 entry: Table S11 and the note of appendix D.5, restructured on 10 December to one table with a withheld-genes
+    # The passage that carried 🜸: Table S11 and the note of appendix D.5, restructured on 10 December to one table with a withheld-genes
     # column and a transfer column, each carrying the paired difference against the shipped fit. The matched-folds column
     # and the cat015 row are gone from the Doc, so the statistics that belonged to them are no longer pinned here -- a
     # pin for a number a document has stopped making is a pin that cannot fail, which is worse than none.
@@ -617,7 +619,7 @@ def run(chk) -> None:
         float(sorted(_untuned.index[:3]) == sorted(_SEARCHED)), 1, 0)
 
     # [D.5], the paragraph added 11 December: "A last arm tests the library on its own ground".
-    # Written from this side (the seventh 🜸) and awaiting rewording, so every figure in it is pinned here too.
+    # Written from this side (it carried the seventh 🜸 until the marks came off on 15 December), so every figure in it is pinned here too.
     _ce = pd.read_csv(OUT / "categorical_encoding.csv")
     _ce["key"] = _ce.seed.astype(str) + "/" + _ce.fold.astype(str)
     _cm = _ce.pivot_table(index="depth", columns="arm", values="spearman")

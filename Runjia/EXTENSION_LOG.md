@@ -4938,3 +4938,34 @@ the uniform accumulated rows replace.
 
 Nothing has moved into `PROGRESS_REPORT.md` or `results/RESULTS.md`: two cells are missing and the batch-1,024 table is
 not yet a five-fold result.
+
+## 120. Recount of the Doc's markers (15 December)
+
+`PAPER_EDITS.md` and `paper_marks.py` both still said the Doc carried seven 🜸. It carries none: the seven on the new
+reference entries came off on 15 December, on instruction -- a reference entry is a single word written into a list the
+authors already made, and marking it only asks a person to redo work already in their own style. The wording was wrong
+from the moment the marks were removed and was corrected here rather than guessed at, because the teammate edits the Doc
+between sessions and a count taken from memory is not a count.
+
+A full read gives the report tab at 36,034 characters and the appendix at 36,435, and **the teammate has not edited
+either tab since section 118**. Every saved read of the day tells the whole story, and it is all this side's own work:
+34,010 characters with 4 ♄ and no 🜸 before the citations; 36,048 with 4 ♄ and 7 🜸 once the seven reference entries went
+in; 36,034 with 4 ♄ and no 🜸 after the marks came off, which is 36,048 less the fourteen characters seven markers and
+their spaces occupied; and 36,034 again now. The appendix has been 36,435 with two ♄ throughout. So the +2,024 is the
+citation merge, not the authors -- an attribution worth checking rather than assuming, since the first draft of this
+section credited it to them. Markers, counted over every tab:
+
+| tab | ♄ | 🜸 |
+| --- | --- | --- |
+| Actual Report (Uncut) | 4 | 0 |
+| Appendix | 2 | 0 |
+| Draft 2 (the cut version, not live) | 3 | 0 |
+
+The six live ♄ are each still on the sentence their entry describes, which was checked by printing the text that follows
+each one: Table 9's first row and Table 12's first row, the sentence under Table 12, the Discussion's sentence on
+transfer across bacterial systems, the appendix's first line with the repository URL, and Appendix G's list of files for
+Table 11. So entries 1, 11, 19, 26 and 27 all still stand, and 2 + 1 + 1 + 1 + 1 is the six.
+
+The four stale sentences in `paper_marks.py` are now in the past tense, and the pins they explain are untouched. A pin on
+a passage that once carried 🜸 guards the numbers surviving a rewrite, which is as true after the mark comes off as
+before; removing the pin because the mark went would lose the check that the rewrite has to pass.

@@ -15,12 +15,15 @@ this side is an instruction to write a named passage, and then it goes in carryi
 inherits it, and it is an entry below until it has been. **On 15 December the authors rewrote all five**, so none is outstanding:
 what this file lists now is marks alone.
 
-The Doc carries **six ♄** -- four in the report tab, two in the appendix -- and **seven 🜸**, all of them the reference
-entries written into the report tab on 15 December (EXTENSION_LOG.md §118). The teammate edits the Doc
-between sessions, so re-read both tabs before relying on an entry: one whose sentence no longer carries ♄ is done. Both markers are
-assigned characters with glyphs, so both render: ♄ is U+2644 and 🜸 is U+1F738. The four 🜸 written on 14 and 15 December went in
-as U+1F778, which is unassigned and which no font can draw, so they were invisible on the page until they were corrected on 15
-December; a marker is worth resolving to a name before it is written into the Doc.
+The Doc carries **six ♄ and no 🜸**, recounted from a full read on 15 December (report tab 36,034 characters, appendix
+36,435). Four ♄ are in the report tab -- Table 9's first row, Table 12's first row, the sentence under that table, and the
+Discussion's cross-kingdom sentence -- and two in the appendix, on its first line and on Appendix G's file list. The seven 🜸
+that marked the reference entries came off the same day, on instruction: a single word written into a list the authors made
+does not need one. The teammate edits the Doc between sessions, so re-read both tabs before relying on an entry: one whose
+sentence no longer carries ♄ is done. As of the recount neither tab had changed since the citations went in
+(EXTENSION_LOG.md §120), so the entries below still sit where they were written. Both markers are assigned characters with glyphs, so both render: ♄ is U+2644 and 🜸 is U+1F738. The four 🜸 written
+on 14 and 15 December went in as U+1F778, which is unassigned and which no font can draw, so they were invisible on the page
+until they were corrected on 15 December; a marker is worth resolving to a name before it is written into the Doc.
 
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
@@ -168,11 +171,13 @@ list. The other seven were written in on instruction and merged alphabetically, 
 seventeen. Every one was resolved to a PMID through NCBI E-utilities and its authors, journal, volume, issue and pages taken
 from that record; the table of PMIDs is in EXTENSION_LOG.md §118, which is where to check them against the sources.
 
-They carry 🜸 because they are text from this side, not numbers put into a cell the authors wrote. **What a human needs to do
-with them is check them, not rewrite them**: the entries follow the list's existing style (sentence-case titles, `&` before the
-last author, volume and issue, DOI as a link), and the one judgement call is `IIT Madras Bioinformatics`, which is spelled as
-Appendix C's parenthetical spells it rather than as the institution's full name, so that the in-text citation resolves to the
-entry. The marks come off once checked.
+They went in carrying 🜸, as text from this side does, and the marks were taken off the same day: a reference entry is a
+single word in a list the authors already wrote, not a passage to be rewritten, so marking it only asked a person to redo
+work that was already in their own style. **What a human needs to do with them is check them, not rewrite them**: the entries
+follow the list's existing style (sentence-case titles, `&` before the last author, volume and issue, DOI as a link), and the
+one judgement call is `IIT Madras Bioinformatics`, which is spelled as Appendix C's parenthetical spells it rather than as the
+institution's full name, so that the in-text citation resolves to the entry. They are listed here, unmarked, so that the check
+is not forgotten.
 
 Appendix C keeps its parenthetical citations: Table S10 has no reference list of its own, and removing the parentheticals would
 leave its datasets unattributed.
