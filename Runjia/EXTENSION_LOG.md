@@ -4857,3 +4857,41 @@ On instruction the three Family A rows were filled in from this file and the bas
 changed, because which fit that row should report is the authors' decision and not a number to correct. The cells are quoted to
 three decimals, matching the table's existing precision; at that precision baseline + A's lower bound in the human → *E. coli*
 direction prints as −0.000, and the value is −0.0003.
+
+## 118. Appendix C's citations moved into the report's reference list, verified against PubMed (15 December)
+
+Appendix C ("Datasets and sources", Table S10) cited eight works in text. One, the NCBI genome record, was already in the report's
+reference list; the other seven had no full entry anywhere in the Doc. On instruction they were written into the report tab's
+REFERENCES list, merged alphabetically, taking it from ten entries to seventeen.
+
+Each entry was verified before it was written, not composed from memory: the DOI was resolved to a PMID through NCBI E-utilities
+(`esearch` by `[DOI]`), and the author list, journal, volume, issue, pages and year were taken from that record's `esummary`
+rather than from a search result or from recall.
+
+| in-text citation in Appendix C | PMID | what the record gives |
+|---|---|---|
+| Alkan et al., 2018 (CRISPRoff) | 30367669 | Genome Biology 19(1), 177; five authors |
+| Guo et al., 2021 (GSE152880) | 34279217 | eLife 10, e67236; five authors |
+| Lamoureux et al., 2023 (PRECISE1K) | 37713610 | Nucleic Acids Research 51(19), 10176-10193; eight authors |
+| Lioy et al., 2018 (E_coli_analysis) | 29358050 | Cell 172(4), 771-783.e18; eight authors |
+| Lorenz et al., 2011 (ViennaRNA) | 22115189 | Algorithms for Molecular Biology 6(1), 26; seven authors |
+| Salgado et al., 2024 (RegulonDB) | 37971353 | Nucleic Acids Research 52(D1), D255-D264; 25 authors, so the entry lists nineteen, an ellipsis and the last |
+| IIT Madras Bioinformatics, n.d. (SBFE tables) | -- | a web resource, cited as the appendix names it so the in-text form resolves |
+
+Two decisions a reader may want stated.
+
+**The accession in Table S10 was checked and is right.** A search for the Guo et al. (2021) paper reports its GEO series as
+GSE152882, which would have made Table S10's GSE152880 look wrong. It is not: GSE152880 is one of a family of series released for
+that paper on 25 June 2021 (GSE152879 is the companion RNA-seq), it is the one this project downloaded, and
+`external_data/README.md` records it as `GSE152880_RAW.tar` extracted to `GapR-seq/wig/`. No mark was placed.
+
+**Appendix C's in-text parentheticals were left where they are.** "Move" was read as moving the *references* into the report's
+list, because Table S10 has no reference list of its own -- its citations are parenthetical, inside the rows, and deleting them
+would leave the table's datasets unattributed. Nothing was removed from the appendix.
+
+All seven entries carry 🜸, so the report tab now reads four ♄ and seven 🜸. They are the only text in the Doc written from this
+side, and the marks come off when a human has checked the entries against the sources named above.
+
+One thing noticed and not changed, because it is this repository's own note and not the paper's: `external_data/README.md` records
+RegulonDB as "v14.5", while the work Appendix C cites for it is RegulonDB v12.0. Whether the downloaded files are a later release
+than the paper describes is a question for whoever fetched them.

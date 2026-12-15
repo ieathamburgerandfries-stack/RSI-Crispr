@@ -15,7 +15,8 @@ this side is an instruction to write a named passage, and then it goes in carryi
 inherits it, and it is an entry below until it has been. **On 15 December the authors rewrote all five**, so none is outstanding:
 what this file lists now is marks alone.
 
-The Doc carries **six ♄** -- four in the report tab, two in the appendix -- and **no 🜸**. The teammate edits the Doc
+The Doc carries **six ♄** -- four in the report tab, two in the appendix -- and **seven 🜸**, all of them the reference
+entries written into the report tab on 15 December (EXTENSION_LOG.md §118). The teammate edits the Doc
 between sessions, so re-read both tabs before relying on an entry: one whose sentence no longer carries ♄ is done. Both markers are
 assigned characters with glyphs, so both render: ♄ is U+2644 and 🜸 is U+1F738. The four 🜸 written on 14 and 15 December went in
 as U+1F778, which is unassigned and which no font can draw, so they were invisible on the page until they were corrected on 15
@@ -159,6 +160,22 @@ filled in from it on instruction. All the numbers are in EXTENSION_LOG.md §117.
   *E. coli* direction prints as **−0.000**; the value is −0.0003, so the interval does contain zero.
 * The caption still says nothing about what the intervals are. If one is wanted, they are 95% percentile intervals over 2,000
   resamples of the test rows -- the same construction in every row, which was not true before 15 December.
+
+## The seven reference entries written on 15 December
+
+Appendix C cited eight works in text and only one of them, the NCBI genome record, had a full entry in the report's reference
+list. The other seven were written in on instruction and merged alphabetically, which took the list from ten entries to
+seventeen. Every one was resolved to a PMID through NCBI E-utilities and its authors, journal, volume, issue and pages taken
+from that record; the table of PMIDs is in EXTENSION_LOG.md §118, which is where to check them against the sources.
+
+They carry 🜸 because they are text from this side, not numbers put into a cell the authors wrote. **What a human needs to do
+with them is check them, not rewrite them**: the entries follow the list's existing style (sentence-case titles, `&` before the
+last author, volume and issue, DOI as a link), and the one judgement call is `IIT Madras Bioinformatics`, which is spelled as
+Appendix C's parenthetical spells it rather than as the institution's full name, so that the in-text citation resolves to the
+entry. The marks come off once checked.
+
+Appendix C keeps its parenthetical citations: Table S10 has no reference list of its own, and removing the parentheticals would
+leave its datasets unattributed.
 
 ## Not marked in the Doc, and why
 
