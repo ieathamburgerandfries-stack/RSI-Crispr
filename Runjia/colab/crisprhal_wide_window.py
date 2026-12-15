@@ -1,7 +1,8 @@
 # ============================================================================
 # crisprHAL 2 at wider input, on every fold  --  ONE Colab cell: paste the whole file and run it.
 #
-# Runtime: GPU (Runtime -> Change runtime type -> T4). crisprHAL 2's GRU is built for cuDNN's fused kernel.
+# Runtime: any NVIDIA GPU (Colab's T4 included) -- crisprHAL 2's GRU is built for cuDNN's fused kernel, and falls back to a much
+# slower generic kernel on a CPU. Off Colab, set HAL_DIR/DATA/OUT to local paths; the upload prompt is skipped when DATA exists.
 # You will be asked once to upload crisprhal_widewindow_input.csv.gz (columns protospacer, y, seq (2,023 nt), ok; it is
 # data/interim/crisprhal_widewindow_input.csv.gz in the project folder, 19.9 MB, the 33,567 curated guides in the order of
 # data/interim/curated_guide_index.csv). Everything else is fetched by this cell.
@@ -18,9 +19,18 @@
 # was reproduced on the T4 as a harness check (0.6809 against 0.6799); CHECK = True repeats it first. A cheap robustness run: PLAN = {2: ["native_378"],
 # 3: ["native_378"]} retrains the two 378 nt arms that were trained on a CPU (about 12 minutes).
 #
-# BATCH 256 throughout. The published batch is 1,024, but cuDNN cannot allocate the GRU workspace at 2,023 nt on a T4 at that batch.
-# At 378 nt the two batches differ by -0.011 (0.6906 at 1,024, 0.6799 at 256), a fifth of the effect at 2,023 nt, so every width is
-# read at one optimiser setting.
+# THE PUBLISHED BATCH, BY ACCUMULATION. cuDNN cannot allocate the GRU workspace at 2,023 nt and batch 1,024 on a 15 GB card: the
+# BiGRU reads the first conv block's output, so it sees 1,012 timesteps there against 189 at 378 nt, and its reserve space scales
+# with batch x timesteps (an estimate from the architecture puts the forward activations near 10 GiB at batch 1,024, against 2.5 at
+# 256). That is capacity, not capability. The first run therefore used a true batch of 256 at every width, and the batch is not free:
+# at 378 nt it costs 0.0161 (0.6810 against 0.6971 on these five folds) and 0.0131 on the whole-gene folds, which is why an absolute
+# score from those arms is not a score against crisprHAL 2 as shipped. ACCUM = 4 restores the published batch without the memory:
+# four micro-batches of 256, one optimiser update, which this environment makes exact to 1.5e-08 in the weights (see the comment in
+# fit(); there is no BatchNormalization in the network). A card with 24 GB or more can instead run ACCUM = 1, BATCH = 1024.
+#
+# BEFORE --assemble ON A MIXED SET: the per-fold files carry one row per arm and batch, but the assembler keeps one value per arm and
+# fold and chooses between a local and a Colab row, not between batches. Runs at 256 and at 1,024 must not be averaged together, so
+# teach it the batch dimension (or assemble them separately) before joining the two.
 #
 # HISTORY. Earlier drafts trained through crisprHAL's own train()/predict(), which swallow exceptions: a failed 2,023 nt fit came
 # back as a randomly initialised network scored at rho 0.043. This file calls Keras directly (which raises) and refuses any fit
@@ -39,7 +49,8 @@ import contextlib, io, os, subprocess, sys, time
 PLAN = {f: ["core_23", "native_378", "mid_1023", "wide_2023"] for f in (1, 2, 3, 4, 5)}
 # Only the two CPU-trained 378 nt arms:  PLAN = {2: ["native_378"], 3: ["native_378"]}
 CHECK = False                # True: run fold 1's 378 nt arm first as the harness check (must give about 0.680)
-BATCH, SEED, HALF, CORE = 256, 41, 1000, 23
+BATCH, ACCUM, SEED, HALF, CORE = 256, 4, 41, 1000, 23   # ACCUM micro-batches of BATCH = the published batch of 1,024, one update
+# ACCUM = 1 reproduces the first run (a true batch of 256, the only thing a 15 GB card can hold at 2,023 nt).
 WIDTHS = {"core_23": (0, 0), "native_378": (189, 166), "mid_1023": (500, 500), "wide_2023": (1000, 1000)}
 HAL_DIR, DATA, OUT = "/content/crisprHAL", "/content/crisprhal_widewindow_input.csv.gz", "/content/crisprhal_wide_window_fcolab.csv"
 
@@ -94,6 +105,14 @@ def fit(fold, name):
         raise RuntimeError(said.getvalue().strip())
     if getattr(m, "model", None) is None or m.model.input_shape[1] != length:
         raise RuntimeError(f"fold {fold} {name}: did not build at {length} nt")
+    if ACCUM > 1:
+        # crisprHAL's own optimiser (adam, lr 5e-4, MSE -- the defaults of its constructor), with the published batch restored
+        # by accumulation instead of by memory. Verified in this environment (TF 2.19.1, Keras 3.15.1): four accumulated
+        # micro-batches of 256 and one true batch of 1,024 leave the weights 1.5e-08 apart, against 2.1e-03 for four separate
+        # updates at 256. The network has no BatchNormalization, so nothing else depends on the batch; dropout masks are drawn
+        # per micro-batch, which changes the sampling and not the objective.
+        m.model.compile(optimizer=tf.keras.optimizers.Adam(learning_rate=0.0005, gradient_accumulation_steps=ACCUM),
+                        loss="mean_squared_error")
     X = proc.onehotencode(seqs[tr]).astype("float32"); Xv = proc.onehotencode(seqs[va]).astype("float32")
     t0 = time.time()
     m.model.fit(X, y[tr], epochs=EPOCHS, batch_size=BATCH, verbose=0)           # Keras directly: it raises on failure
@@ -101,9 +120,10 @@ def fit(fold, name):
     rho = float(spearmanr(y[va], pred).statistic)
     if pred.shape[0] != len(va) or not np.isfinite(pred).all() or np.std(pred) == 0 or rho < 0.30:
         raise RuntimeError(f"fold {fold} {name}: degenerate fit (rho {rho:.4f}); an untrained net lands near 0")
-    return dict(model="crisprHAL 2", arm=name, input_nt=length, batch=BATCH, fold=fold, spearman=rho,
+    return dict(model="crisprHAL 2", arm=name, input_nt=length, batch=BATCH * ACCUM, fold=fold, spearman=rho,
                 r2=float(r2_score(y[va], pred)), fit_minutes=round((time.time() - t0) / 60, 2),
-                n_train=len(tr), n_test=len(va), note="Colab T4")
+                n_train=len(tr), n_test=len(va),
+                note=f"{ACCUM} x {BATCH} accumulated" if ACCUM > 1 else f"true batch {BATCH}")
 
 
 if CHECK:

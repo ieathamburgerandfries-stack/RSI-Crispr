@@ -12,9 +12,10 @@ Two markers are used in the Doc, and nothing else is ever written there from thi
 human written"). Numbers, cells, rows and columns are corrected in the Doc when asked for; prose is marked and left for a person.
 A mark comes off only when the sentence it sits on has been corrected on instruction. The one route by which prose enters from
 this side is an instruction to write a named passage, and then it goes in carrying 🜸 so that a person rewrites it rather than
-inherits it: the five 🜸 in the Doc are all of that kind, and each is an entry below until it has been rewritten.
+inherits it, and it is an entry below until it has been. **On 15 December the authors rewrote all five**, so none is outstanding:
+what this file lists now is marks alone.
 
-The Doc carries **five ♄** and **five 🜸** -- three of each in the report tab, two of each in the appendix. The teammate edits the Doc
+The Doc carries **five ♄** -- three in the report tab, two in the appendix -- and **no 🜸**. The teammate edits the Doc
 between sessions, so re-read both tabs before relying on an entry: one whose sentence no longer carries ♄ is done. Both markers are
 assigned characters with glyphs, so both render: ♄ is U+2644 and 🜸 is U+1F738. The four 🜸 written on 14 and 15 December went in
 as U+1F778, which is unassigned and which no font can draw, so they were invisible on the page until they were corrected on 15
@@ -24,7 +25,7 @@ Every number here is recomputed from its stored file by `paper_marks.py`, and th
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## What is still marked in the Doc: five ♄ and five 🜸
+## What is still marked in the Doc: five ♄
 
 ### Entry 1 -- Table 12's first row, and the sentence under the table (two marks)
 
@@ -60,25 +61,6 @@ interval it was never compared with.
 
 **Suggested:** make the comparison explicitly unresolved, or drop the first clause and keep the conclusion.
 
-### Entry 17 -- Appendix F.3: the provenance row was re-pointed from this side (one 🜸, no ♄)
-
-<!-- quoted:begin -->
-> 🜸 Aligned-flank transfer file (used for Table 9’s Family A rows) | -0.0489 | family_a_kingdom_transfer.csv
-<!-- quoted:end -->
-
-**The row read "used in Table 9 of report", and Table 9's first row is not in that file.** That row is the bootstrapped pair from
-the teammate's `cross_kingdom_bootstrap.json`, −0.048 [−0.062, −0.033] and −0.056 [−0.073, −0.038]. The aligned-flank file is where
-Table 9's three Family A rows come from, and the row's own figure, −0.0489, is a correct quotation of it, so the row named a real
-source for part of the table and the wrong one for the rest. It could not have given the first row an interval either: four arms,
-five columns, one ρ per direction, and no column of any kind that carries one.
-
-**This was done on instruction on 15 December, so the ♄ came off and a 🜸 went on what replaced it** -- the words "for Table 9's
-Family A rows" in place of "in Table 9 of report". Nothing else in the row changed, and the file name and the figure are the ones
-that were already there.
-
-**Still outstanding:** the words are not a person's. **Suggested:** rewrite the parenthetical in the authors' own voice and drop the
-🜸; what has to survive the rewrite is that this file backs the three Family A rows and not the first one.
-
 ### Entry 19 — Appendix, first line: the repository the paper sends readers to
 
 <!-- quoted:begin -->
@@ -98,81 +80,7 @@ sentence also points to, are in the same repository.
 **Suggested:** replace the URL with the shared repository's, and, if the intention was to publish a smaller tree for readers, say
 which repository holds the code and which holds the files.
 
-### Entry 24 -- Table 5: the two null rows and the caption were changed from this side (one 🜸, no ♄)
-
-<!-- quoted:begin -->
-> Table 5: Predictive value of flanking sequence composition (🜸 95% confidence intervals where a maximum is given)
-> Compositional descriptor | No. of features per window length | Best-performing window length (nt) | Maximum Δ
-> GC fraction (G + C) | 2 | 200 | +0.1062 [+0.1008, +0.1115]
-> Purine fraction (A + G) | 2 | - | −0.0006 to +0.0002 across all 14 windows
-> Amino-base fraction (A + C) | 2 | - | −0.0006 to +0.0006 across all 14 windows
-> Individual nucleotide fractions (A, T, C, G) | 8 | 250 | +0.1027 [+0.0973, +0.1081]
-<!-- quoted:end -->
-
-and the two cells, and the caption, as they stood before this edit:
-
-<!-- quoted:begin -->
-> Table 5: Predictive value of flanking sequence composition (95% confidence intervals reported)
-> Purine fraction (A + G) | 2 | ♄ - | +0.0002 [−0.0010, +0.0013]
-> Amino-base fraction (A + C) | 2 | ♄ - | +0.0006 [−0.0002, +0.0014]
-<!-- quoted:end -->
-
-**The two cells promised a maximum and left the window blank, which was a question the table did not answer.** The header asked for
-the maximum over the sweep and the cell beside the dash gave one, so a reader was entitled to ask which window produced it -- and
-both answers were knowable, since those rows swept the same 14 windows the GC row did. The dash was defensible all the same: every
-one of the 28 arms has an interval containing zero, so on a null the position of a maximum carries no information and naming a
-window would imply a peak that is not there. The table did both, and only one of them could be the intended reading.
-
-**What changed, on instruction on 15 December.** Both cells now give the span of the 14 window arms instead of the largest single
-one of them, and both ♄ came off with the change: a dash beside a range says what a dash beside a maximum could not. The windows
-the maxima sat at, 5,000 nt and 250 nt, are in `PROGRESS_REPORT.md` and stay pinned under `[24]`, as does the span itself.
-
-**The caption was narrowed in the same batch, which is where the 🜸 is.** It promised 95% confidence intervals for a table in which
-two of four rows had stopped reporting one. It now reads "where a maximum is given", which is true of the GC row and of the four
-base fractions: both are 95% t-intervals over the same 15 folds as every other arm of the sweep, recomputed under `[24]`. The cells
-themselves carry no mark -- numbers replacing numbers on instruction -- and the parenthetical does, because it is this side's
-wording inside the authors' own sentence.
-
-**Still outstanding:** the parenthetical is not a person's. **Suggested:** rewrite it and drop the 🜸. Two facts have to survive the
-rewrite: that the intervals are 95% over the 15 folds, and that two of the rows give a range across windows in place of a maximum.
-
-### Entry 25 -- Appendix D.2: the batch-256 clause was written from this side (one 🜸, no ♄)
-
-<!-- quoted:begin -->
-> Other tests (e.g. changing the input width) are run.
-> Hyperparameters are not re-tuned for these runs: crisprHAL 2 is used as shipped, with the configuration chosen by its authors,
-> who tuned learning rate, batch size, epochs, input length and read-count cutoff by five-fold cross-validation
-<!-- quoted:end -->
-
-**The sentence names batch size among the settings left to the authors, and the input-width runs are the one place that is not
-true.** Those four arms were retrained at **batch 256**, not the published 1,024, because cuDNN cannot allocate the GRU workspace at
-2,023 nt and batch 1,024. The batch is not free: at 378 nt, where both were run, the five-fold mean is **0.6810** at batch 256
-against **0.6971** at the published batch, a cost of **−0.0161**; on the whole-gene folds the same substitution costs **−0.0131**
-(**0.6796** against **0.6928**). So the claim holds for the eSpCas9 scoring, the five-fold re-run and the gene-grouped re-run, and
-fails for the width sweep that the sentence immediately above it introduces.
-
-**What this does and does not undermine.** The width comparison itself is internally paired -- every arm is at batch 256, so the
-decline from 378 nt to 2,023 nt is measured at a constant batch and stands. What does not stand is reading any absolute score from
-those arms, or any lead over them, as a score against crisprHAL 2 as its authors ship it.
-
-**This was done on instruction on 14 December, so the ♄ came off the sentence and a 🜸 went on what replaced it.** D.2 now
-reads, immediately after the "as shipped" sentence:
-
-<!-- quoted:begin -->
-> One exception: the input-width arms were trained at batch 256, not the published 1,024, because cuDNN cannot allocate the GRU
-> workspace at 2,023 nt and batch 1,024. At 378 nt, where both batches were run, the batch alone costs ρ 0.0161 (0.6810 against
-> 0.6971 on the same five folds), and 0.0131 on the whole-gene folds, so an absolute score from those arms, or a lead over them,
-> is not a comparison with crisprHAL 2 as its authors ship it; the decline across widths is paired at a constant batch and stands.
-<!-- quoted:end -->
-
-Every number in it is pinned under [25] below. The sentence it qualifies was left exactly as its author wrote it: the narrowing is
-done by the added sentence rather than by editing theirs, which is why the claim and its exception now sit side by side.
-
-**Still outstanding:** the words are not a person's. **Suggested:** rewrite it in the authors' voice and drop the 🜸 -- two facts
-have to survive the rewrite, the memory reason for the lower batch and the cost it carries, since without the second a reader has
-no way to tell that the width arms cannot be read against crisprHAL 2's published scores.
-
-### Entry 26 -- Table 11 gained two rows and a decimal place, and Appendix G still names two files (one ♄, two 🜸)
+### Entry 26 -- Appendix G names two files for a table whose rows come from three (one ♄)
 
 <!-- quoted:begin -->
 > Model | Mean Spearman's ρ
@@ -195,7 +103,7 @@ and the two cells as they stood before this edit:
 **The two rows were added on instruction, because Table 12 already prices both models.** Its cost rows are `lgb045x` and
 `cat167x` -- the arms `cost_repeats_inference.csv` and `model_size.csv` name, 5.78 MB and 1.45 MB, not the `lgb045`/`cat167` rows
 beside them -- and the same two arms were run on Table 11's own 15 folds, so the accuracy pairs with the cost exactly. Their labels
-carry 🜸 because a whole row added from this side is marked at its label, which is the only prose in it.
+carried 🜸 until 15 December, when the authors accepted both labels and the marks came off; the rows themselves are unchanged.
 
 **The column went to four decimals in the same edit, on instruction, and two cells changed value doing so.** All three tuned arms
 agree to three decimals (0.724), the shipped model's cell *truncated* 0.7236 to 0.723 where every other cell rounded, and
@@ -243,6 +151,19 @@ aligned-flank base arm gives −0.0101 for that direction, nearer the fork's fig
 the figure turns on.
 
 ## Not marked in the Doc, and why
+
+**The authors rewrote all five written-from-here passages on 15 December, and each rewrite was checked.** Table 5's caption now
+reads "95% CI, where reported" and its two cells "Between −0.0006 to +0.0002" and "Between −0.0006 to +0.0006"; Table 11's two row
+labels were accepted as they stood; Appendix F.3's row dropped the parenthetical altogether, which answers the entry by removing the
+claim rather than re-pointing it; and D.2's clause was rewritten in their own voice. The two facts that entry required of the D.2
+rewrite both survive -- the memory reason for the lower batch, and the cost it carries -- though it now quotes the whole-gene figure
+(Δρ = -0.0131) alone and not the five-fold one. Nothing is outstanding in any of the five.
+
+**The report tab and Draft 2 were brought into agreement on 15 December, on instruction,** the full-length report being the one and
+Draft 2 the cut version to be made from it. Draft 2 held none of the corrections: Table 5's old caption and cells, Table 11 at three
+decimals and without the LightGBM and CatBoost rows, and BoostMEC's old cell, which is wrong against a stored 0.620. Nothing in it was
+newer than the report, so the merge ran the other way and the two tabs are now paragraph-for-paragraph identical, three ♄ in each.
+The cut itself is the authors' to make.
 
 **Five items were settled on instruction on 15 December.** Three of them are below, because nothing in the Doc is marked for them
 any more; Table 5's cells and caption are Entry 24 above, and F.3's row is Entry 17, each because what replaced the marked text

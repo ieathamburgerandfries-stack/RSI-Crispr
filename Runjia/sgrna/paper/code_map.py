@@ -39,6 +39,7 @@ import argparse
 import ast
 import re
 import subprocess
+from collections import Counter
 from pathlib import Path
 
 from .. import common
@@ -347,17 +348,22 @@ def _csv_cols(f: Path) -> str:
     return ", ".join(cols[:7]) + (" …" if len(cols) > 7 else "")
 
 
+def _anchor(heading: str) -> str:
+    """The in-page anchor GitHub gives a heading: lower case, punctuation dropped, spaces to hyphens."""
+    return re.sub(r"[^\w\- ]", "", heading.lstrip("# ").lower()).replace(" ", "-")
+
+
 def results_index(data: dict[str, list[dict]]) -> str:
     report = (RUNJIA / "PROGRESS_REPORT.md").read_text()
     hs = _headings(report)
     docs = {f: (RUNJIA / f).read_text() for f in ("PROGRESS_REPORT.md", "results/RESULTS.md", "EXTENSION_LOG.md", "README.md")}
     docs["CODE_MAP.md"] = (RUNJIA / "CODE_MAP.md").read_text().split(BEGIN)[0]          # the hand-written tour, not the generated tables that name every file
     audit = (PKG / "paper" / "verify_numbers.py").read_text()
-    made_by: dict[str, list[dict]] = {}
-    for items in data.values():
+    made_by: dict[str, list[tuple[str, dict]]] = {}
+    for pkg, items in data.items():
         for i in items:
             for r in i["results"]:
-                made_by.setdefault(r, []).append(i)
+                made_by.setdefault(r, []).append((pkg, i))
     files = sorted(f for f in subprocess.check_output(["git", "ls-files", "results"], text=True, cwd=RUNJIA).split("\n")
                    if f and f != "results/INDEX.md" and not Path(f).name.startswith(TEAMMATE_RESULTS))
     groups: dict[str, list[tuple]] = {}
@@ -367,14 +373,14 @@ def results_index(data: dict[str, list[dict]]) -> str:
         mods = made_by.get(name, [])
         sec = _section(report, hs, [name])
         if sec == "—" and mods:
-            sec = next((m["where"] for m in mods if m["where"] not in ("—", "library", "tooling")), "—")
+            sec = next((m["where"] for _, m in mods if m["where"] not in ("—", "library", "tooling")), "—")
         if f.startswith("results/rederived/"):
             role, sec = "audited" if name in audit else "cited", "re-derived result files (kept as evidence they can be rebuilt)"
         elif f.startswith("results/interp_hal_cache/"):
             # the readings are written under names built at run time (`hal_<tag>.npz`), so no module header declares them literally
             role = "audited" if name in audit else "cited" if any(name in t for d, t in docs.items()) else "receipt"
             sec = "interpretability readings (hal_* made in the TensorFlow environment, facer_* here; both read back by interpret/vs_crisprhal_interpret.py)"
-            mods = mods or [{"module": "hal_readout"}, {"module": "vs_crisprhal_interpret"}]
+            mods = mods or [("interpret", {"module": "hal_readout"}), ("interpret", {"module": "vs_crisprhal_interpret"})]
         elif "/figures/" in f or name == "figure_manifest.csv":
             role, sec = "figure", "figures"
         elif path.suffix == ".md":
@@ -387,15 +393,33 @@ def results_index(data: dict[str, list[dict]]) -> str:
             role = "receipt"
         if sec == "—":
             sec = "not placed in a section (kept by decision; see CODE_MAP.md, \"What looks removable and is kept\")"
-        groups.setdefault(sec, []).append((f, path.stat().st_size, role, ", ".join(f"`{m['module']}`" for m in mods) or "—", _csv_cols(path)))
+        groups.setdefault(sec, []).append((f, path.stat().st_size, role,
+                                           ", ".join(f"`{pkg + '/' if pkg else ''}{m['module']}`" for pkg, m in mods) or "—",
+                                           _csv_cols(path)))
     def order(label):
         if label in ("figures", "documents") or label.startswith(("re-derived", "not placed")):
             return (9, 0, label)
         return _sort_key(label)
-    out = [INDEX_HEAD, f"**{len(files)} files** in {len(groups)} groups.", ""]
-    for label in sorted(groups, key=order):
-        title = TITLES.get(label, "")
-        out += [f"### {label}" + (f" — {title}" if title else ""), "", "| file | KB | role | written by | columns |", "|---|---:|---|---|---|"]
+    labels = sorted(groups, key=order)
+    heads = {label: f"### {label}" + (f" — {TITLES[label]}" if TITLES.get(label) else "") for label in labels}
+    roles_all = Counter(r for L in groups.values() for _, _, r, _, _ in L)
+    out = [INDEX_HEAD,
+           f"**{len(files)} files** in {len(groups)} groups, "
+           + ", ".join(f"{roles_all[r]} {r}" for r in ("audited", "cited", "receipt", "figure", "document") if roles_all[r])
+           + ".", "",
+           "| group | files | KB | audited | cited | receipts |", "|---|---:|---:|---:|---:|---:|"]
+    for label in labels:
+        L = groups[label]
+        n = Counter(r for _, _, r, _, _ in L)
+        shown = label if label.startswith(("Finding", "Part", "Appendix")) else label.split(" (")[0]
+        if TITLES.get(label):
+            t = TITLES[label]
+            shown += " — " + (t if len(t) <= 64 else t[:63].rsplit(" ", 1)[0] + "…")
+        out.append(f"| [{shown}](#{_anchor(heads[label])}) | {len(L)} | {sum(sz for _, sz, _, _, _ in L) / 1024:,.0f} "
+                   f"| {n['audited'] or ''} | {n['cited'] or ''} | {n['receipt'] or ''} |")
+    out.append("")
+    for label in labels:
+        out += [heads[label], "", "| file | KB | role | written by | columns |", "|---|---:|---|---|---|"]
         for f, size, role, mods, cols in groups[label]:
             out.append(f"| `{f.removeprefix('results/')}` | {size / 1024:.1f} | {role} | {mods} | {cols} |")
         out.append("")

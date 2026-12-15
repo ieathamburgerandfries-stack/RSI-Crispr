@@ -22,9 +22,9 @@ and name the entry of Part 2 they belong to.
 
 `PAPER_EDITS.md` lists only what is still outstanding, so most labels here no longer have an entry beside them: an entry leaves that file
 once its sentence has been corrected, and its checks stay here so the figures it rested on remain audited. The labels that still back an open
-entry are `[1]`, `[17]`, `[19]`, `[25]` and `[26]`. Six entries are open, carrying five ♄ and four 🜸 -- three ♄ and two 🜸 in the report tab,
-two and two in the appendix, as the Doc read on 15 December; the one without a label of its own is 11, whose figures are the kingdom-transfer
-ones pinned under `[16]`. Every other label pins a figure whose sentence is now right, which is a reason to keep checking it, not to
+entry are `[1]`, `[19]` and `[26]`. Four entries are open, carrying five ♄ and no 🜸 -- three ♄ in the report tab and two in the appendix,
+as the Doc read on 15 December, after the authors rewrote all five written-from-here passages that day; the one without a label of its own is
+11, whose figures are the kingdom-transfer ones pinned under `[16]`. Every other label pins a figure whose sentence is now right, which is a reason to keep checking it, not to
 stop. Entry 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A` rather than here, and the lowest flank-GC decile,
 quoted differently by the paper and by PROGRESS_REPORT, is reconciled under the label `[decile]`.
 
