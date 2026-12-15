@@ -4816,3 +4816,44 @@ D83D DF78 is nothing -- and it propagated because each new marker was copied fro
 resolved to a name. The first repair wrote D83C DF38, which is 🌸, a cherry blossom; the second got the pair right. All five now
 read U+1F738 beside five U+2644, three of each in the report tab and two of each in the appendix. The test that settles it is
 `unicodedata.name`, which raises for an unassigned code point and returns ALCHEMICAL SYMBOL FOR MARCASITE for the intended one.
+
+## 117. The teammate bootstrapped every arm of the aligned-flank transfer, and it settles the disagreement in Table 9's first row (15 December)
+
+On 15 December the shared repository gained `Jacky/human-boundary/results/family_a_kingdom_transfer_bootstrap_ci.csv`, a percentile
+bootstrap of 2,000 resamples of frozen predictions, seed 41, over every arm of `family_a_kingdom_transfer.csv` -- the file Appendix
+F.3 names for Table 9's rows. Until then only the first row of that table carried an interval, and §116 recorded that the fork could
+not supply the others without re-running their pipeline. They re-ran it.
+
+| arm | direction | ρ | 95% interval | n |
+|---|---|---:|---|---:|
+| guide-derived baseline | *E. coli* → human | −0.0489 | [−0.0640, −0.0341] | 16,490 |
+| guide-derived baseline | human → *E. coli* | −0.0101 | [−0.0261, +0.0066] | 13,877 |
+| family A alone | *E. coli* → human | +0.0418 | [+0.0270, +0.0563] | 16,490 |
+| family A alone | human → *E. coli* | +0.1083 | [+0.0916, +0.1250] | 13,877 |
+| baseline + family A | *E. coli* → human | +0.0220 | [+0.0066, +0.0366] | 16,490 |
+| baseline + family A | human → *E. coli* | +0.0165 | [−0.0003, +0.0339] | 13,877 |
+| baseline + family A, fitted on human | human → *E. coli* | −0.0091 | [−0.0257, +0.0072] | 13,877 |
+
+Three consequences, in order of how much they matter.
+
+**The first row of Table 9 does not come from the file the appendix names for it.** The paper gives −0.048 [−0.062, −0.033] and
+−0.056 [−0.073, −0.038], which are `cross_kingdom_bootstrap.json` to three decimals in both directions (−0.04787 [−0.06249,
+−0.03260] and −0.05552 [−0.07299, −0.03797]). The newly bootstrapped base arm of the aligned-flank file gives −0.0489 [−0.0640,
+−0.0341] and −0.0101 [−0.0261, +0.0066]. The two fits differ by +0.0010 in the *E. coli* → human direction, which is a rounding
+difference, and by **−0.0454** in the other, which is not: one interval excludes zero and the other does not.
+
+**The disagreement §116 could not close is now three estimates against one.** The fork's own bootstrap of that direction gave
+−0.0157 [−0.0323, +0.0009], their aligned-flank point gives −0.0101, and their new bootstrap of it gives −0.0101 [−0.0261,
++0.0066]. All three reach above zero. `cross_kingdom_bootstrap.json`'s −0.0555 [−0.0730, −0.0380] is the one that does not, and
+the script that wrote it is still not in the shared repository. The column-budget replication in §116 explains about half the gap
+and nothing explains the rest, so the honest summary is that the paper quotes the outlier of four.
+
+**Family A's better transfer can now be stated rather than asserted.** In the *E. coli* → human direction the baseline's interval
+[−0.0640, −0.0341] and baseline + A's [+0.0066, +0.0366] do not overlap, so the improvement is not a reading of two point
+estimates. In the other direction they do overlap, baseline + A's interval reaches below zero at −0.0003, and the human-fitted arm
+is [−0.0257, +0.0072], so nothing can be claimed there.
+
+On instruction the three Family A rows were filled in from this file and the baseline's human → *E. coli* cell was marked instead of
+changed, because which fit that row should report is the authors' decision and not a number to correct. The cells are quoted to
+three decimals, matching the table's existing precision; at that precision baseline + A's lower bound in the human → *E. coli*
+direction prints as −0.000, and the value is −0.0003.

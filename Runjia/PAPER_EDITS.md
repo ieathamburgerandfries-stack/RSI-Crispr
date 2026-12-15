@@ -15,7 +15,7 @@ this side is an instruction to write a named passage, and then it goes in carryi
 inherits it, and it is an entry below until it has been. **On 15 December the authors rewrote all five**, so none is outstanding:
 what this file lists now is marks alone.
 
-The Doc carries **five ♄** -- three in the report tab, two in the appendix -- and **no 🜸**. The teammate edits the Doc
+The Doc carries **six ♄** -- four in the report tab, two in the appendix -- and **no 🜸**. The teammate edits the Doc
 between sessions, so re-read both tabs before relying on an entry: one whose sentence no longer carries ♄ is done. Both markers are
 assigned characters with glyphs, so both render: ♄ is U+2644 and 🜸 is U+1F738. The four 🜸 written on 14 and 15 December went in
 as U+1F778, which is unassigned and which no font can draw, so they were invisible on the page until they were corrected on 15
@@ -25,7 +25,7 @@ Every number here is recomputed from its stored file by `paper_marks.py`, and th
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## What is still marked in the Doc: five ♄
+## What is still marked in the Doc: six ♄
 
 ### Entry 1 -- Table 12's first row, and the sentence under the table (two marks)
 
@@ -119,22 +119,21 @@ unwritten rather than extended, because a source list is still wording.
 tuned arms are within 0.0007 of each other and that neither library difference is significant -- otherwise a reader will take
 0.7243 over 0.7236 as CatBoost beating the model that ships.
 
-## Table 9 -- the three Family A rows still carry no interval
+### Entry 27 -- Table 9's first row is not the file the appendix names for it (one ♄)
 
-The first row is bootstrapped. Rows 2 to 4 are single fits, and the fork cannot give them an interval: they come from the
-teammate's aligned-flank run, which builds family A on both sides and stores one ρ per arm rather than per-guide predictions, so
-there is nothing to resample without re-running their pipeline. The six uncertainty sidecars they published for the human work --
-fold SD and SE for the human ladder, Fisher intervals for the transfer autopsy and its GC deciles, a turning-point interval for
-the GC shape -- cover none of these rows; `family_a_kingdom_transfer.csv` is four arms, five columns, one ρ per direction and no
-interval of any kind.
+**Marked on 15 December, in the human → *E. coli* cell.** The row the paper gives is `cross_kingdom_bootstrap.json` to three
+decimals in both directions. Appendix F.3 names `family_a_kingdom_transfer.csv` for Table 9's rows, and that file's base arm --
+bootstrapped by the teammate on 15 December -- gives −0.0101 [−0.0261, +0.0066] for this direction against the paper's −0.056
+[−0.073, −0.038]. The fork's own bootstrap agrees with theirs, and so does their own aligned-flank point estimate: three estimates
+reach above zero and the one the paper quotes does not. The *E. coli* → human cell is left unmarked, because there the two fits
+differ by +0.0010, which is a rounding difference.
 
-**Either** re-run that pipeline with a test-row bootstrap and fill all four rows, **or** say in the caption that the first row's
-interval is a 95% percentile interval over 2,000 resamples of the test rows and that the Family A rows are single fits. Table 5's
-parenthetical cannot be copied across: in Table 9 only the first row carries intervals.
+**The decision is the authors'**, which is why the cell is marked and not changed: either the row is refitted from the file F.3
+names, so that all four rows of the table come from one pipeline, or F.3 is corrected to name the bootstrap the row actually comes
+from and the caption says the first row is a different fit from the other three. The Discussion sentence "both transfer directions
+produced negative correlations" rests on this cell and does not survive the first option.
 
-### Why the two bootstraps of the first row disagreed, as far as it can be traced
-
-The paper now quotes the teammate's pair, on instruction. The fork's own bootstrap of what should be the same two transfers --
+The evidence, as far as it can be traced. The fork's own bootstrap of what should be the same two transfers --
 same 6,216 shared columns, same row counts, also 2,000 resamples -- agrees on one direction and not the other: *E. coli* → human
 −0.0465 against their −0.0479, but human → *E. coli* −0.0157 [−0.0323, **+0.0009**] against their −0.0555 [−0.0730, −0.0380], one
 reaching above zero and the other not.
@@ -149,6 +148,17 @@ aligned-flank base arm gives −0.0101 for that direction, nearer the fork's fig
 
 **Suggested:** say in the caption or in F.3 which column budget the transfer row was fitted at, since on this evidence that is what
 the figure turns on.
+
+## Table 9 -- the Family A rows now carry intervals
+
+Closed on 15 December. The teammate published `family_a_kingdom_transfer_bootstrap_ci.csv`, a percentile bootstrap of 2,000
+resamples of frozen predictions over every arm of the file Appendix F.3 names for these rows, and the three Family A rows were
+filled in from it on instruction. All the numbers are in EXTENSION_LOG.md §117. Two notes a reader of the table may need:
+
+* The cells are quoted to three decimals, as the table already did. At that precision baseline + A's lower bound in the human →
+  *E. coli* direction prints as **−0.000**; the value is −0.0003, so the interval does contain zero.
+* The caption still says nothing about what the intervals are. If one is wanted, they are 95% percentile intervals over 2,000
+  resamples of the test rows -- the same construction in every row, which was not true before 15 December.
 
 ## Not marked in the Doc, and why
 

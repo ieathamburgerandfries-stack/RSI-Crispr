@@ -22,9 +22,9 @@ and name the entry of Part 2 they belong to.
 
 `PAPER_EDITS.md` lists only what is still outstanding, so most labels here no longer have an entry beside them: an entry leaves that file
 once its sentence has been corrected, and its checks stay here so the figures it rested on remain audited. The labels that still back an open
-entry are `[1]`, `[19]` and `[26]`. Four entries are open, carrying five ♄ and no 🜸 -- three ♄ in the report tab and two in the appendix,
-as the Doc read on 15 December, after the authors rewrote all five written-from-here passages that day; the one without a label of its own is
-11, whose figures are the kingdom-transfer ones pinned under `[16]`. Every other label pins a figure whose sentence is now right, which is a reason to keep checking it, not to
+entry are `[1]`, `[19]`, `[26]` and `[27]`. Five entries are open, carrying six ♄ and no 🜸 -- four ♄ in the report tab and two in the appendix,
+as the Doc read on 15 December, after the authors rewrote all five written-from-here passages that day and after Table 9's first row was marked;
+the one without a label of its own is 11, whose figures are the kingdom-transfer ones pinned under `[16]` and, since 15 December, `[27]`. Every other label pins a figure whose sentence is now right, which is a reason to keep checking it, not to
 stop. Entry 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A` rather than here, and the lowest flank-GC decile,
 quoted differently by the paper and by PROGRESS_REPORT, is reconciled under the label `[decile]`.
 
@@ -229,6 +229,43 @@ def run(chk) -> None:
         chk(P + "[17]   arms in that file", float(len(_af)), 4, 0)
         chk(P + "[17]   columns in it that carry an interval of any kind",
             float(sum(any(k in c for k in ("_lo", "_hi", "ci_", "sd", "se")) for c in _af.reset_index().columns)), 0, 0)
+
+    # [27] Table 9. On 15 December the teammate published a percentile bootstrap of every arm of the aligned-flank file
+    # (`family_a_kingdom_transfer_bootstrap_ci.csv`, 2,000 resamples of frozen predictions, seed 41), which is what the three
+    # Family A rows had never had. Those intervals were filled in on instruction; the baseline's human -> E. coli cell was
+    # marked instead, because the figure the paper gives there is the earlier `cross_kingdom_bootstrap.json` pair, and this
+    # run of the same transfer puts it an order of magnitude nearer zero with an interval that contains it.
+    _jh2 = config.ROOT / "RSI-Crispr" / "Jacky" / "human-boundary" / "results"
+    if (_jh2 / "family_a_kingdom_transfer_bootstrap_ci.csv").is_file():
+        _bt = pd.read_csv(_jh2 / "family_a_kingdom_transfer_bootstrap_ci.csv").set_index(["arm", "direction"])
+        chk(P + "[27] Table 9: resamples behind every interval", float(_bt.n_boot.max()), 2000, 0)
+        for _arm, _dir, _lab4, _pt4, _lo4, _hi4 in (
+                ("base", "ecoli_to_human", "baseline, E. coli -> human", -0.049, -0.064, -0.034),
+                ("base", "human_to_ecoli", "baseline, human -> E. coli (the marked cell)", -0.010, -0.026, +0.007),
+                ("a_flank", "ecoli_to_human", "family A alone, E. coli -> human", +0.042, +0.027, +0.056),
+                ("a_flank", "human_to_ecoli", "family A alone, human -> E. coli", +0.108, +0.092, +0.125),
+                ("base+a_flank", "ecoli_to_human", "baseline + A, E. coli -> human", +0.022, +0.007, +0.037),
+                ("base+a_flank", "human_to_ecoli", "baseline + A, human -> E. coli", +0.017, -0.000, +0.034),
+                ("base+a_flank_human_fitted", "human_to_ecoli", "baseline + A fitted on human, human -> E. coli", -0.009, -0.026, +0.007)):
+            chk(P + f"[27]   {_lab4}", float(_bt.loc[(_arm, _dir), "published_point"]), _pt4, 3)
+            chk(P + f"[27]     lower end", float(_bt.loc[(_arm, _dir), "ci_lo"]), _lo4, 3)
+            chk(P + f"[27]     upper end", float(_bt.loc[(_arm, _dir), "ci_hi"]), _hi4, 3)
+        chk(P + "[27]   the marked direction: its interval reaches above zero (1 = yes)",
+            float(_bt.loc[("base", "human_to_ecoli"), "ci_hi"] > 0), 1, 0)
+        # What the row gives instead is the earlier bootstrap, which is a different fit of the same transfer and not the
+        # file the appendix names for the row. The two agree in one direction and not in the other, which is the mark.
+        _ck = config.ROOT / "RSI-Crispr" / "Jacky" / "human-boundary" / "results" / "cross_kingdom_bootstrap.json"
+        if _ck.is_file():
+            _old = {t["name"]: t for t in json.loads(_ck.read_text())["transfers"]}
+            for _nm, _lab5, _pt5, _lo5, _hi5 in (("ecoli_to_human", "E. coli -> human", -0.048, -0.062, -0.033),
+                                                 ("human_to_ecoli", "human -> E. coli", -0.056, -0.073, -0.038)):
+                chk(P + f"[27]   the row as the paper gives it, {_lab5}", float(_old[_nm]["point"]), _pt5, 3)
+                chk(P + f"[27]     lower end", float(_old[_nm]["lo"]), _lo5, 3)
+                chk(P + f"[27]     upper end", float(_old[_nm]["hi"]), _hi5, 3)
+            for _nm, _arm6, _lab6, _d6 in (("ecoli_to_human", "base", "E. coli -> human", 0.0010),
+                                           ("human_to_ecoli", "base", "human -> E. coli", -0.0454)):
+                chk(P + f"[27]   {_lab6}: the two fits differ by",
+                    float(_old[_nm]["point"] - _bt.loc[(_arm6, _nm), "published_point"]), _d6, 4)
 
     # [human+A] The appendix quotes the human baseline + A arm twice, and on 15 December the standard-protocol one was chosen
     # on instruction. F.5.3's anchor and Table S19 are the teammate's one-seed five-fold ladder, which the fork's own re-run of
