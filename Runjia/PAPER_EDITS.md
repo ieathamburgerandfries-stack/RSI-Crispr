@@ -12,16 +12,17 @@ Two markers are used in the Doc, and nothing else is ever written there from thi
 human written"). Numbers, cells, rows and columns are corrected in the Doc when asked for; prose is marked and left for a person.
 A mark comes off only when the sentence it sits on has been corrected on instruction. The one route by which prose enters from
 this side is an instruction to write a named passage, and then it goes in carrying 🜸 so that a person rewrites it rather than
-inherits it: the three 🜸 in the Doc are all of that kind, and each is an entry below until it has been rewritten.
+inherits it: the four 🜸 in the Doc are all of that kind, and each is an entry below until it has been rewritten.
 
-The Doc carries **ten ♄**, five in each live tab, and **three 🜸**: two in the report tab and one in the appendix. The teammate edits the Doc
-between sessions, so re-read both tabs before relying on an entry: one whose sentence no longer carries ♄ is done.
+The Doc carries **five ♄** -- three in the report tab and two in the appendix -- and **four 🜸**, two in each. The teammate edits the Doc
+between sessions, so re-read both tabs before relying on an entry: one whose sentence no longer carries ♄ is done. The glyph in the
+Doc is U+1F778, which this file writes as 🜸 (U+1F738) throughout; a search of the Doc for the character written here finds nothing.
 
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## ♄ -- the ten marks that remain
+## What is still marked in the Doc: five ♄ and four 🜸
 
 ### Entry 1 -- Table 12's first row, and the sentence under the table (two marks)
 
@@ -41,20 +42,6 @@ under the table agree with each other, which is why both carry a mark: agreeing 
 **Suggested:** *FACER (pre-tuning baseline)* in Tables 11 and 12, and one clause in the Methods saying the baseline is the
 configuration this work froze on 11 October rather than library defaults.
 
-### Entry 4 — Appendix F.5.1: a CRISPRi result stated as an *E. coli* result
-
-<!-- quoted:begin -->
-> Family A was revealed to mainly be a proxy for coding-strand / purine context for E. coli, and hence we wanted to test if this is
-> the same for human.
-<!-- quoted:end -->
-
-That belongs to the CRISPRi screens, where one binary strand column beats the whole 348-column family inside essential genes
-(0.6621 against 0.5265 under 100 kb blocks). On the cutting screen, which is this paper's dataset, the purine fraction adds
-nothing at any of 14 windows -- which is what the paper's own Table 5 now says, so as written the sentence contradicts it.
-
-**Suggested:** name the screen ("in the CRISPRi screens Family A behaves largely as a proxy for the targeted strand, so we checked
-whether the human arm behaves the same way"), or drop the *E. coli* clause.
-
 ### Entry 11 -- Discussion: a cross-kingdom comparison the data cannot resolve
 
 <!-- quoted:begin -->
@@ -71,17 +58,24 @@ interval it was never compared with.
 
 **Suggested:** make the comparison explicitly unresolved, or drop the first clause and keep the conclusion.
 
-### Entry 17 -- Appendix F.3: the provenance row for Table 9
+### Entry 17 -- Appendix F.3: the provenance row was re-pointed from this side (one 🜸, no ♄)
 
 <!-- quoted:begin -->
-> Aligned-flank transfer file (used in Table 9 of report) | -0.0489 | family_a_kingdom_transfer.csv
+> 🜸 Aligned-flank transfer file (used for Table 9’s Family A rows) | -0.0489 | family_a_kingdom_transfer.csv
 <!-- quoted:end -->
 
-Table 9's first row is the bootstrapped pair from the teammate's `cross_kingdom_bootstrap.json`, −0.048 [−0.062, −0.033] and
-−0.056 [−0.073, −0.038], so this cell names the wrong file for it. The aligned-flank file is still where Table 9's three Family A
-rows come from, and the row's own figure, −0.0489, is a correct quotation of it.
+**The row read "used in Table 9 of report", and Table 9's first row is not in that file.** That row is the bootstrapped pair from
+the teammate's `cross_kingdom_bootstrap.json`, −0.048 [−0.062, −0.033] and −0.056 [−0.073, −0.038]. The aligned-flank file is where
+Table 9's three Family A rows come from, and the row's own figure, −0.0489, is a correct quotation of it, so the row named a real
+source for part of the table and the wrong one for the rest. It could not have given the first row an interval either: four arms,
+five columns, one ρ per direction, and no column of any kind that carries one.
 
-**Suggested:** keep the row and point it at the Family A rows, which are the ones it still describes.
+**This was done on instruction on 15 December, so the ♄ came off and a 🜸 went on what replaced it** -- the words "for Table 9's
+Family A rows" in place of "in Table 9 of report". Nothing else in the row changed, and the file name and the figure are the ones
+that were already there.
+
+**Still outstanding:** the words are not a person's. **Suggested:** rewrite the parenthetical in the authors' own voice and drop the
+🜸; what has to survive the rewrite is that this file backs the three Family A rows and not the first one.
 
 ### Entry 19 — Appendix, first line: the repository the paper sends readers to
 
@@ -101,51 +95,6 @@ sentence also points to, are in the same repository.
 
 **Suggested:** replace the URL with the shared repository's, and, if the intention was to publish a smaller tree for readers, say
 which repository holds the code and which holds the files.
-
-### Entry 23 — Appendix B.9: family I's column count does not follow from its own factors
-
-<!-- quoted:begin -->
-> Hence we get 9 × 2 × 2 × 4 + 24 = 152 columns under the prefix eng.shape.*.
-<!-- quoted:end -->
-
-The operators are equation objects, which a Doc read returns empty, so the quote above reconstructs them from the digits that do
-come back -- 9, 2, 2, 4 and then +24 = 152 -- and from what the module does. Read either way the sentence cannot reach its own
-total: no arrangement of 9, 2, 2 and 4 gives the 128 that +24 would need.
-
-The product is right and the term added to it is not. `features/i_shape.py` reads **nine** scales (ten in
-`dinucleotide_shape_scales.tsv`, with `stiff_roll` excluded as that file's own header says), takes the mean and the SD of each on
-**four** widths and **two** sides, which is the **144** the four factors give; it then adds the curvature proxy, one column per
-side and width, `eng.shape.curv.<side><width>`, which is **8** and not 24. 144 + 8 = **152**, the count Table S3 gives for family
-I, the number of feature columns the built `i_shape.csv` has, and the figure every family-I ablation in the appendix rests on. So
-the total is right and one term of the sum is wrong.
-
-**Suggested:** `+8` in place of `+24`, or drop the arithmetic and give the two parts in words.
-
-### Entry 24 -- Table 5: the best window is left blank for two rows whose maxima the same table quotes (two marks)
-
-<!-- quoted:begin -->
-> Compositional descriptor | No. of features per window length | Best-performing window length (nt) | Maximum Δ
-> Purine fraction (A + G) | 2 | - | +0.0002 [−0.0010, +0.0013]
-> Amino-base fraction (A + C) | 2 | - | +0.0006 [−0.0002, +0.0014]
-<!-- quoted:end -->
-
-**The dash and the column header disagree.** The header promises the *maximum* over the window sweep and the cell beside it gives
-one, so a reader is entitled to ask which window produced it. Both rows swept the same **14** windows the GC row did, and their
-maxima sit at **5,000 nt** for purine and **250 nt** for amino -- neither of them GC's 200 nt, and neither named anywhere in the
-paper. The two cells the dash replaces are therefore knowable, and the GC row two lines above fills the same cell in.
-
-**The dash is defensible and the mark is not a claim that it is wrong.** Every one of the 28 arms has an interval containing zero,
-so on a null the position of the maximum carries no information and naming a window would imply a peak that is not there. That is
-the argument for the dash, and it is also the argument for not quoting a maximum: the table does both, and only one of them can be
-the intended reading.
-
-**Suggested:** either fill the two cells (5,000 and 250 nt) and let the intervals say the effect is null, or keep the dash and give
-the two rows a bound -- *< +0.0013 at every window* and *< +0.0014 at every window* -- in place of a maximum that names no window.
-Changing the header for two of five rows is the one option that does not work.
-
-**These two marks were placed on 14 December, removed from the Doc within the hour** -- in the same edit that reflowed the purine
-row's label onto one line -- **and put back on instruction the same day.** The cells themselves never changed: both still read `-`
-beside a maximum. If they are removed again while the cells stand, that is worth asking about rather than re-marking a third time.
 
 ### Entry 25 -- Appendix D.2: the batch-256 clause was written from this side (one 🜸, no ♄)
 
@@ -255,6 +204,37 @@ the figure turns on.
 
 ## Not marked in the Doc, and why
 
+**Four items were settled on instruction on 15 December, and three of them left the Doc.**
+
+**Appendix B.9's column count is right, and the defect was in the reading.** The sentence reads `9 × 2 × 2 × 4 + 2 × 4 = 152`: the
+144 summary columns the four factors give, plus the 8 curvature columns, one per side and width. A Doc read returns an inline
+equation's operators as nothing, so it came back here as `9224+24=152`, and no arrangement of those digits reaches the total --
+which is what the mark was placed on. The mark is off. `features/i_shape.py` builds exactly 144 + 8, Table S3 gives 152 for family
+I, and the pins stay under `[23]`, because the arithmetic they check is the arithmetic the paper does.
+
+**Table 5's purine and amino rows give a range now instead of a maximum, and both marks came off with the change.** The cells read
+**−0.0006 to +0.0002** and **−0.0006 to +0.0006** across all 14 windows, in place of the single largest window's value; the dash in
+the window column stands, and is now consistent with what sits beside it, since all 28 intervals contain zero and on a null the
+position of the maximum carries no information. The windows those maxima sat at (5,000 nt and 250 nt) are named in
+`PROGRESS_REPORT.md` and stay pinned. **One consequence is for a person:** the table's caption says 95% confidence intervals are
+reported, and these two rows now report a range rather than an interval, so either the caption gains "where given" or the rows
+carry both.
+
+**Appendix F.5.1 names the screen now,** so the sentence that said Family A is a strand proxy "for *E. coli*" reads "in the *E.
+coli* CRISPRi screen", which is what the entry asked for. Its author made that correction; the mark was left behind on a sentence
+that had become right, and it was taken off on instruction.
+
+**Human baseline + A is quoted twice because there are two protocols, and the standard one is the three-seed repeat.** The ladder
+behind F.5.3's anchor and Table S19 is one seed and five folds (`human_discovery_ladder.csv`): baseline 0.3819, baseline + A
+**0.4343**, increment +0.0525, which Table S19 rounds to 0.434 and which the fork's own run of that protocol reproduces to four
+decimals. F.6.1's column is the same arm repeated on three seeds and fifteen folds (`human_discovery_capacity_3seed.csv`): 0.3835
+and **0.4310**, an increment of **+0.0475**. On instruction the standard-protocol figure is the one the paper keeps, which is
+0.4310. Two things about it are for a person rather than for the fork. F.5.3's anchor cannot simply be swapped for it: all four
+rows of Table S25 are the one-seed ladder, so against a three-seed anchor three of their four verdicts would change, which is a
+protocol mismatch rather than a correction -- the anchor and its rows have to move together or not at all. And Table S25's last
+row, baseline + A + I + D + C on one seed, is 0.4310 as well: a different arm that agrees with F.6.1's cell to four decimals,
+which a reader can take for a cross-reference when it is a coincidence.
+
 **Section C's caption was written from this side,** which no other sentence in the Doc is: *Table S10. Summary of all feature
 families tested and their sources*, the user's own words, inserted because the table was the only one in the appendix without a
 caption. It is listed here because it is not a person's sentence yet, not because anything in it is wrong.
@@ -287,10 +267,3 @@ a file name is not a wrong claim, so it is listed here rather than marked in the
 already existed -- Tables 5, 7 and 9 and Appendix Table S17
 -- are measurements put there on instruction, so they carry no authorship and are left unmarked. Whole rows and columns added from
 this side are marked at their label or header, which is the only prose in them.
-
-## One thing to decide
-
-**Human baseline + A is quoted twice, as 0.4343 and as 0.4310.** F.5.3 measures its four stacks against "baseline + A (0.4343)",
-which agrees with Table S19's 0.434 and with F.5.1's +0.0525 over the 0.382 baseline; F.6.1's bacterial-champion column gives the
-same arm as 0.4310, on three seeds. The two are probably different protocols rather than a contradiction, but the appendix does not
-say so, and the file behind the first of them is not named.

@@ -21,14 +21,14 @@ quoted digit); `got` is computed from a file, `claimed` is the value exactly as 
 and name the entry of Part 2 they belong to.
 
 `PAPER_EDITS.md` lists only what is still outstanding, so most labels here no longer have an entry beside them: an entry leaves that file
-once its sentence has been corrected, and its checks stay here so the figures it rested on remain audited. The labels that an open entry still
-back open entries are `[1]`, `[4]`, `[19]` and `[23]`. Six entries are open, carrying seven marks, three in the report tab and four in the
-appendix as the Doc read on 14 December; the two without a label of their own are 11, whose figures are the kingdom-transfer ones pinned under
-`[16]`, and 17, which quotes the paper only. Every other label pins a figure whose sentence is now right, which is a reason to keep checking it,
-not to stop. Entry 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A` rather than here, and the lowest flank-GC decile,
+once its sentence has been corrected, and its checks stay here so the figures it rested on remain audited. The labels that still back an open
+entry are `[1]`, `[17]`, `[19]`, `[25]` and `[26]`. Six entries are open, carrying five ♄ and four 🜸 -- three ♄ and two 🜸 in the report tab,
+two and two in the appendix, as the Doc read on 15 December; the one without a label of its own is 11, whose figures are the kingdom-transfer
+ones pinned under `[16]`. Every other label pins a figure whose sentence is now right, which is a reason to keep checking it, not to
+stop. Entry 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A` rather than here, and the lowest flank-GC decile,
 quoted differently by the paper and by PROGRESS_REPORT, is reconciled under the label `[decile]`.
 
-The one 🜸 entry is the opposite case: its note and table were written into appendix D.4 from this side, on instruction, so
+A 🜸 passage is the opposite case: appendix D.4's note and table were written from this side, on instruction, so
 their figures *are* the paper's and are pinned here anyway -- the passage is to be rewritten by a person, and the rewrite must not change what
 the numbers say. The checks labelled `[S11]` cover both of its columns, the three comparison statistics the note quotes, and the search depth
 each row claims.
@@ -178,15 +178,20 @@ def run(chk) -> None:
                                                              - _t11.loc[["lgb045x", "FACER tuned", "cat167x"], "mean"].min()), 0.0007, 4)
     chk(P + "[26]   at three decimals all three would read this", float(round(float(_t11.loc["cat167x", "mean"]), 3)), 0.724, 3)
 
-    # [24] Table 5 leaves the best window blank for purine and amino while its column header promises the maximum.
-    # These are the windows those maxima sit at, recomputed the same way as every other cell of the table.
-    for _desc, _W, _pt, _lo, _hi in (("purine", 5000, 0.0002, -0.0010, 0.0013),
-                                     ("amino", 250, 0.0006, -0.0002, 0.0014)):
+    # [24] (closed on 15 December: the two cells now give a range instead of a maximum, so the dash beside them is consistent
+    # and both marks came off). What the cells say now is the span of the 14 window arms, and what they used to say is the
+    # single largest of them; both are recomputed here the same way as every other cell of the table.
+    for _desc, _W, _pt, _lo, _hi, _spanlo, _spanhi in (("purine", 5000, 0.0002, -0.0010, 0.0013, -0.0006, 0.0002),
+                                                      ("amino", 250, 0.0006, -0.0002, 0.0014, -0.0006, 0.0006)):
         _ws = sorted(int(a.split("W=")[1]) for a in _fsd.arm.unique() if a.startswith(f"{_desc} W="))
         chk(P + f"[24] {_desc}: windows swept, as the GC row", float(len(_ws)), 14, 0)
+        _pts = [_ci(_g(f"{_desc} W={W}")) for W in _ws]
+        chk(P + f"[24]   the cell the table carries now, lower end of the span over those windows", min(c[0] for c in _pts), _spanlo, 4)
+        chk(P + f"[24]     upper end, which is the maximum the cell used to give alone", max(c[0] for c in _pts), _spanhi, 4)
+        chk(P + f"[24]   arms of the 14 whose interval contains zero, which is why no window is named", float(sum(c[1] < 0 < c[2] for c in _pts)), 14, 0)
         _best = max(_ws, key=lambda W: _ci(_g(f"{_desc} W={W}"))[0])
-        chk(P + f"[24]   the window its maximum sits at, which the table leaves blank", float(_best), _W, 0)
-        chk(P + f"[24]   that maximum, the figure the table does give", _ci(_g(f"{_desc} W={_best}"))[0], _pt, 4)
+        chk(P + f"[24]   the window that maximum sits at, which the table still leaves blank", float(_best), _W, 0)
+        chk(P + f"[24]   that maximum, the figure the table gave before this edit", _ci(_g(f"{_desc} W={_best}"))[0], _pt, 4)
         chk(P + f"[24]     lower end (the interval contains zero)", _ci(_g(f"{_desc} W={_best}"))[1], _lo, 4)
         chk(P + f"[24]     upper end", _ci(_g(f"{_desc} W={_best}"))[2], _hi, 4)
         chk(P + f"[24]   and it is not GC's 200 nt", float(_best == 200), 0, 0)
@@ -205,6 +210,40 @@ def run(chk) -> None:
     chk(P + "[25] whole-gene folds at batch 256", _g256, 0.6796, 4)
     chk(P + "[25]   and at the published batch", _g1024, 0.6928, 4)
     chk(P + "[25]   the same cost on that protocol", _g256 - _g1024, -0.0131, 4)
+
+    # [17] Appendix F.3's provenance row. Its own figure is a correct quotation of the aligned-flank file, which is why the row
+    # was re-pointed at Table 9's Family A rows on 15 December rather than deleted; what it cannot be is the source of Table 9's
+    # first row, whose pair comes from the teammate's bootstrap (pinned under [16]) and which that file has no interval for.
+    _jh = config.ROOT / "RSI-Crispr" / "Jacky" / "human-boundary" / "results"
+    if (_jh / "family_a_kingdom_transfer.csv").is_file():
+        _af = pd.read_csv(_jh / "family_a_kingdom_transfer.csv").set_index("arm")
+        chk(P + "[17] aligned-flank file, base columns, E. coli -> human: the row's own figure", float(_af.loc["base", "ecoli_to_human"]), -0.0489, 4)
+        chk(P + "[17]   arms in that file", float(len(_af)), 4, 0)
+        chk(P + "[17]   columns in it that carry an interval of any kind",
+            float(sum(any(k in c for k in ("_lo", "_hi", "ci_", "sd", "se")) for c in _af.reset_index().columns)), 0, 0)
+
+    # [human+A] The appendix quotes the human baseline + A arm twice, and on 15 December the standard-protocol one was chosen
+    # on instruction. F.5.3's anchor and Table S19 are the teammate's one-seed five-fold ladder, which the fork's own re-run of
+    # that protocol reproduces; F.6.1 is the same arm repeated on three seeds, and names its file. The last row of Table S25 is
+    # a different arm of the ladder that happens to agree with F.6.1's cell to four decimals, which is worth a pin of its own.
+    if (_jh / "human_discovery_ladder.csv").is_file():
+        _hl = pd.read_csv(_jh / "human_discovery_ladder.csv").set_index("experiment")
+        chk(P + "[human+A] ladder, one seed: folds behind every arm", float(_hl.n_folds.max()), 5, 0)
+        chk(P + "[human+A]   guide-derived baseline at the bacterial champion", float(_hl.loc["base_champion", "spearman"]), 0.3819, 4)
+        chk(P + "[human+A]   baseline + A, the figure F.5.3 anchors its column to", float(_hl.loc["baseA_champion", "spearman"]), 0.4343, 4)
+        chk(P + "[human+A]   the increment, which F.5.1 quotes", float(_hl.loc["baseA_champion", "spearman"] - _hl.loc["base_champion", "spearman"]), 0.0525, 4)
+        _hf = pd.read_csv(OUT / "folds_human_base_plus_a_flank.csv").spearman.mean()
+        chk(P + "[human+A]   the fork's own run of the same protocol, same arm", float(_hf), 0.4343, 4)
+        chk(P + "[human+A]     the gap between the two, on the same protocol", float(_hf - _hl.loc["baseA_champion", "spearman"]), 0.0000, 4)
+        chk(P + "[human+A]   Table S25's last row, a different arm of the same ladder", float(_hl.loc["baseA_shape_mech_fold", "spearman"]), 0.4310, 4)
+    if (_jh / "human_discovery_capacity_3seed.csv").is_file():
+        _hc = pd.read_csv(_jh / "human_discovery_capacity_3seed.csv").set_index("experiment")
+        chk(P + "[human+A] three seeds: folds behind every arm", float(_hc.n_folds.max()), 15, 0)
+        chk(P + "[human+A]   guide-derived baseline at the bacterial champion", float(_hc.loc["base_champion", "spearman"]), 0.3835, 4)
+        chk(P + "[human+A]   baseline + A, the standard-protocol figure the paper now keeps", float(_hc.loc["baseA_champion", "spearman"]), 0.4310, 4)
+        chk(P + "[human+A]   the increment on that protocol, against the ladder's +0.0525",
+            float(_hc.loc["baseA_champion", "spearman"] - _hc.loc["base_champion", "spearman"]), 0.0475, 4)
+        chk(P + "[human+A]   under human-fitted settings the same arm reaches", float(_hc.loc["baseA_human_hps", "spearman"]), 0.5011, 4)
     _b4w = sorted(int(a.split("W=")[1]) for a in _fsd.arm.unique() if a.startswith("base4 W="))
     _lead = {W: _ci(_g(f"gc W={W}") - _g(f"base4 W={W}")) for W in _b4w}
     chk(P + "[9]   windows of the nine where GC wins with an interval clear of zero", float(sum(1 for v in _lead.values() if v[1] > 0)), 8, 0)

@@ -4764,3 +4764,44 @@ gained three values that were blank for want of a column, and nothing else in it
 | the four `cost` modules into one | the end-to-end option already exists (`latency --e2e` writes `e2e_facer.csv`, `--locus` the design path) and `cost_repeats` imports `e2e_runner` from `latency`, so they already share code rather than copy it; they measure four different quantities, and their files store timings, which do not reproduce between runs, so such a merge could not be gated by re-running it |
 | the ten `ablation_*` files | ten different runs, each with its own `baseline` row, and `a_flank` appears in five of them at different values because the protocol differs. The key is the harness's `--tag`, so a merge is possible, but `ablation_main.csv` carries the headline +0.161 |
 | the `_gene_grouped` suffix | whole-gene folds are the standard, so the suffix is redundant -- but the plain names (`facer.csv`, `vs_crisprhal.csv`) are ambiguous beside `vs_crisprhal_*.csv`, and the files' real key is the model and the seed count, which is now in the table |
+
+## 116. Four clarifications to the paper register, and what the files say about each (15 December)
+
+Four open items of `PAPER_EDITS.md` were settled on instruction. Two were not defects at all, one is a cell the paper now states
+differently, and one is a protocol question the stored files answer outright.
+
+**Family I's column count is right, and the defect was in the reading.** Appendix B.9 reads `9 x 2 x 2 x 4 + 2 x 4 = 152`: the
+**144** summary columns the four factors give, plus the **8** curvature columns, one per side and width. A Doc read returns an
+inline equation's operators as nothing, so the sentence came back as `9224+24=152`, and no arrangement of those digits reaches the
+total -- which is what the mark was placed on. The sentence was right all along; `features/i_shape.py` builds exactly 144 + 8, and
+the pins stay under `[23]` because the arithmetic they check is the arithmetic the paper does.
+
+**Appendix F.3's provenance row now points at the rows it describes.** It read "Aligned-flank transfer file (used in Table 9 of
+report)", and Table 9's first row is the teammate's bootstrapped pair, not that file. Its own figure is a correct quotation of the
+aligned-flank file, and that file is still where Table 9's other three rows come from, so the row was re-pointed rather than
+deleted. The file carries **no** column of any kind that could give the first row an interval: four arms, five columns, one rho
+per direction.
+
+**Table 5's two blank windows: the cells give a range now instead of a maximum.** The purine and amino rows left the
+best-performing window blank while the column beside them quoted a maximum, which is a reader's question the table did not answer.
+Both cells now give the span of the 14 window arms -- **-0.0006 to +0.0002** for purine, **-0.0006 to +0.0006** for amino -- so the
+dash is consistent with what sits beside it: all 28 intervals contain zero, and on a null the position of the maximum carries no
+information. One consequence is for a person to settle: the table's caption says 95% confidence intervals are reported, and those
+two rows now report a range rather than an interval.
+
+**Human baseline + A: the appendix quotes two protocols, and the standard one is the three-seed repeat.** The two figures are not a
+contradiction and neither is wrong.
+
+| file | protocol | guide-derived baseline | baseline + A | increment |
+|---|---|---|---|---|
+| `Jacky/human-boundary/results/human_discovery_ladder.csv` | one seed (41), five folds | 0.3819 | **0.4343** | +0.0525 |
+| `Jacky/human-boundary/results/human_discovery_capacity_3seed.csv` | three seeds, fifteen folds | **0.3835** | **0.4310** | **+0.0475** |
+
+The first is what F.5.3 anchors its comparison column to, what Table S19 rounds to 0.434 and what F.5.1's +0.0525 is computed from;
+the fork's own run of that protocol (`folds_human_base_plus_a_flank.csv`) reproduces its baseline + A to four decimals, gap
+**0.0000**. The second is the same arm repeated on three seeds, which is this project's standard, and F.6.1 names its file. So the
+standard-protocol figure is **0.4310** and the increment that goes with it is **+0.0475**, not the +0.0525 the human section
+quotes. Two things follow for the paper rather than for the fork. The anchor in F.5.3 cannot simply be swapped: all four rows of
+Table S25 are the one-seed ladder, and against a three-seed anchor three of their four verdicts would change, which is a
+protocol mismatch rather than a correction. And Table S25's last row, baseline + A + I + D + C on one seed, is **0.4310** as well --
+a different arm that agrees with F.6.1's cell to four decimals, which a reader can easily take for a cross-reference.
