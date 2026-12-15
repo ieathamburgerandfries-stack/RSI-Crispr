@@ -4808,3 +4808,11 @@ quotes. Two things follow for the paper rather than for the fork. The anchor in 
 Table S25 are the one-seed ladder, and against a three-seed anchor three of their four verdicts would change, which is a
 protocol mismatch rather than a correction. And Table S25's last row, baseline + A + I + D + C on one seed, is **0.4310** as well --
 a different arm that agrees with F.6.1's cell to four decimals, which a reader can easily take for a cross-reference.
+
+**A postscript on the marker itself.** The user pointed out that the Doc carried no 🜸 at all, and the file agreed with them: the
+four written since 14 December had gone in as **U+1F778**, which is unassigned in Unicode 16 and which therefore no font draws, so
+those passages were marked in a character that cannot be seen. The slip is in a surrogate pair -- 🜸 U+1F738 is D83D DF38, and
+D83D DF78 is nothing -- and it propagated because each new marker was copied from what the Doc already held instead of being
+resolved to a name. The first repair wrote D83C DF38, which is 🌸, a cherry blossom; the second got the pair right. All five now
+read U+1F738 beside five U+2644, three of each in the report tab and two of each in the appendix. The test that settles it is
+`unicodedata.name`, which raises for an unassigned code point and returns ALCHEMICAL SYMBOL FOR MARCASITE for the intended one.

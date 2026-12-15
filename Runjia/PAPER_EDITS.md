@@ -15,8 +15,10 @@ this side is an instruction to write a named passage, and then it goes in carryi
 inherits it: the five 🜸 in the Doc are all of that kind, and each is an entry below until it has been rewritten.
 
 The Doc carries **five ♄** and **five 🜸** -- three of each in the report tab, two of each in the appendix. The teammate edits the Doc
-between sessions, so re-read both tabs before relying on an entry: one whose sentence no longer carries ♄ is done. The glyph in the
-Doc is U+1F778, which this file writes as 🜸 (U+1F738) throughout; a search of the Doc for the character written here finds nothing.
+between sessions, so re-read both tabs before relying on an entry: one whose sentence no longer carries ♄ is done. Both markers are
+assigned characters with glyphs, so both render: ♄ is U+2644 and 🜸 is U+1F738. The four 🜸 written on 14 and 15 December went in
+as U+1F778, which is unassigned and which no font can draw, so they were invisible on the page until they were corrected on 15
+December; a marker is worth resolving to a name before it is written into the Doc.
 
 Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
