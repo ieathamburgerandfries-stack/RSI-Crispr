@@ -4895,3 +4895,46 @@ side, and the marks come off when a human has checked the entries against the so
 One thing noticed and not changed, because it is this repository's own note and not the paper's: `external_data/README.md` records
 RegulonDB as "v14.5", while the work Appendix C cites for it is RegulonDB v12.0. Whether the downloaded files are a later release
 than the paper describes is a question for whoever fetched them.
+
+## 119. The width experiment at the published batch, and the `--assemble` bug it uncovered (15 December)
+
+**The run.** `colab/crisprhal_wide_window.py` on a Colab T4 with `ACCUM = 4`, four arms on all five folds at an
+accumulated batch of 1,024 (four micro-batches of 256) instead of the 256 the first run was pinned to. Eighteen of the
+twenty arm/fold cells finished in about three and a half hours; the session then lost its GPU to Colab's usage limits
+with fold 5's `mid_1023` and `wide_2023` still to run, and a retry the same evening was refused the same way. The VM and
+`/content/crisprhal_wide_window_fcolab.csv` went with it, so the eighteen are transcribed from the console at four
+decimals into `results/crisprhal_wide_window_batch1024.csv`, as the `fcolab` fragments of section 28's run were. Two
+changes to the script so this costs less next time: every arm now also prints its row at full precision (the file was
+already written after each arm, but only *downloaded* at the end, which is why a dead session has now taken it twice),
+and the header says where the rows go, which is no longer the obvious place.
+
+**What it shows.** The result does not depend on the batch. Against each fold's own 378 nt arm, the five-fold batch-256
+experiment had -0.01953 (sd 0.01334) at 1,023 nt and -0.03884 (sd 0.02356) at 2,023 nt, below in 5 of 5 folds each; at
+the published batch, on the four complete folds, -0.01805 (sd 0.00270) and -0.04522 (sd 0.01191), below in 4 of 4. Five
+decimals because -0.01805 falls exactly on the four-decimal boundary. The arms rise
+together -- `core_23` 0.5556 to 0.5687, `native_378` 0.6810 to 0.6993 -- and the order is unchanged. FACER's lead at
+2,023 nt narrows from +0.0657 to +0.0525 and still holds in every fold, and crisprHAL 2's lead at 378 nt widens from
++0.0086 to +0.0269. A free check fell out of it: fold 1 at a *true* batch of 1,024 is already stored for the two narrow
+arms, and the accumulated run reproduces it to 0.0004 at 23 nt and 0.0031 at 378 nt. That is the accumulation checked
+against a genuine batch of 1,024 on this task, which no run before it had: the widest arm cannot hold one in 15 GB, which
+is the reason `ACCUM` exists.
+
+**The bug.** `compare/crisprhal_runs.py --run width --assemble` filtered only the main file to batch 256 and then globbed
+`results/crisprhal_wide_window_f*.csv` with no filter at all, so batch-1,024 rows saved under the name the script's own
+header recommended would have entered the batch-256 pool. The glob also matched `crisprhal_wide_window_folds.csv`, the
+step's own output, which duplicated every row: 58 rows for 20 cells, up to 3 per cell. Which duplicate survived was then
+decided by `sort_values("local")` with pandas' default *unstable* sort. Measured with the eighteen new rows added under
+an `f` name: 4 of the 20 cells flip to batch 1,024 under the default sort and 0 under `kind="stable"`, moving the
+published pair from -0.0195/-0.0388 to -0.0191/-0.0399 -- silently, and in the file the paper's Finding 2 reads from.
+Nothing published was affected: the fix reproduces the stored `crisprhal_wide_window_folds.csv` and
+`crisprhal_wide_window_summary.csv` byte for byte, which is how it was checked.
+
+The fix makes the batch authoritative rather than the file name. `assemble()` takes the batch (`--batch`, default 256),
+filters every source to it, skips its own two outputs by name, sorts with `kind="stable"` so the stated rule -- the local
+CPU run wins, then the later file -- is actually what happens, and prints how many duplicates it dropped. A batch other
+than 256 writes `crisprhal_wide_window_folds_batch<N>.csv` and `_summary_batch<N>.csv`, so the two experiments cannot
+overwrite each other. `--batch 1024` reports 18 cells from 22 rows, the 4 dropped being fold 1's true-batch rows, which
+the uniform accumulated rows replace.
+
+Nothing has moved into `PROGRESS_REPORT.md` or `results/RESULTS.md`: two cells are missing and the batch-1,024 table is
+not yet a five-fold result.

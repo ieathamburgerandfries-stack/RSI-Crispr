@@ -110,13 +110,16 @@ Flags:
     --arms A,B,...      `width` only: comma-separated input widths to train, from core_23 (23 nt, the guide and its PAM), native_378 (189 + 23 + 166 nt, their
                         own context), mid_1023 (500 + 23 + 500) and wide_2023 (1,000 + 23 + 1,000) (default all four); an arm already recorded for this fold and
                         batch is skipped
-    --batch N           `width` only: the Keras batch size of the fit and of the prediction, recorded in the result file (default 256)
+    --batch N           `width` only: the Keras batch size of the fit and of the prediction, recorded in the result file (default 256). With
+                        `--assemble` it selects which batch is assembled instead: every source row is filtered to it, and anything other than 256
+                        writes to the `_batch<N>` file names, so the two experiments never mix
     --threads N         `width` only: TensorFlow intra-op threads, with one inter-op thread, and `OMP_NUM_THREADS` set to N (default 0, TensorFlow's own choice)
     --check             `width` only: look up each released WT-SpCas9 training and test row (378 nt and label) among our 378 nt slices, print how many are
                         missing or carry another label, and stop without fitting (exit status 0 when none differ, 1 otherwise); without this flag the same
                         comparison is printed before every fit
-    --assemble          `width` only: join the Colab file `crisprhal_wide_window.csv` (crisprHAL 2 rows at batch 256) with every
-                        `crisprhal_wide_window_f<fold>.csv`, keep one value per arm and fold (the local CPU run when both exist), write the folds and summary
+    --assemble          `width` only: join the Colab file `crisprhal_wide_window.csv` with every other `results/crisprhal_wide_window_*.csv`
+                        except this step's own two outputs, keep the rows at `--batch` and one value per arm and fold (the local CPU run when both
+                        exist, then the later file in sorted order), write the folds and summary
                         tables, and compare each arm with FACER's arms of `headtohead.csv` on the same folds (core_23 against `curated_all`, native_378 against
                         `curated_matched`, wide_2023 against `curated_flank`)
 
@@ -128,7 +131,8 @@ Writes:  `rerun`: results/crisprhal_rerun.csv (one row per arm, seed and fold; r
          the project's own `results/` (the folder beside `data/`, `config.RESULTS`, not the fork's results/); `tune`: results/crisprhal_tuning.csv (one row per
          draw), results/crisprhal_tuned_folds.csv (one row per outer fold) and preds_crisprhal_tuned_fold<fold>.csv in the project's own `results/`; `width`:
          results/crisprhal_wide_window_f<fold>.csv (one row per arm and batch) and lock files in results/.slots/ (at most 3 `mid_1023` and 2 `wide_2023` fits at
-         once across processes); `--assemble`: results/crisprhal_wide_window_folds.csv and results/crisprhal_wide_window_summary.csv
+         once across processes); `--assemble`: results/crisprhal_wide_window_folds.csv and results/crisprhal_wide_window_summary.csv, or
+         results/crisprhal_wide_window_folds_batch<N>.csv and _summary_batch<N>.csv when `--batch` is not 256
 """
 from __future__ import annotations
 
@@ -512,18 +516,37 @@ def check_against_released(full, y):
     return n, bad
 
 
-def assemble() -> None:
-    """Join every fold into one table, and compare the widths fold by fold against FACER on the same folds (`headtohead.csv`)."""
+def assemble(batch: int = 256) -> None:
+    """Join every fold into one table, and compare the widths fold by fold against FACER on the same folds (`headtohead.csv`).
+
+    `batch` selects which experiment is assembled, and every source row is filtered to it. The batch-256 and
+    batch-1,024 runs are separate experiments over the same arms and folds, so their rows must never be averaged
+    together; before this filter existed only the main file was restricted, and a batch-1,024 row in any
+    `crisprhal_wide_window_f*.csv` could take a cell silently (measured on the 18 rows of 15 Dec: 4 of the 20 cells).
+    """
+    cols = ["model", "arm", "input_nt", "batch", "fold", "spearman", "fit_minutes", "note"]
     first = pd.read_csv(OUT / "crisprhal_wide_window.csv")
-    first = first[(first.model == "crisprHAL 2") & (first.batch == 256)].assign(note="Colab T4, first run")
-    parts = [first[["model", "arm", "input_nt", "batch", "fold", "spearman", "fit_minutes", "note"]]]
-    for f in sorted(OUT.glob("crisprhal_wide_window_f*.csv")):
-        parts.append(pd.read_csv(f)[["model", "arm", "input_nt", "batch", "fold", "spearman", "fit_minutes", "note"]])
+    first = first[(first.model == "crisprHAL 2") & (first.batch == batch)].assign(note="Colab T4, first run")
+    parts = [first[cols]]
+    for f in sorted(OUT.glob("crisprhal_wide_window_*.csv")):
+        if "_folds" in f.name or "_summary" in f.name:
+            continue                                  # assemble's own output: reading it back in duplicated every row
+        part = pd.read_csv(f)[cols]
+        parts.append(part[part.batch == batch])
     allf = pd.concat(parts, ignore_index=True)
-    # one value per arm and fold: prefer the local CPU run when both exist (it covers every fold with one code path)
+    if allf.empty:
+        raise SystemExit(f"no rows at batch {batch} in results/crisprhal_wide_window*.csv")
+    # One value per arm and fold: prefer the local CPU run when both exist (it covers every fold with one code path),
+    # and among the rest the later file in sorted order. kind="stable" is what makes the second half of that rule true:
+    # the default sort is not stable, so which duplicate survived was arbitrary.
     allf["local"] = allf.note.str.startswith("local")
-    allf = allf.sort_values("local").drop_duplicates(["arm", "fold"], keep="last").sort_values(["input_nt", "fold"])
-    allf.drop(columns="local").to_csv(OUT / "crisprhal_wide_window_folds.csv", index=False)
+    kept = allf.sort_values("local", kind="stable").drop_duplicates(["arm", "fold"], keep="last")
+    if len(allf) > len(kept):
+        print(f"batch {batch}: {len(kept)} arm/fold cells from {len(allf)} rows "
+              f"({len(allf) - len(kept)} duplicates dropped; local preferred, then the later file)")
+    allf = kept.sort_values(["input_nt", "fold"])
+    sfx = "" if batch == 256 else f"_batch{batch}"
+    allf.drop(columns="local").to_csv(OUT / f"crisprhal_wide_window_folds{sfx}.csv", index=False)
     hh = pd.read_csv(OUT / "headtohead.csv")
     hh = hh[hh.seed == SEED].pivot_table(index="fold", columns="arm", values="spearman")
     facer = {"core_23": "curated_all", "native_378": "curated_matched", "wide_2023": "curated_flank"}
@@ -542,7 +565,7 @@ def assemble() -> None:
             r.update(vs_378_mean=dd.mean(), vs_378_sd=dd.std(ddof=1), folds_below_378=int((dd < 0).sum()), n_paired=len(dd))
         rows.append(r)
     out = pd.DataFrame(rows)
-    out.to_csv(OUT / "crisprhal_wide_window_summary.csv", index=False)
+    out.to_csv(OUT / f"crisprhal_wide_window_summary{sfx}.csv", index=False)
     print(out.round(4).to_string(index=False))
 
 
@@ -613,7 +636,7 @@ def main(argv=None) -> int:
     ap.add_argument("--deadline-hours", type=float, default=None, help="tune")
     ap.add_argument("--fold", type=int, help="width: the fold (1-5)")
     ap.add_argument("--arms", default=",".join(WIDTHS), help="width: comma-separated arms")
-    ap.add_argument("--batch", type=int, default=256, help="width")
+    ap.add_argument("--batch", type=int, default=256, help="width: the fit's batch size; with --assemble, which batch to assemble")
     ap.add_argument("--threads", type=int, default=0, help="width: TensorFlow threads (0 = default)")
     ap.add_argument("--check", action="store_true", help="width: only compare the 378 nt slice with the released files, then stop")
     ap.add_argument("--assemble", action="store_true", help="width: join every fold's file and compare with FACER")
@@ -633,7 +656,7 @@ def main(argv=None) -> int:
         summary()
         return 0
     if a.assemble:
-        assemble()
+        assemble(a.batch)
         return 0
     if not a.fold:
         ap.error("--run width needs --fold (or --assemble)")

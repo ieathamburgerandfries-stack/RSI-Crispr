@@ -22,7 +22,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**484 files** in 23 groups, 121 audited, 248 cited, 101 receipt, 13 figure, 1 document.
+**487 files** in 23 groups, 121 audited, 248 cited, 104 receipt, 13 figure, 1 document.
 
 | group | files | KB | audited | cited | receipts |
 |---|---:|---:|---:|---:|---:|
@@ -47,7 +47,7 @@ Within a group the order is alphabetical.
 | [interpretability readings](#interpretability-readings-hal_-made-in-the-tensorflow-environment-facer_-here-both-read-back-by-interpretvs_crisprhal_interpretpy) | 35 | 6,316 | 1 |  | 34 |
 | [documents](#documents) | 1 | 45 |  |  |  |
 | [figures](#figures) | 13 | 1,751 |  |  |  |
-| [not placed in a section](#not-placed-in-a-section-kept-by-decision-see-code_mapmd-what-looks-removable-and-is-kept) | 34 | 30 | 4 | 8 | 22 |
+| [not placed in a section](#not-placed-in-a-section-kept-by-decision-see-code_mapmd-what-looks-removable-and-is-kept) | 37 | 40 | 4 | 8 | 25 |
 | [re-derived result files](#re-derived-result-files-kept-as-evidence-they-can-be-rebuilt) | 12 | 6 |  | 12 |  |
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
@@ -600,10 +600,13 @@ Within a group the order is alphabetical.
 | `attribution_shap.csv` | 1.1 | cited | — | picked_by, column, kind, closest_in_other_set, abs_corr |
 | `boostmec_shipped_image.txt` | 0.4 | receipt | — |  |
 | `cost_repeats_plan.txt` | 0.8 | cited | — |  |
+| `crisprhal_wide_window_batch1024.csv` | 4.8 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f2.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f3.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f4.csv` | 0.2 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f5.csv` | 0.2 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
+| `crisprhal_wide_window_folds_batch1024.csv` | 4.8 | receipt | — | model, arm, input_nt, batch, fold, spearman, fit_minutes … |
+| `crisprhal_wide_window_summary_batch1024.csv` | 0.7 | receipt | — | arm, input_nt, n_folds, crisprhal_mean, crisprhal_sd, facer_mean, facer_sd … |
 | `folds_base_plus_K562_ATAC.csv` | 0.6 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |
 | `folds_base_plus_K562_DNase.csv` | 0.6 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |
 | `folds_base_plus_dnase_atac.csv` | 0.6 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |

@@ -37,10 +37,19 @@
 # whose predictions are constant or whose rho is below 0.30. It is one file in place of the earlier fold-1-only script, a
 # separate folds 2-5 script that had to be pasted over cells of it, and two cell-3 drafts.
 #
-# AFTER IT RUNS: the cell downloads crisprhal_wide_window_fcolab.csv (if the session runs out of compute units first, paste the printed
-# lines back). Save it as results/crisprhal_wide_window_fcolab3.csv in the project (the files fcolab.csv and fcolab2.csv hold the
-# values already transcribed) and run   python -m sgrna.compare.crisprhal_runs --run width --assemble   (the assemble step reads every
-# results/crisprhal_wide_window_f*.csv; the harness check is printed, not saved).
+# AFTER IT RUNS: the cell downloads crisprhal_wide_window_fcolab.csv (if the session runs out of compute units first, paste the
+# CSV| lines back: they are printed at full precision after every arm, because the download only happens at the end and a
+# session that dies before it takes OUT with it).
+# WHERE TO SAVE IT depends on ACCUM. At ACCUM = 1 (batch 256) the rows belong in the assembled pool: save as
+# results/crisprhal_wide_window_fcolab3.csv (fcolab.csv and fcolab2.csv hold the values already transcribed) and run
+#   python -m sgrna.compare.crisprhal_runs --run width --assemble
+# At ACCUM > 1 they do NOT. --assemble globs results/crisprhal_wide_window_f*.csv with no batch filter (only the main
+# crisprhal_wide_window.csv is filtered to batch 256), and the glob also catches its own output, folds.csv, so the pool
+# holds 58 rows for 20 arm/fold cells, up to 3 per cell. Which duplicate survives is decided by sort_values("local") with
+# pandas' default *unstable* sort, so it is arbitrary among rows sharing a local flag. Measured on the 18 rows of
+# 15 Dec: adding them under an f-name changes 4 of the 20 cells to batch 1,024 (all of fold 1) under the default sort and
+# 0 under kind="stable", moving the published summary from -0.0195/-0.0388 to -0.0191/-0.0399.
+# Save batch-1,024 rows outside the glob instead: results/crisprhal_wide_window_batch1024.csv.
 # ============================================================================
 import contextlib, io, os, subprocess, sys, time
 
@@ -140,6 +149,11 @@ for fold, arms in PLAN.items():
         r = fit(fold, name); rows.append(r)
         pd.DataFrame(rows).to_csv(OUT, index=False)                              # saved after every arm: a crash loses one arm
         print(f"fold {fold} {name:>10} ({r['input_nt']:>4} nt): rho {r['spearman']:.4f}   {r['fit_minutes']:.1f} min", flush=True)
+        # Full precision to the console as well. OUT lives on the VM and is only downloaded at the end, so a session that
+        # dies mid-run takes it with it (this has now happened twice). The console output is saved in the notebook and
+        # survives, so these lines are the recoverable record: paste them into results/crisprhal_wide_window_fcolab*.csv.
+        print("CSV|" + ",".join(str(r[k]) for k in ("arm", "input_nt", "fold", "spearman", "r2", "fit_minutes",
+                                                    "n_train", "n_test")), flush=True)
 
 print("\n", pd.DataFrame(rows)[["fold", "arm", "input_nt", "spearman", "fit_minutes"]].to_string(index=False))
 print("\nFACER on the same folds (results/headtohead.csv): full flank 0.7079 / 0.7121 / 0.7112 / 0.7136 on folds 2-5 "
