@@ -195,6 +195,14 @@ def run(chk) -> None:
         chk(P + f"[24]     lower end (the interval contains zero)", _ci(_g(f"{_desc} W={_best}"))[1], _lo, 4)
         chk(P + f"[24]     upper end", _ci(_g(f"{_desc} W={_best}"))[2], _hi, 4)
         chk(P + f"[24]   and it is not GC's 200 nt", float(_best == 200), 0, 0)
+    # The caption was narrowed to "where a maximum is given" in the same batch, so the two rows it still covers are pinned
+    # against the cells the Doc carries: both are 95% t-intervals over the same 15 folds as every other arm of the sweep.
+    for _arm, _lab3, _pt3, _lo3, _hi3 in (("gc W=200", "GC at 200 nt", 0.1062, 0.1008, 0.1115),
+                                          ("base4 W=250", "the four base fractions at 250 nt", 0.1027, 0.0973, 0.1081)):
+        chk(P + f"[24] the rows the caption still covers, {_lab3}: the maximum", _ci(_g(_arm))[0], _pt3, 4)
+        chk(P + f"[24]   its interval, lower end", _ci(_g(_arm))[1], _lo3, 4)
+        chk(P + f"[24]   upper end", _ci(_g(_arm))[2], _hi3, 4)
+        chk(P + f"[24]   folds behind it, as behind the two rows that no longer give one", float(len(_g(_arm))), 15, 0)
     # [25] D.2 says crisprHAL 2 is used as shipped for every re-run in that section, but the input-width runs
     # were at batch 256, and the batch alone costs this much on the two protocols where both batches were run.
     _ws = pd.read_csv(OUT / "crisprhal_wide_window_summary.csv").set_index("arm")

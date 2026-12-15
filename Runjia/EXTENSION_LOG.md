@@ -4786,8 +4786,11 @@ per direction.
 best-performing window blank while the column beside them quoted a maximum, which is a reader's question the table did not answer.
 Both cells now give the span of the 14 window arms -- **-0.0006 to +0.0002** for purine, **-0.0006 to +0.0006** for amino -- so the
 dash is consistent with what sits beside it: all 28 intervals contain zero, and on a null the position of the maximum carries no
-information. One consequence is for a person to settle: the table's caption says 95% confidence intervals are reported, and those
-two rows now report a range rather than an interval.
+information. The caption promised 95% confidence intervals for a table in which two of four rows had stopped reporting one, and it
+was narrowed in the same session, on instruction, to "where a maximum is given" -- true of the GC row (+0.1062 [+0.1008, +0.1115])
+and of the four base fractions (+0.1027 [+0.0973, +0.1081]), both 95% t-intervals over the same fifteen folds as every other arm of
+the sweep. The cells carry no mark, being numbers that replaced numbers on instruction; the parenthetical does, because it is this
+side's wording inside the authors' own sentence.
 
 **Human baseline + A: the appendix quotes two protocols, and the standard one is the three-seed repeat.** The two figures are not a
 contradiction and neither is wrong.

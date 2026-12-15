@@ -12,9 +12,9 @@ Two markers are used in the Doc, and nothing else is ever written there from thi
 human written"). Numbers, cells, rows and columns are corrected in the Doc when asked for; prose is marked and left for a person.
 A mark comes off only when the sentence it sits on has been corrected on instruction. The one route by which prose enters from
 this side is an instruction to write a named passage, and then it goes in carrying 🜸 so that a person rewrites it rather than
-inherits it: the four 🜸 in the Doc are all of that kind, and each is an entry below until it has been rewritten.
+inherits it: the five 🜸 in the Doc are all of that kind, and each is an entry below until it has been rewritten.
 
-The Doc carries **five ♄** -- three in the report tab and two in the appendix -- and **four 🜸**, two in each. The teammate edits the Doc
+The Doc carries **five ♄** and **five 🜸** -- three of each in the report tab, two of each in the appendix. The teammate edits the Doc
 between sessions, so re-read both tabs before relying on an entry: one whose sentence no longer carries ♄ is done. The glyph in the
 Doc is U+1F778, which this file writes as 🜸 (U+1F738) throughout; a search of the Doc for the character written here finds nothing.
 
@@ -22,7 +22,7 @@ Every number here is recomputed from its stored file by `paper_marks.py`, and th
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## What is still marked in the Doc: five ♄ and four 🜸
+## What is still marked in the Doc: five ♄ and five 🜸
 
 ### Entry 1 -- Table 12's first row, and the sentence under the table (two marks)
 
@@ -95,6 +95,44 @@ sentence also points to, are in the same repository.
 
 **Suggested:** replace the URL with the shared repository's, and, if the intention was to publish a smaller tree for readers, say
 which repository holds the code and which holds the files.
+
+### Entry 24 -- Table 5: the two null rows and the caption were changed from this side (one 🜸, no ♄)
+
+<!-- quoted:begin -->
+> Table 5: Predictive value of flanking sequence composition (🜸 95% confidence intervals where a maximum is given)
+> Compositional descriptor | No. of features per window length | Best-performing window length (nt) | Maximum Δ
+> GC fraction (G + C) | 2 | 200 | +0.1062 [+0.1008, +0.1115]
+> Purine fraction (A + G) | 2 | - | −0.0006 to +0.0002 across all 14 windows
+> Amino-base fraction (A + C) | 2 | - | −0.0006 to +0.0006 across all 14 windows
+> Individual nucleotide fractions (A, T, C, G) | 8 | 250 | +0.1027 [+0.0973, +0.1081]
+<!-- quoted:end -->
+
+and the two cells, and the caption, as they stood before this edit:
+
+<!-- quoted:begin -->
+> Table 5: Predictive value of flanking sequence composition (95% confidence intervals reported)
+> Purine fraction (A + G) | 2 | ♄ - | +0.0002 [−0.0010, +0.0013]
+> Amino-base fraction (A + C) | 2 | ♄ - | +0.0006 [−0.0002, +0.0014]
+<!-- quoted:end -->
+
+**The two cells promised a maximum and left the window blank, which was a question the table did not answer.** The header asked for
+the maximum over the sweep and the cell beside the dash gave one, so a reader was entitled to ask which window produced it -- and
+both answers were knowable, since those rows swept the same 14 windows the GC row did. The dash was defensible all the same: every
+one of the 28 arms has an interval containing zero, so on a null the position of a maximum carries no information and naming a
+window would imply a peak that is not there. The table did both, and only one of them could be the intended reading.
+
+**What changed, on instruction on 15 December.** Both cells now give the span of the 14 window arms instead of the largest single
+one of them, and both ♄ came off with the change: a dash beside a range says what a dash beside a maximum could not. The windows
+the maxima sat at, 5,000 nt and 250 nt, are in `PROGRESS_REPORT.md` and stay pinned under `[24]`, as does the span itself.
+
+**The caption was narrowed in the same batch, which is where the 🜸 is.** It promised 95% confidence intervals for a table in which
+two of four rows had stopped reporting one. It now reads "where a maximum is given", which is true of the GC row and of the four
+base fractions: both are 95% t-intervals over the same 15 folds as every other arm of the sweep, recomputed under `[24]`. The cells
+themselves carry no mark -- numbers replacing numbers on instruction -- and the parenthetical does, because it is this side's
+wording inside the authors' own sentence.
+
+**Still outstanding:** the parenthetical is not a person's. **Suggested:** rewrite it and drop the 🜸. Two facts have to survive the
+rewrite: that the intervals are 95% over the 15 folds, and that two of the rows give a range across windows in place of a maximum.
 
 ### Entry 25 -- Appendix D.2: the batch-256 clause was written from this side (one 🜸, no ♄)
 
@@ -204,21 +242,15 @@ the figure turns on.
 
 ## Not marked in the Doc, and why
 
-**Four items were settled on instruction on 15 December, and three of them left the Doc.**
+**Five items were settled on instruction on 15 December.** Three of them are below, because nothing in the Doc is marked for them
+any more; Table 5's cells and caption are Entry 24 above, and F.3's row is Entry 17, each because what replaced the marked text
+was written from this side.
 
 **Appendix B.9's column count is right, and the defect was in the reading.** The sentence reads `9 × 2 × 2 × 4 + 2 × 4 = 152`: the
 144 summary columns the four factors give, plus the 8 curvature columns, one per side and width. A Doc read returns an inline
 equation's operators as nothing, so it came back here as `9224+24=152`, and no arrangement of those digits reaches the total --
 which is what the mark was placed on. The mark is off. `features/i_shape.py` builds exactly 144 + 8, Table S3 gives 152 for family
 I, and the pins stay under `[23]`, because the arithmetic they check is the arithmetic the paper does.
-
-**Table 5's purine and amino rows give a range now instead of a maximum, and both marks came off with the change.** The cells read
-**−0.0006 to +0.0002** and **−0.0006 to +0.0006** across all 14 windows, in place of the single largest window's value; the dash in
-the window column stands, and is now consistent with what sits beside it, since all 28 intervals contain zero and on a null the
-position of the maximum carries no information. The windows those maxima sat at (5,000 nt and 250 nt) are named in
-`PROGRESS_REPORT.md` and stay pinned. **One consequence is for a person:** the table's caption says 95% confidence intervals are
-reported, and these two rows now report a range rather than an interval, so either the caption gains "where given" or the rows
-carry both.
 
 **Appendix F.5.1 names the screen now,** so the sentence that said Family A is a strand proxy "for *E. coli*" reads "in the *E.
 coli* CRISPRi screen", which is what the entry asked for. Its author made that correction; the mark was left behind on a sentence
