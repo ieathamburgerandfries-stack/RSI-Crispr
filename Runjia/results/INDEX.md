@@ -22,12 +22,12 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**487 files** in 23 groups, 121 audited, 248 cited, 104 receipt, 13 figure, 1 document.
+**487 files** in 23 groups, 121 audited, 250 cited, 102 receipt, 13 figure, 1 document.
 
 | group | files | KB | audited | cited | receipts |
 |---|---:|---:|---:|---:|---:|
 | [Finding 1 — The published representation is a re-encoding of the guide,…](#finding-1--the-published-representation-is-a-re-encoding-of-the-guide-and-holds-about-twenty-variables) | 14 | 620 | 1 | 11 | 2 |
-| [Finding 2 — The DNA around the cut site predicts cutting — the one large…](#finding-2--the-dna-around-the-cut-site-predicts-cutting--the-one-large-effect-and-it-is-local-and-compositional) | 19 | 21 | 1 | 17 | 1 |
+| [Finding 2 — The DNA around the cut site predicts cutting — the one large…](#finding-2--the-dna-around-the-cut-site-predicts-cutting--the-one-large-effect-and-it-is-local-and-compositional) | 20 | 21 | 1 | 18 | 1 |
 | [Finding 3 — The effect belongs to the DNA, and transfers](#finding-3--the-effect-belongs-to-the-dna-and-transfers) | 17 | 5,315 | 4 | 10 | 3 |
 | [Finding 4 — The model is out of *material*, and the tuning gain is…](#finding-4--the-model-is-out-of-material-and-the-tuning-gain-is-evidence-for-it) | 21 | 2,672 | 10 | 6 | 5 |
 | [Finding 5 — On a redundant matrix, per-column importance is unstable…](#finding-5--on-a-redundant-matrix-per-column-importance-is-unstable-across-fits-but-shap-at-block-level-and-edit-tests-are-faithful-facer-is-interpretable-more-faithful-than-crisprhal-2-and-ties-or-splits-with-it-on-stability-truth-and-compressibility-depending-on-the-reading-used) | 52 | 1,355 | 24 | 22 | 6 |
@@ -47,7 +47,7 @@ Within a group the order is alphabetical.
 | [interpretability readings](#interpretability-readings-hal_-made-in-the-tensorflow-environment-facer_-here-both-read-back-by-interpretvs_crisprhal_interpretpy) | 35 | 6,316 | 1 |  | 34 |
 | [documents](#documents) | 1 | 45 |  |  |  |
 | [figures](#figures) | 13 | 1,751 |  |  |  |
-| [not placed in a section](#not-placed-in-a-section-kept-by-decision-see-code_mapmd-what-looks-removable-and-is-kept) | 37 | 40 | 4 | 8 | 25 |
+| [not placed in a section](#not-placed-in-a-section-kept-by-decision-see-code_mapmd-what-looks-removable-and-is-kept) | 36 | 40 | 4 | 9 | 23 |
 | [re-derived result files](#re-derived-result-files-kept-as-evidence-they-can-be-rebuilt) | 12 | 6 |  | 12 |  |
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
@@ -78,6 +78,7 @@ Within a group the order is alphabetical.
 | `crisprhal_wide_window_fcolab.csv` | 1.1 | cited | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_fcolab2.csv` | 0.6 | cited | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_summary.csv` | 0.8 | cited | `compare/crisprhal_runs`, `paper/paper_marks`, `paper/paper_numbers` | arm, input_nt, n_folds, crisprhal_mean, crisprhal_sd, facer_mean, facer_sd … |
+| `crisprhal_wide_window_summary_batch1024.csv` | 0.7 | cited | `paper/paper_numbers` | arm, input_nt, n_folds, crisprhal_mean, crisprhal_sd, facer_mean, facer_sd … |
 | `gate_test.csv` | 1.7 | cited | `interpret/flank_signal`, `paper/paper_numbers_D` | model, seed, fold, rho, r2 |
 | `gc_strata_ablation.csv` | 0.7 | cited | `interpret/flank_signal`, `paper/paper_marks`, `paper/paper_numbers_A`, `paper/report_checks_R2` | stratum, arm, n, gc_lo, gc_hi, spearman, spearman_sd |
 | `gc_strata_corr.csv` | 0.5 | cited | `interpret/flank_signal`, `paper/paper_numbers_B`, `paper/report_checks_R2`, `paper/report_checks_R5`, `paper/report_checks_R6`, `paper/report_checks_R7` | stratum, n, gc_lo, gc_hi, rho_target, rho_flank, rho_flank_partial_overall … |
@@ -600,13 +601,12 @@ Within a group the order is alphabetical.
 | `attribution_shap.csv` | 1.1 | cited | — | picked_by, column, kind, closest_in_other_set, abs_corr |
 | `boostmec_shipped_image.txt` | 0.4 | receipt | — |  |
 | `cost_repeats_plan.txt` | 0.8 | cited | — |  |
-| `crisprhal_wide_window_batch1024.csv` | 4.8 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
+| `crisprhal_wide_window_batch1024.csv` | 5.4 | cited | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f2.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f3.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f4.csv` | 0.2 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f5.csv` | 0.2 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
-| `crisprhal_wide_window_folds_batch1024.csv` | 4.8 | receipt | — | model, arm, input_nt, batch, fold, spearman, fit_minutes … |
-| `crisprhal_wide_window_summary_batch1024.csv` | 0.7 | receipt | — | arm, input_nt, n_folds, crisprhal_mean, crisprhal_sd, facer_mean, facer_sd … |
+| `crisprhal_wide_window_folds_batch1024.csv` | 5.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, fit_minutes … |
 | `folds_base_plus_K562_ATAC.csv` | 0.6 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |
 | `folds_base_plus_K562_DNase.csv` | 0.6 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |
 | `folds_base_plus_dnase_atac.csv` | 0.6 | receipt | — | experiment, seed, fold, r2, spearman, pearson, mse … |

@@ -4969,3 +4969,45 @@ Table 11. So entries 1, 11, 19, 26 and 27 all still stand, and 2 + 1 + 1 + 1 + 1
 The four stale sentences in `paper_marks.py` are now in the past tense, and the pins they explain are untouched. A pin on
 a passage that once carried 🜸 guards the numbers surviving a rewrite, which is as true after the mark comes off as
 before; removing the pin because the mark went would lose the check that the rewrite has to pass.
+
+## 121. Fold 5's two arms, and the width experiment complete at the published batch (16 December)
+
+The GPU quota reset overnight. `colab/crisprhal_wide_window.py` with `PLAN = {5: ["mid_1023", "wide_2023"]}` ran the two
+cells section 119 was missing, in 13.72 and 26.74 minutes on a T4. This time the rows came back from the run's own csv at
+full precision -- 0.6936025855812192 and 0.6604240903722433, with the R2 and the 26,854 / 6,713 split that the eighteen
+transcribed rows do not carry. The full-precision console print added in section 119 earned itself back immediately: a
+finished Colab output is re-rendered into a cross-origin `googleusercontent` iframe, the same isolation that blocks
+`files.upload()`, so neither the console nor the summary table could be read from the page at all, and the numbers were
+taken by printing the file in a fresh cell. Run the patched plan through an `assert` on the line it replaces: the cell as
+written runs all twenty arms, and a silent miss would have spent the day's quota repeating work.
+
+**The width experiment now exists on all five folds at both batches.** Every arm gains at the published batch, and every
+paired spread tightens:
+
+| arm | ρ at batch 256 | ρ at batch 1,024 | vs its own 378 nt, batch 256 | vs its own 378 nt, batch 1,024 |
+| --- | ---: | ---: | ---: | ---: |
+| core_23 (23 nt) | 0.55559 ± 0.00637 | 0.56874 ± 0.00528 | -0.12540 ± 0.01771 (5/5) | -0.13060 ± 0.00922 (5/5) |
+| native_378 (378 nt) | 0.68099 ± 0.01249 | 0.69934 ± 0.00676 | - | - |
+| mid_1023 (1,023 nt) | 0.66145 ± 0.00873 | 0.68360 ± 0.00882 | -0.01953 ± 0.01334 (5/5) | -0.01574 ± 0.00567 (5/5) |
+| wide_2023 (2,023 nt) | 0.64215 ± 0.01373 | 0.65522 ± 0.01575 | -0.03884 ± 0.02356 (5/5) | -0.04412 ± 0.01061 (5/5) |
+
+**The batch-256 compromise did not confound the experiment.** Widening past the native window costs crisprHAL 2 accuracy
+at its own published batch, below its 378 nt arm in 5 of 5 folds at both widths and at both batches, and the paired
+standard deviations fall by about half. The one thing that moves is the size at 2,023 nt, from -0.03884 to -0.04412: the
+penalty is slightly worse at the published batch, not better.
+
+**It also corrects the comparison in crisprHAL 2's favour, which is the result worth stating plainly.** At 378 nt their
+lead over FACER goes from +0.00857 (sd 0.01427, FACER ahead on 1 of 5 folds) to +0.02693 (sd 0.00467, FACER ahead on
+none), so the one fold where FACER beat them at their own width was an artifact of the batch they were not given. At 23
+nt their lead likewise grows, from +0.01160 to +0.02475. FACER's lead at 2,023 nt narrows from +0.06570 to +0.05262 and
+still holds in 5 of 5 folds. So crisprHAL 2 as shipped is better than the batch-256 table credits at the widths it was
+built for, and still loses ground as the window widens.
+
+This answers the caveat the report carries, that "a lead quoted against the batch-256 arm is not a lead over crisprHAL 2
+as shipped": there is now a lead quoted against crisprHAL 2 as shipped, and it is smaller but unanimous. The report's
+estimate of what the batch is worth on these folds, -0.0161 from a 378 nt mean of 0.6971, is matched by the whole
+experiment at -0.01835 (0.68099 against 0.69934) -- two runs of the same arm agreeing to 0.0022, which is the run-to-run
+spread to expect of a single fit.
+
+Assembled with `--run width --assemble --batch 1024`: 20 arm/fold cells from 24 rows, the 4 dropped being fold 1's
+true-batch rows, which the uniform accumulated rows replace.

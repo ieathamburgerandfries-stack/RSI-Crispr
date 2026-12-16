@@ -260,6 +260,18 @@ a harness check on the T4 gave 0.6809 for fold 1's 378 nt arm against 0.6799 in 
 | ±1,000 nt (2,023 nt) | 0.6421 | **−0.039** (below in 5 of 5; −0.003 to −0.058) | **0.7078** | **FACER +0.066** (ahead in 5 of 5; +0.055 to +0.079) |
 
 (FACER's arms are the 20-mer representation alone, family A restricted to 189 / 166 nt, and the full family A, on the same folds.)
+
+**The experiment has since been repeated at the published batch, and crisprHAL 2 comes out ahead of where that table puts it.**
+Gradient accumulation reaches a batch of 1,024 in four micro-batches of 256, which fits the 2,023 nt arm in a T4's 15 GB where a true
+batch of 1,024 does not; same rows, label and folds, all five folds, all four widths (`crisprhal_wide_window_summary_batch1024.csv`;
+eighteen of the twenty arms are transcribed from the Colab console at four decimals, after the session lost its GPU to usage limits,
+and fold 5's two wide arms are at full precision from the run's own file). Every arm gains: **0.5687** at 23 nt, **0.6993** at 378 nt,
+**0.6836** at 1,023 nt, **0.6552** at 2,023 nt. The width result is unchanged in direction and in unanimity, below the 378 nt arm in
+5 of 5 folds at both widths -- **−0.016** at 1,023 nt and **−0.044** at 2,023 nt -- and every paired spread roughly halves. What moves
+is the comparison with FACER, in crisprHAL 2's favour: at 378 nt their lead grows from +0.009 to **+0.027** and FACER no longer takes a
+fold (1 of 5 before, 0 of 5 now), at 23 nt from +0.012 to **+0.025**, and FACER's lead at 2,023 nt narrows from +0.066 to **+0.053**,
+still ahead in 5 of 5 folds. So the lead at ±1,000 nt now stands against crisprHAL 2 as shipped, and the single fold it lost at its own
+width was the batch, not the model.
 crisprHAL 2 peaks at the width it was designed for and falls below its own 378 nt score at both wider inputs in all five folds,
 by 0.020 on average at 1,023 nt and 0.039 at 2,023 nt, while FACER improves with width (0.5440, 0.6724, 0.7078). The size of the fall varies
 (sd across folds 0.013 and 0.024; fold 3 is almost flat at −0.003, and its 378 nt arm, a CPU run, is the lowest of the five at 0.6602),

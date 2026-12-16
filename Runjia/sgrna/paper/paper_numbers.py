@@ -108,6 +108,30 @@ def run(chk):
     chk(P + "width:   FACER lead at 2,023 nt, mean over five folds", float(ws.loc["wide_2023", "lead_mean"]), 0.066, 3)
     chk(P + "width:   folds in which FACER is ahead at 2,023 nt", float(ws.loc["wide_2023", "folds_facer_ahead"]), 5, 0)
     chk(P + "width:   smallest lead", float(d3.min()), 0.055, 3)
+
+    # The same experiment at the published batch of 1,024, reached by four accumulated micro-batches of 256
+    # (section 121). A separate summary file: the two batches are separate experiments and are never averaged.
+    wb = pd.read_csv(OUT / "crisprhal_wide_window_summary_batch1024.csv").set_index("arm")
+    chk(P + "width 1024: every arm has all five folds", float(wb.n_folds.min()), 5, 0)
+    chk(P + "width 1024: crisprHAL 2 at 23 nt", float(wb.loc["core_23", "crisprhal_mean"]), 0.5687, 4)
+    chk(P + "width 1024: crisprHAL 2 at 378 nt", float(wb.loc["native_378", "crisprhal_mean"]), 0.6993, 4)
+    chk(P + "width 1024: crisprHAL 2 at 1,023 nt", float(wb.loc["mid_1023", "crisprhal_mean"]), 0.6836, 4)
+    chk(P + "width 1024: crisprHAL 2 at 2,023 nt", float(wb.loc["wide_2023", "crisprhal_mean"]), 0.6552, 4)
+    chk(P + "width 1024: 1,023 nt arm minus 378 nt arm", float(wb.loc["mid_1023", "vs_378_mean"]), -0.016, 3)
+    chk(P + "width 1024:   folds below the 378 nt arm", float(wb.loc["mid_1023", "folds_below_378"]), 5, 0)
+    chk(P + "width 1024: 2,023 nt arm minus 378 nt arm", float(wb.loc["wide_2023", "vs_378_mean"]), -0.044, 3)
+    chk(P + "width 1024:   folds below the 378 nt arm", float(wb.loc["wide_2023", "folds_below_378"]), 5, 0)
+    # The spreads roughly halve: the report says so, so pin the ratio rather than the claim.
+    for _arm in ("core_23", "mid_1023", "wide_2023"):
+        chk(P + f"width 1024:   paired sd at {_arm} is below the batch-256 sd",
+            float(wb.loc[_arm, "vs_378_sd"] < ws.loc[_arm, "vs_378_sd"]), 1, 0)
+    # The comparison with FACER moves in crisprHAL 2's favour. lead_mean is FACER minus crisprHAL 2.
+    chk(P + "width 1024: crisprHAL 2 lead at 378 nt", float(-wb.loc["native_378", "lead_mean"]), 0.027, 3)
+    chk(P + "width 1024:   folds in which FACER is ahead at 378 nt", float(wb.loc["native_378", "folds_facer_ahead"]), 0, 0)
+    chk(P + "width 1024:   the same at batch 256, for the fold FACER took", float(ws.loc["native_378", "folds_facer_ahead"]), 1, 0)
+    chk(P + "width 1024: crisprHAL 2 lead at 23 nt", float(-wb.loc["core_23", "lead_mean"]), 0.025, 3)
+    chk(P + "width 1024: FACER lead at 2,023 nt", float(wb.loc["wide_2023", "lead_mean"]), 0.053, 3)
+    chk(P + "width 1024:   folds in which FACER is ahead at 2,023 nt", float(wb.loc["wide_2023", "folds_facer_ahead"]), 5, 0)
     chk(P + "width:   largest lead", float(d3.max()), 0.079, 3)
     # the lead over the best configuration found for crisprHAL 2, on the 1,204 genes held out of the settings search
     cv = pd.read_csv(OUT / "clean_vs_hal.csv")
