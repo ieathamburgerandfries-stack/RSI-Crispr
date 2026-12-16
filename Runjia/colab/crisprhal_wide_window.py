@@ -3,9 +3,13 @@
 #
 # Runtime: any NVIDIA GPU (Colab's T4 included) -- crisprHAL 2's GRU is built for cuDNN's fused kernel, and falls back to a much
 # slower generic kernel on a CPU. Off Colab, set HAL_DIR/DATA/OUT to local paths; the upload prompt is skipped when DATA exists.
-# You will be asked once to upload crisprhal_widewindow_input.csv.gz (columns protospacer, y, seq (2,023 nt), ok; it is
-# data/interim/crisprhal_widewindow_input.csv.gz in the project folder, 19.9 MB, the 33,567 curated guides in the order of
-# data/interim/curated_guide_index.csv). Everything else is fetched by this cell.
+# The input, crisprhal_widewindow_input.csv.gz, is fetched by this cell from a release asset on the public fork:
+#   https://github.com/ieathamburgerandfries-stack/RSI-Crispr/releases/download/wide-window-input-v1/crisprhal_widewindow_input.csv.gz
+# 19,924,555 bytes, sha256 0ca8184d87054d006ad33478760a7dea1aca20c85180a363468cdbfc5fad8925, checked after the download.
+# It is data/interim/crisprhal_widewindow_input.csv.gz in the project folder (columns protospacer, y, seq (2,023 nt), ok:
+# the 33,567 curated guides in the order of data/interim/curated_guide_index.csv). Nothing needs uploading by hand, which
+# matters because files.upload() cannot be driven from a script: Colab renders it in a cross-origin googleusercontent
+# iframe, so only a person can click "Choose Files". It is kept below only as a fallback for a private fork or no network.
 #
 # WHY. FACER reads up to +/-1,000 nt of flank, crisprHAL 2 reads 378 nt (189 up, 166 down). Restricting FACER to their span
 # showed their convolutions win by about 0.02, so FACER's lead comes from DNA their input never reaches. This retrains crisprHAL 2
@@ -51,7 +55,7 @@
 # 0 under kind="stable", moving the published summary from -0.0195/-0.0388 to -0.0191/-0.0399.
 # Save batch-1,024 rows outside the glob instead: results/crisprhal_wide_window_batch1024.csv.
 # ============================================================================
-import contextlib, io, os, subprocess, sys, time
+import contextlib, hashlib, io, os, subprocess, sys, time
 
 # ---- what to run: {fold: [arms]} ------------------------------------------------------------------------------------------------
 # Arms: core_23 (guide + PAM), native_378 (their span: 189 up, 166 down), mid_1023 (+/-500), wide_2023 (+/-1,000).
@@ -62,6 +66,9 @@ BATCH, ACCUM, SEED, HALF, CORE = 256, 4, 41, 1000, 23   # ACCUM micro-batches of
 # ACCUM = 1 reproduces the first run (a true batch of 256, the only thing a 15 GB card can hold at 2,023 nt).
 WIDTHS = {"core_23": (0, 0), "native_378": (189, 166), "mid_1023": (500, 500), "wide_2023": (1000, 1000)}
 HAL_DIR, DATA, OUT = "/content/crisprHAL", "/content/crisprhal_widewindow_input.csv.gz", "/content/crisprhal_wide_window_fcolab.csv"
+ASSET = ("https://github.com/ieathamburgerandfries-stack/RSI-Crispr/releases/download/wide-window-input-v1/"
+         "crisprhal_widewindow_input.csv.gz")                 # see the header: 19,924,555 bytes, sha256 0ca8184d...5fad8925
+ASSET_SHA = "0ca8184d87054d006ad33478760a7dea1aca20c85180a363468cdbfc5fad8925"
 
 # ---- environment ----------------------------------------------------------------------------------------------------------------
 # Colab ships TensorFlow, so do not pin a version (an old pin often fails on Colab's newer Python). crisprHAL declares no TF
@@ -77,9 +84,17 @@ if not tf.config.list_physical_devices("GPU"):
 if not os.path.isdir(HAL_DIR):
     subprocess.run(["git", "clone", "-q", "https://github.com/tbrowne5/crisprHAL.git", HAL_DIR], check=True)
 if not os.path.exists(DATA):
-    from google.colab import files
-    up = files.upload()                                      # choose crisprhal_widewindow_input.csv.gz
-    os.replace(next(iter(up)), DATA)
+    if subprocess.run(["wget", "-q", "-O", DATA, ASSET]).returncode != 0 or not os.path.getsize(DATA):
+        if os.path.exists(DATA):
+            os.remove(DATA)                                  # a failed wget leaves an empty file that would look fetched
+        from google.colab import files                       # fallback only: a private fork, or no network for the asset
+        up = files.upload()                                  # choose crisprhal_widewindow_input.csv.gz
+        os.replace(next(iter(up)), DATA)
+    else:
+        _sha = hashlib.sha256(open(DATA, "rb").read()).hexdigest()
+        if _sha != ASSET_SHA:
+            os.remove(DATA)
+            raise SystemExit(f"the fetched input has sha256 {_sha}, not {ASSET_SHA}: refusing to train on it")
 
 import numpy as np, pandas as pd
 from scipy.stats import spearmanr

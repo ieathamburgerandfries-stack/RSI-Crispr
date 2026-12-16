@@ -241,42 +241,31 @@ reaches 0.697 on the curated cohort against 0.525 for the in-house network on th
 cohorts differ, so that gap mixes architecture and data.
 
 **Given the same reach, crisprHAL 2 at its published hyperparameters gets worse, not better.**
-Retrained at four input widths on the same rows, label and folds, on all five folds (batch 256, as cuDNN cannot allocate
-the GRU workspace at 2,023 nt and batch 1,024; the 378 nt arm at both batches bounds that cost at
-**−0.011** on fold 1, a fifth of the effect below, and its five-fold mean is 0.6810 at batch 256 against 0.6971 at the published batch).
-**The batch is therefore worth −0.0161 on those five folds, and −0.0131 on the whole-gene folds** (0.6796 against 0.6928), which is the one
-hyperparameter of crisprHAL 2's that these runs do not leave at the authors' setting: the width comparison is internally paired and unaffected,
-but a lead quoted against the batch-256 arm is not a lead over crisprHAL 2 as shipped.
-Of the twenty arms, the 378 nt arms of folds 2 and 3 and the 23 nt arms of folds 2 to 5 were trained on a CPU and the other fourteen on a T4.
-Fold 1's four T4 arms are in the first run's file; the other ten were transcribed from the Colab console, because its csv files were not downloaded
-(`crisprhal_wide_window_fcolab.csv` and `crisprhal_wide_window_fcolab2.csv`: seven to four decimals, fold 5's three to six);
-a harness check on the T4 gave 0.6809 for fold 1's 378 nt arm against 0.6799 in the first run. `colab/crisprhal_wide_window.py` reproduces the whole experiment in one paste.
+Retrained at four input widths on the same rows, label and folds, on all five folds, at crisprHAL 2's own published batch of
+1,024. A true batch of 1,024 cannot allocate the GRU workspace at 2,023 nt in a T4's 15 GB, so it is assembled from four
+accumulated micro-batches of 256, which is the same update; on the two narrow arms, where a true batch of 1,024 does fit,
+the accumulated fit reproduces it to 0.0004 at 23 nt and 0.0031 at 378 nt. The experiment was first run at batch 256, the
+largest a card holds at full width, and reaches the same conclusion with every paired spread about twice as wide
+(`crisprhal_wide_window_summary.csv`, kept as the earlier run). Eighteen of the twenty arms below are transcribed from the
+Colab console at four decimals, after the session lost its GPU to Colab's usage limits before downloading its file, and
+fold 5's two wide arms are at full precision from the run's own csv. `colab/crisprhal_wide_window.py` reproduces the whole
+experiment in one paste, fetching its input from a release asset.
 
-| DNA both models see (`crisprhal_wide_window_summary.csv`) | crisprHAL 2 ρ | vs its 378 nt (paired, five folds) | FACER ρ (same folds) | lead |
+| DNA both models see (`crisprhal_wide_window_summary_batch1024.csv`) | crisprHAL 2 ρ | vs its 378 nt (paired, five folds) | FACER ρ (same folds) | lead |
 |---|---:|---:|---:|---|
-| guide + PAM (23 nt) | 0.5556 | −0.125 | 0.5440 | crisprHAL **+0.012** (ahead in 5 of 5) |
-| **378 nt (as published)** | **0.6810** | — | 0.6724 | crisprHAL **+0.009** (ahead in 4 of 5; −0.013 on fold 3) |
-| 1,023 nt | 0.6615 | **−0.020** (below in 5 of 5; −0.005 to −0.040) | — | — |
-| ±1,000 nt (2,023 nt) | 0.6421 | **−0.039** (below in 5 of 5; −0.003 to −0.058) | **0.7078** | **FACER +0.066** (ahead in 5 of 5; +0.055 to +0.079) |
+| guide + PAM (23 nt) | 0.5687 | −0.131 | 0.5440 | crisprHAL **+0.025** (ahead in 5 of 5; +0.0199 to +0.0283) |
+| **378 nt (as published)** | **0.6993** | — | 0.6724 | crisprHAL **+0.027** (ahead in 5 of 5; +0.0199 to +0.0307) |
+| 1,023 nt | 0.6836 | **−0.016** (below in 5 of 5; −0.0065 to −0.0202) | — | — |
+| ±1,000 nt (2,023 nt) | 0.6552 | **−0.044** (below in 5 of 5; −0.0331 to −0.0555) | **0.7078** | **FACER +0.053** (ahead in 5 of 5; +0.0420 to +0.0624) |
 
 (FACER's arms are the 20-mer representation alone, family A restricted to 189 / 166 nt, and the full family A, on the same folds.)
 
-**The experiment has since been repeated at the published batch, and crisprHAL 2 comes out ahead of where that table puts it.**
-Gradient accumulation reaches a batch of 1,024 in four micro-batches of 256, which fits the 2,023 nt arm in a T4's 15 GB where a true
-batch of 1,024 does not; same rows, label and folds, all five folds, all four widths (`crisprhal_wide_window_summary_batch1024.csv`;
-eighteen of the twenty arms are transcribed from the Colab console at four decimals, after the session lost its GPU to usage limits,
-and fold 5's two wide arms are at full precision from the run's own file). Every arm gains: **0.5687** at 23 nt, **0.6993** at 378 nt,
-**0.6836** at 1,023 nt, **0.6552** at 2,023 nt. The width result is unchanged in direction and in unanimity, below the 378 nt arm in
-5 of 5 folds at both widths -- **−0.016** at 1,023 nt and **−0.044** at 2,023 nt -- and every paired spread roughly halves. What moves
-is the comparison with FACER, in crisprHAL 2's favour: at 378 nt their lead grows from +0.009 to **+0.027** and FACER no longer takes a
-fold (1 of 5 before, 0 of 5 now), at 23 nt from +0.012 to **+0.025**, and FACER's lead at 2,023 nt narrows from +0.066 to **+0.053**,
-still ahead in 5 of 5 folds. So the lead at ±1,000 nt now stands against crisprHAL 2 as shipped, and the single fold it lost at its own
-width was the batch, not the model.
 crisprHAL 2 peaks at the width it was designed for and falls below its own 378 nt score at both wider inputs in all five folds,
-by 0.020 on average at 1,023 nt and 0.039 at 2,023 nt, while FACER improves with width (0.5440, 0.6724, 0.7078). The size of the fall varies
-(sd across folds 0.013 and 0.024; fold 3 is almost flat at −0.003, and its 378 nt arm, a CPU run, is the lowest of the five at 0.6602),
-so the direction is established on five folds and one seed and the magnitude is not tightly measured. At its own span crisprHAL 2's lead over FACER's windowed composition is
-+0.009 at batch 256 (sd 0.014 across folds, reversed on fold 3) against +0.025 at its published batch (five folds, above): small, and not stable in sign. Browne et al. (2026) settled
+by 0.016 on average at 1,023 nt and 0.044 at 2,023 nt, while FACER improves with width (0.5440, 0.6724, 0.7078). The size of
+the fall varies (sd across folds 0.006 and 0.011; the widest arm is flattest on fold 3 at −0.0331 and steepest on fold 1 at
+−0.0555), so the direction is established on five folds and one seed and the magnitude is not tightly measured. At its own
+span crisprHAL 2 leads FACER's windowed composition by **+0.027** (sd 0.005), ahead on all five folds: small, but consistent
+in sign, and measured against crisprHAL 2 as shipped. Browne et al. (2026) settled
 on 378 nt for *E. coli* SpCas9 (406 nt for eSpCas9) as the optimum of their per-dataset length search, reporting a small
 mean gain per added nucleotide (+0.00034 ρ per nucleotide upstream, +0.00074 downstream, averaged over the whole added span; 0.554 on the sgRNA alone
 to 0.697 at 378 nt, five-fold CV), so the decline beyond it follows a curve whose per-nucleotide gain was already small. *Limit:* one seed per fold, so the claim is only that the published configuration is degraded by input wider than
@@ -1153,7 +1142,7 @@ Performance numbers from different cohorts, labels and metrics are not commensur
 |---|---|---|
 | **their two splits, their published weights** | rows, label, split, and each model as its authors ship it | **FACER +0.0286** [+0.0239, +0.0331] on eSpCas9 and **+0.0226** [+0.0139, +0.0314] on WT-SpCas9 |
 | **our five folds** | rows, label and folds; crisprHAL 2 at its published configuration and at the best configuration any search found for it | **FACER +0.0288** [+0.0251, +0.0326] against their published configuration, **+0.0216** [+0.0180, +0.0252] against the best configuration found for them |
-| **equal input DNA** | all of the above *plus* the DNA each model reads | **depends on the width**: crisprHAL +0.012 on the guide and PAM alone and +0.009 at 378 nt (batch 256), FACER +0.066 at ±1,000 nt (original model; five folds each, one seed) |
+| **equal input DNA** | all of the above *plus* the DNA each model reads | **depends on the width**: crisprHAL +0.025 on the guide and PAM alone and +0.027 at 378 nt, FACER +0.053 at ±1,000 nt (original model, crisprHAL 2 at its published batch of 1,024; five folds each, one seed, ahead in 5 of 5 every time) |
 | **a different assay, neither model trained on it** | rows, label, and that neither has seen the data | **crisprHAL +0.026** [+0.023, +0.029] (frozen model, 76,325 guides; not like-for-like, see the last subsection) |
 
 **What the comparison claims.** A product-level claim: used as released, FACER scores higher on crisprHAL 2's own test splits. Published predictors are compared as released in this field's benchmarks (Konstantakos et al., 2022), and it is what a user experiences. It is not, by itself, a claim that boosted trees beat convolutional-recurrent networks: FACER's settings were searched and crisprHAL 2's were not, and general guidance on method comparisons asks for equal tuning budgets before an architecture is credited (Lones, 2021). Two things bound that reading: three nested searches of crisprHAL 2's own on our folds lifted it by at most +0.0014, the largest of them 56 draws over 5.1 GPU-hours reaching 0.6985 against its published 0.6971 (Appendix B), and `colab/crisprhal_retune_own_splits.py`, which would supply the matched search on its own splits, has not been run (the script itself is validated: its harness runs end to end and its shipped-weights positive control reproduces their published 0.6945 and 0.7821 exactly). Measured on our folds against that searched crisprHAL 2, tuned FACER leads by +0.0227 and the default model by +0.0096, each in five of five folds. Interpretability is not among the things the comparison claims for FACER: Finding 5 puts both models through the same four tests and finds FACER's attributions the more faithful and the two tied, or crisprHAL 2 ahead, on stability under refitting, agreement with the model-free design rules and compressibility.
@@ -1214,13 +1203,13 @@ Search effort differs by construction: FACER's settings were searched (97–157 
 
 #### Equal input DNA: their convolutions win inside their own span, ours wins past it
 
-**Given the same DNA, the ranking depends on the window: crisprHAL 2 is better on the guide and PAM alone and inside the 378 nt it was designed for, and FACER is better once the window reaches the 250–1,000 nt its input cannot see.** Original model, crisprHAL 2 at batch 256, means over the folds shown (Finding 2):
+**Given the same DNA, the ranking depends on the window: crisprHAL 2 is better on the guide and PAM alone and inside the 378 nt it was designed for, and FACER is better once the window reaches the 250–1,000 nt its input cannot see.** Original model, crisprHAL 2 at its own published batch of 1,024, means over the folds shown (Finding 2):
 
 | DNA both models see | folds | FACER | crisprHAL 2 | lead |
 |---|---:|---:|---:|---|
-| guide + PAM only | 5 | 0.5440 | 0.5556 | crisprHAL **+0.012** (5 of 5 folds) |
-| their 378 nt span | 5 | 0.6724 | 0.6810 | crisprHAL **+0.009** (4 of 5 folds) |
-| ±1,000 nt | 5 | **0.7078** | 0.6421 | **FACER +0.066** (5 of 5 folds) |
+| guide + PAM only | 5 | 0.5440 | 0.5687 | crisprHAL **+0.025** (5 of 5 folds) |
+| their 378 nt span | 5 | 0.6724 | 0.6993 | crisprHAL **+0.027** (5 of 5 folds) |
+| ±1,000 nt | 5 | **0.7078** | 0.6552 | **FACER +0.053** (5 of 5 folds) |
 
 Limit: crisprHAL 2 was retrained at each width with its published configuration, whose epochs, dropout, filters and GRU width were chosen at 378 nt, on five folds and one seed. The result supports "the published configuration is degraded by input wider than it was tuned for", not that convolutional-recurrent networks cannot use long-range context (Finding 2, Appendix A).
 

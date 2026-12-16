@@ -5011,3 +5011,56 @@ spread to expect of a single fit.
 
 Assembled with `--run width --assemble --batch 1024`: 20 arm/fold cells from 24 rows, the 4 dropped being fold 1's
 true-batch rows, which the uniform accumulated rows replace.
+
+## 122. The input is fetched, not uploaded; and the batch-256 comparison is retired (16 December)
+
+**The asset the run needs was documented nowhere in the repository.** `colab/crisprhal_wide_window.py` asked the person to
+upload `crisprhal_widewindow_input.csv.gz` by hand, through `files.upload()`, which cannot be driven from a script: Colab
+renders it in a cross-origin `googleusercontent` iframe. The release asset that both runs actually used existed only in a
+notebook cell, so anyone following the file's own "paste into one cell" instruction had no working way in. The cell now
+fetches it, checks its sha256 and keeps the upload only as a fallback for a private fork or no network. The URL, the size
+and the digest are in the header; `data/interim/crisprhal_widewindow_input.csv.gz` is 19,924,555 bytes with sha256
+0ca8184d87054d006ad33478760a7dea1aca20c85180a363468cdbfc5fad8925, which is the asset's digest as GitHub reports it, so the
+three agree.
+
+**The batch-256 figures are out of the report.** With the experiment complete at crisprHAL 2's own batch (section 121),
+quoting a comparison against a configuration its authors did not ship is quoting a handicap. Four places carried it: the
+width table of Finding 2, its second copy in the comparison section, the one-line summary of what each level of matching
+shows, and the row in `results/RESULTS.md`. All four now carry 0.5687 / 0.6993 / 0.6836 / 0.6552 and the leads +0.025 at
+23 nt, +0.027 at 378 nt and FACER's +0.053 at 2,023 nt, each ahead in 5 of 5 folds. The batch-256 files stay in `results/`
+and the report cites them once, for the claim that their paired spreads are about twice as wide.
+
+**Two things were checked rather than assumed before being changed.** The matched-span table earlier in the report compares
+FACER's arms against crisprHAL 2 at 0.6971, which looks like an old number of the same quantity; it comes from
+`crisprhal_rerun.csv`, and `compare/crisprhal_runs.py` trains that at `batch_size=1024`, so it was never a batch-256
+comparison and was left alone. Its 0.6971 and the width experiment's 0.69934 are two independent runs of crisprHAL 2 at its
+published configuration on the same five folds, agreeing to 0.0022. The pins in `report_checks_R2.py` were also left: they
+are the 23 November review's record, they label themselves "fold 1, one seed, batch 256", and they keep auditing files that
+still exist.
+
+`paper_numbers.py`'s width block was rewritten to pin the new table instead: the four means, the paired differences with
+their spreads and the fold that is flattest (3, at -0.0331) and steepest (1, at -0.0555), the three leads with the smallest
+and largest of each, the 18 / 2 split between transcribed and full-precision rows, and the accumulation check against a
+true batch of 1,024. The old pins went with the sentences they guarded, because a pin on a number the report no longer
+makes cannot fail, which is worse than no pin at all.
+
+## 123. The batch-256 disclaimer is out of the paper (16 December)
+
+With the width arms re-run at crisprHAL 2's published batch (section 121) and the batch-256 figures out of the report
+(section 122), the appendix was still telling readers that those arms used a smaller batch and that "absolute scores and
+improvements over them are not valid comparisons with crisprHAL 2 as published". That is no longer true, so on instruction
+the paragraph was deleted: 383 characters of appendix D.2, beginning "The input-width arms were trained at batch 256".
+
+A search of every tab found the disclaimer once in the live paper. The report tab's only mention of a batch is the
+inference timing, "a batch size of 100 guides", which is unrelated and was left. The tab "Draft material not in the main
+text" also carries the phrase; it is not part of the live paper and was not touched.
+
+Nothing was written in its place, and nothing needed to be. The paragraph before it already says crisprHAL 2 "is used as
+shipped, with the configuration chosen by its authors", which the re-run makes true of the width arms as well, so deleting
+the disclaimer leaves the section correct rather than incomplete. The deletion was a single `deleteContentRange` over one
+whole paragraph, guarded by the revision id of the read it was computed from, so no empty paragraph is left behind. The
+appendix went from 36,435 to 36,052 characters, exactly the 383 removed; the report tab stayed at 36,034; and the six ♄
+are undisturbed, four in the report tab and two in the appendix.
+
+What a reader is *not* told is that the published batch is reached by accumulation rather than in one step. Adding that
+would be new prose in the authors' section, so it is left to them and noted in `PAPER_EDITS.md`.

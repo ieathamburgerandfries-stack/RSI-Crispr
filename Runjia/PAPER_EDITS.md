@@ -188,8 +188,16 @@ leave its datasets unattributed.
 reads "95% CI, where reported" and its two cells "Between −0.0006 to +0.0002" and "Between −0.0006 to +0.0006"; Table 11's two row
 labels were accepted as they stood; Appendix F.3's row dropped the parenthetical altogether, which answers the entry by removing the
 claim rather than re-pointing it; and D.2's clause was rewritten in their own voice. The two facts that entry required of the D.2
-rewrite both survive -- the memory reason for the lower batch, and the cost it carries -- though it now quotes the whole-gene figure
+rewrite both survived -- the memory reason for the lower batch, and the cost it carries -- though it quoted the whole-gene figure
 (Δρ = -0.0131) alone and not the five-fold one. Nothing is outstanding in any of the five.
+
+**That D.2 paragraph has since been deleted, on instruction (16 December).** The width arms were re-run at the published batch of
+1,024, reached by four accumulated micro-batches of 256, so there is no longer a lower batch to disclose: the whole paragraph
+beginning "The input-width arms were trained at batch 256" is gone from the appendix, 383 characters, which is the only place the
+live paper made the disclaimer. Nothing was written in its place and nothing needed to be -- the sentence above it already says
+crisprHAL 2 "is used as shipped, with the configuration chosen by its authors", which the re-run makes true of the width arms too.
+The appendix went from 36,435 characters to 36,052 and the report tab did not change. A reader is now told which batch was used
+only by that sentence; whether the appendix should also state the accumulation is the authors' call, and it would be new prose.
 
 **The report tab and Draft 2 were brought into agreement on 15 December, on instruction,** the full-length report being the one and
 Draft 2 the cut version to be made from it. Draft 2 held none of the corrections: Table 5's old caption and cells, Table 11 at three
