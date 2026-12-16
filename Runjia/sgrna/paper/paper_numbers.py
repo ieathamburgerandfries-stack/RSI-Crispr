@@ -150,6 +150,44 @@ def run(chk):
     chk(P + "tree model size counting each split's column and threshold", float(cx["parameters_incl_structure"]), 18244, 0)
     chk(P + "crisprHAL 2 parameters over that count", cx["crisprhal2"]["WT-SpCas9"] / cx["parameters_incl_structure"], 43, 0)
 
+    # ---------------------------------------------------------------------------------------- the figures' own numbers
+    # Figures 6, 7 and 8 draw Tables 3, 2 and 11, and every cell of those is pinned already (Table 2 in report R1, Table 3
+    # in paper_numbers_D, Table 11 in paper_marks). What is new is what the figures *derive* and print as text: the ratio
+    # on fig6b, the fold counts beside each bar, and the ceiling fig8a now carries. Those are checked here.
+    from . import figures as _fg
+    _ab = pd.read_csv(OUT / "ablation_paper_folds_summary.csv").set_index("family")
+    chk(P + "fig6b: the flank columns' share of family D's gain, %",
+        float(_ab.loc["d_mechanics, flank columns only", "gain_same_selection"]
+              / _ab.loc["d_mechanics", "gain_same_selection"]) * 100, 99, 0)
+    chk(P + "fig6a: families drawn", float(sum(1 for f in _fg.FAMILY if f in _ab.index)), 11, 0)
+    chk(P + "fig6a: of them in Table 3", float(len(_fg.TABLE3)), 7, 0)
+    chk(P + "fig6a: the only family not ahead on every fold is H, folds positive",
+        float(_ab.loc["h_offtarget", "folds_positive_same_selection"]), 7, 0)
+    chk(P + "fig6a: and every other family is ahead on all 15",
+        float(min(_ab.loc[f, "folds_positive_same_selection"] for f in _fg.FAMILY if f != "h_offtarget")), 15, 0)
+    _hs = pd.read_csv(OUT / "handnamed_split.csv").set_index("arm")
+    chk(P + "fig7a: the widest arm drawn, columns", float(_hs.n_columns.max()), 427, 0)
+    chk(P + "fig7a: 17 more columns than the 364, and rho falls by",
+        float(_hs.loc["base_364", "spearman"] - _hs.loc["+noncomputable_17", "spearman"]), 0.0007, 4)
+    _rs = pd.read_csv(OUT / "representation_scarce.csv")
+    chk(P + "fig7b: the narrow arm's columns", float(_rs[_rs.arm == "portable"].n_columns.iloc[0]), 412, 0)
+    chk(P + "fig7b: the wide arm's columns", float(_rs[_rs.arm == "published_full"].n_columns.iloc[0]), 6232, 0)
+    _pv = _rs.pivot_table(index=["n_train", "seed", "fold"], columns="arm", values="rho")
+    for _n, _pos in ((4000, 21), (8000, 15), (11104, 8)):
+        _g = _pv.xs(_n, level="n_train").dropna()
+        chk(P + f"fig7b: at {_n:,} training rows, folds where the 412 are ahead",
+            float((_g["portable"] - _g["published_full"] > 0).sum()), _pos, 0)
+    _sc = _fg._fold_scores()
+    chk(P + "fig8a: the ceiling line, from the screen's own replicate agreement", _fg._ceiling()[4], 0.9460, 4)
+    chk(P + "fig8b: BoostMEC is behind crisprHAL 2 on every one of the folds",
+        float((_sc["BoostMEC"] - _sc["crisprHAL 2"] > 0).sum()), 0, 0)
+    chk(P + "fig8b: and the frozen baseline ahead on every one",
+        float((_sc["FACER default"] - _sc["crisprHAL 2"] > 0).sum()), 15, 0)
+    _lx = pd.read_csv(OUT / "lgb_vs_xgb.csv").set_index("model")
+    chk(P + "fig8b: the three tuned arms' leads over crisprHAL 2 span",
+        float(_lx.loc[["cat167x", "lgb045x", "FACER tuned"], "lead_mean_vs_crisprhal"].max()
+              - _lx.loc[["cat167x", "lgb045x", "FACER tuned"], "lead_mean_vs_crisprhal"].min()), 0.0007, 4)
+
 
 if __name__ == "__main__":
     from .standalone import run_alone

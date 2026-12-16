@@ -1,6 +1,6 @@
 """The paper's figures, every one drawn from a stored result file.
 
-Six figures, every one drawn. A figure is here only when it does something the paper's tables cannot: show a shape (a decay, a
+Nine figures, every one drawn. A figure is here only when it does something the paper's tables cannot: show a shape (a decay, a
 plateau, a curve), or show a result the text states without evidence beside it. A figure whose point the paper does not carry is not
 kept here unused and not kept at all: the ACS set, the four extras and the workflow flowchart were deleted on 9 December 2026 (git
 history holds them; `EXTENSION_LOG.md` sections 83 to 85 say what each was).
@@ -11,8 +11,14 @@ history holds them; `EXTENSION_LOG.md` sections 83 to 85 say what each was).
                       split by the base at guide position 20
   fig3_accuracy_cost  what Tables 10 and 11 say together: accuracy against the cost of one prediction, and the size on disk
   fig4_labels         how many labelled guides each model needs -- in the project's results, in the paper nowhere
-  fig5_ceiling        what the screen's own replicate agreement allows any model to reach, against what the models reach. This is a
-                      claim the paper does not yet make
+  fig5_ceiling        what the screen's own replicate agreement allows any model to reach. This is a claim the paper does not yet
+                      make. It carried the models itself until 16 December 2026, when fig8_models took them (section 124)
+  fig6_families       Table 3 with an interval on each family's gain and the folds it holds in, the appendix families beside the
+                      seven the table selects, and the thermodynamics family split by the columns it reads
+  fig7_columns        Table 2 placed at the width each arm makes, where 17 more columns cost 0.0007, and the same question at
+                      fifteen times the width against training size
+  fig8_models         Table 11 against the ceiling and as paired differences from crisprHAL 2, where the three tuned arms are
+                      shown to be a tie rather than a ranking
   figA1_composition   which composition carries the signal and how finely the flank has to be described (appendix)
 
 ACS graphics specifications are applied throughout (JACS author guidelines): single column <= 3.33 in, double column <= 7.0 in, depth
@@ -22,23 +28,26 @@ assigned by the job (categorical / sequential / diverging), validated rather tha
 axes, no rainbow ramps, no hue at a diverging midpoint.
 
 Run:
-    ./run_ext.sh sgrna.paper.figures                        # all six
+    ./run_ext.sh sgrna.paper.figures                        # all nine
     ./run_ext.sh sgrna.paper.figures --fig reach,labels     # some of them, by key
 
 Flags:
-    --fig KEYS    which figures to draw: `paper` (the default and the same as `all`, the six above), or comma-separated keys of
-                  `FIGS`: reach, signal, accuracy_cost, labels, ceiling, composition
+    --fig KEYS    which figures to draw: `paper` (the default and the same as `all`, the nine above), or comma-separated keys of
+                  `FIGS`: reach, signal, accuracy_cost, labels, ceiling, composition, families, columns, models
 
 Reads:   results/ -- flank_scale.csv, flank_reach_retention.csv, flank_window_tune.csv (optional), signal_decile.csv, signal_slope.csv,
          novel_resolution.csv (reach, signal, composition); crisprhal_gene_grouped_3seeds.csv, boostmec_released.csv,
-         gene_grouped_facer.csv, cost_repeats_inference.csv, model_size.csv (accuracy_cost, ceiling); data_efficiency.csv,
-         sample_complexity.csv (labels). The ceiling figure also reads the screen's raw counts from `config.EXTERNAL`
-         (crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv), the one input outside this repository.
+         gene_grouped_facer.csv, cost_repeats_inference.csv, model_size.csv (accuracy_cost, models); data_efficiency.csv,
+         sample_complexity.csv (labels); ablation_paper_folds_summary.csv (families); handnamed_split.csv,
+         representation_scarce.csv (columns); lgb_vs_xgb.csv (models). `_ceiling` reads the screen's raw counts from
+         `config.EXTERNAL` (crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv), the one input outside this repository, for both the
+         ceiling figure and the line on fig8a.
 Writes:  results/figures/<name>.pdf and results/figures/<name>.png (600 dpi) for each figure drawn, and results/figure_manifest.csv
          (one row per figure drawn: name, width and height in inches).
 
-Provides: `PAPER` lists the six keys; `FIGS` maps every key to its drawing function, each of which draws, saves and returns its
-  manifest row; `_style`, `_save`, `_panel`, `_clean`, `_median_ci` and the palette are the house style, imported by nothing else;
+Provides: `PAPER` lists the nine keys; `FIGS` maps every key to its drawing function, each of which draws, saves and returns its
+  manifest row; `_style`, `_save`, `_panel`, `_clean`, `_median_ci`, `_ceiling` and the palette are the house style and the shared
+  computations, imported by nothing else;
   `main(argv=None)` is the command above.
 """
 from __future__ import annotations
@@ -50,6 +59,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy import stats
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
@@ -108,6 +118,7 @@ LABEL = {"chari2015Train293T": "Chari 293T", "doench2014-Hs": "Doench 2014 Hs", 
          "wang2015_hg19": "Wang 2015", "xu2015TrainHl60": "Xu HL60", "xu2015TrainKbm7": "Xu KBM7", "xu2015TrainMEsc": "Xu mESC", "E. coli": "E. coli"}
 GREEN = "#3a9a5b"
 PURPLE = "#8e5fb0"
+GREY = "#b9b8b4"                              # recessive fill: a bar shown for completeness, not for the claim
 
 
 def _clean(ax):
@@ -385,48 +396,38 @@ def _fold_scores():
             "FACER tuned": sl[sl.model == "FACER tuned"].spearman.to_numpy()}
 
 
-def fig_ceiling():
-    _style()
+def _ceiling():
+    """The ceiling any model can reach on the released score: Spearman between the screen's two replicate pairs, stepped up to the
+    agreement of their mean by Spearman-Brown and square-rooted. Returns the filtered table, the two replicate scores, that
+    agreement and the ceiling itself. Reads the screen's raw counts from `config.EXTERNAL`, the one input outside this repository;
+    `fig_ceiling` draws the agreement and `fig_models` draws the line on the models."""
     d = pd.read_csv(config.EXTERNAL / "crisprHAL" / "rawData" / "E_coli_WTSpCas9_counts.tsv", sep="\t")
     tot = d[["Cas1_S", "Cas2_S", "dCas1_NS", "dCas2_NS"]].sum()        # counts per million over the whole library, then the control-count filter, as in cohorts/ceiling.py
     d = d[(d.dCas1_NS + d.dCas2_NS) / 2 >= 73]
     cpm = lambda c: c / tot[c.name] * 1e6
     u = np.log2((cpm(d.Cas1_S) + 0.5) / (cpm(d.dCas1_NS) + 0.5))
     v = np.log2((cpm(d.Cas2_S) + 0.5) / (cpm(d.dCas2_NS) + 0.5))
-    from scipy.stats import spearmanr
-    rho = float(spearmanr(u, v).statistic)
-    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.9, 2.45), gridspec_kw=dict(width_ratios=[1, 1.15]))
-    hb = ax[0].hexbin(-u, -v, gridsize=55, bins="log", cmap="Blues", mincnt=1, linewidths=0.1)
-    ax[0].set_xlabel("cutting score, replicate pair 1")
-    ax[0].set_ylabel("cutting score, replicate pair 2")
-    ax[0].text(0.04, 0.93, f"Spearman ρ = {rho:.3f}\n{len(d):,} guides", transform=ax[0].transAxes, fontsize=6.5, va="top")
-    cb = fig.colorbar(hb, ax=ax[0], fraction=0.045, pad=0.02)
+    rho = float(stats.spearmanr(u, v).statistic)
+    return d, u, v, rho, float(np.sqrt(2 * rho / (1 + rho)))
+
+
+def fig_ceiling():
+    """Figure 5: what the screen's own replicate agreement allows any model to reach. The released E. coli screen's two replicate
+    pairs are scored independently and compared; Spearman-Brown steps that agreement up to the agreement of their mean, and its
+    square root bounds any predictor of that mean. Where the models sit against the bound is Figure 8a -- this figure is the
+    evidence for that line, and carried the models itself until 16 December 2026, when Figure 8 took them with all six of Table 11
+    rather than four (`EXTENSION_LOG.md` section 124)."""
+    _style()
+    d, u, v, rho, ceil = _ceiling()
+    fig, ax = plt.subplots(figsize=(SINGLE, 2.5))                  # single column: between 3.33 and 4.167 in is no legal ACS width
+    hb = ax.hexbin(-u, -v, gridsize=55, bins="log", cmap="Blues", mincnt=1, linewidths=0.1)
+    ax.set_xlabel("cutting score, replicate pair 1")
+    ax.set_ylabel("cutting score, replicate pair 2")
+    ax.text(0.04, 0.95, f"Spearman ρ = {rho:.3f}\n{len(d):,} guides\nceiling √(2ρ/(1+ρ)) = {ceil:.3f}",
+            transform=ax.transAxes, fontsize=6.5, va="top")
+    cb = fig.colorbar(hb, ax=ax, fraction=0.045, pad=0.02)
     cb.set_label("guides (log)", fontsize=6)
     cb.ax.tick_params(labelsize=5.5)
-    rel = 2 * rho / (1 + rho)
-    ceil = float(np.sqrt(rel))
-    sc = _fold_scores()
-    order = [("crisprHAL 2", ORANGE), ("BoostMEC", PURPLE), ("FACER default", BLUE), ("FACER tuned", GREEN)]
-    x = np.arange(len(order))
-    mean = np.array([sc[k].mean() for k, _ in order])
-    sd = np.array([sc[k].std(ddof=1) for k, _ in order])
-    ax[1].bar(x, mean, yerr=sd, color=[c for _, c in order], width=0.6, capsize=2.5, error_kw=dict(lw=0.7))
-    for xi, m_, s_ in zip(x, mean, sd):
-        ax[1].text(xi, m_ + s_ + 0.012, f"{m_:.3f}", ha="center", fontsize=6.3)
-    ax[1].axhline(0.7, color=INK2, lw=0.8, ls=(0, (1.5, 2)))
-    ax[1].axhline(ceil, color=GREEN, lw=0.8, ls=(0, (1.5, 2)))
-    from matplotlib.lines import Line2D
-    ax[1].legend(handles=[Line2D([], [], color=GREEN, lw=0.9, ls=(0, (1.5, 2)), label=f"attainable ceiling of the released score ({ceil:.3f})"),
-                          Line2D([], [], color=INK2, lw=0.9, ls=(0, (1.5, 2)), label="the field's ceiling (0.7)")],
-                 frameon=False, loc="upper left", bbox_to_anchor=(0.0, 1.02), fontsize=6.2, handlelength=2.4)
-    ax[1].set_xticks(x)
-    ax[1].set_xticklabels([k.replace(" ", "\n", 1) for k, _ in order], fontsize=6.3)
-    ax[1].set_ylim(0, 1.22)
-    ax[1].set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    ax[1].set_ylabel("Spearman ρ, whole genes held out")
-    _clean(ax[1])
-    _panel(ax[0], "a", dx=-0.3)
-    _panel(ax[1], "b", dx=-0.2)
     fig.tight_layout()
     return _save(fig, "fig5_ceiling")
 
@@ -434,6 +435,217 @@ def fig_ceiling():
 
 
 
+
+# ------------------------------------------------------------------ Figure 6: what each feature family adds
+
+# the paper's own names for the seven families Table 3 selects, and short ones from appendix B for the four it leaves to the appendix
+FAMILY = {"a_flank": "Genomic context (A)", "d_mechanics": "DNA thermodynamics (D)", "b_energy": "Binding energetics (B)",
+          "c_folding": "RNA secondary structure (C)", "f_methylation": "Methylation motifs (F)",
+          "h_offtarget": "Off-target characteristics (H)", "j_periodicity": "Sequence periodicity (J)",
+          "d_supercoiling": "Supercoiling (K)", "i_shape": "DNA shape (I)", "e_nucleoid": "Nucleoid organisation (E)",
+          "g_transcription": "Transcription (G)"}
+TABLE3 = ("a_flank", "d_mechanics", "b_energy", "c_folding", "f_methylation", "h_offtarget", "j_periodicity")
+
+
+def fig_families():
+    """Figure 6: Table 3 with the two things a table of means cannot carry -- an interval on each gain, and how many folds it holds
+    in. Each bar adds one family to the same 6,169-column guide-derived baseline under an identical 300-column selection and is
+    paired fold by fold over the standard protocol, 3 seeds x 5 folds, with the 95% interval of the paired gain
+    (`ablation_paper_folds_summary.csv`). Table 3's seven families are drawn in colour and the four the appendix carries in grey, so
+    the selection is visible rather than implied. Panel (b) splits the thermodynamics family by the columns it is built from: nearly
+    all of its gain is in the eight that read flanking DNA, which is why the paper reads it as context and not as a better
+    description of the protospacer."""
+    _style()
+    d = pd.read_csv(R / "ablation_paper_folds_summary.csv").set_index("family")
+    fam = sorted((f for f in FAMILY if f in d.index), key=lambda f: d.loc[f, "gain_same_selection"])
+    g = d.loc[fam, "gain_same_selection"].to_numpy()
+    err = [g - d.loc[fam, "gain_same_selection_lo"].to_numpy(), d.loc[fam, "gain_same_selection_hi"].to_numpy() - g]
+    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.95, 3.15), gridspec_kw=dict(width_ratios=[1.8, 1]))
+    y = np.arange(len(fam))
+    ax[0].barh(y, g, xerr=err, height=0.66, linewidth=0, color=[BLUE if f in TABLE3 else GREY for f in fam],
+               error_kw=dict(lw=0.6, capsize=1.5, ecolor=INK2))
+    for i, (yi, f) in enumerate(zip(y, fam)):
+        ax[0].text(g[i] + err[1][i] + 0.004, yi, f"{int(d.loc[f, 'folds_positive_same_selection'])}/"
+                                                 f"{int(d.loc[f, 'n_folds'])}", va="center", fontsize=5.8, color=INK2)
+    ax[0].axvline(0, color=INK2, lw=0.5)
+    ax[0].set_yticks(y)
+    ax[0].set_yticklabels([FAMILY[f] for f in fam], fontsize=6.3)
+    ax[0].set_xlabel("gain in Spearman ρ over the guide-derived baseline (95% interval)")
+    ax[0].set_xlim(-0.012, max(g) + err[1][-1] + 0.028)
+    ax[0].grid(axis="x", color=GRID, lw=0.5)
+    ax[0].set_axisbelow(True)
+    from matplotlib.patches import Patch
+    ax[0].legend(handles=[Patch(facecolor=BLUE, label="in Table 3"), Patch(facecolor=GREY, label="in the appendix")],
+                 loc="lower right", fontsize=6.2, handlelength=1.3, handleheight=0.9)
+    _panel(ax[0], "a", dx=-0.42)
+    split = [("whole family", "d_mechanics"), ("flank columns only", "d_mechanics, flank columns only"),
+             ("guide columns only", "d_mechanics, guide columns only")]
+    sg = np.array([d.loc[k, "gain_same_selection"] for _, k in split])
+    serr = [sg - [d.loc[k, "gain_same_selection_lo"] for _, k in split],
+            [d.loc[k, "gain_same_selection_hi"] for _, k in split] - sg]
+    ys = np.arange(3)[::-1]                          # whole family at the top, then the two halves it splits into
+    ax[1].barh(ys, sg, xerr=serr, height=0.58, linewidth=0, color=[BLUE, BLUE, GREY],
+               error_kw=dict(lw=0.6, capsize=1.5, ecolor=INK2))
+    ax[1].set_yticks(ys)
+    ax[1].set_yticklabels([lab for lab, _ in split], fontsize=6.3)
+    ax[1].set_xlabel("gain in Spearman ρ (95% interval)")
+    ax[1].set_xlim(0, max(sg) * 1.22)
+    ax[1].set_ylim(-1.15, 2.5)
+    ax[1].text(0.98, 0.02, f"the flank columns alone recover\n{sg[1] / sg[0] * 100:.0f}% of the whole family's gain",
+               transform=ax[1].transAxes, ha="right", va="bottom", fontsize=6.3, color=INK2)
+    ax[1].grid(axis="x", color=GRID, lw=0.5)
+    ax[1].set_axisbelow(True)
+    ax[1].set_title("DNA thermodynamics, by the columns it reads", fontsize=6.8, pad=4)
+    _panel(ax[1], "b", dx=-0.38)
+    fig.tight_layout(w_pad=1.2)
+    return _save(fig, "fig6_families")
+
+
+# ------------------------------------------------------------------ Figure 7: columns against information
+
+
+def fig_columns():
+    """Figure 7: a wider matrix is not more information. Panel (a) is Table 2 placed at the width each arm actually makes -- the
+    published 364 positional indicators and what the hand-named blocks add to them, mean and sd over the 5 x 5 folds
+    (`handnamed_split.csv`). The 46 features that can be recomputed from the protospacer and PAM add 46 columns and +0.0065; the 17
+    that cannot add 17 columns and take 0.0007 off, so the arrow runs backwards. Panel (b) asks the same question at fifteen times
+    the width: 412 portable columns against all 6,232 published ones on nested subsets of each fold's own training pool
+    (`representation_scarce.csv`), as the paired difference over 25 folds with its 95% interval. The wide matrix is behind where
+    labels are scarce and level at the full pool -- at no size does it buy anything."""
+    _style()
+    h = pd.read_csv(R / "handnamed_split.csv").set_index("arm")
+    base = float(h.loc["base_364", "spearman"])
+    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.92, 2.5))
+    # label, colour, marker, and the offset in points that puts the label beside its own point rather than over a neighbour
+    ARM = {"base_364": ("364 indicators (published)", INK2, "o", (-13, 14), "left"),
+           "+noncomputable_17": ("+ the 17 that cannot be recomputed", ORANGE, "v", (9, -1), "left"),
+           "+computable_46": ("+ the 46 that can", BLUE, "^", (-9, -1), "right"),
+           "+all_63": ("+ all 63", GREEN, "s", (9, -1), "left")}
+    ax[0].axhline(base, color=INK2, lw=0.7, ls=(0, (1.5, 2)), zorder=1)
+    lo, hi = 1.0, 0.0
+    for arm, (lab, colour, marker, off, ha) in ARM.items():
+        n_, r, sd = float(h.loc[arm, "n_columns"]), float(h.loc[arm, "spearman"]), float(h.loc[arm, "spearman_sd"])
+        lo, hi = min(lo, r - sd), max(hi, r + sd)
+        ax[0].errorbar([n_], [r], yerr=[[sd], [sd]], color=colour, marker=marker, ms=4.6, lw=0, elinewidth=0.7, capsize=1.6, zorder=3)
+        ax[0].annotate(lab, (n_, r), textcoords="offset points", xytext=off, fontsize=6.0, color=colour, ha=ha, va="center")
+    ax[0].set_xlabel("columns in the feature matrix")
+    ax[0].set_ylabel("Spearman ρ, 5 seeds × 5 folds")
+    ax[0].set_xlim(352, 448)
+    ax[0].set_ylim(lo - 0.0009, hi + 0.0016)
+    _clean(ax[0])
+    _panel(ax[0], "a", dx=-0.2)
+    sc = pd.read_csv(R / "representation_scarce.csv")
+    wide = int(sc[sc.arm == "published_full"].n_columns.iloc[0])
+    thin = int(sc[sc.arm == "portable"].n_columns.iloc[0])
+    piv = sc.pivot_table(index=["n_train", "seed", "fold"], columns="arm", values="rho")
+    sizes = sorted(sc.n_train.unique())
+    mid, half, pos = [], [], []
+    for n in sizes:
+        v = (piv.xs(n, level="n_train").dropna()["portable"] - piv.xs(n, level="n_train").dropna()["published_full"]).to_numpy()
+        mid.append(v.mean())
+        half.append(float(stats.t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / np.sqrt(len(v))))
+        pos.append(int((v > 0).sum()))
+    mid, half = np.array(mid), np.array(half)
+    ax[1].axhline(0, color=INK2, lw=0.7)
+    ax[1].errorbar(sizes, mid, yerr=half, color=BLUE, marker="o", ms=4.4, lw=0.9, elinewidth=0.7, capsize=2, zorder=3)
+    for n, m_, h_, p_ in zip(sizes, mid, half, pos):
+        ax[1].annotate(f"{p_}/25 folds", (n, m_ + h_), textcoords="offset points", xytext=(0, 4), fontsize=5.9,
+                       color=INK2, ha="center")
+    ax[1].set_xlabel("labelled guides the model is trained on")
+    ax[1].set_ylabel(f"ρ, {thin} columns − ρ, all {wide:,}\n(paired over 25 folds, 95% interval)")
+    ax[1].set_xticks(sizes)
+    ax[1].set_xticklabels([f"{n:,}" for n in sizes])
+    ax[1].set_ylim(min(mid - half) - 0.0035, max(mid + half) + 0.0045)
+    ax[1].set_xlim(sizes[0] - (sizes[-1] - sizes[0]) * 0.16, sizes[-1] + (sizes[-1] - sizes[0]) * 0.16)
+    _clean(ax[1])
+    _panel(ax[1], "b", dx=-0.28)
+    fig.tight_layout(w_pad=1.6)
+    return _save(fig, "fig7_columns")
+
+
+# ------------------------------------------------------------------ Figure 8: every model against crisprHAL 2
+
+
+def fig_models():
+    """Figure 8: Table 11, against the ceiling and as paired differences. Every model is scored on the same 15 whole-gene folds
+    (3 seeds x 5 folds), so panel (a) places each at its mean rho beside the ceiling the screen's own replicate agreement allows,
+    and panel (b) gives the mean of its per-fold difference from crisprHAL 2 at its published settings, with the 95% interval of
+    that paired difference and the folds the lead holds in. This is the figure's reason to exist: the table's three tuned arms span
+    0.0007 and their intervals overlap almost entirely, so their order in the table is not a ranking, which a column of means
+    cannot show. FACER default and tuned, BoostMEC and crisprHAL 2 are paired fold by fold through `_fold_scores`; the two library
+    arms come from the paired columns of `lgb_vs_xgb.csv`, which carries no per-fold scores."""
+    _style()
+    sc = _fold_scores()
+    lx = pd.read_csv(R / "lgb_vs_xgb.csv").set_index("model")
+    hal = sc["crisprHAL 2"]
+    # paper's labels; `key` is the row in _fold_scores, or the row of lgb_vs_xgb.csv when there are no per-fold scores
+    MODELS = [("CatBoost (tuned)", "cat167x", False), ("LightGBM (tuned)", "lgb045x", False),
+              ("Tuned FACER", "FACER tuned", True), ("Untuned FACER", "FACER default", True),
+              ("crisprHAL 2 (retrained)", "crisprHAL 2", True), ("BoostMEC (retrained)", "BoostMEC", True)]
+    mean, lead, half, ahead, n_f = {}, {}, {}, {}, {}
+    for label, key, paired in MODELS:
+        if paired:
+            v = sc[key]
+            mean[label] = float(v.mean())
+            n_f[label] = len(v)
+            if key != "crisprHAL 2":
+                dv = v - hal
+                lead[label], ahead[label] = float(dv.mean()), int((dv > 0).sum())
+                half[label] = float(stats.t.ppf(0.975, len(dv) - 1) * dv.std(ddof=1) / np.sqrt(len(dv)))
+        else:
+            mean[label] = float(lx.loc[key, "mean"])
+            n_f[label] = int(lx.loc[key, "n_folds"])
+            lead[label] = float(lx.loc[key, "lead_mean_vs_crisprhal"])
+            ahead[label] = int(lx.loc[key, "folds_ahead_vs_crisprhal"])
+            n = int(lx.loc[key, "n_paired_vs_crisprhal"])
+            half[label] = float(stats.t.ppf(0.975, n - 1) * float(lx.loc[key, "lead_sd_vs_crisprhal"]) / np.sqrt(n))
+    # the two sources must agree where they overlap, or the panels are drawn from different runs
+    for label, key in (("Tuned FACER", "FACER tuned"), ("Untuned FACER", "FACER default")):
+        assert abs(mean[label] - float(lx.loc[key, "mean"])) < 5e-4, f"{label}: _fold_scores and lgb_vs_xgb.csv disagree"
+    labels = [m[0] for m in MODELS]
+    ours = {"CatBoost (tuned)", "LightGBM (tuned)", "Tuned FACER", "Untuned FACER"}
+    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.96, 2.95), gridspec_kw=dict(width_ratios=[1, 1.08]))
+    y = np.arange(len(labels))[::-1]
+    _, _, _, rep_rho, ceil = _ceiling()
+    ax[0].barh(y, [mean[l] for l in labels], height=0.64, linewidth=0,
+               color=[BLUE if l in ours else ORANGE for l in labels])
+    for yi, l in zip(y, labels):
+        ax[0].text(mean[l] + 0.012, yi, f"{mean[l]:.4f}", va="center", fontsize=6.0, color=INK2, zorder=5,
+                   bbox=dict(facecolor="white", edgecolor="none", pad=0.6))
+    ax[0].axvline(ceil, color=GREEN, lw=0.8, ls=(0, (1.5, 2)), zorder=4)
+    ax[0].text(ceil - 0.012, len(labels) - 0.4, f"ceiling {ceil:.3f} ", fontsize=6.0, color=GREEN, va="top", ha="right")
+    ax[0].axvline(0.7, color=INK2, lw=0.8, ls=(0, (1.5, 2)), zorder=4)
+    ax[0].text(0.7 - 0.012, -0.62, "the field's 0.7", fontsize=6.0, color=INK2, va="bottom", ha="right")
+    ax[0].set_yticks(y)
+    ax[0].set_yticklabels(labels, fontsize=6.3)
+    ax[0].set_xlabel("Spearman ρ, 15 whole-gene folds")
+    ax[0].set_xlim(0, ceil * 1.1)
+    ax[0].grid(axis="x", color=GRID, lw=0.5)
+    ax[0].set_axisbelow(True)
+    _panel(ax[0], "a", dx=-0.46)
+    dl = [l for l in labels if l in lead]
+    yd = np.arange(len(dl))[::-1]
+    ax[1].barh(yd, [lead[l] for l in dl], xerr=[[half[l] for l in dl], [half[l] for l in dl]], height=0.6, linewidth=0,
+               color=[BLUE if l in ours else ORANGE for l in dl], error_kw=dict(lw=0.6, capsize=1.6, ecolor=INK2))
+    for yi, l in zip(yd, dl):
+        off = half[l] + 0.004 if lead[l] > 0 else -half[l] - 0.004
+        ax[1].text(lead[l] + off, yi, f"{ahead[l]}/{n_f[l]}", va="center", fontsize=5.9, color=INK2,
+                   ha="left" if lead[l] > 0 else "right")
+    ax[1].axvline(0, color=INK2, lw=0.7)
+    ax[1].text(0, len(dl) - 0.3, " crisprHAL 2", fontsize=6.0, color=INK2, va="top")
+    ax[1].set_yticks(yd)
+    ax[1].set_yticklabels(dl, fontsize=6.3)
+    ax[1].set_xlabel("Spearman ρ minus crisprHAL 2, paired by fold (95% interval)")
+    ax[1].set_xlim(min(lead[l] - half[l] for l in dl) - 0.026, max(lead[l] + half[l] for l in dl) + 0.016)
+    ax[1].grid(axis="x", color=GRID, lw=0.5)
+    ax[1].set_axisbelow(True)
+    _panel(ax[1], "b", dx=-0.44)
+    from matplotlib.patches import Patch
+    fig.legend(handles=[Patch(facecolor=BLUE, label="this project's representation"),
+                        Patch(facecolor=ORANGE, label="published predictor")],
+               loc="lower center", ncol=2, fontsize=6.3, handlelength=1.3, handleheight=0.9, bbox_to_anchor=(0.5, -0.015))
+    fig.tight_layout(w_pad=1.1, rect=(0, 0.055, 1, 1))
+    return _save(fig, "fig8_models")
 
 def _median_ci(v, n_boot=2000, seed=0):
     """Median and a 95% bootstrap interval over the repeats."""
@@ -454,8 +666,9 @@ def _median_ci(v, n_boot=2000, seed=0):
 
 # ---------------------------------------------------------------- Fig 7: the evaluation pipeline
 
-PAPER = ("reach", "signal", "accuracy_cost", "labels", "ceiling", "composition")
+PAPER = ("reach", "signal", "accuracy_cost", "labels", "ceiling", "composition", "families", "columns", "models")
 FIGS = {"reach": fig_reach, "signal": fig_signal, "accuracy_cost": fig_accuracy_cost, "labels": fig_labels,
+        "families": fig_families, "columns": fig_columns, "models": fig_models,
         "ceiling": fig_ceiling, "composition": fig_composition}
 
 

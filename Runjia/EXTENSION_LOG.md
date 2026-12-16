@@ -5064,3 +5064,55 @@ are undisturbed, four in the report tab and two in the appendix.
 
 What a reader is *not* told is that the published batch is reached by accumulation rather than in one step. Adding that
 would be new prose in the authors' section, so it is left to them and noted in `PAPER_EDITS.md`.
+
+## 124. Three figures for the ablations, the column count and the model comparison (16 December)
+
+On instruction, three plots were added to `sgrna/paper/figures.py`, which now draws nine figures rather than six.
+
+**`fig6_families`, Table 3 as a picture.** Each bar is one feature family added to the same 6,169-column guide-derived
+baseline under an identical 300-column selection, paired fold by fold over the standard protocol and carrying the 95%
+interval of the paired gain and the folds it holds in - the two things a column of means cannot show. The seven families
+Table 3 selects are drawn in colour and the four the appendix carries in grey, so the table's selection is visible rather
+than implied, and the grey bars make the point that the choice is not a ranking: Supercoiling (K) at +0.136 and DNA shape
+(I) at +0.117 both sit above DNA thermodynamics (D) at +0.097, which Table 3 does carry. Off-target characteristics (H) is
+the only family that is not ahead on every fold, at 7 of 15. Panel (b) splits family D by the columns it is built from:
+its flank columns alone recover 99% of the gain.
+
+**`fig7_columns`, more columns against more information.** Panel (a) is Table 2 placed at the width each arm actually
+makes. The 46 features that can be recomputed from the protospacer and PAM add 46 columns and +0.0065; the 17 that cannot
+add 17 columns and take 0.0007 off, so that arm sits below the baseline it was added to. Panel (b) asks the same question
+at fifteen times the width, from `representation_scarce.csv`: 412 portable columns against all 6,232 published ones,
+paired over 25 folds at three training sizes. The wide matrix is behind where labels are scarce (the 412 ahead on 21 of
+25 folds at 4,000 training rows) and level at the full pool (8 of 25). At no size does the wider matrix buy anything.
+
+**`fig8_models`, Table 11 against the ceiling and as paired differences.** This is the figure with the most to add,
+because every model is scored on the same 15 whole-gene folds and the table reports only means. Panel (b) gives each
+model's mean per-fold difference from crisprHAL 2 with the 95% interval of that paired difference: the three tuned arms -
+the shipped model, LightGBM and CatBoost - span 0.0007 and their intervals overlap almost entirely, so their order in the
+table is not a ranking. That restates sections 87 and 88's finding -- that the library difference disappears at an even search budget -- where a
+reader will actually meet it. BoostMEC is behind on
+15 of 15 folds and the frozen baseline ahead on 15 of 15.
+
+**What was subsumed.** `fig5_ceiling` carried a four-model bar chart of absolute rho with the ceiling line. That is the
+same comparison `fig8` makes, so it was removed from `fig5` and taken up by `fig8a`, which draws all six of Table 11
+rather than four and keeps both the ceiling and the field's 0.7. `fig5` is now the replicate-agreement panel alone, which
+is its own claim and the evidence for the line; the ceiling computation moved to a shared `_ceiling` helper so the two
+figures cannot drift apart. Nothing else was merged, and the reason is recorded in the next paragraph.
+
+**What was checked for overlap and kept.** `fig3_accuracy_cost` also plots model accuracy, but against the cost of one
+prediction and the size on disk, which no new figure carries; `figA1_composition` works *inside* family A, where
+`fig6` works between families. Neither is made redundant, so neither was touched.
+
+**Audited.** The cells of Tables 2, 3 and 11 were already pinned (report R1, `paper_numbers_D`, `paper_marks`), so what
+the new pins in `paper_numbers` cover is what the figures *derive* and print: the 99% share, the family and fold counts
+beside each bar, the two column widths, the folds-ahead at each training size, the ceiling of 0.9460, and the 0.0007 span
+of the three tuned arms. A figure recomputes from its file every time it is drawn, so it cannot drift from the source the
+way prose can; the derived quantities are what needed pinning. `fig5`'s numbers are unchanged by the refactor, which the
+redraw confirms at the same rho 0.810 and ceiling 0.946.
+
+**The audit caught a defect the refactor introduced.** Dropping `fig5` to one panel left it 3.73 in wide, which is no legal
+ACS width at all: single column is 3.33 in or less and double column starts at 4.167 in, so 3.73 falls in the gap between
+them. The width rule has been checked since the figures were first written and it failed the moment the figure changed
+shape -- `every figure is a legal ACS column width` went from 1 to 0 while the three count pins went from 6 to 9. `fig5`
+is now 3.33 in, a true single column, and reads the same. The lesson is the cheap one: the check that mattered was not
+about any number in the figure but about its geometry, and only a redraw plus the audit could have found it.
