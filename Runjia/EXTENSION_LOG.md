@@ -5267,3 +5267,49 @@ tree count, both identical, so that cell could be filled without a new measureme
 Eleven pins were added under `fig9` in `paper_numbers`, including both ratios and the peak-against-memory-seconds disagreement.
 `paper_numbers` stands at **1,585 checks, 0 mismatches** (the earlier total is not quoted here: more than this section's edits
 landed between the two runs, so the difference is not this section's).
+
+## 128. BoostMEC stays, and Table 12's row for it is marked (18 December)
+
+**The question put was whether to drop BoostMEC from the paper altogether, on the reading that it is low-cost and low-accuracy
+and so proves nothing. The premise does not hold.** At the batch of 100 that Table 12 is measured at, BoostMEC is the **slowest
+of the six models to predict** -- 3.07 ms per guide against crisprHAL 2's 1.37 and the frozen baseline's 0.0726, so 2.2 times the
+CNN and 42 times the baseline -- and the **largest of the six on disk** at 11.46 MB, above the CNN's 9.63 and the tuned model's
+10.23. Nor is it the quickest to train: the frozen baseline fits in 12.9 s against its 13.2 s. Its one cheapest title is training
+memory, 0.54 GB and 7 GB-seconds, the least of figure 9's eight arms. It was kept, on instruction.
+
+**Three reasons the row earns its place.** It is the only published *tree-ensemble* baseline in the comparison, so it is what
+separates the feature representation from the model class; with it gone, Table 11 reads as trees beating a CNN, which is not the
+claim this work makes. It is the one model whose three cost measures contradict each other, which is the paper's own case for
+reporting more than one cost column. And dropping a baseline after it loses is the one edit a reviewer is entitled to object to.
+
+**The row is marked instead, and the trouble is that every cell in it is right.** Each is a correct quotation of its file; the
+three cells are three measurements of three different things, and nothing in the caption says so. Read across, the row says
+BoostMEC trains in about the time the frozen baseline takes and is therefore cheap.
+
+* **The cells do not describe one model.** The 11.46 MB is the *released* artifact: 1,582 trees fitted on the authors' own
+  23,902 guides (`model_size.csv`, row `BoostMEC (released)`). The 13.2 s is a refit on this paper's 26,853 training guides,
+  which settles at about 908 trees (`cost_repeats_fit.csv`). A boosted ensemble's file size *is* its tree count, so the model
+  that trains in 13.2 s carries **57%** of the trees the 11.46 MB file holds. crisprHAL 2's size is also its shipped file, but a
+  CNN's parameter count is fixed by its architecture, so for that row shipped and refitted agree; for this one they cannot.
+* **The training cell is the smaller of two figures in its own file.** `cost_repeats_fit.csv` holds `BoostMEC, final fit` at
+  13.2 s and `BoostMEC, with its tree count` at **29.2 s** -- the same fit plus the ten-fold cross-validation that *fixes* the
+  tree count, which is where the 908 comes from. At 13.2 s BoostMEC trains faster than tuned FACER (25.3 s), LightGBM (21.4 s)
+  and CatBoost (19.4 s); at 29.2 s it is the slowest tree model in the table. Which figure is read decides the ranking.
+* **The column excludes featurisation for every row, which is even-handed in form and not in effect.** Featurising the 26,853
+  training guides costs 2.13 s on FACER's path and **83.5 s** on BoostMEC's, both at the per-guide rate the inference column
+  measures at a batch of 10,000. So the column omits a sixth of the frozen baseline's real cost and six times BoostMEC's.
+  Fitting from raw sequence the two are 15.1 s and 112.7 s -- **7.5 times apart**, where the row as printed implies **1.02**.
+
+**One ♄ went on the BoostMEC row of Table 12**, at the start of the model cell, as entry 28 of `PAPER_EDITS.md` records. No
+number in the row was changed, because no number in it is wrong: what is missing is a caption clause, and that is wording.
+
+**The Doc, recounted from a full read.** The report tab is **36,288 characters with five ♄** (36,286 and four before this mark)
+and the appendix **34,862 with two**, no 🜸 in either. Apart from the mark, both live tabs are byte-identical to the read taken
+earlier today in section 126, so nothing was edited from the other side while this work ran. The appendix figure does not
+reconcile with the 36,052 last recorded for it on 15 December (section 123): about 1,190 characters have left that tab since,
+before this morning's read, and the reads to hand cannot say what they were. Nothing the entries rest on moved -- `paper_marks`
+passes -- so this is recorded rather than chased.
+
+**The merged tree was audited on a scratch clone** of fork `6afafea` and shared `3bef074`, the parallel session's five commits
+included: **5,226 checks, 0 mismatches**. That is the confirming run section 127 said it owed, the four fixes of that section
+included.

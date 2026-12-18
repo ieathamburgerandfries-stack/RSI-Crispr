@@ -15,13 +15,14 @@ this side is an instruction to write a named passage, and then it goes in carryi
 inherits it, and it is an entry below until it has been. **On 15 December the authors rewrote all five**, so none is outstanding:
 what this file lists now is marks alone.
 
-The Doc carries **six ♄ and no 🜸**, recounted from a full read on 15 December (report tab 36,034 characters, appendix
-36,435). Four ♄ are in the report tab -- Table 9's first row, Table 12's first row, the sentence under that table, and the
-Discussion's cross-kingdom sentence -- and two in the appendix, on its first line and on Appendix G's file list. The seven 🜸
-that marked the reference entries came off the same day, on instruction: a single word written into a list the authors made
-does not need one. The teammate edits the Doc between sessions, so re-read both tabs before relying on an entry: one whose
-sentence no longer carries ♄ is done. As of the recount neither tab had changed since the citations went in
-(EXTENSION_LOG.md §120), so the entries below still sit where they were written. Both markers are assigned characters with glyphs, so both render: ♄ is U+2644 and 🜸 is U+1F738. The four 🜸 written
+The Doc carries **seven ♄ and no 🜸**, recounted from a full read on 18 December (report tab 36,288 characters, appendix
+34,862). Five ♄ are in the report tab -- Table 9's first row, Table 12's first row and its BoostMEC row, the sentence under that
+table, and the Discussion's cross-kingdom sentence -- and two in the appendix, on its first line and on Appendix G's file list. The
+seven 🜸 that marked the reference entries came off on 15 December, on instruction: a single word written into a list the authors
+made does not need one. The teammate edits the Doc between sessions, so re-read both tabs before relying on an entry: one whose
+sentence no longer carries ♄ is done. At this recount the two live tabs were byte-identical to the read taken earlier the same day,
+the new mark apart, so the entries below still sit where they were written; the appendix does not reconcile with the character count
+last recorded for it on 15 December, which EXTENSION_LOG.md §128 states and leaves open. Both markers are assigned characters with glyphs, so both render: ♄ is U+2644 and 🜸 is U+1F738. The four 🜸 written
 on 14 and 15 December went in as U+1F778, which is unassigned and which no font can draw, so they were invisible on the page
 until they were corrected on 15 December; a marker is worth resolving to a name before it is written into the Doc.
 
@@ -29,7 +30,7 @@ Every number here is recomputed from its stored file by `paper_marks.py`, and th
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## What is still marked in the Doc: six ♄
+## What is still marked in the Doc: seven ♄
 
 ### Entry 1 -- Table 12's first row, and the sentence under the table (two marks)
 
@@ -177,6 +178,44 @@ aligned-flank base arm gives −0.0101 for that direction, nearer the fork's fig
 
 **Suggested:** say in the caption or in F.3 which column budget the transfer row was fitted at, since on this evidence that is what
 the figure turns on.
+
+### Entry 28 -- Table 12's BoostMEC row: three cells, three different measurements (one ♄)
+
+<!-- quoted:begin -->
+> BoostMEC — 3.07 — 13.2 — 11.46
+<!-- quoted:end -->
+
+**Marked on 18 December, on instruction**, after the row was read as low-cost and low-accuracy and the question was put whether
+BoostMEC should be dropped from the paper altogether. It stays, for reasons recorded in EXTENSION_LOG.md §128, and the row is
+marked instead. **Every cell in it is a correct quotation of its file. That is the trouble:** the three are measurements of three
+different things, and nothing in the caption says so, so read across the row the model trains in about the time the frozen
+baseline takes and is therefore cheap. It is not. At the batch the table is measured at it is the slowest of the six to predict,
+2.2 times the CNN and 42 times the frozen baseline, and the largest of the six on disk.
+
+**The cells do not describe one model.** The size is the *released* artifact -- 1,582 trees fitted on the authors' own 23,902
+guides (`model_size.csv`, row `BoostMEC (released)`). The training time is a refit on this paper's 26,853 training guides, which
+settles at about 908 trees (`cost_repeats_fit.csv`). A boosted ensemble's file size *is* its tree count, so the model that trains
+in the quoted time carries **57%** of the trees the quoted file holds; the two cells cannot both be the same model. Every other
+row of the table is one configuration throughout. crisprHAL 2's size is also its shipped file, but a CNN's parameter count is
+fixed by its architecture, so there shipped and refitted agree; for a boosted ensemble they do not.
+
+**The training cell is the smaller of two figures in its own file, and the larger is the one BoostMEC's own pipeline needs.**
+`cost_repeats_fit.csv` holds `BoostMEC, final fit` at 13.2 s and `BoostMEC, with its tree count` at **29.2 s** -- the same fit plus
+the ten-fold cross-validation that *fixes* the tree count, which is where the 908 comes from. The quoted figure is the refit alone,
+so it prices a model whose one free parameter has already been chosen. At 13.2 s BoostMEC trains faster than tuned FACER, LightGBM
+and CatBoost; at 29.2 s it is the slowest tree model in the table. The ranking the row supports turns on which of two figures in
+one file is read, and the table does not say which.
+
+**The column excludes featurisation for every row, which is even-handed in form and not in effect.** Featurising the 26,853
+training guides costs 2.13 s on FACER's path and **83.5 s** on BoostMEC's, both at the per-guide rate the inference column itself
+measures at a batch of 10,000. So the column leaves out a sixth of the frozen baseline's real cost and six times BoostMEC's.
+Fitting from raw sequence the two are 15.1 s and 112.7 s, **7.5 times apart**, where the row as printed implies **1.02**. The
+inference cell, by contrast, is end-to-end on both paths, featurisation included, which is why that cell is the honest one.
+
+**Suggested:** no number in the row needs changing. What is missing is a caption clause saying which BoostMEC each column
+describes and that the training column is fit-only for every model. Which of the two training figures belongs in the cell is the
+authors' to decide, and so is whether to say in the text that the slowest predictor and the largest file in the table are this row:
+left as it stands, the table invites exactly the reading that prompted the mark.
 
 ## Table 9 -- the Family A rows now carry intervals
 

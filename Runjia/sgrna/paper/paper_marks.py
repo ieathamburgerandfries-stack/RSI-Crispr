@@ -22,8 +22,8 @@ and name the entry of Part 2 they belong to.
 
 `PAPER_EDITS.md` lists only what is still outstanding, so most labels here no longer have an entry beside them: an entry leaves that file
 once its sentence has been corrected, and its checks stay here so the figures it rested on remain audited. The labels that still back an open
-entry are `[1]`, `[19]`, `[26]` and `[27]`. Five entries are open, carrying six ♄ -- four in the report tab and two in the appendix -- and
-no 🜸 at all, recounted from a full read of the Doc on 15 December, after the authors rewrote all five written-from-here passages that day,
+entry are `[1]`, `[19]`, `[26]`, `[27]` and `[28]`. Six entries are open, carrying seven ♄ -- five in the report tab and two in the appendix -- and
+no 🜸 at all, recounted from a full read of the Doc on 18 December, after the authors rewrote all five written-from-here passages that day,
 after Table 9's first row was marked, and after the seven marks on the new reference entries were taken off again;
 the one without a label of its own is 11, whose figures are the kingdom-transfer ones pinned under `[16]` and, since 15 December, `[27]`. Every other label pins a figure whose sentence is now right, which is a reason to keep checking it, not to
 stop. Entry 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A` rather than here, and the lowest flank-GC decile,
@@ -285,6 +285,47 @@ def run(chk) -> None:
                 chk(P + "[27]     human guides", float(_af.loc["base", "n_human"]), 16490, 0)
                 chk(P + "[27]   the quoted row tests on this many more human guides",
                     float(_ckj["n_human"] - _af.loc["base", "n_human"]), 931, 0)
+
+    # [28] Table 12's BoostMEC row. Each of its three cells quotes its file correctly, so nothing here re-checks the cells
+    # themselves (`paper_numbers_D` pins the fit under [D15] and the size under its SIZE table). What is pinned is the entry's
+    # claim that the three are not one measurement: the released artifact and the timed refit are different models, the quoted
+    # fit time is the smaller of two in one file, and the column's uniform exclusion of featurisation is not uniform in effect.
+    _inf28 = pd.read_csv(OUT / "cost_repeats_inference.csv")
+    _fit28 = pd.read_csv(OUT / "cost_repeats_fit.csv")
+    _sz28 = pd.read_csv(OUT / "model_size.csv").set_index("model")
+    _ms = lambda m, b: float(_inf28[(_inf28.model == m) & (_inf28.batch == b)].ms_per_guide.median())
+    _wall = lambda m: float(_fit28[_fit28.model == m].wall_seconds.median())
+    # the six models the table compares (its other two rows are the pre-filter arms of two of them)
+    _SIX_INF = ("FACER default", "FACER tuned", "LightGBM (lgb045x)", "CatBoost (cat167x)", "crisprHAL 2", "BoostMEC")
+    _SIX_SZ = ("FACER default", "FACER tuned", "LightGBM (lgb045x)", "CatBoost (cat167x)", "crisprHAL 2", "BoostMEC (released)")
+    chk(P + "[28] BoostMEC is the slowest of the six to predict at the table's batch of 100 (1 = yes)",
+        float(max(_SIX_INF, key=lambda m: _ms(m, 100)) == "BoostMEC"), 1, 0)
+    chk(P + "[28]   times crisprHAL 2", _ms("BoostMEC", 100) / _ms("crisprHAL 2", 100), 2.2, 1)
+    chk(P + "[28]   times the frozen baseline", _ms("BoostMEC", 100) / _ms("FACER default", 100), 42, 0)
+    chk(P + "[28] BoostMEC is the largest of the six on disk (1 = yes)",
+        float(max(_SIX_SZ, key=lambda m: float(_sz28.loc[m, "bytes_file"])) == "BoostMEC (released)"), 1, 0)
+    # the released artifact against the model that was timed: different data, different tree count, so different file size
+    chk(P + "[28] the released artifact: trees", float(_sz28.loc["BoostMEC (released)", "trees"]), 1582, 0)
+    chk(P + "[28]   guides it was fitted on", float(_sz28.loc["BoostMEC (released)", "n_train"]), 23902, 0)
+    chk(P + "[28] the refit the table times: trees", float(_fit28[_fit28.model == "BoostMEC, final fit"].trees.median()), 908, 0)
+    chk(P + "[28]   guides it was fitted on", float(_fit28[_fit28.model == "BoostMEC, final fit"].n_train.median()), 26853, 0)
+    chk(P + "[28]   percent of the released artifact's trees",
+        100 * float(_fit28[_fit28.model == "BoostMEC, final fit"].trees.median()) / float(_sz28.loc["BoostMEC (released)", "trees"]), 57, 0)
+    # the two fit figures in one file: the same tree count, the larger one including the ten-fold search that fixes it
+    chk(P + "[28] the quoted fit alone, s", _wall("BoostMEC, final fit"), 13.2, 1)
+    chk(P + "[28]   with the ten-fold cross-validation that fixes the tree count, s", _wall("BoostMEC, with its tree count"), 29.2, 1)
+    chk(P + "[28]   both rows carry the same tree count (1 = yes)",
+        float(_fit28[_fit28.model == "BoostMEC, final fit"].trees.median()
+              == _fit28[_fit28.model == "BoostMEC, with its tree count"].trees.median()), 1, 0)
+    # what the column leaves out, at the per-guide rate the inference column measures at its largest batch
+    _feat28 = lambda m: 26853 * _ms(m, 10000) / 1000
+    chk(P + "[28] featurising the 26,853 training guides, FACER's path, s", _feat28("FACER default"), 2.13, 2)
+    chk(P + "[28]   BoostMEC's path, s", _feat28("BoostMEC"), 83.5, 1)
+    chk(P + "[28] fitting from raw sequence, the frozen baseline, s", _feat28("FACER default") + _wall("FACER default"), 15.1, 1)
+    chk(P + "[28]   BoostMEC, with its own tree count, s", _feat28("BoostMEC") + _wall("BoostMEC, with its tree count"), 112.7, 1)
+    chk(P + "[28]   times apart that way", (_feat28("BoostMEC") + _wall("BoostMEC, with its tree count"))
+        / (_feat28("FACER default") + _wall("FACER default")), 7.5, 1)
+    chk(P + "[28]   times apart as the row prints them", _wall("BoostMEC, final fit") / _wall("FACER default"), 1.02, 2)
 
     # [human+A] The appendix quotes the human baseline + A arm twice, and on 15 December the standard-protocol one was chosen
     # on instruction. F.5.3's anchor and Table S19 are the teammate's one-seed five-fold ladder, which the fork's own re-run of
