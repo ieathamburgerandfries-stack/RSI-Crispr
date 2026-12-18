@@ -46,8 +46,8 @@ Within a group the order is alphabetical.
 | [Appendix C0 — Reproducibility: versions, seeds and protocol](#appendix-c0--reproducibility-versions-seeds-and-protocol) | 5 | 24 |  | 5 |  |
 | [interpretability readings](#interpretability-readings-hal_-made-in-the-tensorflow-environment-facer_-here-both-read-back-by-interpretvs_crisprhal_interpretpy) | 35 | 6,316 | 1 |  | 34 |
 | [documents](#documents) | 1 | 48 |  |  |  |
-| [figures](#figures) | 23 | 3,155 |  |  |  |
-| [not placed in a section](#not-placed-in-a-section-kept-by-decision-see-code_mapmd-what-looks-removable-and-is-kept) | 40 | 519 | 4 | 13 | 23 |
+| [figures](#figures) | 23 | 3,213 |  |  |  |
+| [not placed in a section](#not-placed-in-a-section-kept-by-decision-see-code_mapmd-what-looks-removable-and-is-kept) | 40 | 1,303 | 4 | 13 | 23 |
 | [re-derived result files](#re-derived-result-files-kept-as-evidence-they-can-be-rebuilt) | 12 | 6 |  | 12 |  |
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
@@ -601,8 +601,8 @@ Within a group the order is alphabetical.
 | `figures/fig7_columns.png` | 263.1 | figure | — |  |
 | `figures/fig8_models.pdf` | 26.2 | figure | — |  |
 | `figures/fig8_models.png` | 266.1 | figure | — |  |
-| `figures/fig9_memory.pdf` | 25.8 | figure | — |  |
-| `figures/fig9_memory.png` | 289.3 | figure | — |  |
+| `figures/fig9_memory.pdf` | 30.0 | figure | — |  |
+| `figures/fig9_memory.png` | 343.3 | figure | — |  |
 | `figures/figA1_composition.pdf` | 12.7 | figure | — |  |
 | `figures/figA1_composition.png` | 142.0 | figure | — |  |
 | `figures/fig_hook.pdf` | 27.3 | figure | — |  |
@@ -616,9 +616,9 @@ Within a group the order is alphabetical.
 | `boostmec_shipped_image.txt` | 0.4 | receipt | — |  |
 | `cost_repeats_plan.txt` | 0.8 | cited | — |  |
 | `cost_trace.png` | 86.1 | cited | — |  |
-| `cost_trace_models.csv` | 328.1 | cited | — | config, rep, t_s, rss_gb, cpu_s, stage |
+| `cost_trace_models.csv` | 1112.1 | cited | — | config, rep, t_s, rss_gb, cpu_s, stage |
 | `cost_trace_models.png` | 73.4 | cited | — |  |
-| `cost_trace_summary_models.csv` | 0.6 | cited | — | config, wall_s, peak_gb, cpu_s, samples, gb_seconds, cpu_per_wall … |
+| `cost_trace_summary_models.csv` | 0.7 | cited | — | config, wall_s, peak_gb, cpu_s, samples, gb_seconds, cpu_per_wall … |
 | `crisprhal_wide_window_f2.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f3.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f4.csv` | 0.2 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
