@@ -5178,3 +5178,40 @@ else needed changing, and two things that look like they do must not: `PROGRESS_
 ("Feature sets and data sources") and `CODE_MAP.md` points at its Appendix C0, neither of which is the paper's appendix;
 a blind replacement would have corrupted both. `Draft 1 of Report sent to prof` keeps the old wording because it records
 what was sent.
+
+## 126. Table 9's first row names its own source now, and the comparison it sits in is only half fair (18 December)
+
+Appendix G's provenance list said `Table 9, bidirectional transfer: family_a_kingdom_transfer.csv (F.4).` On instruction the
+cited document was changed, and reading the files first turned one wrong name into three wrong things in a nine-word clause:
+
+* **The file named has no intervals.** `family_a_kingdom_transfer.csv` holds four arms and one point estimate each; every cell of
+  Table 9 carries a 95% interval. The file that holds the intervals is `family_a_kingdom_transfer_bootstrap_ci.csv`, published by
+  the teammate on 15 December, and section 117 is where the three Family A rows were filled in from it. A pin for exactly this
+  already existed under `[17]` -- *columns in it that carry an interval of any kind: 0* -- so the list was contradicted by the
+  audit before it was contradicted by this edit.
+* **The first row is not in either of those files.** It is `cross_kingdom_bootstrap.json`, which `paper_marks` has pinned under
+  `[27]` since 15 December, to three decimals in both directions.
+* **The section pointer was wrong.** F.4 is the GC mismatch autopsy; the bidirectional transfer is F.3.
+
+The line now reads `cross_kingdom_bootstrap.json for the guide-derived baseline, family_a_kingdom_transfer_bootstrap_ci.csv for
+the Family A rows (F.3).` -- the one-file-per-row-group form the same list already used for Table 11, so nothing new was written,
+only re-pointed. The ♄ on the human → *E. coli* cell stays: naming the split makes it visible, not settled.
+
+**Is the comparison still fair, the rows being different fits?** Not in both directions, and the two files answer this themselves
+because they share an arm. The guide-derived baseline appears in each:
+
+| direction | the row the paper quotes (json) | the same arm in the Family A rows' file | difference |
+|---|---|---|---|
+| *E. coli* → human | −0.0479 [−0.0625, −0.0326] | −0.0489 [−0.0640, −0.0341] | 0.0010, intervals almost coincide |
+| human → *E. coli* | −0.0555 [−0.0730, −0.0380] | −0.0101 [−0.0261, +0.0066] | 0.0454, **intervals do not overlap** |
+
+The supports differ too: 6,216 shared columns, 13,880 *E. coli* and 17,421 human guides behind the quoted row, against 6,169,
+13,877 and 16,490 behind the rest -- the quoted row tests on **931 more human guides**. So in the *E. coli* → human direction it
+makes no difference which file the cell is read from, and mixing is harmless. In the human → *E. coli* direction the table is read
+down the column as one experiment -- a negative baseline that Family A turns positive -- and the baseline measured on the same
+rows as the Family A arms is −0.010 with an interval containing zero, not −0.056. The rescue is then from zero, not from a
+negative, and the Discussion's "both transfer directions produced negative correlations" rests on the quoted figure alone.
+
+Nine pins were added rather than left as prose: that the two intervals fail to overlap in one direction and do overlap in the
+other, the three support counts behind each fit, and the 931-guide gap. `paper_marks` 325 → **334 checks, 0 mismatches**. The
+points, the interval ends and the two differences (0.0010 and −0.0454) were already pinned on 15 December and were not touched.

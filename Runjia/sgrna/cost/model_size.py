@@ -9,6 +9,7 @@ counted from its released Keras file (parameters) and the file on disk; each fil
 XGBoost's binary one and Keras' zip can be compared on the bytes that carry information.
 
     OMP_NUM_THREADS=2 ./run_ext.sh sgrna.cost.model_size                    # FACER, main environment
+    OMP_NUM_THREADS=2 ./run_ext.sh sgrna.cost.model_size facer --prefilter 2000   # the two FACER models on the variance pre-filter's columns
     .venv-crisprhal/bin/python -m sgrna.cost.model_size hal               # crisprHAL 2, TensorFlow environment
     ./run_ext.sh sgrna.cost.model_size complexity                          # the default model fitted on the whole cohort: how much of it is used
 
@@ -46,10 +47,13 @@ Run:
     PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.model_size hal       # crisprHAL 2, TensorFlow interpreter (as `cost_chain.sh` runs it)
     ./run_ext.sh sgrna.cost.model_size complexity                                         # the default model on the whole cohort
 
-Flags: none; the first command-line word selects the part:
+Flags: `--prefilter N` (`facer` only, see below); otherwise none -- the first command-line word selects the part:
     facer              (default) FACER's default (`champion`) and tuned (`d099x`) models fitted on the training part of the first fold of a five-fold split
                         with seed 41, then counted: trees, nodes, leaves, inner nodes, columns used and offered, maximum depth, and the bytes of the saved XGBoost file (UBJ),
-                        its JSON form and the gzipped UBJ; replaces those two rows of `model_size.csv`
+                        its JSON form and the gzipped UBJ; replaces those two rows of `model_size.csv`.
+                        `--prefilter N` selects the columns through `top_columns`' label-free variance pre-filter to N columns instead, sizes only the two
+                        FACER models and writes them as `<model>, varN selector`, beside the unfiltered rows rather than replacing them. The fitted model
+                        differs because the columns differ, which is the whole reason this is measured and not assumed (section 126)
     hal                 crisprHAL 2's released Keras file `WT-SPCAS9.keras`: parameter count, bytes and gzipped bytes; replaces its row of `model_size.csv`
     complexity          the champion model fitted on the whole cohort (base + family A, 300 columns selected): trees, leaves, internal nodes, parameter counts
                         with and without structure, how many columns it ever splits on, how many carry half the gain, the share of the top ten, with crisprHAL 2's parameter
@@ -76,7 +80,8 @@ import pandas as pd
 HERE = Path(__file__).resolve()
 RUNJIA = HERE.parents[2]
 ROOT = HERE.parents[3]
-OUTF = Path(os.environ.get("EXT_OUT") or RUNJIA / "results") / "model_size.csv"
+from . import OUT as _OUT                                                # the package's one output folder
+OUTF = _OUT / "model_size.csv"
 COMPLEXITY_OUT = OUTF.parent / "complexity.json"
 HAL_PARAMS = {"WT-SpCas9": 790_533, "eSpCas9": 823_301, "layers": 37}
 
@@ -99,10 +104,17 @@ def facer() -> None:
     tr, va = next(iter(KFold(5, shuffle=True, random_state=41).split(np.arange(len(y)))))
     Xtr, ytr = X[tr], y[tr]
     Atr, _ = _impute(Xtr, Xtr[:1])
-    top = top_columns(Atr, ytr, 41, 900)
+    pf = None                                   # --prefilter N: size the model the variance pre-filter's columns give
+    if "--prefilter" in sys.argv:
+        pf = int(sys.argv[sys.argv.index("--prefilter") + 1])
+    top = top_columns(Atr, ytr, 41, 900, prefilter=pf)
+    suffix = "" if pf is None else f", var{pf} selector"
     rows = []
-    for lab, member in (("FACER default", "champion"), ("FACER tuned", "d099x"),
-                        ("LightGBM (lgb045x)", "lgb045x"), ("CatBoost (cat167x)", "cat167x")):
+    members = (("FACER default", "champion"), ("FACER tuned", "d099x"))  if pf is not None else (
+              ("FACER default", "champion"), ("FACER tuned", "d099x"),
+              ("LightGBM (lgb045x)", "lgb045x"), ("CatBoost (cat167x)", "cat167x"))
+    for lab, member in members:
+        lab = lab + suffix
         kind, name, k, cfg = member_specs([member])[0]
         cfg = dict(cfg, n_estimators=k)
         cols = top[:int(cfg["nf"])]

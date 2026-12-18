@@ -123,7 +123,31 @@ unwritten rather than extended, because a source list is still wording.
 tuned arms are within 0.0007 of each other and that neither library difference is significant -- otherwise a reader will take
 0.7243 over 0.7236 as CatBoost beating the model that ships.
 
-### Entry 27 -- Table 9's first row is not the file the appendix names for it (one ♄)
+### Entry 27 -- Table 9's first row is a different fit from the other three (one ♄)
+
+**The provenance line was corrected on 18 December, on instruction.** Appendix G's Table 9 entry read
+`family_a_kingdom_transfer.csv (F.4)` and now reads `cross_kingdom_bootstrap.json for the guide-derived baseline,
+family_a_kingdom_transfer_bootstrap_ci.csv for the Family A rows (F.3)` -- the per-row form the same list already uses for
+Table 11. Three things were wrong in one clause: the file named holds point estimates only, while every cell of Table 9 carries an
+interval; the first row does not come from that file at all; and the section pointer named F.4, the GC autopsy, where the
+bidirectional transfer is F.3. The names now match what `paper_marks.py` has pinned since 15 December. **The ♄ stays**, because
+renaming the source makes the split visible without settling it, and the caption sentence that option asks for is the authors' to
+write.
+
+**Is the comparison still fair, the rows being different fits? In one direction, yes; in the other, no.** The two files
+share an arm -- the guide-derived baseline -- so they can be compared directly, and they do not agree equally in the two
+directions. *E. coli* → human: −0.0479 [−0.0625, −0.0326] against −0.0489 [−0.0640, −0.0341], a difference of 0.0010, so which file
+that cell is read from changes nothing. Human → *E. coli*: −0.0555 [−0.0730, −0.0380] against −0.0101 [−0.0261, +0.0066] -- **the
+two intervals do not overlap**, the upper end of the first falling below the lower end of the second. The supports differ too:
+6,216 shared columns, 13,880 *E. coli* and 17,421 human guides for the first row, against 6,169, 13,877 and 16,490 for the rest, so
+the human test set is 931 guides larger in the row that is quoted.
+
+What that costs the table is specific. The four rows are read down a column as one experiment -- a negative baseline that
+Family A turns positive -- and that reading needs the baseline and the Family A arms to be one fit. In the human → *E. coli*
+direction they are not: against the baseline from the same file as the Family A rows, the starting point is −0.010 with an
+interval that contains zero, not −0.056. The rescue is then from zero rather than from a negative, which is a weaker claim than the
+table makes, and the Discussion sentence "both transfer directions produced negative correlations" rests on the quoted figure
+alone. In the *E. coli* → human direction the mixing is harmless.
 
 **Marked on 15 December, in the human → *E. coli* cell.** The row the paper gives is `cross_kingdom_bootstrap.json` to three
 decimals in both directions. Appendix F.3 names `family_a_kingdom_transfer.csv` for Table 9's rows, and that file's base arm --
@@ -132,10 +156,11 @@ bootstrapped by the teammate on 15 December -- gives −0.0101 [−0.0261, +0.00
 reach above zero and the one the paper quotes does not. The *E. coli* → human cell is left unmarked, because there the two fits
 differ by +0.0010, which is a rounding difference.
 
-**The decision is the authors'**, which is why the cell is marked and not changed: either the row is refitted from the file F.3
-names, so that all four rows of the table come from one pipeline, or F.3 is corrected to name the bootstrap the row actually comes
-from and the caption says the first row is a different fit from the other three. The Discussion sentence "both transfer directions
-produced negative correlations" rests on this cell and does not survive the first option.
+**The decision is still the authors'**, which is why the cell is marked and not changed. Half of the second option has now been
+taken -- the list names the bootstrap the row actually comes from -- and the other half, a caption saying the first row is a
+different fit from the other three, is wording and was left. The remaining choice is whether to refit the row from the file the
+Family A rows use, so that all four come from one pipeline, or to keep it and say so in the caption. The Discussion sentence
+"both transfer directions produced negative correlations" rests on this cell and does not survive the first option.
 
 The evidence, as far as it can be traced. The fork's own bootstrap of what should be the same two transfers --
 same 6,216 shared columns, same row counts, also 2,000 resamples -- agrees on one direction and not the other: *E. coli* → human

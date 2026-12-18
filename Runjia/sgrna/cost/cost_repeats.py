@@ -90,7 +90,7 @@ import pandas as pd
 HERE = Path(__file__).resolve()
 RUNJIA = HERE.parents[2]
 ROOT = HERE.parents[3]
-RESULTS = Path(os.environ.get("EXT_OUT") or RUNJIA / "results")          # EXT_OUT as in model_size.py, so a scratch run never touches the tracked files
+from . import OUT as RESULTS                                             # the package's one output folder, so a scratch run never touches the tracked files
 INF = RESULTS / "cost_repeats_inference.csv"
 FIT = RESULTS / "cost_repeats_fit.csv"
 REPS = {1: 300, 100: 60, 10_000: 15}

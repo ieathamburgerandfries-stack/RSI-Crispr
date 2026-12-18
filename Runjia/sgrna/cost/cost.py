@@ -52,7 +52,8 @@ Reads:   for `cpu`, `memory` and `netcost`: data/interim/expanded_X.npy, expande
 Writes:  cost_cpu_seconds.csv (`cpu`), cost_flops.csv (`flops`), cost_panel.csv (`panel`), memory_comparison.csv and memory_comparison_runs.csv (one row per
          configuration, and one per repetition; `memory`), cost_trace.csv (one row per sample: config, rep, t_s, rss_gb, cpu_s, stage), cost_trace_summary.csv
          (one row per configuration: wall_s, peak_gb, cpu_s, gb_seconds, cpu_per_wall and the seconds spent in each stage) and cost_trace.png (`trace`),
-         and net_cost.csv (`netcost`), in `config.RESULTS` (the project root's results/ folder, not `EXT_OUT`);
+         and net_cost.csv (`netcost`), in the package's `OUT` (`EXT_OUT`, as everywhere else; until 18 December this module
+         alone wrote to `config.RESULTS`, so its files landed beside the main tree and had to be copied into the fork by hand);
          data/interim/bench_reduced_X.npy and bench_reduced_meta.json when they do not exist
 """
 
@@ -71,10 +72,12 @@ import pandas as pd
 
 from .. import config
 
-OUT_CPU = config.RESULTS / "cost_cpu_seconds.csv"
-OUT_FLOPS = config.RESULTS / "cost_flops.csv"
-OUT_MEMORY = config.RESULTS / "memory_comparison.csv"
-OUT_NETCOST = config.RESULTS / "net_cost.csv"
+from . import OUT                                           # the package's one output folder: EXT_OUT, else the fork's results/
+
+OUT_CPU = OUT / "cost_cpu_seconds.csv"
+OUT_FLOPS = OUT / "cost_flops.csv"
+OUT_MEMORY = OUT / "memory_comparison.csv"
+OUT_NETCOST = OUT / "net_cost.csv"
 
 PACKAGE_PARENT = Path(__file__).resolve().parents[2]       # the folder that holds `sgrna/`: where the children import the pipeline from
 
@@ -422,7 +425,7 @@ def panel(verbose: bool = True) -> pd.DataFrame:
     base = df.loc[df["model"] == "crisprHAL 2, published"]
     for col in ("train_flops", "bytes_moved", "cpu_seconds", "wall_seconds"):
         df[f"ratio_{col}"] = (base[col].iloc[0] / df[col]).round(1)
-    df.to_csv(config.RESULTS / "cost_panel.csv", index=False)
+    df.to_csv(OUT / "cost_panel.csv", index=False)
     if verbose:
         show = ["model", "train_flops", "bytes_moved", "flops_per_byte",
                 "cpu_seconds", "wall_seconds", "peak_gb", "cpu_per_wall"]
@@ -522,6 +525,109 @@ emit(config={label!r}, columns=int(X.shape[1]),
      select_s=select_s, rho=round(rho, 4))
 """
 
+# ---------------------------------------------------------------------------------------------------- Table 12's models
+# The memory-and-time curve of each model the paper's efficiency table names, through the same path the table's own
+# training-time column is measured on (`cost_repeats.fit`: the curated matrix, the training part of fold 1 of a
+# five-fold split with seed 41, selection inside it). The stages are marked the same way as `MEMORY_CASES`, so the two
+# sets of curves can be read on one axis. crisprHAL 2 needs the TensorFlow interpreter and BoostMEC its own features,
+# so each is a case of its own.
+
+_MODEL_FIT = """
+mark("load")
+import numpy as np
+from sklearn.model_selection import KFold
+from sgrna.harness.curated import load_base, load_block
+from sgrna.harness.run_ablation import _impute, top_columns
+from sgrna.compare.vs_crisprhal import member_specs
+from sgrna.tuning import mix_ecoli as M
+X, y, names, protos = load_base()
+A, _ = load_block("a_flank", protos)
+X = np.hstack([X, A]).astype(np.float32)
+tr, va = next(iter(KFold(5, shuffle=True, random_state=41).split(np.arange(len(y)))))
+X_tr, y_tr, X_te = X[tr], y[tr], X[va][:10]
+mark("impute")
+Aimp, Bimp = _impute(X_tr, X_te)
+mark("select")
+top = top_columns(Aimp, y_tr, 41, 900, prefilter={prefilter})
+mark("fit")
+kind, name, k, cfg = member_specs([{member!r}])[0]
+cfg = dict(cfg)
+if kind in ("xgb", "lgb", "cat"):
+    cfg["n_estimators"] = k
+Xa, Xb = M.columns(cfg, top, X_tr, X_te, kind)
+M.fit_predict(kind, cfg, Xa, y_tr, Xb, 41, (k,) if kind in ("xgb", "lgb", "cat") else None)
+emit(config={label!r})
+"""
+
+# BoostMEC is fitted at the tree count its released model actually carries, read from `boostmec_released.csv`, not at
+# `TREE_LIMIT`. Fitting to the 7,000-tree cap takes 193 s against 13 s and is not the model anyone ships -- the first
+# version of this case did exactly that and is the reason the number is read from the file rather than named here.
+_BOOSTMEC_FIT = """
+mark("load")
+import numpy as np, os, pandas as pd
+from sklearn.model_selection import KFold
+from sgrna.compare import boostmec as B
+from sgrna.cost import OUT as _OUT
+n_trees = int(pd.read_csv(_OUT / "boostmec_released.csv").trees.median())
+F, y, protos, ms = B.build()
+tr, _ = next(iter(KFold(5, shuffle=True, random_state=41).split(np.arange(len(y)))))
+mark("fit")
+B._fit(F[tr], y[tr], B.HYPERPARAMETERS, n_trees, 41, threads=os.cpu_count())
+emit(config="BoostMEC", trees=n_trees)
+"""
+
+# crisprHAL 2 trains in the TensorFlow environment, so this case is reachable only from that interpreter
+# (`PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost --what models --only "crisprHAL 2"`).
+# The body is `cost_repeats.hal_fit`'s, so the curve belongs to the same fit the efficiency table times.
+_HAL_FIT = """
+mark("load")
+import os, json as _json
+import numpy as np, pandas as pd
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
+import tensorflow as tf
+from sklearn.model_selection import KFold
+from sgrna import config as _cfg
+hal_dir = _cfg.ROOT / "external_data" / "crisprHAL"
+sys.path.insert(0, str(hal_dir))
+_cwd = os.getcwd(); os.chdir(hal_dir)
+from models import models, modelVersionDefaultEpochs
+from processing import processing
+from sgrna.compare.crisprhal_runs import build_hal
+proc = processing()
+os.chdir(_cwd)
+epochs = modelVersionDefaultEpochs["WT-SPCAS9"]
+meta = _json.loads((_cfg.ROOT / "data" / "interim" / "expanded_meta.json").read_text())
+protos, y = np.asarray(meta["protospacers"]), np.asarray(meta["y"], dtype=float)
+up = 189
+def rd(split):
+    d = pd.read_csv(hal_dir / "data" / f"WT-SpCas9_{split}ing_data.csv", header=None, names=["seq", "y"])
+    d["protospacer"] = d["seq"].str[up:up + 20]
+    return d
+hal = pd.concat([rd("train"), rd("test")]).drop_duplicates("protospacer")
+seqs = hal.set_index("protospacer")["seq"].reindex(protos).to_numpy()
+tr, _ = next(iter(KFold(5, shuffle=True, random_state=41).split(seqs)))
+mark("impute")
+X = proc.onehotencode(seqs[tr])
+mark("fit")
+tf.keras.backend.clear_session()
+tf.keras.utils.set_random_seed(41)
+m = build_hal(models, "WT-SPCAS9", summary=False)
+m.train(X, y[tr], epochs=epochs, batch_size=1024, verbose=0)
+emit(config="crisprHAL 2")
+"""
+
+MODEL_CASES = [
+    ("FACER default", _MODEL_FIT.format(member="champion", label="FACER default", prefilter=None)),
+    ("FACER tuned", _MODEL_FIT.format(member="d099x", label="FACER tuned", prefilter=None)),
+    ("LightGBM (tuned)", _MODEL_FIT.format(member="lgb045x", label="LightGBM (tuned)", prefilter=None)),
+    ("CatBoost (tuned)", _MODEL_FIT.format(member="cat167x", label="CatBoost (tuned)", prefilter=None)),
+    ("FACER default, var2000 selector", _MODEL_FIT.format(member="champion", label="FACER default, var2000 selector", prefilter=2000)),
+    ("FACER tuned, var2000 selector", _MODEL_FIT.format(member="d099x", label="FACER tuned, var2000 selector", prefilter=2000)),
+    ("BoostMEC", _BOOSTMEC_FIT),
+    ("crisprHAL 2", _HAL_FIT),                 # TensorFlow interpreter only; about 17 minutes a repetition
+]
+
+
 MEMORY_CASES = [
     ("imports only (floor)", """
         import xgboost, lightgbm, sklearn, pandas
@@ -582,7 +688,7 @@ def memory(reps: int = 3, verbose: bool = True) -> pd.DataFrame:
                   reps=("peak_gb", "size"))
              .reset_index())
     agg.to_csv(OUT_MEMORY, index=False)
-    df.to_csv(config.RESULTS / "memory_comparison_runs.csv", index=False)
+    df.to_csv(OUT / "memory_comparison_runs.csv", index=False)
     return agg
 
 
@@ -590,13 +696,29 @@ def memory(reps: int = 3, verbose: bool = True) -> pd.DataFrame:
 # trace: the whole curve, and every other measure derived from it
 # --------------------------------------------------------------------------
 
-OUT_TRACE = config.RESULTS / "cost_trace.csv"
-OUT_TRACE_SUMMARY = config.RESULTS / "cost_trace_summary.csv"
-OUT_TRACE_FIG = config.RESULTS / "cost_trace.png"
+OUT_TRACE = OUT / "cost_trace.csv"
+OUT_TRACE_SUMMARY = OUT / "cost_trace_summary.csv"
+OUT_TRACE_FIG = OUT / "cost_trace.png"
+
+
+def _merge_tagged(new: pd.DataFrame, path) -> pd.DataFrame:
+    """Keep the rows of `path` whose config this run did not measure, and put the new ones in their place.
+
+    A tagged set is built one interpreter at a time -- crisprHAL 2 only trains under TensorFlow -- and `--only` runs one
+    case. Overwriting would leave the file holding whichever subset ran last, which is what happened the first time:
+    one `--only BoostMEC` run replaced the other six models' rows. Merging by config is what makes the file the union.
+    """
+    if not Path(path).exists():
+        return new
+    old = pd.read_csv(path)
+    old = old[~old["config"].isin(set(new["config"]))]
+    if old.empty:
+        return new
+    return pd.concat([old, new], ignore_index=True)[list(dict.fromkeys(list(old.columns) + list(new.columns)))]
 
 
 def trace(reps: int = 1, interval: float = 0.05, plot: bool = True,
-          verbose: bool = True) -> pd.DataFrame:
+          verbose: bool = True, cases=None, tag: str = "") -> pd.DataFrame:
     """Resident memory and cumulative CPU every `interval` seconds, per configuration.
 
     `memory` reports one number per run because `ru_maxrss` only ever rises.
@@ -614,7 +736,7 @@ def trace(reps: int = 1, interval: float = 0.05, plot: bool = True,
     and the quantity cloud memory billing actually charges for.
     """
     rows = []
-    for label, body in MEMORY_CASES:
+    for label, body in (MEMORY_CASES if cases is None else cases):
         if verbose:
             print(f"  {label} ...", flush=True)
         for rep_i in range(reps):
@@ -633,7 +755,8 @@ def trace(reps: int = 1, interval: float = 0.05, plot: bool = True,
     df = pd.DataFrame(rows)
     if df.empty:
         raise RuntimeError("no samples collected: install psutil, or raise --interval")
-    df.to_csv(OUT_TRACE, index=False)
+    df = _merge_tagged(df, OUT.joinpath(f"cost_trace{tag}.csv")) if tag else df
+    df.to_csv(OUT.joinpath(f"cost_trace{tag}.csv"), index=False)
 
     per_run = (df.groupby(["config", "rep"], sort=False)
                  .agg(wall_s=("t_s", "max"), peak_gb=("rss_gb", "max"),
@@ -649,9 +772,11 @@ def trace(reps: int = 1, interval: float = 0.05, plot: bool = True,
                  .agg(lambda x: x.max() - x.min()).unstack("stage").add_prefix("s_"))
     summary = (per_run.join(stage_s).groupby("config", sort=False).median()
                       .round(3).reset_index())
-    summary.to_csv(OUT_TRACE_SUMMARY, index=False)
+    if tag:
+        summary = _merge_tagged(summary, OUT.joinpath(f"cost_trace_summary{tag}.csv"))
+    summary.to_csv(OUT.joinpath(f"cost_trace_summary{tag}.csv"), index=False)
     if plot:
-        plot_trace(df)
+        plot_trace(df, path=OUT.joinpath(f"cost_trace{tag}.png"))
     return summary
 
 
@@ -755,7 +880,9 @@ def netcost(verbose: bool = True) -> pd.DataFrame:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--what", choices=["cpu", "flops", "panel", "memory", "trace", "netcost", "both"], default="both")
+    ap.add_argument("--what", choices=["cpu", "flops", "panel", "memory", "trace", "models", "netcost", "both"], default="both")
+    ap.add_argument("--only", default=None, help="`--what models`: semicolon-separated case labels to run instead of all of them "
+                                                 "(semicolons, because two of the labels contain a comma)")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--interval", type=float, default=0.05,
                     help="seconds between samples, --what trace")
@@ -779,6 +906,17 @@ def main(argv=None) -> int:
         print("=== resident memory and CPU against time, one fold per configuration ===")
         print(trace(reps=args.reps if args.reps > 1 else 1,
                     interval=args.interval, plot=not args.no_plot).to_string(index=False))
+    if args.what == "models":
+        cases = MODEL_CASES
+        if args.only:
+            want = {w.strip() for w in args.only.split(";")}
+            missing = want - {lab for lab, _ in MODEL_CASES}
+            if missing:
+                raise SystemExit(f"--only: no such case {sorted(missing)}; this part traces {[l for l, _ in MODEL_CASES]}")
+            cases = [c for c in MODEL_CASES if c[0] in want]
+        print("=== resident memory and CPU against time, one fit per model of the efficiency table ===")
+        print(trace(reps=args.reps if args.reps > 1 else 1, interval=args.interval,
+                    plot=not args.no_plot, cases=cases, tag="_models").to_string(index=False))
     if args.what == "netcost":
         print("=== dense net cost, all columns vs reduced ===")
         print(netcost().to_string(index=False))

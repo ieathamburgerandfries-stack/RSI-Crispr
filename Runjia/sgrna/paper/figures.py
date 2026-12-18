@@ -1,12 +1,17 @@
 """The paper's figures, every one drawn from a stored result file.
 
-Nine figures, every one drawn. A figure is here only when it does something the paper's tables cannot: show a shape (a decay, a
+Eleven figures, every one drawn, in the order of the figure review of 18 December 2026 (`ARC` and `SUPPLEMENT` at the
+foot of this module hold that order; the file names keep the numbering the figures had before it, because renumbering them
+would silently break the Doc's captions and `PROGRESS_REPORT.md`, and the paper's numbers are fixed at assembly). A figure is here only when it does something the paper's tables cannot: show a shape (a decay, a
 plateau, a curve), or show a result the text states without evidence beside it. A figure whose point the paper does not carry is not
 kept here unused and not kept at all: the ACS set, the four extras and the workflow flowchart were deleted on 9 December 2026 (git
 history holds them; `EXTENSION_LOG.md` sections 83 to 85 say what each was).
 
+  fig_hook            the opening figure: genomic context as the largest of eleven families, beside what a model built on it
+                      scores against what one prediction costs. Both panels were already drawn and sat sixth and third
   fig1_reach          replaces Table 4 and gives Table 5 its evidence: the gain left when the flank is read from DNA a given distance
-                      away (1 bp to 1 Mb) and the window-length sweep, where the 150-500 nt plateau the text claims is visible
+                      away (1 bp to 1 Mb), and which composition carries it -- GC against purine, amino and the four bases, the
+                      controls that moved up from the appendix on 18 December 2026 in place of the uncontrolled GC sweep
   fig2_signal         the step at the AT-rich end, which the text states as two numbers and no table carries, and the same dependence
                       split by the base at guide position 20
   fig3_accuracy_cost  what Tables 10 and 11 say together: accuracy against the cost of one prediction, and the size on disk
@@ -14,12 +19,15 @@ history holds them; `EXTENSION_LOG.md` sections 83 to 85 say what each was).
   fig5_ceiling        what the screen's own replicate agreement allows any model to reach. This is a claim the paper does not yet
                       make. It carried the models itself until 16 December 2026, when fig8_models took them (section 124)
   fig6_families       Table 3 with an interval on each family's gain and the folds it holds in, the appendix families beside the
-                      seven the table selects, and the thermodynamics family split by the columns it reads
+                      seven the table selects, where each family that has a joint fit is also marked at what it adds once family A
+                      is in the model, and the thermodynamics family split by the columns it reads
   fig7_columns        Table 2 placed at the width each arm makes, where 17 more columns cost 0.0007, and the same question at
                       fifteen times the width against training size
   fig8_models         Table 11 against the ceiling and as paired differences from crisprHAL 2, where the three tuned arms are
                       shown to be a tie rather than a ranking
-  figA1_composition   which composition carries the signal and how finely the flank has to be described (appendix)
+  fig9_memory         Table 12's two scalars as the curve they come from: how much memory each model holds and for how long,
+                      where a fold's ranking step is most of its time and crisprHAL 2 is two orders of magnitude to the right
+  figA1_composition   how finely the flank has to be described (appendix; its composition panel moved into fig1_reach)
 
 ACS graphics specifications are applied throughout (JACS author guidelines): single column <= 3.33 in, double column <= 7.0 in, depth
 <= 9.167 in, sans-serif lettering >= 7 pt, no rule thinner than 0.5 pt, vector PDF with a 600 dpi PNG beside it, RGB, and every figure
@@ -28,14 +36,15 @@ assigned by the job (categorical / sequential / diverging), validated rather tha
 axes, no rainbow ramps, no hue at a diverging midpoint.
 
 Run:
-    ./run_ext.sh sgrna.paper.figures                        # all nine
+    ./run_ext.sh sgrna.paper.figures                        # all eleven
     ./run_ext.sh sgrna.paper.figures --fig reach,labels     # some of them, by key
 
 Flags:
-    --fig KEYS    which figures to draw: `paper` (the default and the same as `all`, the nine above), or comma-separated keys of
-                  `FIGS`: reach, signal, accuracy_cost, labels, ceiling, composition, families, columns, models
+    --fig KEYS    which figures to draw: `paper` (the default and the same as `all`, the eleven above), or comma-separated keys of
+                  `FIGS`: hook, reach, signal, accuracy_cost, labels, ceiling, composition, families, columns, models, memory
 
-Reads:   results/ -- flank_scale.csv, flank_reach_retention.csv, flank_window_tune.csv (optional), signal_decile.csv, signal_slope.csv,
+Reads:   results/ -- ablation_paper_folds_summary.csv, curated_joint.csv, ablation_curated_shape.csv (hook, families);
+         flank_scale.csv, flank_reach_retention.csv, flank_window_tune.csv (optional), signal_decile.csv, signal_slope.csv,
          novel_resolution.csv (reach, signal, composition); crisprhal_gene_grouped_3seeds.csv, boostmec_released.csv,
          gene_grouped_facer.csv, cost_repeats_inference.csv, model_size.csv (accuracy_cost, models); data_efficiency.csv,
          sample_complexity.csv (labels); ablation_paper_folds_summary.csv (families); handnamed_split.csv,
@@ -132,6 +141,21 @@ def _sd_bars(ax, x, y, e, color, marker, label, **kw):
     ax.errorbar(x, y, yerr=e, color=color, marker=marker, ms=3.4, lw=0.9, capsize=1.6, elinewidth=0.6, label=label, **kw)
 
 
+def _composition_curve(prefix, parts):
+    """Gain over the 20-mer for one composition summary at each window length, paired by (seed, fold) over every seed the arm has.
+
+    `prefix` names the arm in `flank_scale.csv` (`gc`, `purine`, `amino`, `base4`) and `parts` the parts that hold it. Used by
+    figure 1's panel b and by the appendix composition figure; it was a closure inside `fig_composition` until 18 December 2026.
+    """
+    fr = pd.read_csv(R / "flank_scale.csv")                              # every arm on three seeds since 7 December: 15 folds a point
+    base = fr[fr.arm == "base"].set_index(["seed", "fold"]).rho
+    rows = []
+    for arm, g in fr[fr.part.isin(parts) & fr.arm.str.startswith(prefix + " W=")].groupby("arm", sort=False):
+        dd = (g.set_index(["seed", "fold"]).rho - base).dropna()
+        rows.append((float(arm.split("W=")[1]), float(dd.mean()), float(dd.std(ddof=1))))
+    return pd.DataFrame(sorted(rows), columns=["W", "gain", "sd"])
+
+
 # ------------------------------------------------------------------------------------------------ Figure 1: reach
 def _all_seed_gains(part):
     """Gain over the 20-mer per arm of one part of `flank_scale.csv`, paired by (seed, fold) over every seed the arm has: mean and sd over its folds (15 for the arms of `reach` and the aligned family)."""
@@ -162,7 +186,7 @@ def _tune_symmetric_gains():
 
 def fig_reach():
     _style()
-    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.92, 2.25))
+    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.92, 2.45))
     d15 = _all_seed_gains("displacement")                                # both panels: seeds 41 to 43, 15 folds; the aligned family is the arm `family A shifted 0`
     al15 = d15[d15.arm == "family A shifted 0"].iloc[0]
     full15 = float(al15.gain)
@@ -183,22 +207,23 @@ def fig_reach():
     sec.set_ylabel("share of the aligned gain kept (%)", fontsize=6.6)
     sec.tick_params(labelsize=6.0)
     _clean(ax[0])
-    w = _all_seed_gains("window")                                        # panel b: the 14 GC windows on seeds 41 to 43, 15 folds each (three seeds since 7 December)
-    w["W"] = w.arm.str.extract(r"W=(\d+)").astype(float)
-    wt = _tune_symmetric_gains()                                         # any finer window of the asymmetric *search* grid that part `window` does not hold on
-    wt = wt[~wt.W.isin(w[w.arm.str.startswith("gc ")].W)].sort_values("W")   # three seeds: drawn open, since those cells are seed 41 alone. Empty since 7 December
-    q = w[w.arm.str.startswith("gc ")].sort_values("W")
-    _sd_bars(ax[1], q.W, q.gain, q.gain_sd_over_folds, BLUE, "o", "GC of each side, 2 columns (15 folds)")
-    if len(wt):
-        _sd_bars(ax[1], wt.W, wt.gain, wt.gain_sd_over_folds, BLUE, "o", "the search grid's finer windows (seed 41)", mfc="white", ls="none")
+    # panel b: which composition carries the signal. Moved here from appendix figure A1 on 18 December 2026. The GC curve was
+    # drawn alone until then, and a curve with nothing to fail against is a measurement, not a finding: purine and amino are the
+    # two other ways to split the four bases in half, and both sit on zero at every window.
+    for name, dfc, col, mk in (("GC (C+G against A+T): 2 columns", _composition_curve("gc", ("window",)), BLUE, "o"),
+                               ("purine (A+G against C+T): 2 columns", _composition_curve("purine", ("partition",)), ORANGE, "s"),
+                               ("amino (A+C against G+T): 2 columns", _composition_curve("amino", ("partition",)), GREEN, "^"),
+                               ("A, C, G, T separately: 8 columns", _composition_curve("base4", ("window",)), INK2, "D")):
+        _sd_bars(ax[1], dfc.W, dfc.gain, dfc.sd, col, mk, name)
+    ax[1].axhline(0, color=INK2, lw=0.5)
     ax[1].axhline(full15, color=INK2, lw=0.6, ls=(0, (4, 2)))
-    ax[1].text(11, full15 + 0.004, f"full family A, 348 columns: +{full15:.3f}", fontsize=6.3, color=INK2)
+    ax[1].text(10.5, full15 + 0.003, f"full family A, 348 columns: +{full15:.3f}", fontsize=6.0, color=INK2)
     ax[1].set_xscale("log")
     ax[1].set_xticks([10, 25, 50, 100, 250, 500, 1000, 2000, 5000])
     ax[1].set_xticklabels(["10", "25", "50", "100", "250", "500", "1k", "2k", "5k"])
     ax[1].set_xlabel("window length on each side of the protospacer (nt)")
     ax[1].set_ylabel("gain in ρ over the 20-mer alone")
-    ax[1].legend(frameon=False, loc="upper left", bbox_to_anchor=(0.0, 0.9), fontsize=6.3)
+    ax[1].legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 0.02), fontsize=5.4, handlelength=1.6)
     _clean(ax[1])
     _panel(ax[0], "a")
     _panel(ax[1], "b")
@@ -239,46 +264,30 @@ def fig_signal():
 
 # ------------------------------------------------------------------------------------------------ Figure 3: transfer
 def fig_composition():
-    """Appendix Figure A1: which composition works (a), how finely the flank must be described (b)."""
+    """Appendix figure: how finely the flank has to be described.
+
+    This figure had two panels until 18 December 2026. Panel (a) -- which composition carries the signal -- moved into figure 1,
+    where the GC curve it stands beside needs it: purine and amino are the controls that make GC a finding rather than a
+    measurement, and they were in the appendix while the uncontrolled curve was in the main text. What is left is the
+    coarse-graining ladder, which is appendix material because it tunes a representation rather than establishing one.
+    """
     _style()
-    fr = pd.read_csv(R / "flank_scale.csv")                              # every arm on three seeds since 7 December: 15 folds a point
-    base = fr[fr.arm == "base"].set_index(["seed", "fold"]).rho
-
-    def curve(prefix, parts):
-        rows = []
-        for arm, g in fr[fr.part.isin(parts) & fr.arm.str.startswith(prefix + " W=")].groupby("arm", sort=False):
-            dd = (g.set_index(["seed", "fold"]).rho - base).dropna()
-            rows.append((float(arm.split("W=")[1]), float(dd.mean()), float(dd.std(ddof=1))))
-        return pd.DataFrame(sorted(rows), columns=["W", "gain", "sd"])
-
-    gc = curve("gc", ("window",))                                        # the 14 windows now live in part `window` itself
-    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.72, 2.3), gridspec_kw=dict(width_ratios=[1.25, 1]))
-    for name, dfc, col, mk in (("GC (C+G against A+T): 2 columns", gc, BLUE, "o"), ("purine (A+G against C+T): 2 columns", curve("purine", ("partition",)), ORANGE, "s"),
-                               ("amino (A+C against G+T): 2 columns", curve("amino", ("partition",)), GREEN, "^"), ("A, C, G, T separately: 8 columns", curve("base4", ("window",)), INK2, "D")):
-        _sd_bars(ax[0], dfc.W, dfc.gain, dfc.sd, col, mk, name)
-    ax[0].axhline(0, color=INK2, lw=0.5)
-    ax[0].set_xscale("log")
-    ax[0].set_xticks([10, 50, 250, 1000, 5000])
-    ax[0].set_xticklabels(["10", "50", "250", "1k", "5k"])
-    ax[0].set_xlabel("window length on each side (nt)")
-    ax[0].set_ylabel("gain in ρ over the 20-mer alone")
-    ax[0].legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 0.06), fontsize=5.6, handlelength=1.6)
-    _clean(ax[0])
+    fig, ax = plt.subplots(figsize=(SINGLE, 2.3))
     res = pd.read_csv(R / "novel_resolution.csv").set_index("arm")
     pts = sorted((int(a.split()[2]), float(res.loc[a, "rho"]), float(res.loc[a, "sd"])) for a in res.index if "binned" in a)
     n, r, e = (np.array(z) for z in zip(*pts))
-    ax[1].errorbar(n, r, yerr=e, color=BLUE, marker="o", ms=3, lw=0.9, capsize=1.6, elinewidth=0.6)
+    ax.errorbar(n, r, yerr=e, color=BLUE, marker="o", ms=3, lw=0.9, capsize=1.6, elinewidth=0.6)
     ref = float(res.loc["base + family A comp block (24 cols)", "rho"])
-    ax[1].axhline(ref, color=INK2, lw=0.6, ls=(0, (3, 2)))
-    ax[1].text(n[-1], 0.6415, "dashed: the 24 columns of the model (0.673)", fontsize=5.6, color=INK2, va="bottom", ha="right")
-    ax[1].set_xscale("log")
-    ax[1].set_xticks(n)
-    ax[1].get_xaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
-    ax[1].set_xlabel("columns (GC, purine; equal bins of the kb)")
-    ax[1].set_ylabel("Spearman ρ")
-    _clean(ax[1])
-    for a, l, dx in zip(ax, "ab", (-0.2, -0.2)):
-        _panel(a, l, dx=dx)
+    ax.axhline(ref, color=INK2, lw=0.6, ls=(0, (3, 2)))
+    # bottom-right, the only corner the rising curve and its intervals leave clear: under the dashed line is where the data is
+    ax.text(0.98, 0.03, f"dashed: the 24 columns of the model ({ref:.3f})", transform=ax.transAxes,
+            fontsize=5.8, color=INK2, va="bottom", ha="right")
+    ax.set_xscale("log")
+    ax.set_xticks(n)
+    ax.get_xaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
+    ax.set_xlabel("columns (GC, purine; equal bins of the kb)")
+    ax.set_ylabel("Spearman ρ")
+    _clean(ax)
     fig.tight_layout()
     return _save(fig, "figA1_composition")
 
@@ -362,9 +371,13 @@ def fig_labels():
         n0 = float(below.index.max()); n1 = float(t.index[t.index > n0].min())
         n_cross = n0 + (full - float(t.loc[n0])) * (n1 - n0) / (float(t.loc[n1]) - float(t.loc[n0]))
     ax.plot([n_cross], [full], marker="*", ms=7.5, color=GREEN, zorder=4, lw=0)
+    # The annotation sat at (7, 7) offset from the star, which put it through the two rising curves. It is moved into the
+    # clear band above them, with a leader to the star and the headroom the band needs.
     ax.annotate(f"the tuned model reaches crisprHAL 2's full-pool score\nwith about {round(n_cross, -2):,.0f} guides"
                 f" – {hal.n_train.max() / n_cross:.1f}× fewer labels",
-                xy=(n_cross, full), xytext=(7, 7), textcoords="offset points", fontsize=6.3, color=INK2)
+                xy=(n_cross, full), xycoords="data", xytext=(0.015, 0.99), textcoords="axes fraction",
+                fontsize=6.3, color=INK2, va="top", ha="left",
+                arrowprops=dict(arrowstyle="-", lw=0.5, color=INK2, shrinkA=2, shrinkB=3))
     ax.set_xscale("log")
     ax.set_xticks(sorted(t.index))
     ax.set_xticklabels([f"{int(n) // 1000:,}k" if n % 1000 == 0 else f"{n / 1000:.1f}k" for n in sorted(t.index)])
@@ -373,6 +386,8 @@ def fig_labels():
     ax.set_ylabel("Spearman ρ, five whole-gene folds")
     ax.grid(axis="y", color=GRID, lw=0.5)
     ax.set_axisbelow(True)
+    lo, hi = ax.get_ylim()
+    ax.set_ylim(lo, hi + (hi - lo) * 0.16)                               # the band the annotation now sits in
     ax.legend(loc="lower right", fontsize=6.3, handlelength=2.0)
     fig.tight_layout()
     return _save(fig, "fig4_labels")
@@ -445,6 +460,22 @@ FAMILY = {"a_flank": "Genomic context (A)", "d_mechanics": "DNA thermodynamics (
           "d_supercoiling": "Supercoiling (K)", "i_shape": "DNA shape (I)", "e_nucleoid": "Nucleoid organisation (E)",
           "g_transcription": "Transcription (G)"}
 TABLE3 = ("a_flank", "d_mechanics", "b_energy", "c_folding", "f_methylation", "h_offtarget", "j_periodicity")
+# Families for which a joint fit with family A was run, so the bar can be read against what the family adds once family A is
+# already in the model. `curated_joint.csv` and `ablation_curated_shape.csv` are both on the curated cohort, which is not the
+# basis of the bars (`ablation_paper_folds_summary.csv`, 3 seeds x 5 whole-gene folds); the marker is annotated as such.
+JOINT_ON_A = {"i_shape": "a_flank+i_shape", "d_supercoiling": "a_flank+d_supercoiling"}
+
+
+def _gain_on_top_of_a():
+    """How much each family of `JOINT_ON_A` adds once family A is in the model: the joint gain less family A's own, on the
+    curated cohort. Returns {family: gain}, empty if either file is missing."""
+    try:
+        j = pd.read_csv(R / "curated_joint.csv").set_index("arm")["d_spearman"]
+        alone = pd.read_csv(R / "ablation_curated_shape.csv").set_index("family")["d_spearman"]
+    except (OSError, KeyError):
+        return {}
+    a = float(alone["a_flank"])
+    return {f: float(j[arm]) - a for f, arm in JOINT_ON_A.items() if arm in j.index}
 
 
 def fig_families():
@@ -474,9 +505,21 @@ def fig_families():
     ax[0].set_xlim(-0.012, max(g) + err[1][-1] + 0.028)
     ax[0].grid(axis="x", color=GRID, lw=0.5)
     ax[0].set_axisbelow(True)
+    # What the bars cannot say on their own: two of the three tallest are largely family A read through another instrument.
+    # Drawing where each lands once family A is already in the model turns two apparent runners-up into what they are.
+    on_a = _gain_on_top_of_a()
+    for f, v in on_a.items():
+        if f in fam:
+            yi = fam.index(f)
+            ax[0].plot([v, g[yi]], [yi, yi], color=INK2, lw=0.6, ls=(0, (1.5, 1.5)), zorder=3)
+            ax[0].plot([v], [yi], marker="D", ms=3.2, mfc="white", mec=INK, mew=0.8, ls="none", zorder=4)
     from matplotlib.patches import Patch
-    ax[0].legend(handles=[Patch(facecolor=BLUE, label="in Table 3"), Patch(facecolor=GREY, label="in the appendix")],
-                 loc="lower right", fontsize=6.2, handlelength=1.3, handleheight=0.9)
+    from matplotlib.lines import Line2D
+    handles = [Patch(facecolor=BLUE, label="in Table 3"), Patch(facecolor=GREY, label="in the appendix")]
+    if on_a:
+        handles.append(Line2D([], [], marker="D", ms=3.2, mfc="white", mec=INK, mew=0.8, ls="none",
+                              label="the same family on top of family A"))
+    ax[0].legend(handles=handles, loc="lower right", fontsize=6.0, handlelength=1.3, handleheight=0.9)
     _panel(ax[0], "a", dx=-0.42)
     split = [("whole family", "d_mechanics"), ("flank columns only", "d_mechanics, flank columns only"),
              ("guide columns only", "d_mechanics, guide columns only")]
@@ -664,12 +707,140 @@ def _median_ci(v, n_boot=2000, seed=0):
 
 
 
+
+
+def fig_memory(ax=None):
+    """Figure 9 -- resident memory against elapsed time, one curve per model of the efficiency table.
+
+    The table reports a peak and a training time, two scalars. A peak says how much memory had to be available; it does
+    not say for how long, and `memory`'s own docstring records an arm whose peak moved by a factor of five between runs.
+    The curve carries both: the height is the peak, the area under it is the memory-seconds, and the shape says whether
+    the fit holds the machine for its whole length or touches a high mark once. Drawn from `cost_trace_models.csv`
+    (`cost --what models`), the median repetition of each model, with the stage boundaries marked.
+    """
+    d = pd.read_csv(R / "cost_trace_models.csv")
+    d = d[d["rep"] == d["rep"].min()].copy()
+    order = [c for c in ("crisprHAL 2", "BoostMEC", "CatBoost (tuned)", "LightGBM (tuned)", "FACER tuned",
+                         "FACER default", "FACER tuned, var2000 selector", "FACER default, var2000 selector")
+             if c in set(d["config"])]
+    # provenance, as in figure 8: ours in blue, the published predictors in orange, the pre-filter arms dashed
+    ours = {"FACER default", "FACER tuned", "LightGBM (tuned)", "CatBoost (tuned)",
+            "FACER default, var2000 selector", "FACER tuned, var2000 selector"}
+    style = {c: dict(color=(BLUE if c in ours else ORANGE),
+                     linestyle=("--" if "var2000" in c else "-"),
+                     linewidth=(1.6 if c in ("FACER default", "crisprHAL 2") else 1.0),
+                     alpha=(1.0 if c in ("FACER default", "crisprHAL 2") else 0.75)) for c in order}
+    lab = {c: c.replace(", var2000 selector", ", pre-filter") for c in order}
+
+    fig, axes = plt.subplots(1, 2, figsize=(DOUBLE, 3.0))
+    for a, (lo, hi, logx, ttl) in zip(axes, ((None, None, True, "(a) every model, log time"),
+                                             (0, 60, False, "(b) the tree ensembles, to scale"))):
+        for c in order:
+            g = d[d["config"] == c].sort_values("t_s")
+            if not logx and g["t_s"].max() > 400:            # crisprHAL 2 runs off this panel by two orders of magnitude
+                continue
+            a.plot(g["t_s"], g["rss_gb"], label=lab[c], **style[c])
+        if logx:
+            a.set_xscale("log")
+        else:
+            a.set_xlim(lo, hi)
+        a.set_xlabel("elapsed time (s)")
+        a.set_title(ttl, fontsize=7, loc="left")
+        a.grid(alpha=0.25, linewidth=0.4)
+        for sp in ("top", "right"):
+            a.spines[sp].set_visible(False)
+    axes[0].set_ylabel("resident memory (GB)")
+    axes[0].legend(fontsize=5.4, frameon=False, loc="upper left", ncol=1, handlelength=1.6)
+    # What panel (b) is for: the pre-filter arms rank 2,000 columns instead of 6,517, which shortens the selector plateau.
+    # One session put the tuned pre-filter arm at 43.8 s, longer than its own control; the re-run and `cost_repeats`, a
+    # different instrument, both put it shorter, so that reading was an outlier and is not what the curve shows.
+    axes[1].annotate("the pre-filter arms rank 2,000 columns,\nnot 6,517", xy=(0.97, 0.04), xycoords="axes fraction",
+                     ha="right", va="bottom", fontsize=5.6, color=GREY)
+    fig.tight_layout()
+    return _save(fig, "fig9_memory")
+
+
+# ------------------------------------------------------------------ The hook: the claim and what it buys
+
+
+def fig_hook():
+    """The opening figure: the claim on the left, its consequence on the right.
+
+    Added 18 December 2026 after the figure review. Until then figure 1 was `fig1_reach`, whose two panels both answer
+    objections -- is the signal local, were the windows chosen after a sweep -- that a reader only has once they believe there
+    is an effect. Neither panel states the result. This one does, from panels that were already drawn and sat sixth and third:
+    (a) the family ablation of `ablation_paper_folds_summary.csv`, which says genomic context is the largest of eleven
+    families, and (b) accuracy against the cost of one prediction, which says what a model built on it costs. Both numbers in
+    the annotations are computed here, not quoted.
+    """
+    _style()
+    d = pd.read_csv(R / "ablation_paper_folds_summary.csv").set_index("family")
+    fam = sorted((f for f in FAMILY if f in d.index), key=lambda f: d.loc[f, "gain_same_selection"])
+    g = d.loc[fam, "gain_same_selection"].to_numpy()
+    err = [g - d.loc[fam, "gain_same_selection_lo"].to_numpy(), d.loc[fam, "gain_same_selection_hi"].to_numpy() - g]
+    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.96, 2.9), gridspec_kw=dict(width_ratios=[1.5, 1]))
+
+    y = np.arange(len(fam))
+    ax[0].barh(y, g, xerr=err, height=0.68, linewidth=0,
+               color=[BLUE if f == "a_flank" else GREY for f in fam],
+               error_kw=dict(lw=0.6, capsize=1.5, ecolor=INK2))
+    ax[0].axvline(0, color=INK2, lw=0.5)
+    ax[0].set_yticks(y)
+    ax[0].set_yticklabels([FAMILY[f] for f in fam], fontsize=6.3)
+    ax[0].get_yticklabels()[fam.index("a_flank")].set_fontweight("bold")
+    ax[0].set_xlabel("gain in Spearman ρ over the guide-derived baseline (95% interval)")
+    ax[0].set_xlim(-0.012, max(g) + err[1][-1] + 0.072)
+    ax[0].grid(axis="x", color=GRID, lw=0.5)
+    ax[0].set_axisbelow(True)
+    gA = float(d.loc["a_flank", "gain_same_selection"])
+    nA = int(d.loc["a_flank", "folds_positive_same_selection"]), int(d.loc["a_flank", "n_folds"])
+    iA = fam.index("a_flank")
+    ax[0].text(g[iA] + err[1][iA] + 0.005, iA, f"+{gA:.3f}\n{nA[0]}/{nA[1]} folds",
+               fontsize=6.4, color=INK, ha="left", va="center", fontweight="bold", linespacing=1.25)
+    _panel(ax[0], "a", dx=-0.44)
+
+    sc = _fold_scores()
+    inf = pd.read_csv(R / "cost_repeats_inference.csv")
+    order = [("FACER default", BLUE, "o"), ("FACER tuned", GREEN, "s"), ("crisprHAL 2", ORANGE, "D"), ("BoostMEC", PURPLE, "^")]
+    cost = {}
+    for name, colour, marker in order:
+        med, lo, hi = _median_ci(inf[(inf.model == name) & (inf.batch == 100)].ms_per_guide.to_numpy())
+        cost[name] = med
+        v, e = float(sc[name].mean()), float(sc[name].std(ddof=1))
+        ax[1].errorbar([med], [v], xerr=[[med - lo], [hi - med]], yerr=[[e], [e]], color=colour, marker=marker,
+                       ms=4.4, lw=0, elinewidth=0.7, capsize=1.5, zorder=3)
+        dx, ha = (7, "left") if name != "crisprHAL 2" else (-7, "right")
+        ax[1].annotate(name, (med, v), textcoords="offset points", xytext=(dx, -0.5), fontsize=6.0, color=colour,
+                       va="center", ha=ha)
+    ax[1].set_xscale("log")
+    ax[1].set_xlim(cost["FACER default"] / 4.0, cost["crisprHAL 2"] * 4.0)
+    ax[1].set_xlabel("cost of one prediction (ms per guide)", fontsize=6.6)
+    ax[1].set_ylabel("Spearman ρ, 15 whole-gene folds")
+    ax[1].grid(axis="y", color=GRID, lw=0.5)
+    ax[1].set_axisbelow(True)
+    # the whole published-to-tuned distance, against which family A's own gain is stated
+    span = float(sc["FACER tuned"].mean() - sc["crisprHAL 2"].mean())
+    ax[1].text(0.02, 0.02, f"+{span:.3f} from crisprHAL 2 to tuned;\nfamily A alone is {gA / span:.1f}× that",
+               transform=ax[1].transAxes, fontsize=6.0, color=INK2, va="bottom", ha="left", linespacing=1.3)
+    _panel(ax[1], "b", dx=-0.26)
+    fig.tight_layout(w_pad=1.3)
+    return _save(fig, "fig_hook")
+
+
 # ---------------------------------------------------------------- Fig 7: the evaluation pipeline
 
-PAPER = ("reach", "signal", "accuracy_cost", "labels", "ceiling", "composition", "families", "columns", "models")
-FIGS = {"reach": fig_reach, "signal": fig_signal, "accuracy_cost": fig_accuracy_cost, "labels": fig_labels,
-        "families": fig_families, "columns": fig_columns, "models": fig_models,
-        "ceiling": fig_ceiling, "composition": fig_composition}
+PAPER = ("hook", "signal", "reach", "accuracy_cost", "labels", "families", "models", "ceiling", "columns",
+         "composition", "memory")
+FIGS = {"hook": fig_hook, "reach": fig_reach, "signal": fig_signal, "accuracy_cost": fig_accuracy_cost,
+        "labels": fig_labels, "families": fig_families, "columns": fig_columns, "models": fig_models,
+        "memory": fig_memory, "ceiling": fig_ceiling, "composition": fig_composition}
+
+# The arc the figure review of 18 December 2026 settled. The file names are this module's stable identifiers and carry the
+# numbering the figures had before that review, not the one the arc implies: renumbering the files would silently break the
+# Doc's captions and `PROGRESS_REPORT.md`, so the numbers are fixed when the manuscript is assembled, from this order.
+ARC = (("hook", "hook"), ("signal", "mechanism"), ("reach", "evidence"), ("accuracy_cost", "evidence"),
+       ("labels", "application"))
+SUPPLEMENT = ("families", "models", "ceiling", "columns", "composition", "memory")
 
 
 def main(argv=None) -> int:

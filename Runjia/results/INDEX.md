@@ -22,12 +22,12 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**496 files** in 23 groups, 121 audited, 253 cited, 102 receipt, 19 figure, 1 document.
+**505 files** in 23 groups, 121 audited, 256 cited, 104 receipt, 23 figure, 1 document.
 
 | group | files | KB | audited | cited | receipts |
 |---|---:|---:|---:|---:|---:|
 | [Finding 1 — The published representation is a re-encoding of the guide,…](#finding-1--the-published-representation-is-a-re-encoding-of-the-guide-and-holds-about-twenty-variables) | 14 | 620 | 1 | 11 | 2 |
-| [Finding 2 — The DNA around the cut site predicts cutting — the one large…](#finding-2--the-dna-around-the-cut-site-predicts-cutting--the-one-large-effect-and-it-is-local-and-compositional) | 18 | 20 | 1 | 16 | 1 |
+| [Finding 2 — The DNA around the cut site predicts cutting — the one large…](#finding-2--the-dna-around-the-cut-site-predicts-cutting--the-one-large-effect-and-it-is-local-and-compositional) | 20 | 20 | 1 | 16 | 3 |
 | [Finding 3 — The effect belongs to the DNA, and transfers](#finding-3--the-effect-belongs-to-the-dna-and-transfers) | 17 | 5,315 | 4 | 10 | 3 |
 | [Finding 4 — The model is out of *material*, and the tuning gain is…](#finding-4--the-model-is-out-of-material-and-the-tuning-gain-is-evidence-for-it) | 21 | 2,672 | 10 | 6 | 5 |
 | [Finding 5 — On a redundant matrix, per-column importance is unstable…](#finding-5--on-a-redundant-matrix-per-column-importance-is-unstable-across-fits-but-shap-at-block-level-and-edit-tests-are-faithful-facer-is-interpretable-more-faithful-than-crisprhal-2-and-ties-or-splits-with-it-on-stability-truth-and-compressibility-depending-on-the-reading-used) | 52 | 1,355 | 24 | 22 | 6 |
@@ -45,9 +45,9 @@ Within a group the order is alphabetical.
 | [Appendix B5 — A boundary experiment, demoted: the dCas9 / CRISPRi screens](#appendix-b5--a-boundary-experiment-demoted-the-dcas9--crispri-screens) | 22 | 79 |  | 17 | 5 |
 | [Appendix C0 — Reproducibility: versions, seeds and protocol](#appendix-c0--reproducibility-versions-seeds-and-protocol) | 5 | 24 |  | 5 |  |
 | [interpretability readings](#interpretability-readings-hal_-made-in-the-tensorflow-environment-facer_-here-both-read-back-by-interpretvs_crisprhal_interpretpy) | 35 | 6,316 | 1 |  | 34 |
-| [documents](#documents) | 1 | 47 |  |  |  |
-| [figures](#figures) | 19 | 2,534 |  |  |  |
-| [not placed in a section](#not-placed-in-a-section-kept-by-decision-see-code_mapmd-what-looks-removable-and-is-kept) | 37 | 117 | 4 | 10 | 23 |
+| [documents](#documents) | 1 | 48 |  |  |  |
+| [figures](#figures) | 23 | 3,155 |  |  |  |
+| [not placed in a section](#not-placed-in-a-section-kept-by-decision-see-code_mapmd-what-looks-removable-and-is-kept) | 40 | 519 | 4 | 13 | 23 |
 | [re-derived result files](#re-derived-result-files-kept-as-evidence-they-can-be-rebuilt) | 12 | 6 |  | 12 |  |
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
@@ -77,11 +77,13 @@ Within a group the order is alphabetical.
 | `asymmetry_strand_audit.csv` | 0.2 | cited | `interpret/flank_signal` | source, orientation, guides |
 | `crisprhal_wide_window_summary.csv` | 0.8 | cited | `compare/crisprhal_runs`, `paper/paper_marks`, `paper/paper_numbers` | arm, input_nt, n_folds, crisprhal_mean, crisprhal_sd, facer_mean, facer_sd … |
 | `crisprhal_wide_window_summary_batch1024.csv` | 0.7 | cited | `paper/paper_numbers` | arm, input_nt, n_folds, crisprhal_mean, crisprhal_sd, facer_mean, facer_sd … |
+| `flank_halves.csv` | 0.3 | receipt | `controls/family_a_controls` | arm, n_cols, spearman, spearman_sd, d_spearman, d_published, share_of_published |
 | `gate_test.csv` | 1.7 | cited | `interpret/flank_signal`, `paper/paper_numbers_D` | model, seed, fold, rho, r2 |
 | `gc_strata_ablation.csv` | 0.7 | cited | `interpret/flank_signal`, `paper/paper_marks`, `paper/paper_numbers_A`, `paper/report_checks_R2` | stratum, arm, n, gc_lo, gc_hi, spearman, spearman_sd |
 | `gc_strata_corr.csv` | 0.5 | cited | `interpret/flank_signal`, `paper/paper_numbers_B`, `paper/report_checks_R2`, `paper/report_checks_R5`, `paper/report_checks_R6`, `paper/report_checks_R7` | stratum, n, gc_lo, gc_hi, rho_target, rho_flank, rho_flank_partial_overall … |
 | `gc_strata_corr_curated.csv` | 0.6 | cited | `interpret/flank_signal`, `paper/paper_numbers_A`, `paper/paper_numbers_B`, `paper/report_checks_R1`, `paper/report_checks_R2`, `paper/report_checks_R5`, `paper/report_checks_R6`, `paper/report_checks_R7` | stratum, n, gc_lo, gc_hi, rho_target, rho_flank, rho_flank_partial_overall … |
 | `model_inversion.csv` | 0.1 | cited | `paper/report_checks_R2` | kind, seq, predicted, gc |
+| `position_robustness.csv` | 0.4 | receipt | `controls/family_a_controls` | arm, n_up, n_down, n_cols, spearman, spearman_sd, d_spearman … |
 | `seqnet.csv` | 0.7 | cited | `harness/seqnet`, `paper/report_checks_R2` | model, flank, seed, fold, r2, spearman, seconds |
 | `seqnet_matched.csv` | 1.3 | cited | `harness/seqnet`, `paper/report_checks_R2` | model, flank, seed, fold, r2, spearman, seconds |
 | `shift_null.csv` | 0.5 | audited | `controls/family_a_controls`, `paper/paper_marks`, `paper/paper_numbers_A`, `paper/report_checks_R2`, `paper/report_checks_R7` | shift_bp, n_flank_cols, spearman, spearman_sd, r2 |
@@ -576,31 +578,35 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `RESULTS.md` | 46.5 | document | — |  |
+| `RESULTS.md` | 47.6 | document | — |  |
 
 ### figures
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `figure_manifest.csv` | 0.2 | figure | — | figure, width_in, height_in |
-| `figures/fig1_reach.pdf` | 27.8 | figure | — |  |
-| `figures/fig1_reach.png` | 296.2 | figure | — |  |
+| `figure_manifest.csv` | 0.3 | figure | — | figure, width_in, height_in |
+| `figures/fig1_reach.pdf` | 32.4 | figure | — |  |
+| `figures/fig1_reach.png` | 359.3 | figure | — |  |
 | `figures/fig2_signal.pdf` | 25.2 | figure | — |  |
 | `figures/fig2_signal.png` | 214.9 | figure | — |  |
 | `figures/fig3_accuracy_cost.pdf` | 25.2 | figure | — |  |
 | `figures/fig3_accuracy_cost.png` | 210.2 | figure | — |  |
 | `figures/fig4_labels.pdf` | 22.3 | figure | — |  |
-| `figures/fig4_labels.png` | 191.7 | figure | — |  |
+| `figures/fig4_labels.png` | 198.4 | figure | — |  |
 | `figures/fig5_ceiling.pdf` | 25.0 | figure | — |  |
 | `figures/fig5_ceiling.png` | 273.5 | figure | — |  |
-| `figures/fig6_families.pdf` | 27.4 | figure | — |  |
-| `figures/fig6_families.png` | 305.9 | figure | — |  |
+| `figures/fig6_families.pdf` | 27.6 | figure | — |  |
+| `figures/fig6_families.png` | 316.7 | figure | — |  |
 | `figures/fig7_columns.pdf` | 19.3 | figure | — |  |
 | `figures/fig7_columns.png` | 263.1 | figure | — |  |
 | `figures/fig8_models.pdf` | 26.2 | figure | — |  |
 | `figures/fig8_models.png` | 266.1 | figure | — |  |
-| `figures/figA1_composition.pdf` | 26.0 | figure | — |  |
-| `figures/figA1_composition.png` | 287.7 | figure | — |  |
+| `figures/fig9_memory.pdf` | 25.8 | figure | — |  |
+| `figures/fig9_memory.png` | 289.3 | figure | — |  |
+| `figures/figA1_composition.pdf` | 12.7 | figure | — |  |
+| `figures/figA1_composition.png` | 142.0 | figure | — |  |
+| `figures/fig_hook.pdf` | 27.3 | figure | — |  |
+| `figures/fig_hook.png` | 352.3 | figure | — |  |
 
 ### not placed in a section (kept by decision; see CODE_MAP.md, "What looks removable and is kept")
 
@@ -610,6 +616,9 @@ Within a group the order is alphabetical.
 | `boostmec_shipped_image.txt` | 0.4 | receipt | — |  |
 | `cost_repeats_plan.txt` | 0.8 | cited | — |  |
 | `cost_trace.png` | 86.1 | cited | — |  |
+| `cost_trace_models.csv` | 328.1 | cited | — | config, rep, t_s, rss_gb, cpu_s, stage |
+| `cost_trace_models.png` | 73.4 | cited | — |  |
+| `cost_trace_summary_models.csv` | 0.6 | cited | — | config, wall_s, peak_gb, cpu_s, samples, gb_seconds, cpu_per_wall … |
 | `crisprhal_wide_window_f2.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f3.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f4.csv` | 0.2 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |

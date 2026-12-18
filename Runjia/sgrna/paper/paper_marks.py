@@ -268,6 +268,23 @@ def run(chk) -> None:
                                            ("human_to_ecoli", "base", "human -> E. coli", -0.0454)):
                 chk(P + f"[27]   {_lab6}: the two fits differ by",
                     float(_old[_nm]["point"] - _bt.loc[(_arm6, _nm), "published_point"]), _d6, 4)
+            # On 18 December Appendix G's Table 9 line was corrected to name both files, one per row group, so a reader can see
+            # the split. What makes the split matter rather than merely exist is pinned here: in one direction the two fits'
+            # intervals have no point in common, and the rows do not even test on the same guides.
+            chk(P + "[27]   human -> E. coli: the two intervals do not overlap (1 = they do not)",
+                float(_old["human_to_ecoli"]["hi"] < _bt.loc[("base", "human_to_ecoli"), "ci_lo"]), 1, 0)
+            chk(P + "[27]   E. coli -> human: the two intervals do overlap (1 = they do)",
+                float(_old["ecoli_to_human"]["hi"] > _bt.loc[("base", "ecoli_to_human"), "ci_lo"]), 1, 0)
+            _ckj = json.loads(_ck.read_text())
+            chk(P + "[27]   first row's fit: shared columns", float(_ckj["n_shared_features"]), 6216, 0)
+            chk(P + "[27]     E. coli guides", float(_ckj["n_ecoli"]), 13880, 0)
+            chk(P + "[27]     human guides", float(_ckj["n_human"]), 17421, 0)
+            if (_jh / "family_a_kingdom_transfer.csv").is_file():
+                chk(P + "[27]   the other rows' fit: shared columns at the baseline arm", float(_af.loc["base", "n_shared"]), 6169, 0)
+                chk(P + "[27]     E. coli guides", float(_af.loc["base", "n_ecoli"]), 13877, 0)
+                chk(P + "[27]     human guides", float(_af.loc["base", "n_human"]), 16490, 0)
+                chk(P + "[27]   the quoted row tests on this many more human guides",
+                    float(_ckj["n_human"] - _af.loc["base", "n_human"]), 931, 0)
 
     # [human+A] The appendix quotes the human baseline + A arm twice, and on 15 December the standard-protocol one was chosen
     # on instruction. F.5.3's anchor and Table S19 are the teammate's one-seed five-fold ladder, which the fork's own re-run of
