@@ -196,8 +196,9 @@ def run(chk):
     # at all, so the two could not be quoted side by side. `--threads 0` re-traced all eight arms unpinned. The check that
     # matters is not any one peak but whether the re-trace reproduces the column it is to sit beside: for the five tree models
     # it does, to 7% on CPU-seconds. For crisprHAL 2 it does not, and that is recorded rather than smoothed over.
-    _t0 = pd.read_csv(RES / "cost_trace_summary_models_t0.csv").set_index("config")
-    _t4 = pd.read_csv(RES / "cost_trace_summary_models.csv").set_index("config")
+    _ts = pd.read_csv(RES / "cost_trace_summary_models.csv")
+    _t0 = _ts.query("threads == 0").set_index("config")      # one file, one row per model and thread setting
+    _t4 = _ts.query("threads == 4").set_index("config")
     _fitcpu = pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").cpu_seconds.median()
     for _tk, _fk, _r in (("FACER default", "FACER default", 0.93), ("FACER tuned", "FACER tuned", 0.97),
                          ("LightGBM (tuned)", "LightGBM (lgb045x)", 0.99), ("CatBoost (tuned)", "CatBoost (cat167x)", 0.96),

@@ -56,8 +56,9 @@ Flags:
     --no-plot           `--what trace` only: write the two CSVs and not results/cost_trace.png
     --threads N         `--what trace` and `models` only: threads to pin the traced child to (default 4). **0 pins nothing**, which is the instrument
                         `cost_repeats fit` uses and therefore the one Table 12's training column is measured on: that part pins threads for inference and
-                        not for fitting, so a peak traced at four threads cannot be quoted beside those cells. The output is tagged `_t<N>` unless N is 4,
-                        so the capped set stays where it is and the two can be read side by side. On this machine (10 cores, 16 GB) an unpinned run risks
+                        not for fitting, so a peak traced at four threads cannot be quoted beside those cells. The setting is written into the files as a
+                        `threads` column, not as a suffix on their names, so both instruments live in one table and a reader selects one (section 133);
+                        only the figure, which can show one instrument at a time, keeps a `_t<N>` suffix. On this machine (10 cores, 16 GB) an unpinned run risks
                         swapping, which would make both the time and the memory the operating system's rather than the model's, so check `vm_stat` across
                         the run before quoting one (section 129)
 
@@ -72,8 +73,8 @@ Reads:   for `cpu`, `memory` and `netcost`: data/interim/expanded_X.npy, expande
          external_data/BoostMEC/repo/model/model.txt and rules.rds, external_data/crisprHAL/models/WT-SPCAS9.keras, and results/tune_configs.json,
          tune_stage2.csv and mix_finalists.csv (through `latency._registry`, for the two stand-in models' width and tree count)
 Writes:  cost_cpu_seconds.csv (`cpu`), cost_flops.csv (`flops`), cost_panel.csv (`panel`), memory_comparison.csv and memory_comparison_runs.csv (one row per
-         configuration, and one per repetition; `memory`), cost_trace.csv (one row per sample: config, rep, t_s, rss_gb, cpu_s, stage), cost_trace_summary.csv
-         (one row per configuration: wall_s, peak_gb, cpu_s, gb_seconds, cpu_per_wall and the seconds spent in each stage) and cost_trace.png (`trace`),
+         configuration, and one per repetition; `memory`), cost_trace.csv (one row per sample: config, threads, rep, t_s, rss_gb, cpu_s, stage), cost_trace_summary.csv
+         (one row per configuration and thread setting: wall_s, peak_gb, cpu_s, gb_seconds, cpu_per_wall and the seconds spent in each stage) and cost_trace.png (`trace`),
          cost_coldstart.csv (one row per model and repetition: the three phases, total_s, the artifact and its size; `coldstart`, merged by model so
          crisprHAL 2's own command does not displace the others), and net_cost.csv (`netcost`), in the package's `OUT` (`EXT_OUT`, as everywhere else; until 18 December this module
          alone wrote to `config.RESULTS`, so its files landed beside the main tree and had to be copied into the fork by hand);
@@ -736,20 +737,24 @@ OUT_TRACE_SUMMARY = OUT / "cost_trace_summary.csv"
 OUT_TRACE_FIG = OUT / "cost_trace.png"
 
 
-def _merge_tagged(new: pd.DataFrame, path, key: str = "config") -> pd.DataFrame:
+def _merge_tagged(new: pd.DataFrame, path, key="config") -> pd.DataFrame:
     """Keep the rows of `path` whose config this run did not measure, and put the new ones in their place.
 
     A tagged set is built one interpreter at a time -- crisprHAL 2 only trains under TensorFlow -- and `--only` runs one
     case. Overwriting would leave the file holding whichever subset ran last, which is what happened the first time:
     one `--only BoostMEC` run replaced the other six models' rows. Merging by config is what makes the file the union.
 
-    `key` names the column that identifies a case: `config` in the trace files, `model` in `cost_coldstart.csv`, where
-    crisprHAL 2 is likewise measured by its own command under the TensorFlow interpreter.
+    `key` names the column, or columns, that identify a case: `config` in the one-instrument trace files, `("config",
+    "threads")` in the per-model trace, where the same model is measured under two thread settings and the setting is a
+    column rather than a suffix on the file name (section 133), and `model` in `cost_coldstart.csv`, where crisprHAL 2 is
+    likewise measured by its own command under the TensorFlow interpreter.
     """
     if not Path(path).exists():
         return new
     old = pd.read_csv(path)
-    old = old[~old[key].isin(set(new[key]))]
+    keys = [key] if isinstance(key, str) else list(key)
+    seen = set(map(tuple, new[keys].itertuples(index=False, name=None)))
+    old = old[~old[keys].apply(lambda r: tuple(r) in seen, axis=1)] if len(old) else old
     if old.empty:
         return new
     return pd.concat([old, new], ignore_index=True)[list(dict.fromkeys(list(old.columns) + list(new.columns)))]
@@ -783,7 +788,7 @@ def trace(reps: int = 1, interval: float = 0.05, plot: bool = True,
             if not samples and verbose:
                 print("    no samples -- is psutil installed?", flush=True)
             for t_s, rss_gb, cpu_s_, stage in samples:
-                rows.append(dict(config=label, rep=rep_i + 1, t_s=t_s,
+                rows.append(dict(config=label, threads=threads, rep=rep_i + 1, t_s=t_s,
                                  rss_gb=rss_gb, cpu_s=cpu_s_, stage=stage))
             if verbose:
                 print(f"    peak {row.get('peak_gb_traced', float('nan')):.2f} GB, "
@@ -793,29 +798,30 @@ def trace(reps: int = 1, interval: float = 0.05, plot: bool = True,
     df = pd.DataFrame(rows)
     if df.empty:
         raise RuntimeError("no samples collected: install psutil, or raise --interval")
-    df = _merge_tagged(df, OUT.joinpath(f"cost_trace{tag}.csv")) if tag else df
+    df = _merge_tagged(df, OUT.joinpath(f"cost_trace{tag}.csv"), key=("config", "threads")) if tag else df
     df.to_csv(OUT.joinpath(f"cost_trace{tag}.csv"), index=False)
 
-    per_run = (df.groupby(["config", "rep"], sort=False)
+    per_run = (df.groupby(["config", "threads", "rep"], sort=False)
                  .agg(wall_s=("t_s", "max"), peak_gb=("rss_gb", "max"),
                       cpu_s=("cpu_s", "max"), samples=("t_s", "size")))
-    d = df.sort_values(["config", "rep", "t_s"]).copy()
-    key = ["config", "rep"]
+    d = df.sort_values(["config", "threads", "rep", "t_s"]).copy()
+    key = ["config", "threads", "rep"]
     dt = d.groupby(key, sort=False)["t_s"].diff()
     mid = (d["rss_gb"] + d.groupby(key, sort=False)["rss_gb"].shift()) / 2.0
     d["seg"] = dt * mid
     per_run = per_run.join(d.groupby(key, sort=False)["seg"].sum().rename("gb_seconds"))
     per_run["cpu_per_wall"] = (per_run["cpu_s"] / per_run["wall_s"]).round(2)
-    stage_s = (df.groupby(["config", "rep", "stage"], sort=False)["t_s"]
+    stage_s = (df.groupby(["config", "threads", "rep", "stage"], sort=False)["t_s"]
                  .agg(lambda x: x.max() - x.min()).unstack("stage").add_prefix("s_"))
-    summary = (per_run.join(stage_s).groupby("config", sort=False).median()
+    summary = (per_run.join(stage_s).groupby(["config", "threads"], sort=False).median()
                       .round(3).reset_index())
     if tag:
-        summary = _merge_tagged(summary, OUT.joinpath(f"cost_trace_summary{tag}.csv"))
+        summary = _merge_tagged(summary, OUT.joinpath(f"cost_trace_summary{tag}.csv"), key=("config", "threads"))
     summary.to_csv(OUT.joinpath(f"cost_trace_summary{tag}.csv"), index=False)
     if plot:
         try:
-            plot_trace(df, path=OUT.joinpath(f"cost_trace{tag}.png"))
+            shown = df[df["threads"] == threads] if "threads" in df.columns else df
+            plot_trace(shown, path=OUT.joinpath(f"cost_trace{tag}{'' if threads == 4 else f'_t{threads}'}.png"))
         except ModuleNotFoundError as e:                       # the TensorFlow environment has no matplotlib, and
             print(f"  (no figure: {e}; the CSVs above are written)", flush=True)   # crisprHAL 2 can only be traced there.
     return summary                                             # A 32-minute measurement must not be lost to the plot step.
@@ -1112,8 +1118,7 @@ def main(argv=None) -> int:
             cases = [c for c in MODEL_CASES if c[0] in want]
         print("=== resident memory and CPU against time, one fit per model of the efficiency table ===")
         print(trace(reps=args.reps if args.reps > 1 else 1, interval=args.interval, plot=not args.no_plot,
-                    cases=cases, tag="_models" + ("" if args.threads == 4 else f"_t{args.threads}"),
-                    threads=args.threads).to_string(index=False))
+                    cases=cases, tag="_models", threads=args.threads).to_string(index=False))
     if args.what == "coldstart":
         only = {w.strip() for w in args.only.split(";")} if args.only else None
         print("=== a fresh interpreter to the first scored guide, one thread, each model in its own process ===")

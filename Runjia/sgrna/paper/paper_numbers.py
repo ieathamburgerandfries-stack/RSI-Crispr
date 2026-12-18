@@ -191,7 +191,7 @@ def run(chk):
     # fig9_memory. Every arm is sampled under the same four-thread cap, so these are the figure's own numbers and not
     # Table 12's; the table lets each model have the machine. What the figure is for is the third quantity, memory-seconds,
     # which the table has no column for and which does not rank the models the same way a peak does.
-    _tr = pd.read_csv(OUT / "cost_trace_summary_models.csv").set_index("config")
+    _tr = pd.read_csv(OUT / "cost_trace_summary_models.csv").query("threads == 4").set_index("config")
     chk(P + "fig9: models drawn", float(len(_tr)), 8, 0)
     chk(P + "fig9a: crisprHAL 2, seconds of wall clock", float(_tr.loc["crisprHAL 2", "wall_s"]), 1924, 0)
     chk(P + "fig9a:   and the frozen baseline's", float(_tr.loc["FACER default", "wall_s"]), 15.6, 1)

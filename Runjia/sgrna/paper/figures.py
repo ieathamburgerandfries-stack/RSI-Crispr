@@ -722,9 +722,9 @@ def fig_memory(ax=None):
     same four-thread cap, which is what makes them comparable with each other; it is not Table 12's instrument, which lets each
     model have the machine, so the times here are not the table's times and the ratios are not the table's ratios.
     """
-    d = pd.read_csv(R / "cost_trace_models.csv")
+    d = pd.read_csv(R / "cost_trace_models.csv").query("threads == 4")      # one instrument per figure (section 133)
     d = d[d["rep"] == d["rep"].min()].copy()
-    g = pd.read_csv(R / "cost_trace_summary_models.csv").set_index("config")
+    g = pd.read_csv(R / "cost_trace_summary_models.csv").query("threads == 4").set_index("config")
 
     # Okabe-Ito, which is colourblind-safe by construction: eight models need identity, and the two-hue house palette cannot
     # carry four tree ensembles that overlap. Each pre-filter arm is its parent's colour, dashed, so the pair reads as a pair.
