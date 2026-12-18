@@ -37,7 +37,7 @@ Within a group the order is alphabetical.
 | [Part 4 — The freeze, and what remains](#part-4--the-freeze-and-what-remains) | 9 | 31 | 4 | 5 |  |
 | [Part 5 — Where this sits in the field](#part-5--where-this-sits-in-the-field) | 95 | 921 | 31 | 57 | 7 |
 | [Appendix A — Controls and nulls](#appendix-a--controls-and-nulls) | 13 | 20 | 1 | 11 | 1 |
-| [Appendix B — The methods and controls behind the findings](#appendix-b--the-methods-and-controls-behind-the-findings) | 69 | 936 | 8 | 52 | 9 |
+| [Appendix B — The methods and controls behind the findings](#appendix-b--the-methods-and-controls-behind-the-findings) | 70 | 937 | 8 | 53 | 9 |
 | [Appendix B2 — Why the imported families failed, and why that is not a screen](#appendix-b2--why-the-imported-families-failed-and-why-that-is-not-a-screen) | 1 | 38 |  | 1 |  |
 | [Appendix B2a — Curation: what it is, and why family A doubled between cohorts](#appendix-b2a--curation-what-it-is-and-why-family-a-doubled-between-cohorts) | 1 | 0 |  | 1 |  |
 | [Appendix B3 — The family ablations on the curated cohort, and what they…](#appendix-b3--the-family-ablations-on-the-curated-cohort-and-what-they-measure) | 6 | 6 |  | 6 |  |
@@ -46,8 +46,8 @@ Within a group the order is alphabetical.
 | [Appendix C0 — Reproducibility: versions, seeds and protocol](#appendix-c0--reproducibility-versions-seeds-and-protocol) | 5 | 24 |  | 5 |  |
 | [interpretability readings](#interpretability-readings-hal_-made-in-the-tensorflow-environment-facer_-here-both-read-back-by-interpretvs_crisprhal_interpretpy) | 35 | 6,316 | 1 |  | 34 |
 | [documents](#documents) | 1 | 48 |  |  |  |
-| [figures](#figures) | 23 | 3,213 |  |  |  |
-| [not placed in a section](#not-placed-in-a-section-kept-by-decision-see-code_mapmd-what-looks-removable-and-is-kept) | 40 | 1,303 | 4 | 13 | 23 |
+| [figures](#figures) | 23 | 3,292 |  |  |  |
+| [not placed in a section](#not-placed-in-a-section-kept-by-decision-see-code_mapmd-what-looks-removable-and-is-kept) | 39 | 1,303 | 4 | 12 | 23 |
 | [re-derived result files](#re-derived-result-files-kept-as-evidence-they-can-be-rebuilt) | 12 | 6 |  | 12 |  |
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
@@ -396,6 +396,7 @@ Within a group the order is alphabetical.
 | `chi_sites.csv` | 1.3 | cited | `controls/family_a_controls`, `paper/report_checks_R7` | window, test, rho, beta_alone, se_alone, beta_gc_adjusted, se_gc_adjusted … |
 | `cohort_groups.csv` | 0.3 | cited | `harness/cohort_groups`, `paper/paper_numbers`, `paper/paper_numbers_A`, `paper/paper_numbers_D`, `paper/report_checks_R7`, `paper/report_checks_R8` | cohort, grouping, n, n_groups, guides_per_group, within_share |
 | `cost_gpu.csv` | 275.1 | cited | `paper/paper_numbers_D` | model, device, placement, what, batch, rep, value … |
+| `cost_trace_summary_models.csv` | 0.7 | cited | `paper/paper_numbers` | config, wall_s, peak_gb, cpu_s, samples, gb_seconds, cpu_per_wall … |
 | `crisprhal_matched_folds.csv` | 0.8 | cited | `controls/rederive`, `paper/paper_numbers_D`, `paper/report_checks_R6`, `paper/report_checks_R7` | stage, fold, draw, spearman, is_published_config |
 | `crisprhal_matched_search_v2_log.csv` | 1.8 | cited | `paper/paper_numbers_D` | stage, fold, draw, spearman, minutes, is_published_config |
 | `crisprhal_tuned_folds.csv` | 0.9 | cited | `controls/rederive`, `compare/crisprhal_runs`, `paper/report_checks_R6`, `paper/report_checks_R7` | model, draw, fold, seed, n_train, n_val, learning_rate … |
@@ -601,8 +602,8 @@ Within a group the order is alphabetical.
 | `figures/fig7_columns.png` | 263.1 | figure | — |  |
 | `figures/fig8_models.pdf` | 26.2 | figure | — |  |
 | `figures/fig8_models.png` | 266.1 | figure | — |  |
-| `figures/fig9_memory.pdf` | 30.0 | figure | — |  |
-| `figures/fig9_memory.png` | 343.3 | figure | — |  |
+| `figures/fig9_memory.pdf` | 33.3 | figure | — |  |
+| `figures/fig9_memory.png` | 418.3 | figure | — |  |
 | `figures/figA1_composition.pdf` | 12.7 | figure | — |  |
 | `figures/figA1_composition.png` | 142.0 | figure | — |  |
 | `figures/fig_hook.pdf` | 27.3 | figure | — |  |
@@ -618,7 +619,6 @@ Within a group the order is alphabetical.
 | `cost_trace.png` | 86.1 | cited | — |  |
 | `cost_trace_models.csv` | 1112.1 | cited | — | config, rep, t_s, rss_gb, cpu_s, stage |
 | `cost_trace_models.png` | 73.4 | cited | — |  |
-| `cost_trace_summary_models.csv` | 0.7 | cited | — | config, wall_s, peak_gb, cpu_s, samples, gb_seconds, cpu_per_wall … |
 | `crisprhal_wide_window_f2.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f3.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f4.csv` | 0.2 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |

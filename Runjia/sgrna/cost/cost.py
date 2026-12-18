@@ -25,7 +25,9 @@ Run:
     ./run_ext.sh sgrna.cost.cost --what trace --interval 0.05                                   # the curve, and cost_trace.png beside it
 
 Flags:
-    --what {cpu,flops,panel,memory,netcost,both}   what to compute (default both): `flops` is the analytic training FLOPs of crisprHAL 2 (published and tuned) and of
+    --only LABEL;LABEL  `--what models` only: run these cases instead of all eight. Semicolons, not commas, because two of the
+                        labels contain a comma (`FACER default, var2000 selector`). An unknown label lists the eight and stops.
+    --what {cpu,flops,panel,memory,models,netcost,both}   what to compute (default both): `flops` is the analytic training FLOPs of crisprHAL 2 (published and tuned) and of
                         FACER (as published and reduced without selection), from the architecture; `cpu` is the measured CPU-seconds, wall seconds and peak memory of
                         one fold in five configurations (imports only; all columns with XGBoost selection and fit; all columns with LightGBM; reduced columns
                         with LightGBM and no selection; reduced columns with ridge), each in a fresh child process; `panel` is the combined table, in which the
@@ -776,8 +778,12 @@ def trace(reps: int = 1, interval: float = 0.05, plot: bool = True,
         summary = _merge_tagged(summary, OUT.joinpath(f"cost_trace_summary{tag}.csv"))
     summary.to_csv(OUT.joinpath(f"cost_trace_summary{tag}.csv"), index=False)
     if plot:
-        plot_trace(df, path=OUT.joinpath(f"cost_trace{tag}.png"))
-    return summary
+        try:
+            plot_trace(df, path=OUT.joinpath(f"cost_trace{tag}.png"))
+        except ModuleNotFoundError as e:                       # the TensorFlow environment has no matplotlib, and
+            print(f"  (no figure: {e}; the CSVs above are written)", flush=True)   # crisprHAL 2 can only be traced there.
+    return summary                                             # A 32-minute measurement must not be lost to the plot step.
+
 
 
 def plot_trace(df: pd.DataFrame | None = None, path=None):

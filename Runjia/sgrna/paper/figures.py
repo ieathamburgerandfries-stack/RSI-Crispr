@@ -712,50 +712,69 @@ def _median_ci(v, n_boot=2000, seed=0):
 def fig_memory(ax=None):
     """Figure 9 -- resident memory against elapsed time, one curve per model of the efficiency table.
 
-    The table reports a peak and a training time, two scalars. A peak says how much memory had to be available; it does
-    not say for how long, and `memory`'s own docstring records an arm whose peak moved by a factor of five between runs.
-    The curve carries both: the height is the peak, the area under it is the memory-seconds, and the shape says whether
-    the fit holds the machine for its whole length or touches a high mark once. Drawn from `cost_trace_models.csv`
-    (`cost --what models`), the median repetition of each model, with the stage boundaries marked.
+    The table reports a peak and a training time, two scalars. A peak says how much memory had to be available but not for how
+    long; `memory`'s own docstring records an arm whose peak moved by a factor of five between runs. The curve carries both: the
+    height is the peak, the area under it is the memory-seconds, and the shape says whether a fit holds the machine for its whole
+    length or touches a high mark once. Panel (b) plots the three quantities together, so that two models with the same peak and
+    very different occupations are not read as the same cost.
+
+    Drawn from `cost_trace_models.csv` (`cost --what models`), the median repetition of each model. Every arm is sampled under the
+    same four-thread cap, which is what makes them comparable with each other; it is not Table 12's instrument, which lets each
+    model have the machine, so the times here are not the table's times and the ratios are not the table's ratios.
     """
     d = pd.read_csv(R / "cost_trace_models.csv")
     d = d[d["rep"] == d["rep"].min()].copy()
-    order = [c for c in ("crisprHAL 2", "BoostMEC", "CatBoost (tuned)", "LightGBM (tuned)", "FACER tuned",
-                         "FACER default", "FACER tuned, var2000 selector", "FACER default, var2000 selector")
-             if c in set(d["config"])]
-    # provenance, as in figure 8: ours in blue, the published predictors in orange, the pre-filter arms dashed
-    ours = {"FACER default", "FACER tuned", "LightGBM (tuned)", "CatBoost (tuned)",
-            "FACER default, var2000 selector", "FACER tuned, var2000 selector"}
-    style = {c: dict(color=(BLUE if c in ours else ORANGE),
-                     linestyle=("--" if "var2000" in c else "-"),
-                     linewidth=(1.6 if c in ("FACER default", "crisprHAL 2") else 1.0),
-                     alpha=(1.0 if c in ("FACER default", "crisprHAL 2") else 0.75)) for c in order}
+    g = pd.read_csv(R / "cost_trace_summary_models.csv").set_index("config")
+
+    # Okabe-Ito, which is colourblind-safe by construction: eight models need identity, and the two-hue house palette cannot
+    # carry four tree ensembles that overlap. Each pre-filter arm is its parent's colour, dashed, so the pair reads as a pair.
+    STYLE = {
+        "crisprHAL 2":                     ("#D55E00", "-",  1.7),
+        "BoostMEC":                        ("#E69F00", "-",  1.2),
+        "CatBoost (tuned)":                ("#009E73", "-",  1.0),
+        "LightGBM (tuned)":                ("#56B4E9", "-",  1.0),
+        "FACER tuned":                     ("#0072B2", "-",  1.2),
+        "FACER default":                   ("#000000", "-",  1.7),
+        "FACER tuned, var2000 selector":   ("#0072B2", "--", 1.0),
+        "FACER default, var2000 selector": ("#000000", "--", 1.0),
+    }
+    order = [c for c in STYLE if c in set(d["config"])]
     lab = {c: c.replace(", var2000 selector", ", pre-filter") for c in order}
 
-    fig, axes = plt.subplots(1, 2, figsize=(DOUBLE, 3.0))
-    for a, (lo, hi, logx, ttl) in zip(axes, ((None, None, True, "(a) every model, log time"),
-                                             (0, 60, False, "(b) the tree ensembles, to scale"))):
-        for c in order:
-            g = d[d["config"] == c].sort_values("t_s")
-            if not logx and g["t_s"].max() > 400:            # crisprHAL 2 runs off this panel by two orders of magnitude
-                continue
-            a.plot(g["t_s"], g["rss_gb"], label=lab[c], **style[c])
-        if logx:
-            a.set_xscale("log")
-        else:
-            a.set_xlim(lo, hi)
-        a.set_xlabel("elapsed time (s)")
-        a.set_title(ttl, fontsize=7, loc="left")
-        a.grid(alpha=0.25, linewidth=0.4)
+    fig, axes = plt.subplots(1, 2, figsize=(DOUBLE, 3.1))
+
+    a = axes[0]
+    for c in order:
+        q = d[d["config"] == c].sort_values("t_s")
+        col, ls, lw = STYLE[c]
+        a.plot(q["t_s"], q["rss_gb"], color=col, linestyle=ls, linewidth=lw, label=lab[c], alpha=0.9)
+    a.set_xscale("log")
+    a.set_xlim(0.2, 3000)                       # below 0.2 s every curve is the interpreter starting up, and flat
+    a.set_xlabel("elapsed time (s), log scale")
+    a.set_ylabel("resident memory (GB)")
+    a.set_title("(a) one fit per model", fontsize=7, loc="left")
+    a.legend(fontsize=5.2, frameon=False, loc="lower right", handlelength=1.8, labelspacing=0.3)  # upper left sat on the dashed arms
+
+    # Panel (b) was a peak-against-time scatter and five of the eight models landed in one cluster with their labels on top of
+    # each other. Bars on a named axis cannot collide, and memory-seconds is the quantity the table has no column for.
+    b = axes[1]
+    gs = g.loc[order, "gb_seconds"].sort_values()
+    ys = np.arange(len(gs))
+    b.barh(ys, gs.to_numpy(), color=[STYLE[c][0] for c in gs.index], alpha=0.85, height=0.68)
+    b.set_yticks(ys)
+    b.set_yticklabels([lab[c] for c in gs.index], fontsize=5.6)
+    b.set_xscale("log")
+    b.set_xlim(4, 120000)                       # room for the longest value label inside the axes
+    for y_, c in zip(ys, gs.index):
+        b.annotate(f"{gs[c]:,.0f} GB-s  ({g.loc[c, 'wall_s']:,.0f} s)", xy=(gs[c], y_), xytext=(4, 0),
+                   textcoords="offset points", va="center", fontsize=5.0, color=STYLE[c][0])
+    b.set_xlabel("memory held through the fit (GB-seconds)")
+    b.set_title("(b) the quantity the table has no column for", fontsize=7, loc="left")
+
+    for a_ in axes:
+        a_.grid(alpha=0.25, linewidth=0.4)
         for sp in ("top", "right"):
-            a.spines[sp].set_visible(False)
-    axes[0].set_ylabel("resident memory (GB)")
-    axes[0].legend(fontsize=5.4, frameon=False, loc="upper left", ncol=1, handlelength=1.6)
-    # What panel (b) is for: the pre-filter arms rank 2,000 columns instead of 6,517, which shortens the selector plateau.
-    # One session put the tuned pre-filter arm at 43.8 s, longer than its own control; the re-run and `cost_repeats`, a
-    # different instrument, both put it shorter, so that reading was an outlier and is not what the curve shows.
-    axes[1].annotate("the pre-filter arms rank 2,000 columns,\nnot 6,517", xy=(0.97, 0.04), xycoords="axes fraction",
-                     ha="right", va="bottom", fontsize=5.6, color=GREY)
+            a_.spines[sp].set_visible(False)
     fig.tight_layout()
     return _save(fig, "fig9_memory")
 

@@ -5215,3 +5215,55 @@ negative, and the Discussion's "both transfer directions produced negative corre
 Nine pins were added rather than left as prose: that the two intervals fail to overlap in one direction and do overlap in the
 other, the three support counts behind each fit, and the 931-guide gap. `paper_marks` 325 → **334 checks, 0 mismatches**. The
 points, the interval ends and the two differences (0.0010 and −0.0454) were already pinned on 15 December and were not touched.
+
+## 127. Every model of the efficiency table as a curve, and one output folder for the cost package (18 December)
+
+**The consolidation asked for was mostly already done, and the one real defect was not the one being looked for.** The four
+`cost` modules were proposed for merging on 1 December and declined (line 4764); the reason was re-checked today and holds --
+`cost_repeats._timings` imports `raw_times` from `latency` and `boostmec.fit` imports `SESSION`, `load1`, `machine` and
+`save_fit` from `cost_repeats`, so they already share rather than copy. What was duplicated was the one line that says where to
+write, in **four** different forms, and one of them was wrong: `cost.py` used `config.RESULTS`, the project root's results/, so a
+run started through `run_ext.sh` wrote its CSVs beside the main tree and §125's files had to be copied into the fork by hand.
+`sgrna/cost/__init__.py` now defines `OUT` once and all four modules take it. Checked by deleting `cost_flops.csv` and re-running
+`--what flops`: it lands in the fork. `model_size` re-run reproduces every stored row, the only movement being CatBoost's
+gzipped size by 2 bytes, which is gzip, not the model.
+
+**`cost --what models` traces one fit per model of Table 12.** Eight arms, the stages marked as `MEMORY_CASES` marks them, so the
+two sets of curves read on one axis. Two things had to be built for it:
+
+* **The tagged files merge by config instead of overwriting.** crisprHAL 2 only trains under TensorFlow, so the set is built one
+  interpreter at a time, and `--only` runs one case. The first version overwrote: one `--only BoostMEC` run replaced the other six
+  models' rows in a file that had taken fifteen minutes to fill. `_merge_tagged` keeps the configs a run did not measure.
+* **`--only` splits on semicolons**, because two of the case labels contain a comma.
+
+**BoostMEC was traced at the wrong tree count first.** The case passed `TREE_LIMIT`, 7,000, where the released model carries
+~912 and Table 12's row is the fit at that count: 193 s against 14.6 s, an order of magnitude of difference, for a model nobody
+ships. The case now reads the count from `boostmec_released.csv` rather than naming it. Fixed, its fit stage is 13.3 s against the
+table's 13.2 s.
+
+**crisprHAL 2 is 1,924 s, 4.40 GB, 12,025 CPU-seconds and 7,428 GB-seconds** on this machine under the trace's four-thread cap --
+and the run then died in the plot step, because the TensorFlow environment has no matplotlib. Both CSVs were already written, so
+nothing was lost, but a 32-minute measurement should not be able to be lost to a figure: the plot step now reports and returns.
+
+**Figure 9.** Panel (a) is the eight curves on a log time axis; panel (b) is memory-seconds, which Table 12 has no column for.
+Against the frozen baseline, crisprHAL 2 is **124× in wall clock but 154× in memory-seconds**, and BoostMEC holds the least memory
+of the eight while not being the quickest -- two orderings from one fit, which is the figure's reason for existing. The palette is
+Okabe-Ito rather than the house two: four tree ensembles overlap in panel (a) and two hues cannot tell them apart. Panel (b) began
+as a peak-against-time scatter and was rebuilt as bars, because five of the eight models landed in one cluster with their labels
+on top of each other.
+
+**Every arm is sampled under the same four-thread cap, so these are not Table 12's numbers** and their ratios are not the table's
+ratios; the table lets each model have the machine. That is stated in the figure's docstring and pinned nowhere as a table figure.
+
+**One reading was discarded, and saying why is the point.** A first pass put the tuned pre-filter arm at 43.8 s, *longer* than its
+own 28.9 s control, and the storage measurement looked like a mechanism for it: the pre-filter's tuned model has 118,916 leaves
+against 113,540 and is larger on disk, 10.59 MB against 10.23 MB. A re-run of the same case put it at 18.9 s, and `cost_repeats`,
+a different instrument, had already put it at 17.5 s against 25.3 s. Two measurements against one: the 43.8 s reading is an
+outlier and no slowdown is being reported. What survives is the storage finding, which is real and measured -- **the pre-filter's
+columns do not give a smaller model**, 0.682 → 0.685 MB and 10.229 → 10.595 MB, so what it buys is ranking time, not a lighter
+model. Inference is unchanged by construction: Table 12's inference column is timed on a surrogate built from the width and the
+tree count, both identical, so that cell could be filled without a new measurement and the two storage cells could not.
+
+Eleven pins were added under `fig9` in `paper_numbers`, including both ratios and the peak-against-memory-seconds disagreement.
+`paper_numbers` stands at **1,585 checks, 0 mismatches** (the earlier total is not quoted here: more than this section's edits
+landed between the two runs, so the difference is not this section's).
