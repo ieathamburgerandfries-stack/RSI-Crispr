@@ -973,8 +973,8 @@ guide of order 2, matched on out-of-fold recoverability (R² 0.34–0.48 against
 five-fold split.** Settings chosen afterwards were chosen on the tuning part (70% of genes) of a gene split and judged on the
 held-out 30% or on other data (Appendix B). A guide-design tool is not a deliverable: the findings are the contribution, and
 `featurise.matrix()` turns any 20-mer into the published representation if one is built later. Importing the package is
-side-effect free: `sgrna/paper/import_check.py` asserts that 161 of the 163 modules import (the other two need the TensorFlow
-environment) and that importing changes nothing under `results/`.
+side-effect free: `sgrna/paper/import_check.py` asserts that 138 of the 139 modules import (the one left out reads `sys.argv` at the top
+level and needs the TensorFlow environment) and that importing changes nothing under this fork's `results/`.
 
 ### The sealed-gene drop is small, and not shown to be adaptive overfitting
 

@@ -5370,3 +5370,26 @@ timed is the software and the file, not the pipeline that fills them.
   Its saved size is reported beside the real one -- **0.84x and 1.01x** -- so the stand-in is checked rather than trusted.
 
 **Forty-three pins in `report_checks_R6`** (306 checks, 0 mismatches), two rows in `results/RESULTS.md`, four files in the index.
+
+## 130. The import guard was watching the wrong results tree, and a planted write proves it (18 December)
+
+**The guard that asserts "importing a module writes nothing" was hashing a folder the modules do not write to.** `import_check.run()`
+took `results = Path(config.RESULTS)` and hashed that tree before and after the import sweep. `config.RESULTS` is the main project's
+`results/`, **685 files**; every module started through `run_ext.sh` writes to `EXT_OUT`, this fork's `results/`, **513 files**. The
+sweep's child process is spawned with no `env=`, so it inherits `EXT_OUT` and its imports write to the fork -- while the parent hashed
+the main tree. The same mistake as `cost.py`'s in section 127, in the module whose job is to catch it.
+
+* **The check was not weak, it was vacuous, and a planted offender shows the difference.** A throwaway module under `sgrna/paper/`
+  that writes two files to `OUT` at import -- one new, one overwriting a file already there, so both branches of the comparison are
+  exercised -- is reported by the fixed code as `files_changed_by_import: 2`, naming both. With `OUT` set back to `config.RESULTS`,
+  the pre-fix behaviour exactly, the same probe in place reports **0 changed** and an empty list. The guard would have passed while
+  a module rewrote a tracked result file. The probe and its two files were deleted; the tree is back to 513.
+* **Nothing in the package actually does it.** On the right tree the sweep is clean: 139 modules found, 1 excluded by name, 0 failed
+  to import, **0 files changed**. No module in `EXCLUDE` had to be added. So the null stands -- but it is now a null measured by an
+  instrument shown to have the range to fail.
+* **The main tree was dropped rather than added to, for two reasons.** Every one of the package's uses of `MAIN_RESULTS` is a read
+  (`read_csv`, `glob`, `stored`); **zero** are writes, so hashing it guards nothing. And it is untracked and absent from a clone, so
+  its file count made the committed receipt unreproducible -- `files_in_results: 685` was a number no one else could get. It is now
+  513, which a clone reproduces. This is the convention `verify_numbers` already states in prose for the files it reads.
+* The audit pins only `files_changed_by_import`, not the file count, so no stored number moved with this. `CODE_MAP.md` was
+  regenerated for the module's new length.

@@ -12,7 +12,12 @@ What it asserts
 ---------------
 1. Every module under `sgrna/` imports without raising -- which is also the only check in this project that the code
    *loads*, as distinct from the audit's check that the numbers in the documents match their files.
-2. The import sweep leaves `results/` byte-identical. Every file under it is hashed before and after.
+2. The import sweep leaves this fork's `results/` byte-identical. Every file under it is hashed before and after. The folder
+   is `sgrna.common.OUT` -- `EXT_OUT` when it is set, which `run_ext.sh` always sets -- and not `config.RESULTS`: until 18 December
+   this module hashed `config.RESULTS`, the main project's results/, while every module run through `run_ext.sh` writes to the
+   fork's, so the guard watched a tree the modules do not write to and would have missed the defect it exists to catch (the same
+   mistake as `cost.py`'s, section 127). The main tree is read-only to this package -- every use of `MAIN_RESULTS` is a read --
+   and it is untracked, so hashing it also made the stored receipt's file count unreproducible from a clone.
 3. Three static scans of the source, with the standard library alone (`static_scan`): no name is read that is bound in no enclosing scope, in the module or in the builtins; no call of a function of the same module, or of one it
    imports from another module of the package, has arguments that do not fit the signature; no function or class is defined twice in a module. Importing a module cannot find these, because a name used only inside a function
    is looked up when the function runs: on 28 November 2026 two parts that had not run since a consolidation (`released` of the BoostMEC retraining, `--paper-folds` of the curated ablation) called a loader with the wrong number of
@@ -34,14 +39,14 @@ Run:
     ./run_ext.sh sgrna.paper.import_check --quiet    # same, prints nothing
 
 Flags:
-    --quiet    print nothing; only the exit status (0 clean, 1 a module failed to import, `results/` changed, or a static scan found something)
+    --quiet    print nothing; only the exit status (0 clean, 1 a module failed to import, this fork's `results/` changed, or a static scan found something)
 
 Provides:
     static_scan(root=None)   the four source scans as {'undefined', 'bad_calls', 'duplicates', 'undocumented'}: lists of "file:line: what" strings
     run(verbose=True, write=True)   the whole check as a dict; `write=False` leaves the stored receipt alone (the audit calls it that way)
     EXCLUDE   modules that cannot be imported on purpose, with the reason (the audit checks that this table and the sweep agree)
 
-Reads:   every `.py` under `sgrna/`; the hash of every file under `results/` before and after the sweep.
+Reads:   every `.py` under `sgrna/`; the hash of every file under this fork's `results/` (`OUT`) before and after the sweep.
 Writes:  `results/import_check.json` (the receipt of the last run; not with `write=False`).
 """
 from __future__ import annotations
@@ -52,8 +57,6 @@ import json
 import subprocess
 import sys
 from pathlib import Path
-
-from sgrna import config
 
 from ..common import OUT
 
@@ -224,7 +227,7 @@ def _hash_tree(root: Path) -> dict[str, str]:
 
 def run(verbose: bool = True, write: bool = True) -> dict:
     """Import every module in a fresh interpreter and report what failed and which result files changed. `write=False` leaves the stored receipt (`import_check.json`) alone, which is how the audit calls it."""
-    results = Path(config.RESULTS)
+    results = OUT                                   # the folder the modules write to (EXT_OUT), not config.RESULTS: see the module docstring
     before = _hash_tree(results)
     proc = subprocess.run([sys.executable, "-c", _SWEEP, json.dumps(sorted(EXCLUDE))],
                           capture_output=True, text=True)
