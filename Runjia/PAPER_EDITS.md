@@ -15,9 +15,9 @@ this side is an instruction to write a named passage, and then it goes in carryi
 inherits it, and it is an entry below until it has been. **On 15 December the authors rewrote all five**, so none is outstanding:
 what this file lists now is marks alone.
 
-The Doc carries **seven ♄ and no 🜸**, recounted from a full read on 18 December (report tab 36,288 characters, appendix
-34,862). Five ♄ are in the report tab -- Table 9's first row, Table 12's first row and its BoostMEC row, the sentence under that
-table, and the Discussion's cross-kingdom sentence -- and two in the appendix, on its first line and on Appendix G's file list. The
+The Doc carries **eight ♄ and no 🜸**, recounted from a full read on 18 December (report tab 36,353 characters, appendix
+34,862). Six ♄ are in the report tab -- Table 9's first row, Table 12's first row and its BoostMEC row, the two sentences under
+that table, and the Discussion's cross-kingdom sentence -- and two in the appendix, on its first line and on Appendix G's file list. The
 seven 🜸 that marked the reference entries came off on 15 December, on instruction: a single word written into a list the authors
 made does not need one. The teammate edits the Doc between sessions, so re-read both tabs before relying on an entry: one whose
 sentence no longer carries ♄ is done. At this recount the two live tabs were byte-identical to the read taken earlier the same day,
@@ -30,7 +30,7 @@ Every number here is recomputed from its stored file by `paper_marks.py`, and th
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## What is still marked in the Doc: seven ♄
+## What is still marked in the Doc: eight ♄
 
 ### Entry 1 -- Table 12's first row, and the sentence under the table (two marks)
 
@@ -216,6 +216,39 @@ inference cell, by contrast, is end-to-end on both paths, featurisation included
 describes and that the training column is fit-only for every model. Which of the two training figures belongs in the cell is the
 authors' to decide, and so is whether to say in the text that the slowest predictor and the largest file in the table are this row:
 left as it stands, the table invites exactly the reading that prompted the mark.
+
+### Entry 29 -- Table 12 has a cold-start column and the caption does not mention it (one ♄)
+
+<!-- quoted:begin -->
+> Inference times were measured using a single CPU thread at a batch size of 100 guides, while training times were measured on a
+> 10-core Apple M5 processor.
+<!-- quoted:end -->
+
+**A fourth column, `Cold start (s)`, was added on 18 December on instruction**, and the sentence that states the table's
+instrument now covers two of its four measured columns. The column holds the wait between a fresh interpreter and the first
+scored guide, one thread, each model in its own process, median of three: **4.231 s** for crisprHAL 2 against the frozen
+baseline's **0.665 s**, with BoostMEC at 1.035 s, LightGBM 0.676, CatBoost 0.218 and tuned FACER 0.689. Importing the library is
+57-89% of every one of them. Nothing in the numbers is in doubt; what is missing is the clause that says what they are.
+
+**What the clause has to say, because the column cannot be read without it.** Featurisation is *outside* this measure -- the
+first prediction is made on a zero row of the model's own width -- so these seconds and the inference column's milliseconds
+describe different things and must not be added. The artifact loaded is the released one where there is one (`facer_default.ubj`,
+`facer.ubj`, BoostMEC's `model.txt`, crisprHAL 2's `WT-SPCAS9.keras`); LightGBM and CatBoost release nothing for this comparison,
+so a model of the finalist's width and tree count stands in, at **0.84x and 1.01x** the real file's size.
+
+**The two pre-filter rows repeat their parent's figure**, which is the convention that table already uses for its inference
+column. Here it is justified rather than assumed: the artifact those rows would load is larger by 0.002 MB and 0.140 MB, and at
+the load rate the two FACER models measure between them (**1.586 ms per MB**) that moves the total by 0.003 ms and 0.222 ms --
+inside the third decimal the cell prints either way. `report_checks_R6` pins both, with the rest of this entry's figures: the column is now the paper's own, so it is audited where the paper's numbers are.
+
+**Why the column earns its place**, which the clause may or may not choose to say: at the batch of 100 the table is measured at,
+starting up costs **31 times** what crisprHAL 2's scoring costs and **92 times** what the baseline's does, and startup only
+equals scoring at **3,461 guides** for crisprHAL 2 and **8,367** for the baseline. Below those counts the inference column is not
+what a user waits for. On startup the lead is **6.4x** against 18.8x on inference, so the column narrows the reported gap rather
+than widening it.
+
+**Suggested:** one clause in the caption naming the instrument for the new column and saying featurisation is outside it. The
+wording is the authors'.
 
 ## Table 9 -- the Family A rows now carry intervals
 

@@ -827,9 +827,10 @@ def trace(reps: int = 1, interval: float = 0.05, plot: bool = True,
 # --------------------------------------------------------------------------
 # Table 12 prices a guide once the model is already in memory. A user of a design tool waits for the other cost first:
 # the interpreter starts, the library is imported, the artifact is parsed, and only then does the first guide get a
-# score. For crisprHAL 2 that wait has been quoted at 13.4 s (`latency.HAL_INFERENCE`, 24 November), measured in
-# another session and against nothing; the tree models have never had it measured at all. This part measures the three
-# phases in one instrument, each model in its own fresh process, one thread -- the inference column's thread count.
+# score. No model had that wait measured on this machine: crisprHAL 2 carried a figure typed in from another session,
+# which none of the measurements here reproduce and which was deleted with the rest of `latency.HAL_INFERENCE` on
+# 18 December (section 132), and the tree models had none at all. This part measures the three phases in one
+# instrument, each model in its own fresh process, one thread -- the inference column's thread count.
 #
 # Featurisation is deliberately outside it: the first prediction is made on a zero row of the model's own width, so
 # what is timed is the software and the file, not the pipeline that fills them. `cost_repeats inference` measures the

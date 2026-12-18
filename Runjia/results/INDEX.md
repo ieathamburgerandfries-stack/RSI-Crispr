@@ -35,7 +35,7 @@ Within a group the order is alphabetical.
 | [Part 2 — Contributions](#part-2--contributions) | 5 | 52 |  | 5 |  |
 | [Part 3 — Where this stops](#part-3--where-this-stops) | 2 | 1 | 1 | 1 |  |
 | [Part 4 — The freeze, and what remains](#part-4--the-freeze-and-what-remains) | 9 | 31 | 4 | 5 |  |
-| [Part 5 — Where this sits in the field](#part-5--where-this-sits-in-the-field) | 97 | 925 | 31 | 59 | 7 |
+| [Part 5 — Where this sits in the field](#part-5--where-this-sits-in-the-field) | 97 | 924 | 31 | 59 | 7 |
 | [Appendix A — Controls and nulls](#appendix-a--controls-and-nulls) | 13 | 20 | 1 | 11 | 1 |
 | [Appendix B — The methods and controls behind the findings](#appendix-b--the-methods-and-controls-behind-the-findings) | 70 | 937 | 8 | 53 | 9 |
 | [Appendix B2 — Why the imported families failed, and why that is not a screen](#appendix-b2--why-the-imported-families-failed-and-why-that-is-not-a-screen) | 1 | 38 |  | 1 |  |
@@ -327,7 +327,7 @@ Within a group the order is alphabetical.
 | `headtohead.csv` | 7.5 | cited | `compare/crisprhal_runs`, `compare/headtohead`, `paper/paper_numbers`, `paper/paper_numbers_C`, `paper/report_checks_R2`, `paper/report_checks_R6`, `paper/report_checks_R7`, `paper/report_checks_R8` | arm, model, seed, fold, n_rows, n_cols, spearman … |
 | `heldout_compare.csv` | 0.4 | cited | `compare/vs_crisprhal`, `paper/paper_numbers_C`, `paper/report_checks_R6` | pairing, n, facer, crisprhal, difference, ci_lo, ci_hi … |
 | `inference_colab.csv` | 2.9 | cited | `paper/report_checks_R6` | model, device, n_guides, latency_ms, guides_per_s, cold_start_s, source |
-| `inference_cost.csv` | 0.5 | cited | `cost/latency`, `paper/report_checks_R6` | model, n_guides, n_columns, n_trees, latency_s, guides_per_s, fit_seconds … |
+| `inference_cost.csv` | 0.3 | cited | `cost/latency` | model, n_guides, n_columns, n_trees, latency_s, guides_per_s, fit_seconds |
 | `inference_onecore_local.csv` | 0.9 | cited | `paper/report_checks_R6` | model, device, n_guides, latency_ms, cpu_seconds_over_wall, best_batch_size, source |
 | `interpret_data_scaling.csv` | 0.7 | audited | `interpret/tuned_settings` | fraction, n_train, seed, model, rho |
 | `interpret_depth.csv` | 0.4 | audited | `interpret/tuned_settings`, `paper/report_checks_R7` | max_depth, learning_rate, best_k, dev_rho, confirm_rho |
@@ -642,7 +642,7 @@ Within a group the order is alphabetical.
 | `genome_build_cv.csv` | 1.4 | receipt | `controls/genome_build` | arm, seed, fold, rho |
 | `human_shape_ablation_locus_n900.csv` | 0.9 | audited | — | arm, n, n_cols, n_ext, spearman, spearman_sd, r2 … |
 | `human_transfer.csv` | 0.7 | cited | — | arm, rho, sd, n_train, n_test, seed |
-| `import_check.json` | 0.3 | audited | — |  |
+| `import_check.json` | 0.4 | audited | — |  |
 | `inference_t4.csv` | 0.8 | cited | — | model, device, n_guides, latency_ms, guides_per_s, cold_start_s, source |
 | `kmer_order_noselect.csv` | 0.6 | cited | — | arm, n_columns, spearman, sd |
 | `mix_configs_et.json` | 0.3 | receipt | — |  |

@@ -22,7 +22,7 @@ Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`,
 Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv, ablation_main.csv, complexity.json, cost_panel.csv,
          crisprhal_matched_folds.csv, crisprhal_rerun.csv, crisprhal_tuned_folds.csv, cui_final_exam.csv, cui_screen.csv, curated_models.csv, data_ablation.csv,
          data_efficiency.csv, e2e_crisprhal.csv, e2e_facer_locus.csv, family_a_at_tuned_summary.csv, final_eval_espcas9.csv, gc_strata_corr.csv,
-         gc_strata_corr_curated.csv, headtohead.csv, heldout_compare.csv, human_additivity_twin_summary.csv, inference_colab.csv, inference_cost.csv,
+         gc_strata_corr_curated.csv, headtohead.csv, heldout_compare.csv, human_additivity_twin_summary.csv, inference_colab.csv,
          inference_onecore.csv, inference_onecore_local.csv, interpret_position_profile.csv, matched_search_folds.csv, noshay_original.csv, panel_wt.csv,
          sample_complexity.csv, sealed_holdout.csv, their_split_facer.csv, topend_confirm.csv, tune_cheap_confirm.csv, tune_cheap_cost.csv, tune_cheap_costmodel.csv, tune_cheap_sealed.csv,
          tune_cheap_search.csv, tune_cheap_seeds.csv, tune_fullcv.csv, tuning.csv, vs_crisprhal_wt.csv
@@ -239,11 +239,24 @@ def run(chk):
     chk(P + "guides at which crisprHAL 2's startup equals its own scoring",
         float(_cs.loc["crisprHAL 2", "total_s"]) * 1000 / _ms10k("crisprHAL 2"), 3461, 0)
     chk(P + "  the same for the frozen baseline", float(_cs.loc["FACER default", "total_s"]) * 1000 / _ms10k("FACER default"), 8367, 0)
-    # the stored constant this replaces, and the two stand-in artifacts, so neither is taken on trust
-    chk(P + "crisprHAL 2's cold start over the 13.4 s typed into latency.HAL_INFERENCE",
-        float(_cs.loc["crisprHAL 2", "total_s"]) / 13.4, 0.32, 2)
-    _csa = pd.read_csv(RES / "cost_coldstart.csv").groupby("model", sort=False).artifact_mb.first()
     _szb = pd.read_csv(RES / "model_size.csv").set_index("model").bytes_file
+    # Table 12 carries this column from 18 December, so the six measured cells are the paper's own numbers (pinned above by
+    # value). The two pre-filter rows repeat their parent's figure, which is the convention that column of the table already
+    # uses for inference: here it is justified rather than assumed -- the artifact those rows would load is larger by an
+    # amount that, at the load rate the two FACER models measure between them, moves the total well under half a unit in the
+    # third decimal, so the cell the table prints is right either way.
+    _csl = pd.read_csv(RES / "cost_coldstart.csv").groupby("model", sort=False)[["t_load_s", "artifact_mb"]].median()
+    _rate = ((float(_csl.loc["FACER tuned", "t_load_s"]) - float(_csl.loc["FACER default", "t_load_s"]))
+             / (float(_csl.loc["FACER tuned", "artifact_mb"]) - float(_csl.loc["FACER default", "artifact_mb"])))
+    chk(P + "the XGBoost artifact's load rate, ms per MB", _rate * 1000, 1.586, 3)
+    for _row, _parent, _d in (("FACER default, var2000 selector", "FACER default", 0.002),
+                              ("FACER tuned, var2000 selector", "FACER tuned", 0.140)):
+        _delta = float(_szb[_row]) / 1e6 - float(_csl.loc[_parent, "artifact_mb"])
+        chk(P + f"Table 12, {_row}: MB more to load than its parent", _delta, _d, 3)
+        chk(P + "  which at that rate stays inside the printed third decimal (1 = yes)", float(abs(_delta * _rate) < 0.0005), 1, 0)
+
+    # the two stand-in artifacts, so neither is taken on trust
+    _csa = pd.read_csv(RES / "cost_coldstart.csv").groupby("model", sort=False).artifact_mb.first()
     for _m, _stored, _r in (("LightGBM (tuned)", "LightGBM (lgb045x)", 0.84), ("CatBoost (tuned)", "CatBoost (cat167x)", 1.01)):
         chk(P + f"stand-in artifact over the real one, {_m}", float(_csa[_m]) / (float(_szb[_stored]) / 1e6), _r, 2)
 
@@ -279,9 +292,6 @@ def run(chk):
     chk(P + "T4, input on host, largest ratio (10,000 guides)", r(th, hl, 10000) / r(th, sl, 10000), 20, 0)
     chk(P + "T4, input on card, smallest ratio (100 guides)", r(tc, hl, 100) / r(tc, sl, 100), 12, 0)
     chk(P + "T4, input on card, largest ratio (10,000 guides)", r(tc, hl, 10000) / r(tc, sl, 10000), 110, -1)
-    ic = pd.read_csv(RES / "inference_cost.csv")
-    gs = lambda m: float(ic[(ic.model.str.startswith(m)) & (ic.n_guides == 10000)].guides_per_s.iloc[0])
-    chk(P + "ten laptop cores, throughput ratio at 10,000 guides ('about 1,700')", gs("FACER") / gs("crisprHAL"), 1700, -2)
     icl = pd.read_csv(RES / "inference_colab.csv").dropna(subset=["cold_start_s"])
     chk(P + "cold start, crisprHAL 2 on CPU", float(icl[(icl.model.str.startswith("crisprHAL")) & (icl.device.str.contains("CPU"))].cold_start_s.iloc[0]), 6.0, 1)
     chk(P + "cold start, crisprHAL 2 on the T4", float(icl[(icl.model.str.startswith("crisprHAL")) & (icl.device == "Colab T4")].cold_start_s.iloc[0]), 9.9, 1)

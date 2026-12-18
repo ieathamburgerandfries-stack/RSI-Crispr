@@ -10,7 +10,7 @@ timings do not depend on what was learned; every library runs on one thread (XGB
   locus        every NGG site of a stretch of chromosome through the per-locus precompute: the design path    -> e2e_facer_locus.csv
   design       the same stretch for the two shipped models, by both routes: the full block, and only their own columns -> e2e_facer_design.csv
                and where the full path's time goes, component by component                                             -> e2e_facer_design_parts.csv
-  inference    one fit of the champion, then latency and throughput of scoring 1, 100 and 10,000 guides      -> inference_cost.csv    (the oldest of the three; crisprHAL 2's numbers are recorded in HAL_INFERENCE)
+  inference    one fit of the champion, then latency and throughput of scoring 1, 100 and 10,000 guides      -> inference_cost.csv    (the oldest of the three; FACER only, see below)
   hal-model    crisprHAL 2's shipped WT-SpCas9 network alone, TensorFlow, one thread                          -> cost_crisprhal.csv
   hal-e2e      crisprHAL 2 with its one-hot encoding of random 378-nt contexts, then the network              -> e2e_crisprhal.csv
 
@@ -51,7 +51,8 @@ Flags:
 
 Environment: the module sets OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, VECLIB_MAXIMUM_THREADS and MKL_NUM_THREADS to 1 before numpy loads, except when `inference`
     is the only part named on the command line; the `hal-*` parts set TF_CPP_MIN_LOG_LEVEL to 3; the output folder is `EXT_OUT` as everywhere (through
-    `common.OUT`).
+    `cost.OUT`, the package's one definition, which this module took from `common.OUT` until 18 December -- the same place under
+    `run_ext.sh`, a different one without it: `common.OUT` falls back to the main project's results/, `cost.OUT` to the fork's).
 
 Imported by: cost.cost_repeats (`_make_models`: the FACER models fitted on random data of the real width and tree count; `e2e_runner`: the call that scores guides from raw sequence; `raw_times`: the timing loop).
 
@@ -114,18 +115,6 @@ def e2e_runner(sub, vm, tables, fns):
     return run
 
 
-# crisprHAL 2's shipped WT-SpCas9 model, measured on the same machine and the same CPU with `colab/crisprhal_inference_bench.py` under `.venv-crisprhal` (TensorFlow 2.19.1). It is kept here as recorded numbers
-# because it needs the other interpreter; re-run that script to refresh them. Both models are on this machine's CPU. The like-for-like GPU comparison was run on a Colab T4 (`colab/inference_bench_t4.py`,
-# `results/inference_colab.csv`, `results/inference_t4.csv`, superseded by `results/inference_onecore.csv`): crisprHAL 2 takes 78.0 / 99.7 / 2,768 ms for 1 / 100 / 10,000 guides there and 9.8 s to cold-start,
-# and FACER on the same instance's CPU is 38-160x faster.
-HAL_INFERENCE = {
-    "import_and_load_s": 13.4,
-    1: dict(latency_s=0.04426, guides_per_s=23),
-    100: dict(latency_s=0.10168, guides_per_s=983),
-    10_000: dict(latency_s=8.16176, guides_per_s=1225),
-}
-
-
 # ---------------------------------------------------------------------------------------------------------------- the model alone
 EXTRA_ARMS: list[str] = []          # filled from --arm before the parts run
 
@@ -133,7 +122,7 @@ EXTRA_ARMS: list[str] = []          # filled from --arm before the parts run
 def _registry():
     """(selected tree counts, configurations, blend finalists or None, a fresh default_rng(0)) -- the prologue both
     `model_side` and `_make_models` opened with, line for line."""
-    from ..common import OUT
+    from . import OUT                # the cost package's one output folder (section 127), not `common.OUT`: the two differ when EXT_OUT is unset
     from ..tuning import mix_ecoli as M
     from ..tuning import tune_ecoli as T
 
@@ -422,11 +411,7 @@ def inference_side(n_score=(1, 100, 10_000), reps: int = 5, seed: int = 41, verb
             ts.append(time.perf_counter() - t0)
         med = float(np.median(ts))
         rows.append(dict(model="FACER champion", n_guides=n, n_columns=len(top), n_trees=n_trees, latency_s=med, guides_per_s=n / med if med else np.nan,
-                         fit_seconds=fit_s, cold_start_s=np.nan))
-        if n in HAL_INFERENCE:
-            h = HAL_INFERENCE[n]
-            rows.append(dict(model="crisprHAL 2, shipped WT-SpCas9", n_guides=n, n_columns=378, n_trees=np.nan, latency_s=h["latency_s"], guides_per_s=h["guides_per_s"],
-                             fit_seconds=np.nan, cold_start_s=HAL_INFERENCE["import_and_load_s"]))
+                         fit_seconds=fit_s))
         if verbose:
             print(f"  score {n:>7,} guides: {med * 1e3:9.2f} ms  {n / med:12,.0f} guides/s", flush=True)
     out = pd.DataFrame(rows)
@@ -509,7 +494,7 @@ def main(argv=None) -> int:
             name, rows = (("cost_crisprhal.csv", hal_model_side(a.hal)) if part == "hal-model" else ("e2e_crisprhal.csv", hal_e2e_side(a.hal)))
             pd.DataFrame(rows).to_csv(os.path.join(a.hal, "RSI-Crispr-fork", "Runjia", "results", name), index=False)
             continue
-        from ..common import OUT          # the package; the hal-* parts above run without it
+        from . import OUT                # the cost package's one output folder; the hal-* parts above run without the package
         if part == "model":
             pd.DataFrame(model_side(mix)).to_csv(OUT / "cost_facer.csv", index=False)
         elif part == "featurise":

@@ -5363,9 +5363,9 @@ timed is the software and the file, not the pipeline that fills them.
   the baseline. Below those counts the column the table reports is not what a user waits for.
 * **On startup the lead is 6.4x, against 18.8x on the inference column** -- so a cold-start column *narrows* the reported gap
   while making the absolute wait visible. It is worth adding for that reason, not against it.
-* **The 13.4 s typed into `latency.HAL_INFERENCE` is not reproduced**: 4.231 s here, **0.32x** of it, on this machine with this
-  instrument. That constant is quoted in no document, and `inference_colab.csv`'s 6.0 s (Colab CPU) and 9.9 s (T4) are other
-  machines again. Nothing is corrected; the constant is now contradicted by a measurement taken beside the others.
+* **crisprHAL 2's cold start was already recorded, as a constant typed into `latency.HAL_INFERENCE` from another session, and
+  this measurement does not reproduce it.** `inference_colab.csv`'s 6.0 s (Colab CPU) and 9.9 s (T4) are other machines again.
+  The constant, and the three scoring latencies beside it, were deleted the same day: section 132.
 * LightGBM and CatBoost release no artifact for this comparison, so a model of the finalist's width and tree count stands in.
   Its saved size is reported beside the real one -- **0.84x and 1.01x** -- so the stand-in is checked rather than trusted.
 
@@ -5387,9 +5387,103 @@ the main tree. The same mistake as `cost.py`'s in section 127, in the module who
 * **Nothing in the package actually does it.** On the right tree the sweep is clean: 139 modules found, 1 excluded by name, 0 failed
   to import, **0 files changed**. No module in `EXCLUDE` had to be added. So the null stands -- but it is now a null measured by an
   instrument shown to have the range to fail.
-* **The main tree was dropped rather than added to, for two reasons.** Every one of the package's uses of `MAIN_RESULTS` is a read
-  (`read_csv`, `glob`, `stored`); **zero** are writes, so hashing it guards nothing. And it is untracked and absent from a clone, so
+* **The main tree was dropped rather than added to, for two reasons.** ~~Every one of the package's uses of `MAIN_RESULTS` is a read
+  (`read_csv`, `glob`, `stored`); **zero** are writes, so hashing it guards nothing.~~ **Wrong, and corrected in section 131 the same
+  day: `MAIN_RESULTS` is read-only, but that is not how the 19 modules that write to the main tree reach it -- they use
+  `config.RESULTS` directly. Dropping it moved the blind spot instead of closing it. The sweep now hashes both trees.** And it is untracked and absent from a clone, so
   its file count made the committed receipt unreproducible -- `files_in_results: 685` was a number no one else could get. It is now
   513, which a clone reproduces. This is the convention `verify_numbers` already states in prose for the files it reads.
 * The audit pins only `files_changed_by_import`, not the file count, so no stored number moved with this. `CODE_MAP.md` was
   regenerated for the module's new length.
+
+## 131. The import guard watches both results trees, and the cost package's "all four" was three (18 December)
+
+**Asked whether the other three `cost` modules had section 127's defect, the answer is no -- and the check found that section 127's
+own claim was wrong, and that section 130's fix, made hours earlier, had moved a blind spot rather than closed it.** Both corrections
+are below; neither moves a stored number.
+
+**None of the three writes to `config.RESULTS`.** `cost_repeats.py` takes `from . import OUT as RESULTS`, `model_size.py` takes
+`from . import OUT as _OUT`, and nothing anywhere in the package builds an output path from `config.RESULTS` any more -- the only
+mentions left are the prose in `cost.py`'s and `__init__.py`'s headers recording the old defect. Every other `config.*` use in the
+package is `INTERIM`, `EXTERNAL`, `ID_COL` or `N_FEATURES`, or `tf.config`, which is a different thing wearing the same name.
+
+* **But `latency.py` was not taking the package's definition at all**, so section 127's "all four modules take it" was three of four.
+  It took `common.OUT`, and the two agree only when `EXT_OUT` is set: `common.OUT` falls back to `config.RESULTS`, the main project's
+  results/, while `cost/__init__.OUT` falls back to the fork's. Measured both ways -- with `EXT_OUT` set the two are the same folder;
+  with it unset they are `.../RSI09/results` and `.../RSI-Crispr-fork/Runjia/results`. `run_ext.sh` always sets it, so nothing
+  mis-landed; the fallback the file was written to fix was simply still reachable through one of its four modules. `latency.py` now
+  takes `from . import OUT` at both sites, and `__init__.py` records that the "all four" was three.
+* **The two `hal-*` parts are a third way of naming the folder** -- `os.path.join(a.hal, "RSI-Crispr-fork", "Runjia", "results", name)`,
+  the repository layout as a literal, because those parts run in another checkout under the TensorFlow environment and without the
+  package. Left as it is, documented in three lines of the module's own header; noted here because it is the one output path in the
+  package that `EXT_OUT` does not move.
+
+**Section 130's fix was half a fix.** It pointed the import sweep at `OUT` because the guard had been hashing `config.RESULTS` while
+the modules wrote to the fork. The justification given -- that the main tree is read-only to the package, since every use of
+`MAIN_RESULTS` is a read -- is true of that symbol and irrelevant: **19 modules build their output paths from `config.RESULTS`
+directly** (`run_ablation`'s fold checkpoints and `ablation_<tag>.csv`, `tune`, `transfer`, `redescription`, `representation`,
+`cui_screen`, `interp_extra`, `xgb_knobs`, `selector_audit` and others), and their headers say so in as many words: "not the `EXT_OUT`
+folder that most modules use". 58 modules take `OUT`, 19 take `config.RESULTS`; a guard on either tree alone is a guard on part of the
+package.
+
+* **Each single-tree version catches exactly half, and the halves are disjoint.** A probe module writing four files at import -- one
+  new and one overwrite in each tree -- is caught **4 of 4** by the sweep as it now stands; **2 of 4** by section 130's version, which
+  sees only the fork's two; **2 of 4** by the pre-130 version, which sees only the main project's two. The guard's original incident,
+  `equiv_check` overwriting its own result file at import, writes to `OUT`: the version that stood for the first 28 days of this
+  module's life could not have caught the event it was written for.
+* **The receipt stays reproducible from a clone.** `files_in_results` still counts the fork's tree only (513); the main tree's count
+  is a property of the machine and is not stored. Its changes are, tagged `(main results/)` in `changed`, and `main_results_watched`
+  records whether it was a separate folder at all -- false in a clone that has no main tree, where the check degenerates to one tree
+  and says so.
+* **A test artefact worth naming, because it read as a null.** Re-running the probe without resetting its files first reported 0 of 4
+  for every version: the files were already on disk from the previous run with the exact bytes the probe writes, so there was nothing
+  to change. The fixture has to be reset between trials, or a capacity check reports that nothing has capacity.
+
+Nothing in the package writes to either tree at import: 139 modules, 1 excluded, 0 failed, **0 changed** across both. No module had to
+be added to `EXCLUDE`. Audit 5,287 checks, 0 mismatches.
+
+## 132. The unreproduced crisprHAL 2 latencies are deleted, and Table 12 carries cold start (18 December)
+
+**Instruction: remove the latency figures that cannot be reproduced -- "if it can't be reproduced it's not real" -- leave CPU-seconds
+out of Table 12 because it does not work for crisprHAL 2, add cold start, and let the result subsume the existing table.**
+
+**What was deleted, and why all of it rather than the one figure.** `latency.HAL_INFERENCE` was a block of four numbers typed into
+the code from a 24 November session under the other interpreter: a cold start and crisprHAL 2's scoring latency at batches of 1,
+100 and 10,000. Section 129 found the cold start unreproduced. Checked before deleting, **none of the other three reproduces
+either**, against the same model measured on this machine by `cost_repeats inference`:
+
+| batch | typed, ms/guide | measured, ms/guide | |
+|---|---|---|---|
+| 1 | 44.26 | 15.39 | 2.9x apart |
+| 100 | 1.017 | 1.367 | 0.74x |
+| 10,000 | 0.816 | 1.222 | 0.67x |
+| cold start | the typed figure | 4.231 s | 3.2x |
+
+They disagree in both directions, which is what a different instrument looks like rather than a busier machine. Gone with the
+block: the rows it injected into `results/inference_cost.csv` (regenerated by re-running its writer, so no result file was edited
+by hand -- the file is now FACER's three rows and the dead `cold_start_s` column is dropped), the comment block that documented
+it, and the audit pin that divided a measured FACER throughput by the typed crisprHAL one. **`inference_cost.csv` now has no
+reader**; `inference_colab.csv`, whose cold starts (6.0 s CPU, 9.9 s T4, against FACER's 1.9 and 1.4) were measured rather than
+typed, is untouched.
+
+**One claim died with it and nothing replaces it.** PROGRESS_REPORT quoted "about 1,700x on throughput across ten laptop cores".
+That ratio was a measured FACER figure over the typed crisprHAL one, so it goes; **crisprHAL 2's scoring has only ever been timed
+on this machine at one thread**, so there is no unpinned figure to put in its place, and the sentence now says so instead of
+quoting a number.
+
+**Table 12 gained a fourth column, `Cold start (s)`**, and the existing three are unchanged -- the table subsumes what it was.
+CPU-seconds was left out as instructed. One note on that: the 1.23x disagreement of section 129 is between the *trace* and the
+table for crisprHAL 2; the table's own CPU-seconds, from `cost_repeats_fit.csv`, exist for all six models and are the figures that
+would have made the training column machine-independent (crisprHAL 2 is 123x the baseline on them against 80x on wall clock, so
+dropping them keeps the weaker version of the paper's own claim). The instruction stands; this records what it costs.
+
+**The two pre-filter rows repeat their parent's cell**, as that table's inference column already does for them. Justified, not
+assumed: the artifact those rows would load is 0.002 MB and 0.140 MB larger, and at the load rate the two FACER models measure
+between them (**1.586 ms per MB**) that is 0.003 ms and 0.222 ms -- inside the third decimal either way.
+
+**A second ♄ went under the table**, on the sentence that states the instrument: it now describes two of four measured columns.
+Entry 29 of `PAPER_EDITS.md` says what the clause has to cover -- above all that featurisation is outside the new column, so its
+seconds and the inference column's milliseconds must not be added. **The Doc carries eight ♄ and no 🜸** (report tab 36,353
+characters, appendix 34,862), and no number in the table was changed.
+
+**Five pins in `report_checks_R6` replace the two deleted** (309 checks, 0 mismatches).
