@@ -142,7 +142,7 @@ def _registry():
             pd.read_csv(f).set_index("name") if f.exists() else None, np.random.default_rng(0))
 
 
-def _surrogate(name, sel, cfgs, fin, rng, scatter: bool):
+def _surrogate(name, sel, cfgs, fin, rng, scatter: bool, return_model: bool = False):
     """One model of the deployed kind, tree count and width, fitted on random data: (predict fn, nf, kind, k).
 
     `model_side` and `_make_models` each held a `make(name)` closure doing exactly this. They differed in two things,
@@ -177,6 +177,8 @@ def _surrogate(name, sel, cfgs, fin, rng, scatter: bool):
         m = CatBoostRegressor(iterations=k, learning_rate=cfg["learning_rate"], depth=int(cfg["depth"]), thread_count=1, verbose=0).fit(Xf, yf)
     else:
         return None, nf, kind, k
+    if return_model:                 # `cost.coldstart` saves the estimator itself, to time loading it in a fresh process
+        return None, nf, kind, k, m
     if scatter:
         def fn(X):
             B = X[:, cols]

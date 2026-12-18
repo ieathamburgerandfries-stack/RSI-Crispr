@@ -23,10 +23,14 @@ system rather than the model, the same precaution behind `timing_controlled.csv`
 Run:
     ./run_ext.sh sgrna.cost.cost [--what cpu|flops|panel|memory|trace|netcost|both] [--reps 3]     # default both: the analytic FLOP counts, then the measured CPU-seconds
     ./run_ext.sh sgrna.cost.cost --what trace --interval 0.05                                   # the curve, and cost_trace.png beside it
+    ./run_ext.sh sgrna.cost.cost --what models --threads 0                                      # the same eight models unpinned, on Table 12's own instrument
+    ./run_ext.sh sgrna.cost.cost --what coldstart                                               # a fresh interpreter to the first scored guide, per model
+    PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost --what coldstart --only "crisprHAL 2"
 
 Flags:
-    --only LABEL;LABEL  `--what models` only: run these cases instead of all eight. Semicolons, not commas, because two of the
-                        labels contain a comma (`FACER default, var2000 selector`). An unknown label lists the eight and stops.
+    --only LABEL;LABEL  `--what models` and `coldstart`: run these cases instead of all of them. Semicolons, not commas, because two of the
+                        model labels contain a comma (`FACER default, var2000 selector`). An unknown label lists the cases of that part and stops.
+                        Both parts need it for crisprHAL 2, which only runs under the TensorFlow interpreter and so is measured by its own command.
     --what {cpu,flops,panel,memory,models,netcost,both}   what to compute (default both): `flops` is the analytic training FLOPs of crisprHAL 2 (published and tuned) and of
                         FACER (as published and reduced without selection), from the architecture; `cpu` is the measured CPU-seconds, wall seconds and peak memory of
                         one fold in five configurations (imports only; all columns with XGBoost selection and fit; all columns with LightGBM; reduced columns
@@ -36,25 +40,42 @@ Flags:
                         peak is the curve's maximum, wall its last timestamp, CPU-seconds its last cumulative read, parallelism their ratio, and GB-seconds its area,
                         which is what a peak cannot give and what cloud memory billing charges for; `memory` is the peak resident memory of one fold of the pipeline in seven
                         configurations (imports only; all columns, reduced columns and reduced columns stored as such, each with the XGBoost and the LightGBM
-                        selector); `netcost` is the training time and peak memory of a dense network on all columns and on the reduced columns (needs PyTorch);
+                        selector); `coldstart` is what a user waits before the first guide is scored -- a fresh interpreter per model and per repetition, one thread,
+                        timed in three phases (importing the library, loading the artifact, the first prediction), with `in_child_s` the child's own clock and
+                        `total_s` the parent's, which is the one to quote: the child's starts after `import numpy`, and a user waits for the interpreter too. FACER's two models are loaded from the released `models/facer*.ubj`, BoostMEC from its released `model.txt` and `rules.rds`, crisprHAL 2 from
+                        the released `WT-SPCAS9.keras`; LightGBM and CatBoost release nothing for this comparison, so a model of their finalist's width and tree count stands in
+                        (`_cold_surrogates`, built through `latency._surrogate` as `model_size` builds it, saved size reported beside `model_size.csv`'s). **Featurisation is
+                        outside it**: the first prediction is made on a zero row of the model's own width, so what is timed is the software and the file and not the pipeline
+                        that fills them -- these seconds and `cost_repeats inference`'s milliseconds must not be added without saying so;
+                        `netcost` is the training time and peak memory of a dense network on all columns and on the reduced columns (needs PyTorch);
                         `both` is flops then cpu
-    --reps N            repetitions of each `cpu`, `memory` and `trace` configuration, each in its own process (default 3; `trace` defaults to 1); `netcost` runs each
+    --reps N            repetitions of each `cpu`, `memory`, `trace` and `coldstart` configuration, each in its own process (default 3; `trace` defaults to 1); `netcost` runs each
                         configuration once, and the other values of --what ignore it
     --interval S        seconds between samples under `--what trace` (default 0.05). The sampler runs only under that mode, in the child, so the `cpu` and `memory`
                         numbers are unchanged by its existence: its own thread would otherwise be counted in the CPU-seconds it is there to measure
     --no-plot           `--what trace` only: write the two CSVs and not results/cost_trace.png
+    --threads N         `--what trace` and `models` only: threads to pin the traced child to (default 4). **0 pins nothing**, which is the instrument
+                        `cost_repeats fit` uses and therefore the one Table 12's training column is measured on: that part pins threads for inference and
+                        not for fitting, so a peak traced at four threads cannot be quoted beside those cells. The output is tagged `_t<N>` unless N is 4,
+                        so the capped set stays where it is and the two can be read side by side. On this machine (10 cores, 16 GB) an unpinned run risks
+                        swapping, which would make both the time and the memory the operating system's rather than the model's, so check `vm_stat` across
+                        the run before quoting one (section 129)
 
-Environment: none is read. Every child process is started with OMP_NUM_THREADS, OPENBLAS_NUM_THREADS and MKL_NUM_THREADS set to 8 (`cpu`) or 4 (`memory`, `netcost`) and
+Environment: none is read. Every child process is started with OMP_NUM_THREADS, OPENBLAS_NUM_THREADS and MKL_NUM_THREADS set to 8 (`cpu`) or 4 (`memory`, `netcost`, and `trace`
+    or `models` unless `--threads` says otherwise; `--threads 0` sets none of the three) and
     PYTHONWARNINGS=ignore (`_env`, `_child`). Each child puts the folder that holds this package (`Runjia/`) first on its import path and imports
     `sgrna.compare.headtohead` and `sgrna.harness.run_ablation` from there; it inherits RSI09_ROOT, EXT_OUT and PYTHONPATH from `run_ext.sh`, so run it through that.
 
 Reads:   for `cpu`, `memory` and `netcost`: data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv and v_column_mapping.json (the curated
          matrix with family A, through `compare.headtohead._assemble`); for `memory` also data/interim/bench_reduced_X.npy and bench_reduced_meta.json (the stored
-         reduced matrix, made by the first "stored reduced" child if absent)
+         reduced matrix, made by the first "stored reduced" child if absent); for `coldstart`: models/facer_default.ubj and models/facer.ubj,
+         external_data/BoostMEC/repo/model/model.txt and rules.rds, external_data/crisprHAL/models/WT-SPCAS9.keras, and results/tune_configs.json,
+         tune_stage2.csv and mix_finalists.csv (through `latency._registry`, for the two stand-in models' width and tree count)
 Writes:  cost_cpu_seconds.csv (`cpu`), cost_flops.csv (`flops`), cost_panel.csv (`panel`), memory_comparison.csv and memory_comparison_runs.csv (one row per
          configuration, and one per repetition; `memory`), cost_trace.csv (one row per sample: config, rep, t_s, rss_gb, cpu_s, stage), cost_trace_summary.csv
          (one row per configuration: wall_s, peak_gb, cpu_s, gb_seconds, cpu_per_wall and the seconds spent in each stage) and cost_trace.png (`trace`),
-         and net_cost.csv (`netcost`), in the package's `OUT` (`EXT_OUT`, as everywhere else; until 18 December this module
+         cost_coldstart.csv (one row per model and repetition: the three phases, total_s, the artifact and its size; `coldstart`, merged by model so
+         crisprHAL 2's own command does not displace the others), and net_cost.csv (`netcost`), in the package's `OUT` (`EXT_OUT`, as everywhere else; until 18 December this module
          alone wrote to `config.RESULTS`, so its files landed beside the main tree and had to be copied into the fork by hand);
          data/interim/bench_reduced_X.npy and bench_reduced_meta.json when they do not exist
 """
@@ -64,9 +85,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import textwrap
+import time
 from pathlib import Path
 
 import numpy as np
@@ -80,12 +104,21 @@ OUT_CPU = OUT / "cost_cpu_seconds.csv"
 OUT_FLOPS = OUT / "cost_flops.csv"
 OUT_MEMORY = OUT / "memory_comparison.csv"
 OUT_NETCOST = OUT / "net_cost.csv"
+OUT_COLDSTART = OUT / "cost_coldstart.csv"
+BOOSTMEC_MODEL = config.EXTERNAL / "BoostMEC" / "repo" / "model" / "model.txt"
 
 PACKAGE_PARENT = Path(__file__).resolve().parents[2]       # the folder that holds `sgrna/`: where the children import the pipeline from
 
 
 
 def _env(threads: int) -> dict:
+    """`threads=0` pins nothing: the child keeps the inherited environment, so each library picks its own thread count.
+
+    That is the instrument `cost_repeats fit` uses -- the one Table 12's training column is measured on, which pins threads
+    for inference and not for fitting -- so it is the only setting under which a traced peak can be quoted beside that column.
+    """
+    if threads == 0:
+        return {"PYTHONWARNINGS": "ignore"}
     return {"OMP_NUM_THREADS": str(threads), "OPENBLAS_NUM_THREADS": str(threads),
             "MKL_NUM_THREADS": str(threads), "PYTHONWARNINGS": "ignore"}
 
@@ -703,24 +736,27 @@ OUT_TRACE_SUMMARY = OUT / "cost_trace_summary.csv"
 OUT_TRACE_FIG = OUT / "cost_trace.png"
 
 
-def _merge_tagged(new: pd.DataFrame, path) -> pd.DataFrame:
+def _merge_tagged(new: pd.DataFrame, path, key: str = "config") -> pd.DataFrame:
     """Keep the rows of `path` whose config this run did not measure, and put the new ones in their place.
 
     A tagged set is built one interpreter at a time -- crisprHAL 2 only trains under TensorFlow -- and `--only` runs one
     case. Overwriting would leave the file holding whichever subset ran last, which is what happened the first time:
     one `--only BoostMEC` run replaced the other six models' rows. Merging by config is what makes the file the union.
+
+    `key` names the column that identifies a case: `config` in the trace files, `model` in `cost_coldstart.csv`, where
+    crisprHAL 2 is likewise measured by its own command under the TensorFlow interpreter.
     """
     if not Path(path).exists():
         return new
     old = pd.read_csv(path)
-    old = old[~old["config"].isin(set(new["config"]))]
+    old = old[~old[key].isin(set(new[key]))]
     if old.empty:
         return new
     return pd.concat([old, new], ignore_index=True)[list(dict.fromkeys(list(old.columns) + list(new.columns)))]
 
 
 def trace(reps: int = 1, interval: float = 0.05, plot: bool = True,
-          verbose: bool = True, cases=None, tag: str = "") -> pd.DataFrame:
+          verbose: bool = True, cases=None, tag: str = "", threads: int = 4) -> pd.DataFrame:
     """Resident memory and cumulative CPU every `interval` seconds, per configuration.
 
     `memory` reports one number per run because `ru_maxrss` only ever rises.
@@ -742,7 +778,7 @@ def trace(reps: int = 1, interval: float = 0.05, plot: bool = True,
         if verbose:
             print(f"  {label} ...", flush=True)
         for rep_i in range(reps):
-            row = _child(body, threads=4, trace=True, interval=interval)
+            row = _child(body, threads=threads, trace=True, interval=interval)
             samples = row.get("trace", [])
             if not samples and verbose:
                 print("    no samples -- is psutil installed?", flush=True)
@@ -784,6 +820,156 @@ def trace(reps: int = 1, interval: float = 0.05, plot: bool = True,
             print(f"  (no figure: {e}; the CSVs above are written)", flush=True)   # crisprHAL 2 can only be traced there.
     return summary                                             # A 32-minute measurement must not be lost to the plot step.
 
+
+
+# --------------------------------------------------------------------------
+# Cold start: a fresh interpreter to its first prediction
+# --------------------------------------------------------------------------
+# Table 12 prices a guide once the model is already in memory. A user of a design tool waits for the other cost first:
+# the interpreter starts, the library is imported, the artifact is parsed, and only then does the first guide get a
+# score. For crisprHAL 2 that wait has been quoted at 13.4 s (`latency.HAL_INFERENCE`, 24 November), measured in
+# another session and against nothing; the tree models have never had it measured at all. This part measures the three
+# phases in one instrument, each model in its own fresh process, one thread -- the inference column's thread count.
+#
+# Featurisation is deliberately outside it: the first prediction is made on a zero row of the model's own width, so
+# what is timed is the software and the file, not the pipeline that fills them. `cost_repeats inference` measures the
+# featurised path, and the two must not be added without saying so.
+
+_COLD = """
+mark("import")
+_t = time.time()
+{imp}
+t_import = time.time() - _t
+mark("load")
+_t = time.time()
+{load}
+t_load = time.time() - _t
+X = np.zeros((1, {nf}), dtype=np.float32)
+mark("first")
+_t = time.time()
+_p = float(np.ravel({pred})[0])
+t_first = time.time() - _t
+assert np.isfinite(_p), "the first prediction is not finite"
+emit(model={label!r}, artifact={art!r}, artifact_mb=round({art!r} and __import__("os").path.getsize({art!r}) / 1e6, 3),
+     n_features=int({nf}), t_import_s=round(t_import, 4), t_load_s=round(t_load, 4),
+     t_first_s=round(t_first, 4), threads=1)
+"""
+
+_COLD_HAL = """
+import os as _o
+_o.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
+mark("import")
+_t = time.time()
+sys.path.insert(0, {hal_dir!r})        # the released file's custom objects resolve out of crisprHAL's own repository
+import tensorflow as tf
+import keras
+tf.config.threading.set_intra_op_parallelism_threads(1)
+tf.config.threading.set_inter_op_parallelism_threads(1)
+t_import = time.time() - _t
+mark("load")
+_t = time.time()
+model = keras.models.load_model({art!r}, compile=False)
+t_load = time.time() - _t
+_shape = (1,) + tuple(int(d) for d in model.input_shape[1:])
+X = np.zeros(_shape, dtype=np.float32)
+mark("first")
+_t = time.time()
+_p = float(np.ravel(model.predict(X, verbose=0))[0])
+t_first = time.time() - _t
+assert np.isfinite(_p), "the first prediction is not finite"
+emit(model="crisprHAL 2", artifact={art!r}, artifact_mb=round(_o.path.getsize({art!r}) / 1e6, 3),
+     n_features=int(np.prod(_shape[1:])), t_import_s=round(t_import, 4), t_load_s=round(t_load, 4),
+     t_first_s=round(t_first, 4), threads=1)
+"""
+
+_COLD_KINDS = {                      # import phase, load phase, the model's own width, and the call that scores one row
+    "xgb": ("import xgboost as xgb", "m = xgb.Booster(); m.load_model({art!r})", "m.num_features()", "m.predict(xgb.DMatrix(X))"),
+    "lgb": ("import lightgbm as lgb", "m = lgb.Booster(model_file={art!r})", "m.num_feature()", "m.predict(X)"),
+    "cat": ("from catboost import CatBoostRegressor", "m = CatBoostRegressor(); m.load_model({art!r})", "m.tree_count_ and len(m.feature_names_)", "m.predict(X)"),
+}
+
+
+def _cold_body(label: str, kind: str, art: str) -> str:
+    imp, load, nf, pred = _COLD_KINDS[kind]
+    return _COLD.format(label=label, art=art, imp=imp, load=load.format(art=art), nf=nf, pred=pred)
+
+
+def _cold_surrogates(names, into: Path) -> dict:
+    """Fit LightGBM's and CatBoost's finalists on random data of their real width and tree count, and save each one.
+
+    Neither library ships an artifact for this comparison -- FACER releases `models/facer*.ubj`, BoostMEC `model.txt`
+    and crisprHAL 2 `WT-SPCAS9.keras`, and those are loaded as released -- so a model of the same shape stands in, built
+    through `latency._surrogate`, the same constructor `model_size` and the inference timings use. The saved size is
+    reported beside `model_size.csv`'s so the stand-in can be checked rather than trusted.
+    """
+    from .latency import _registry, _surrogate
+    out = {}
+    for lab, member, ext in names:
+        sel, cfgs, fin, rng = _registry()                       # a fresh registry per model: the same draw for each
+        _, nf, kind, k, m = _surrogate(member, sel, cfgs, fin, rng, scatter=False, return_model=True)
+        path = into / f"{member}{ext}"
+        (m.booster_ if kind == "lgb" else m).save_model(str(path))
+        out[lab] = (kind, str(path))
+        print(f"  {lab}: {kind} surrogate, {k} trees on {nf} columns, {path.stat().st_size / 1e6:.2f} MB", flush=True)
+    return out
+
+
+def coldstart(only=None, reps: int = 3) -> pd.DataFrame:
+    """A fresh interpreter to the first scored guide, per model: importing, loading the artifact, and the first call."""
+    models_dir = PACKAGE_PARENT / "models"
+    hal = config.EXTERNAL / "crisprHAL" / "models" / "WT-SPCAS9.keras"
+    cases = [("FACER default", "xgb", str(models_dir / "facer_default.ubj")),
+             ("FACER tuned", "xgb", str(models_dir / "facer.ubj")),
+             ("BoostMEC", "boostmec", None),
+             ("LightGBM (tuned)", "lgb", None),
+             ("CatBoost (tuned)", "cat", None),
+             ("crisprHAL 2", "hal", str(hal))]
+    if only:
+        missing = set(only) - {c[0] for c in cases}
+        if missing:
+            raise SystemExit(f"--only: no such case {sorted(missing)}; this part measures {[c[0] for c in cases]}")
+        cases = [c for c in cases if c[0] in only]
+
+    rows, tmp = [], None
+    try:
+        want = [(lab, m, e) for lab, m, e in (("LightGBM (tuned)", "lgb045x", ".txt"), ("CatBoost (tuned)", "cat167x", ".cbm"))
+                if lab in {c[0] for c in cases}]
+        surr = {}
+        if want:
+            tmp = Path(tempfile.mkdtemp(prefix="coldstart_"))
+            print("  fitting the two stand-in models ...", flush=True)
+            surr = _cold_surrogates(want, tmp)
+        for label, kind, art in cases:
+            print(f"  {label} ...", flush=True)
+            for rep_i in range(reps):
+                if kind == "hal":
+                    body = _COLD_HAL.format(art=art, hal_dir=str(config.EXTERNAL / "crisprHAL"))
+                elif kind == "boostmec":
+                    body = _COLD.format(label=label, art=str(BOOSTMEC_MODEL),
+                                        imp="import lightgbm as lgb\nfrom sgrna.compare.boostmec import Released",
+                                        load="R = Released()", nf="149", pred="R.bst.predict(X)")
+                else:
+                    k2, path = surr.get(label, (kind, art))
+                    body = _cold_body(label, k2, path)
+                _t0 = time.perf_counter()                  # from the parent, so interpreter start-up is inside the total:
+                row = _child(body, threads=1)              # the child's own clock starts after `import numpy`, which a user waits for too
+                row["total_s"] = round(time.perf_counter() - _t0, 3)
+                row["in_child_s"] = round(row["wall_s"], 3)
+                row["rep"] = rep_i + 1
+                rows.append(row)
+                print(f"    import {row['t_import_s']:.2f} s, load {row['t_load_s']:.2f} s, "
+                      f"first call {row['t_first_s']:.2f} s, {row['total_s']:.2f} s from a cold interpreter", flush=True)
+    finally:
+        if tmp is not None:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    df = pd.DataFrame(rows)[["model", "rep", "t_import_s", "t_load_s", "t_first_s", "in_child_s", "total_s",
+                             "artifact_mb", "n_features", "threads", "artifact"]]
+    df = _merge_tagged(df, OUT_COLDSTART, key="model")
+    df.to_csv(OUT_COLDSTART, index=False)
+    med = (df.groupby("model", sort=False)[["t_import_s", "t_load_s", "t_first_s", "in_child_s", "total_s"]].median().round(3)
+             .join(df.groupby("model", sort=False)[["artifact_mb"]].first()).reset_index())
+    return med
 
 
 def plot_trace(df: pd.DataFrame | None = None, path=None):
@@ -886,7 +1072,7 @@ def netcost(verbose: bool = True) -> pd.DataFrame:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--what", choices=["cpu", "flops", "panel", "memory", "trace", "models", "netcost", "both"], default="both")
+    ap.add_argument("--what", choices=["cpu", "flops", "panel", "memory", "trace", "models", "coldstart", "netcost", "both"], default="both")
     ap.add_argument("--only", default=None, help="`--what models`: semicolon-separated case labels to run instead of all of them "
                                                  "(semicolons, because two of the labels contain a comma)")
     ap.add_argument("--reps", type=int, default=3)
@@ -894,6 +1080,9 @@ def main(argv=None) -> int:
                     help="seconds between samples, --what trace")
     ap.add_argument("--no-plot", action="store_true",
                     help="write the trace CSVs but not the figure")
+    ap.add_argument("--threads", type=int, default=4,
+                    help="threads to pin the traced child to (--what trace, models); 0 pins nothing, which is "
+                         "the instrument Table 12's training column is measured on. Tags the output _t<N> unless it is 4")
     args = ap.parse_args(argv)
     if args.what == "panel":
         print("=== every cost measure, one training fold ===")
@@ -910,8 +1099,8 @@ def main(argv=None) -> int:
         print(memory(reps=args.reps).to_string(index=False))
     if args.what == "trace":
         print("=== resident memory and CPU against time, one fold per configuration ===")
-        print(trace(reps=args.reps if args.reps > 1 else 1,
-                    interval=args.interval, plot=not args.no_plot).to_string(index=False))
+        print(trace(reps=args.reps if args.reps > 1 else 1, interval=args.interval,
+                    plot=not args.no_plot, threads=args.threads).to_string(index=False))
     if args.what == "models":
         cases = MODEL_CASES
         if args.only:
@@ -921,8 +1110,13 @@ def main(argv=None) -> int:
                 raise SystemExit(f"--only: no such case {sorted(missing)}; this part traces {[l for l, _ in MODEL_CASES]}")
             cases = [c for c in MODEL_CASES if c[0] in want]
         print("=== resident memory and CPU against time, one fit per model of the efficiency table ===")
-        print(trace(reps=args.reps if args.reps > 1 else 1, interval=args.interval,
-                    plot=not args.no_plot, cases=cases, tag="_models").to_string(index=False))
+        print(trace(reps=args.reps if args.reps > 1 else 1, interval=args.interval, plot=not args.no_plot,
+                    cases=cases, tag="_models" + ("" if args.threads == 4 else f"_t{args.threads}"),
+                    threads=args.threads).to_string(index=False))
+    if args.what == "coldstart":
+        only = {w.strip() for w in args.only.split(";")} if args.only else None
+        print("=== a fresh interpreter to the first scored guide, one thread, each model in its own process ===")
+        print(coldstart(only=only, reps=args.reps).to_string(index=False))
     if args.what == "netcost":
         print("=== dense net cost, all columns vs reduced ===")
         print(netcost().to_string(index=False))

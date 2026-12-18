@@ -5313,3 +5313,60 @@ passes -- so this is recorded rather than chased.
 **The merged tree was audited on a scratch clone** of fork `6afafea` and shared `3bef074`, the parallel session's five commits
 included: **5,226 checks, 0 mismatches**. That is the confirming run section 127 said it owed, the four fixes of that section
 included.
+
+## 129. Two measures Table 12 does not carry: memory on its own instrument, and the wait before the first guide (18 December)
+
+**Asked for after section 128's reading of Table 12: re-trace the eight arms uncapped so the memory figures can sit beside the
+table's cells, and measure the cold start the table leaves out.** Both are measured; one of the two came back with a caveat
+that matters more than the numbers.
+
+**`--threads 0` pins nothing, which is what Table 12's training column does.** `cost_repeats` pins one thread for inference and
+**none** for fitting, so the stored trace -- pinned to four -- was measured on a different instrument from the column it was to
+be quoted beside. The flag is new; the default is still 4, and the output is tagged `_t<N>`, so the capped set stays where it is
+and the two can be read against each other.
+
+**The re-trace reproduces that column for the five tree models and not for crisprHAL 2.** On CPU-seconds, unpinned trace over
+the table's own fit: **0.93, 0.97, 0.99, 0.96, 0.99** for FACER's two, LightGBM, CatBoost and BoostMEC -- agreement to 7%, and
+to 1% for three of them. crisprHAL 2 comes back at **1.23 on CPU-seconds and 1.71 on wall clock** (1,777 s against the table's
+1,037 s). The thread cap is not the cause: unpinning moved it only from 1,924 s to 1,777 s, because TensorFlow runs its own
+thread pools and never saw `OMP_NUM_THREADS`. The cause is not established, and that is recorded rather than smoothed over:
+**crisprHAL 2's traced seconds are the trace's, not Table 12's.**
+
+**Peak memory survives the change of instrument; memory-seconds does not.** BoostMEC 1.00x, crisprHAL 2 1.04x, LightGBM 0.99x,
+CatBoost 1.01x between the two instruments -- the comparison that matters is unmoved. FACER's two arms swing (1.17x and 0.84x),
+which is the run-to-run spread this module's own docstring warns of, not the cap. GB-seconds moves with the wall clock, as it
+must. So **peak memory can be quoted beside Table 12 and memory-seconds cannot**, except as the trace's own figure.
+
+**On one instrument, crisprHAL 2 over the frozen baseline is 122x wall, 164x CPU-seconds, 151x GB-seconds and 1.10x peak.**
+That last number is the point: **peak memory does not separate these models at all** -- every arm but one sits between 3.56 and
+4.59 GB -- so a peak-memory column would say that every model fits the same laptop, which is not the accessibility claim the
+Discussion makes. The one arm it does separate is BoostMEC, at **0.54 GB**. Neither run swapped (swap-outs unchanged across
+both; 20 page-ins over the first and 4 over the second).
+
+**Cold start: a fresh interpreter to the first scored guide, one thread, each model in its own process, three repetitions.**
+Featurisation is deliberately outside it -- the first prediction is made on a zero row of the model's own width -- so what is
+timed is the software and the file, not the pipeline that fills them.
+
+| | import | load | first call | total |
+|---|---|---|---|---|
+| crisprHAL 2 | 3.779 | 0.057 | 0.132 | **4.231** |
+| BoostMEC | 0.586 | **0.364** | 0.001 | **1.035** |
+| FACER tuned | 0.577 | 0.018 | 0.001 | **0.689** |
+| LightGBM (tuned) | 0.572 | 0.019 | 0.000 | **0.676** |
+| FACER default | 0.575 | 0.002 | 0.000 | **0.665** |
+| CatBoost (tuned) | 0.156 | 0.001 | 0.001 | **0.218** |
+
+* **Importing the library is 57-89% of every total**, and BoostMEC's 0.364 s is the longest load of the six -- parsing the
+  11.46 MB text model that section 128 marked. The artifact that is largest on disk is also slowest to open.
+* **Starting up costs more than the scoring Table 12 prices.** At the table's batch of 100, startup is **31x** crisprHAL 2's
+  scoring and **92x** the frozen baseline's; startup only equals scoring at **3,461 guides** for crisprHAL 2 and **8,367** for
+  the baseline. Below those counts the column the table reports is not what a user waits for.
+* **On startup the lead is 6.4x, against 18.8x on the inference column** -- so a cold-start column *narrows* the reported gap
+  while making the absolute wait visible. It is worth adding for that reason, not against it.
+* **The 13.4 s typed into `latency.HAL_INFERENCE` is not reproduced**: 4.231 s here, **0.32x** of it, on this machine with this
+  instrument. That constant is quoted in no document, and `inference_colab.csv`'s 6.0 s (Colab CPU) and 9.9 s (T4) are other
+  machines again. Nothing is corrected; the constant is now contradicted by a measurement taken beside the others.
+* LightGBM and CatBoost release no artifact for this comparison, so a model of the finalist's width and tree count stands in.
+  Its saved size is reported beside the real one -- **0.84x and 1.01x** -- so the stand-in is checked rather than trusted.
+
+**Forty-three pins in `report_checks_R6`** (306 checks, 0 mismatches), two rows in `results/RESULTS.md`, four files in the index.

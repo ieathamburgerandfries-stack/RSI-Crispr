@@ -190,6 +190,63 @@ def run(chk):
     for _m, _w, _mb in (("LightGBM (lgb045x)", 21.4, 5.78), ("CatBoost (cat167x)", 19.4, 1.45)):
         chk(P + f"Table 12, {_m}: wall-clock to fit a fold, s", float(_rf[_m]), _w, 1)
         chk(P + f"Table 12, {_m}: stored model, MB", float(_sz[_m]) / 1e6, _mb, 2)
+    # Two measures Table 12 does not carry, both asked for on 18 December (section 129).
+    #
+    # (a) Memory, on the table's own instrument. The stored trace pins four threads; the table's training column does not pin
+    # at all, so the two could not be quoted side by side. `--threads 0` re-traced all eight arms unpinned. The check that
+    # matters is not any one peak but whether the re-trace reproduces the column it is to sit beside: for the five tree models
+    # it does, to 7% on CPU-seconds. For crisprHAL 2 it does not, and that is recorded rather than smoothed over.
+    _t0 = pd.read_csv(RES / "cost_trace_summary_models_t0.csv").set_index("config")
+    _t4 = pd.read_csv(RES / "cost_trace_summary_models.csv").set_index("config")
+    _fitcpu = pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").cpu_seconds.median()
+    for _tk, _fk, _r in (("FACER default", "FACER default", 0.93), ("FACER tuned", "FACER tuned", 0.97),
+                         ("LightGBM (tuned)", "LightGBM (lgb045x)", 0.99), ("CatBoost (tuned)", "CatBoost (cat167x)", 0.96),
+                         ("BoostMEC", "BoostMEC, final fit", 0.99), ("crisprHAL 2", "crisprHAL 2", 1.23)):
+        chk(P + f"unpinned trace over the table's own fit, CPU-seconds, {_tk}",
+            float(_t0.loc[_tk, "cpu_s"]) / float(_fitcpu[_fk]), _r, 2)
+    chk(P + "  crisprHAL 2 is the one arm whose wall-clock the trace does not reproduce",
+        float(_t0.loc["crisprHAL 2", "wall_s"]) / float(pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").wall_seconds.median()["crisprHAL 2"]), 1.71, 2)
+    # peak memory survives the change of instrument where the comparison turns on it; GB-seconds moves with the wall clock
+    for _m, _r in (("BoostMEC", 1.00), ("crisprHAL 2", 1.04), ("LightGBM (tuned)", 0.99), ("CatBoost (tuned)", 1.01)):
+        chk(P + f"peak memory, unpinned over four threads, {_m}", float(_t0.loc[_m, "peak_gb"]) / float(_t4.loc[_m, "peak_gb"]), _r, 2)
+    chk(P + "unpinned: BoostMEC holds the least memory of the eight (1 = yes)", float(_t0.peak_gb.idxmin() == "BoostMEC"), 1, 0)
+    chk(P + "  and the fewest GB-seconds (1 = yes)", float(_t0.gb_seconds.idxmin() == "BoostMEC"), 1, 0)
+    chk(P + "  BoostMEC's peak, GB", float(_t0.loc["BoostMEC", "peak_gb"]), 0.54, 2)
+    chk(P + "  the lowest of the other seven, GB", float(_t0.drop("BoostMEC").peak_gb.min()), 3.56, 2)
+    for _c, _r in (("wall_s", 122), ("cpu_s", 164), ("gb_seconds", 151), ("peak_gb", 1.1)):
+        chk(P + f"crisprHAL 2 over the frozen baseline, unpinned, {_c}",
+            float(_t0.loc["crisprHAL 2", _c]) / float(_t0.loc["FACER default", _c]), _r, 1 if _c == "peak_gb" else 0)
+
+    # (b) Cold start: a fresh interpreter to the first scored guide, one thread, featurisation outside it.
+    _cs = pd.read_csv(RES / "cost_coldstart.csv").groupby("model", sort=False)[["t_import_s", "t_load_s", "total_s"]].median()
+    for _m, _tot, _imp in (("FACER default", 0.665, 0.575), ("FACER tuned", 0.689, 0.577), ("LightGBM (tuned)", 0.676, 0.572),
+                           ("CatBoost (tuned)", 0.218, 0.156), ("BoostMEC", 1.035, 0.586), ("crisprHAL 2", 4.231, 3.779)):
+        chk(P + f"cold start, {_m}, s", float(_cs.loc[_m, "total_s"]), _tot, 3)
+        chk(P + "  of which importing the library", float(_cs.loc[_m, "t_import_s"]), _imp, 3)
+    chk(P + "cold start: crisprHAL 2 over the frozen baseline",
+        float(_cs.loc["crisprHAL 2", "total_s"]) / float(_cs.loc["FACER default", "total_s"]), 6.4, 1)
+    chk(P + "  against 19x on the inference column: startup is the narrower gap (1 = yes)",
+        float(float(_cs.loc["crisprHAL 2", "total_s"]) / float(_cs.loc["FACER default", "total_s"]) < 19), 1, 0)
+    chk(P + "  BoostMEC spends the longest of the six loading its artifact, s", float(_cs.t_load_s.max()), 0.364, 3)
+    chk(P + "    and it is BoostMEC (1 = yes)", float(_cs.t_load_s.idxmax() == "BoostMEC"), 1, 0)
+    # the quantity this measures against the one Table 12 prices: at the table's batch, starting up costs more than scoring
+    _infm = pd.read_csv(RES / "cost_repeats_inference.csv")
+    _ms100 = lambda m: float(_infm[(_infm.model == m) & (_infm.batch == 100)].ms_per_guide.median())
+    for _m, _im, _r in (("FACER default", "FACER default", 92), ("crisprHAL 2", "crisprHAL 2", 31), ("BoostMEC", "BoostMEC", 3.4)):
+        chk(P + f"cold start over scoring the table's 100 guides, {_m}",
+            float(_cs.loc[_m, "total_s"]) / (_ms100(_im) * 100 / 1000), _r, 1 if _m == "BoostMEC" else 0)
+    _ms10k = lambda m: float(_infm[(_infm.model == m) & (_infm.batch == 10000)].ms_per_guide.median())
+    chk(P + "guides at which crisprHAL 2's startup equals its own scoring",
+        float(_cs.loc["crisprHAL 2", "total_s"]) * 1000 / _ms10k("crisprHAL 2"), 3461, 0)
+    chk(P + "  the same for the frozen baseline", float(_cs.loc["FACER default", "total_s"]) * 1000 / _ms10k("FACER default"), 8367, 0)
+    # the stored constant this replaces, and the two stand-in artifacts, so neither is taken on trust
+    chk(P + "crisprHAL 2's cold start over the 13.4 s typed into latency.HAL_INFERENCE",
+        float(_cs.loc["crisprHAL 2", "total_s"]) / 13.4, 0.32, 2)
+    _csa = pd.read_csv(RES / "cost_coldstart.csv").groupby("model", sort=False).artifact_mb.first()
+    _szb = pd.read_csv(RES / "model_size.csv").set_index("model").bytes_file
+    for _m, _stored, _r in (("LightGBM (tuned)", "LightGBM (lgb045x)", 0.84), ("CatBoost (tuned)", "CatBoost (cat167x)", 1.01)):
+        chk(P + f"stand-in artifact over the real one, {_m}", float(_csa[_m]) / (float(_szb[_stored]) / 1e6), _r, 2)
+
     # the forward pass alone is the case a user of the published feature matrix gets, so the tuned model's own ratio is quoted too
     _cf = pd.read_csv(RES / "cost_facer.csv").set_index(["model", "batch"]).per_guide_ms
     _ch = pd.read_csv(RES / "cost_crisprhal.csv").set_index("batch").per_guide_ms
