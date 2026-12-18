@@ -18,9 +18,11 @@ system rather than the model, the same precaution behind `timing_controlled.csv`
 
     python -m sgrna.cost.cost --what cpu      # measured CPU-seconds per configuration
     python -m sgrna.cost.cost --what flops    # analytic FLOP counts
+    python -m sgrna.cost.cost --what trace    # the whole memory and CPU curve, and every measure derived from it
 
 Run:
-    ./run_ext.sh sgrna.cost.cost [--what cpu|flops|panel|memory|netcost|both] [--reps 3]     # default both: the analytic FLOP counts, then the measured CPU-seconds
+    ./run_ext.sh sgrna.cost.cost [--what cpu|flops|panel|memory|trace|netcost|both] [--reps 3]     # default both: the analytic FLOP counts, then the measured CPU-seconds
+    ./run_ext.sh sgrna.cost.cost --what trace --interval 0.05                                   # the curve, and cost_trace.png beside it
 
 Flags:
     --what {cpu,flops,panel,memory,netcost,both}   what to compute (default both): `flops` is the analytic training FLOPs of crisprHAL 2 (published and tuned) and of
@@ -28,12 +30,17 @@ Flags:
                         one fold in five configurations (imports only; all columns with XGBoost selection and fit; all columns with LightGBM; reduced columns
                         with LightGBM and no selection; reduced columns with ridge), each in a fresh child process; `panel` is the combined table, in which the
                         CPU-seconds, wall seconds and peak memory are numbers typed into the function, not measured by this command, and only the FLOPs and
-                        bytes are computed (it runs neither of the other two); `memory` is the peak resident memory of one fold of the pipeline in seven
+                        bytes are computed (it runs neither of the other two); `trace` samples resident memory and cumulative CPU through one fold of each of those seven configurations and derives the rest from the samples --
+                        peak is the curve's maximum, wall its last timestamp, CPU-seconds its last cumulative read, parallelism their ratio, and GB-seconds its area,
+                        which is what a peak cannot give and what cloud memory billing charges for; `memory` is the peak resident memory of one fold of the pipeline in seven
                         configurations (imports only; all columns, reduced columns and reduced columns stored as such, each with the XGBoost and the LightGBM
                         selector); `netcost` is the training time and peak memory of a dense network on all columns and on the reduced columns (needs PyTorch);
                         `both` is flops then cpu
-    --reps N            repetitions of each `cpu` and `memory` configuration, each in its own process (default 3); `netcost` runs each configuration once, and the
-                        other values of --what ignore it
+    --reps N            repetitions of each `cpu`, `memory` and `trace` configuration, each in its own process (default 3; `trace` defaults to 1); `netcost` runs each
+                        configuration once, and the other values of --what ignore it
+    --interval S        seconds between samples under `--what trace` (default 0.05). The sampler runs only under that mode, in the child, so the `cpu` and `memory`
+                        numbers are unchanged by its existence: its own thread would otherwise be counted in the CPU-seconds it is there to measure
+    --no-plot           `--what trace` only: write the two CSVs and not results/cost_trace.png
 
 Environment: none is read. Every child process is started with OMP_NUM_THREADS, OPENBLAS_NUM_THREADS and MKL_NUM_THREADS set to 8 (`cpu`) or 4 (`memory`, `netcost`) and
     PYTHONWARNINGS=ignore (`_env`, `_child`). Each child puts the folder that holds this package (`Runjia/`) first on its import path and imports
@@ -43,7 +50,9 @@ Reads:   for `cpu`, `memory` and `netcost`: data/interim/expanded_X.npy, expande
          matrix with family A, through `compare.headtohead._assemble`); for `memory` also data/interim/bench_reduced_X.npy and bench_reduced_meta.json (the stored
          reduced matrix, made by the first "stored reduced" child if absent)
 Writes:  cost_cpu_seconds.csv (`cpu`), cost_flops.csv (`flops`), cost_panel.csv (`panel`), memory_comparison.csv and memory_comparison_runs.csv (one row per
-         configuration, and one per repetition; `memory`) and net_cost.csv (`netcost`), in `config.RESULTS` (the project root's results/ folder, not `EXT_OUT`);
+         configuration, and one per repetition; `memory`), cost_trace.csv (one row per sample: config, rep, t_s, rss_gb, cpu_s, stage), cost_trace_summary.csv
+         (one row per configuration: wall_s, peak_gb, cpu_s, gb_seconds, cpu_per_wall and the seconds spent in each stage) and cost_trace.png (`trace`),
+         and net_cost.csv (`netcost`), in `config.RESULTS` (the project root's results/ folder, not `EXT_OUT`);
          data/interim/bench_reduced_X.npy and bench_reduced_meta.json when they do not exist
 """
 
@@ -92,19 +101,76 @@ def peak_gb():
 
 _T0W, _T0C = time.time(), cpu_s()
 
+# The trace. `ru_maxrss` is a high-water mark and never falls, so it cannot be
+# sampled into a curve: current RSS has to be read a different way on each
+# platform. The sampler starts ONLY under CS_TRACE=1, because its own thread
+# burns CPU that `cpu_s()` would then count -- the `cpu` and `memory` numbers
+# must stay exactly what they were.
+_TRACE = []
+_STAGE = ["start"]
+
+def mark(stage):
+    # Name the phase the child is in; one assignment when not tracing.
+    _STAGE[0] = stage
+
+def _rss_now_gb():
+    try:
+        import psutil
+        return psutil.Process().memory_info().rss / 2**30
+    except Exception:
+        pass
+    try:
+        import os as _os
+        if sys.platform == "linux":
+            with open("/proc/self/statm") as fh:
+                return int(fh.read().split()[1]) * _os.sysconf("SC_PAGE_SIZE") / 2**30
+        import subprocess as _sp
+        out = _sp.run(["ps", "-o", "rss=", "-p", str(_os.getpid())],
+                      capture_output=True, text=True).stdout.strip()
+        return int(out) * 1024 / 2**30 if out else float("nan")
+    except Exception:
+        return float("nan")
+
+def _sampler(interval):
+    while True:
+        _TRACE.append((round(time.time() - _T0W, 3), round(_rss_now_gb(), 4),
+                       round(cpu_s() - _T0C, 3), _STAGE[0]))
+        time.sleep(interval)
+
+def _gb_seconds():
+    tot = 0.0
+    for i in range(1, len(_TRACE)):
+        dt = _TRACE[i][0] - _TRACE[i - 1][0]
+        tot += dt * (_TRACE[i][1] + _TRACE[i - 1][1]) / 2.0
+    return tot
+
+import os as _os
+if _os.environ.get("CS_TRACE") == "1":
+    import threading as _th
+    _th.Thread(target=_sampler, daemon=True,
+               args=(float(_os.environ.get("CS_TRACE_INTERVAL", "0.05")),)).start()
+
 def emit(**kw):
     kw["wall_s"] = round(time.time() - _T0W, 2)
     kw["cpu_s"] = round(cpu_s() - _T0C, 2)
     kw["peak_gb"] = round(peak_gb(), 2)
+    if _TRACE:
+        kw["gb_seconds"] = round(_gb_seconds(), 3)
+        kw["peak_gb_traced"] = round(max(r[1] for r in _TRACE), 2)
+        kw["trace"] = _TRACE
     print("RESULT " + json.dumps(kw))
 """
 
 
-def _child(body: str, threads: int = 8) -> dict:
+def _child(body: str, threads: int = 8, trace: bool = False,
+           interval: float = 0.05) -> dict:
     """Run `body` in a fresh process and return the one `RESULT` line it prints (everything else on stdout is noise)."""
     code = PREAMBLE.format(src=str(PACKAGE_PARENT)) + textwrap.dedent(body)
+    env = {**os.environ, **_env(threads)}
+    if trace:
+        env["CS_TRACE"], env["CS_TRACE_INTERVAL"] = "1", str(interval)
     proc = subprocess.run([sys.executable, "-c", code], capture_output=True,
-                          text=True, env={**os.environ, **_env(threads)})
+                          text=True, env=env)
     for line in proc.stdout.splitlines():
         if line.startswith("RESULT "):
             return json.loads(line[len("RESULT "):])
@@ -116,12 +182,14 @@ def _child(body: str, threads: int = 8) -> dict:
 # --------------------------------------------------------------------------
 
 _LOAD = """
+mark("load")
 from sgrna import config
 from sgrna.compare.headtohead import _assemble
 X, y, names = _assemble("curated_flank", verbose=False)
 """
 
 _REDUCE = """
+mark("reduce")
 import json as _json
 _vmap = _json.loads((config.INTERIM / "v_column_mapping.json").read_text())["mapping"]
 _keep = [i for i, n in enumerate(names)
@@ -132,6 +200,7 @@ names = [names[i] for i in _keep]
 """
 
 _FOLD = """
+mark("impute")
 from sklearn.model_selection import KFold
 from sgrna.harness.run_ablation import _impute, champion_params, make_selector, top_columns
 from scipy.stats import spearmanr
@@ -140,11 +209,13 @@ X_tr, X_va = _impute(X[tr], X[va])
 """
 
 _SELECT = """
+mark("select")
 top = top_columns(X_tr, y[tr], 41, 300, kind={selector!r})
 X_tr, X_va = X_tr[:, top], X_va[:, top]
 """
 
 _FIT = """
+mark("fit")
 {fitter}
 rho = float(spearmanr(y[va], pred).statistic)
 emit(config={label!r}, columns=int(X.shape[1]), rho=round(rho, 4))
@@ -390,6 +461,7 @@ def flops(verbose: bool = True) -> pd.DataFrame:
 # peak RSS is already set by then. The saving is only available if the reduced
 # matrix is what gets stored and read.
 _LOAD_STORED_REDUCE = """
+mark("load")
 import json as _json
 import pandas as _pd
 from sgrna import config
@@ -431,14 +503,17 @@ names = list(_m["feature_names"])
 """
 
 _FIT_MEMORY = """
+mark("impute")
 from sklearn.model_selection import KFold
 from sgrna.harness.run_ablation import _impute, champion_params, make_selector, top_columns
 import xgboost as xgb
 tr, va = next(iter(KFold(n_splits=5, shuffle=True, random_state=41).split(X)))
 X_tr, X_va = _impute(X[tr], X[va])
+mark("select")
 t0 = time.time()
 top = top_columns(X_tr, y[tr], 41, min(300, X.shape[1]), kind={selector!r})
 select_s = round(time.time() - t0, 1)
+mark("fit")
 m = xgb.XGBRegressor(**champion_params(41))
 m.fit(X_tr[:, top], y[tr])
 from scipy.stats import spearmanr
@@ -509,6 +584,98 @@ def memory(reps: int = 3, verbose: bool = True) -> pd.DataFrame:
     agg.to_csv(OUT_MEMORY, index=False)
     df.to_csv(config.RESULTS / "memory_comparison_runs.csv", index=False)
     return agg
+
+
+# --------------------------------------------------------------------------
+# trace: the whole curve, and every other measure derived from it
+# --------------------------------------------------------------------------
+
+OUT_TRACE = config.RESULTS / "cost_trace.csv"
+OUT_TRACE_SUMMARY = config.RESULTS / "cost_trace_summary.csv"
+OUT_TRACE_FIG = config.RESULTS / "cost_trace.png"
+
+
+def trace(reps: int = 1, interval: float = 0.05, plot: bool = True,
+          verbose: bool = True) -> pd.DataFrame:
+    """Resident memory and cumulative CPU every `interval` seconds, per configuration.
+
+    `memory` reports one number per run because `ru_maxrss` only ever rises.
+    That number hides its own shape: the stored-reduced arm has come back at
+    0.65 GB and at 1.38 GB on identical repetitions, and a peak cannot say
+    whether the difference is a transient allocation or sustained residency.
+
+    Every other per-fold measure falls out of the same samples -- peak is the
+    maximum, wall is the last timestamp, CPU-seconds the last cumulative read,
+    parallelism their ratio -- so this subsumes `cpu` and `memory` rather than
+    sitting beside them. Only the analytic FLOP and byte counts stay separate,
+    being computed from the architecture rather than measured at all.
+
+    GB-seconds (the area under the curve) is the summary a peak cannot give
+    and the quantity cloud memory billing actually charges for.
+    """
+    rows = []
+    for label, body in MEMORY_CASES:
+        if verbose:
+            print(f"  {label} ...", flush=True)
+        for rep_i in range(reps):
+            row = _child(body, threads=4, trace=True, interval=interval)
+            samples = row.get("trace", [])
+            if not samples and verbose:
+                print("    no samples -- is psutil installed?", flush=True)
+            for t_s, rss_gb, cpu_s_, stage in samples:
+                rows.append(dict(config=label, rep=rep_i + 1, t_s=t_s,
+                                 rss_gb=rss_gb, cpu_s=cpu_s_, stage=stage))
+            if verbose:
+                print(f"    peak {row.get('peak_gb_traced', float('nan')):.2f} GB, "
+                      f"{row.get('gb_seconds', float('nan')):.1f} GB-s, "
+                      f"{row['wall_s']:.1f} s wall, {row['cpu_s']:.1f} s CPU",
+                      flush=True)
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise RuntimeError("no samples collected: install psutil, or raise --interval")
+    df.to_csv(OUT_TRACE, index=False)
+
+    per_run = (df.groupby(["config", "rep"], sort=False)
+                 .agg(wall_s=("t_s", "max"), peak_gb=("rss_gb", "max"),
+                      cpu_s=("cpu_s", "max"), samples=("t_s", "size")))
+    d = df.sort_values(["config", "rep", "t_s"]).copy()
+    key = ["config", "rep"]
+    dt = d.groupby(key, sort=False)["t_s"].diff()
+    mid = (d["rss_gb"] + d.groupby(key, sort=False)["rss_gb"].shift()) / 2.0
+    d["seg"] = dt * mid
+    per_run = per_run.join(d.groupby(key, sort=False)["seg"].sum().rename("gb_seconds"))
+    per_run["cpu_per_wall"] = (per_run["cpu_s"] / per_run["wall_s"]).round(2)
+    stage_s = (df.groupby(["config", "rep", "stage"], sort=False)["t_s"]
+                 .agg(lambda x: x.max() - x.min()).unstack("stage").add_prefix("s_"))
+    summary = (per_run.join(stage_s).groupby("config", sort=False).median()
+                      .round(3).reset_index())
+    summary.to_csv(OUT_TRACE_SUMMARY, index=False)
+    if plot:
+        plot_trace(df)
+    return summary
+
+
+def plot_trace(df: pd.DataFrame | None = None, path=None):
+    """One line per configuration: resident memory against elapsed time."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    df = pd.read_csv(OUT_TRACE) if df is None else df
+    path = path or OUT_TRACE_FIG
+    fig, ax = plt.subplots(figsize=(7.0, 4.0))
+    for label, g in df[df["rep"] == df["rep"].min()].groupby("config", sort=False):
+        g = g.sort_values("t_s")
+        ax.plot(g["t_s"], g["rss_gb"], linewidth=1.0, label=label)
+    ax.set_xlabel("elapsed time (s)")
+    ax.set_ylabel("resident memory (GB)")
+    ax.legend(fontsize=7, frameon=False, loc="upper left")
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+    return path
 
 
 # --------------------------------------------------------------------------
@@ -588,8 +755,12 @@ def netcost(verbose: bool = True) -> pd.DataFrame:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--what", choices=["cpu", "flops", "panel", "memory", "netcost", "both"], default="both")
+    ap.add_argument("--what", choices=["cpu", "flops", "panel", "memory", "trace", "netcost", "both"], default="both")
     ap.add_argument("--reps", type=int, default=3)
+    ap.add_argument("--interval", type=float, default=0.05,
+                    help="seconds between samples, --what trace")
+    ap.add_argument("--no-plot", action="store_true",
+                    help="write the trace CSVs but not the figure")
     args = ap.parse_args(argv)
     if args.what == "panel":
         print("=== every cost measure, one training fold ===")
@@ -604,6 +775,10 @@ def main(argv=None) -> int:
     if args.what == "memory":
         print("=== peak memory, one fold, each rep in its own process ===")
         print(memory(reps=args.reps).to_string(index=False))
+    if args.what == "trace":
+        print("=== resident memory and CPU against time, one fold per configuration ===")
+        print(trace(reps=args.reps if args.reps > 1 else 1,
+                    interval=args.interval, plot=not args.no_plot).to_string(index=False))
     if args.what == "netcost":
         print("=== dense net cost, all columns vs reduced ===")
         print(netcost().to_string(index=False))
