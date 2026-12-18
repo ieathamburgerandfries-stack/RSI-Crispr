@@ -188,19 +188,20 @@ def run(chk):
         float(_lx.loc[["cat167x", "lgb045x", "FACER tuned"], "lead_mean_vs_crisprhal"].max()
               - _lx.loc[["cat167x", "lgb045x", "FACER tuned"], "lead_mean_vs_crisprhal"].min()), 0.0007, 4)
 
-    # fig9_memory. Every arm is sampled under the same four-thread cap, so these are the figure's own numbers and not
-    # Table 12's; the table lets each model have the machine. What the figure is for is the third quantity, memory-seconds,
-    # which the table has no column for and which does not rank the models the same way a peak does.
-    _tr = pd.read_csv(OUT / "cost_trace_summary_models.csv").query("threads == 4").set_index("config")
+    # fig9_memory, redrawn on 18 December from the unpinned rows (section 134): no thread cap, which is the instrument
+    # Table 12's training column is measured on, so the five tree models' seconds are the table's to 7% on CPU-seconds and
+    # crisprHAL 2's are not (1.23x; `report_checks_R6` pins both). What the figure is for is the third quantity,
+    # memory-seconds, which the table has no column for and which does not rank the models the same way a peak does.
+    _tr = pd.read_csv(OUT / "cost_trace_summary_models.csv").query("threads == 0").set_index("config")
     chk(P + "fig9: models drawn", float(len(_tr)), 8, 0)
-    chk(P + "fig9a: crisprHAL 2, seconds of wall clock", float(_tr.loc["crisprHAL 2", "wall_s"]), 1924, 0)
-    chk(P + "fig9a:   and the frozen baseline's", float(_tr.loc["FACER default", "wall_s"]), 15.6, 1)
-    chk(P + "fig9b: crisprHAL 2, GB-seconds", float(_tr.loc["crisprHAL 2", "gb_seconds"]), 7428, 0)
-    chk(P + "fig9b:   the frozen baseline's", float(_tr.loc["FACER default", "gb_seconds"]), 48.2, 1)
+    chk(P + "fig9a: crisprHAL 2, seconds of wall clock", float(_tr.loc["crisprHAL 2", "wall_s"]), 1777, 0)
+    chk(P + "fig9a:   and the frozen baseline's", float(_tr.loc["FACER default", "wall_s"]), 14.5, 1)
+    chk(P + "fig9b: crisprHAL 2, GB-seconds", float(_tr.loc["crisprHAL 2", "gb_seconds"]), 7359, 0)
+    chk(P + "fig9b:   the frozen baseline's", float(_tr.loc["FACER default", "gb_seconds"]), 48.6, 1)
     chk(P + "fig9b:   so the ratio in memory-seconds is",
-        float(_tr.loc["crisprHAL 2", "gb_seconds"] / _tr.loc["FACER default", "gb_seconds"]), 154, 0)
+        float(_tr.loc["crisprHAL 2", "gb_seconds"] / _tr.loc["FACER default", "gb_seconds"]), 151, 0)
     chk(P + "fig9b:   against this ratio in wall clock",
-        float(_tr.loc["crisprHAL 2", "wall_s"] / _tr.loc["FACER default", "wall_s"]), 124, 0)
+        float(_tr.loc["crisprHAL 2", "wall_s"] / _tr.loc["FACER default", "wall_s"]), 122, 0)
     # BoostMEC holds the least memory of the eight and is not the quickest, which is the figure's point in one row
     chk(P + "fig9b: BoostMEC holds the least memory of the eight (1 = yes)",
         float(_tr["gb_seconds"].idxmin() == "BoostMEC"), 1, 0)
@@ -208,7 +209,7 @@ def run(chk):
         float(_tr["wall_s"].idxmin() != "BoostMEC"), 1, 0)
     chk(P + "fig9b:   BoostMEC's peak, GB", float(_tr.loc["BoostMEC", "peak_gb"]), 0.54, 2)
     chk(P + "fig9b:   crisprHAL 2's peak is only this many times larger",
-        float(_tr.loc["crisprHAL 2", "peak_gb"] / _tr.loc["BoostMEC", "peak_gb"]), 8.2, 1)
+        float(_tr.loc["crisprHAL 2", "peak_gb"] / _tr.loc["BoostMEC", "peak_gb"]), 8.5, 1)
 
 
 if __name__ == "__main__":

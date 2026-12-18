@@ -5518,3 +5518,49 @@ is unmoved**: fig9's pins stand at 1,585 checks and R6's at 309, 0 mismatches ea
 **Net: 509 files to 507.** The honest answer to the question is that this folder was consolidated when the modules were (sections
 23, 33, 47 and 115) and what is left is one file per question with its tag in its name, which is the layout the resume logic and the
 `rederived/` checks both depend on. The one real redundancy was four hours old and is gone.
+
+## 134. Figure 9 is redrawn on the instrument the table is measured on (18 December)
+
+**Instruction: switch fig9 to the unpinned rows, and update the paper accordingly.** The figure was drawn from the four-thread
+rows because that is how the trace was first run (section 127), and section 129 then established that Table 12's training column
+pins nothing: the instrument the figure used was not the instrument the table it sits beside is measured on. One word in the
+query moves it, now that the thread setting is a column (section 133).
+
+**What the switch buys is agreement.** On the unpinned rows the five tree models reproduce Table 12's own training column to 7%
+on CPU-seconds, so their bars are the table's seconds and not a second opinion. crisprHAL 2 does not (1.23x on CPU-seconds,
+1.71x on wall clock, cause not established), so its bar is the figure's own number; both are pinned in `report_checks_R6` and
+the docstring says which is which rather than leaving a reader to assume the panel is uniform.
+
+**Every pinned number moved, and none of them moved much.**
+
+| fig9 | four threads | unpinned |
+|---|---|---|
+| crisprHAL 2, wall clock | 1,924 s | **1,777 s** |
+| the frozen baseline | 15.6 s | **14.5 s** |
+| crisprHAL 2, GB-seconds | 7,428 | **7,359** |
+| the frozen baseline | 48.2 | **48.6** |
+| ratio in memory-seconds | 154x | **151x** |
+| ratio in wall clock | 124x | **122x** |
+| crisprHAL 2's peak over BoostMEC's | 8.2x | **8.5x** |
+
+The figure's two claims are untouched by the change, which is the useful part: **BoostMEC still holds the least memory of the
+eight and is still not the quickest** (the pre-filtered baseline is, at 6.85 s), so memory-seconds still ranks the models
+differently from either scalar in the table, and that is what panel (b) exists to show. Eleven pins re-pinned, 1,585 checks and
+0 mismatches. The four-thread rows stay in the file and keep their row in `RESULTS.md`: they are the only comparison in which
+every arm got the same share of the machine, which is worth keeping even though it is not the table's instrument.
+
+**Nothing in the paper changes, because the paper has never carried this figure.** Searched: the report tab and the appendix
+carry Figures 1 to 4, and the strings `GB-second`, `memory-second`, `resident memory`, `peak memory`, `RAM` and `footprint`
+occur **zero** times in either. Table 12 prices training in seconds and storage in MB and says nothing about memory at all, so
+there is no sentence to correct and no caption to mark. If the figure is to go into the paper that is a new figure and a new
+caption, which is the authors' text to write.
+
+**One side effect, measured and not committed.** `figures.py` draws every figure it defines, so redrawing fig9 rewrote all
+eleven. The other ten came out byte-different but not drawing-different: the manifest's inches and dpi are unchanged, and what
+moved is the saved bounding box -- `figA1_composition.png` 1893x1269 px to 1886x1273, `fig_hook.png` 3938x1624 to 3912x1634,
+under 1% on each edge, with the ink fraction steady at 3.03% to 2.97% and 4.29% to 4.24%. That is a text-extent difference in
+the drawing environment between whenever those were last written and now, not a change of content; fig9's own redraw moves
+16% of its pixels and its ink from 6.85% to 6.45%, which is what a real change looks like next to it. The ten were restored to
+their committed bytes, so this commit carries only the figure that was asked for. Whether the stored figures should all be
+rewritten in one pass, so that the folder comes from one environment, is a separate question and not one this instruction
+settles.

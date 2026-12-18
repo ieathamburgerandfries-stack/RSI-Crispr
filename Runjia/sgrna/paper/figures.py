@@ -718,13 +718,16 @@ def fig_memory(ax=None):
     length or touches a high mark once. Panel (b) plots the three quantities together, so that two models with the same peak and
     very different occupations are not read as the same cost.
 
-    Drawn from `cost_trace_models.csv` (`cost --what models`), the median repetition of each model. Every arm is sampled under the
-    same four-thread cap, which is what makes them comparable with each other; it is not Table 12's instrument, which lets each
-    model have the machine, so the times here are not the table's times and the ratios are not the table's ratios.
+    Drawn from `cost_trace_models.csv` (`cost --what models`), the median repetition of each model, from the rows traced with
+    **no thread cap** -- the instrument Table 12's training column is measured on, which pins threads for inference and not for
+    fitting. Until 18 December this figure was drawn from the four-thread rows, which are still in the file under `threads == 4`;
+    the switch was made because those times were not the table's and these are, to 7% on CPU-seconds for the five tree models
+    (`report_checks_R6`). crisprHAL 2 is the exception at 1.23x on CPU-seconds and 1.71x on wall clock for reasons not
+    established, so its bar is this figure's own figure and not the table's; the tree models' are both.
     """
-    d = pd.read_csv(R / "cost_trace_models.csv").query("threads == 4")      # one instrument per figure (section 133)
+    d = pd.read_csv(R / "cost_trace_models.csv").query("threads == 0")      # unpinned: Table 12's instrument (sections 133, 134)
     d = d[d["rep"] == d["rep"].min()].copy()
-    g = pd.read_csv(R / "cost_trace_summary_models.csv").query("threads == 4").set_index("config")
+    g = pd.read_csv(R / "cost_trace_summary_models.csv").query("threads == 0").set_index("config")
 
     # Okabe-Ito, which is colourblind-safe by construction: eight models need identity, and the two-hue house palette cannot
     # carry four tree ensembles that overlap. Each pre-filter arm is its parent's colour, dashed, so the pair reads as a pair.
