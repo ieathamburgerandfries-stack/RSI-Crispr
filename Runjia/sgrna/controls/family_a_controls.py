@@ -5,6 +5,7 @@ Four controls on the one effect the report rests on, each answering a different 
   rows      "the gain rose because there were more rows": re-run on random 13,880-row subsamples of the curated cohort          -> why_inflation.csv      (Appendix B2a)
   windows   "the windows were chosen after a sweep": rebuild family A on 75 / 300 / 600 / 1,200 nt instead of 50 / 250 / 500 / 1,000     -> window_robustness.csv  (Appendix B2)
   positions "the 10 bases up and 15 down were chosen and never varied": rebuild family A reaching 5/8 and 20/25 labelled bases instead of 10/15  -> position_robustness.csv
+  windowed  "is the per-position half needed at all?": drop each half of family A in turn -- 88 windowed columns, then 260 per-position ones  -> flank_halves.csv
   shift     "shuffled flanks are no longer smooth, so the shuffle null is weak": a spatially preserving null, the flank track read from a circularly shifted position, swept in distance -> shift_null.csv  (Appendix B2)
   chi       "the flank effect is RecBCD resection and Chi sites": a test built on what separates Chi from composition (orientation, and GC-matched control octamers)  -> chi_sites.csv        (Appendix B2)
 
@@ -145,7 +146,7 @@ Run:
     ./run_ext.sh sgrna.controls.family_a_controls --parts shift --summary-only            # print the stored shift_null.csv
 
 Flags:
-    --parts PART [PART ...]   which controls to run (choices: rows, windows, positions, shift, chi; required). They run in the order named, one entry per part:
+    --parts PART [PART ...]   which controls to run (choices: rows, windows, positions, windowed, shift, chi; required). They run in the order named, one entry per part:
         rows      the gain of each family of --families (default family A and d_mechanics) on random subsamples of the curated cohort (33,567 guides), one
           subsample per --sub-seeds value, each cross-validated on seeds 41-45 with 5 folds of random rows and the top 300 columns, as a baseline and then one
           arm per family. Writes results/why_inflation.csv (sub_seed, n_rows, family, spearman, d_spearman) and the fold checkpoints
@@ -197,6 +198,7 @@ from ..harness.curated import load_base, load_block
 ROWS_OUT = OUT / "why_inflation.csv"
 WINDOWS_OUT = OUT / "window_robustness.csv"
 POSITIONS_OUT = OUT / "position_robustness.csv"
+HALVES_OUT = OUT / "flank_halves.csv"
 SHIFT_OUT = OUT / "shift_null.csv"
 CHI_OUT = OUT / "chi_sites.csv"
 
@@ -274,6 +276,69 @@ def build_windows(verbose: bool = True):
         print(f"  built {block.shape[0]:,} x {block.shape[1] - 1} columns "
               f"at windows {ALT_WINDOWS} -> {BLOCK.name}")
     return block
+
+
+# ======================================================================================================  windowed
+# Family A splits cleanly in two by column name, with nothing left over:
+#   eng.flank.seq.* (104) + eng.flank.qct.* (156) = 260 per-position columns, the 26
+#       labelled sites that UPSTREAM_POSITIONS and DOWNSTREAM_POSITIONS reach
+#   eng.flank.win.* (64) + eng.flank.comp.* (24)  =  88 windowed columns, the summaries
+#       over 50 / 250 / 500 / 1,000 nt either side
+# The positions part showed the gain is flat from 14 to 46 labelled sites (+0.1630 to
+# +0.1639): doubling the per-position reach past 10 and 15 buys +0.00007. That says the
+# choice of reach does not matter; it does not say the per-position half is needed. This
+# part asks that, and the mirror question, by dropping each half in turn. Neither arm
+# rebuilds anything -- both are column filters on the block already on disk.
+PER_POSITION_PREFIXES = ("eng.flank.seq.", "eng.flank.qct.")
+
+
+def _is_per_position(name: str) -> bool:
+    return name.startswith(PER_POSITION_PREFIXES)
+
+
+def halves(seeds=None, n_splits=None, n_features=300, verbose: bool = True):
+    """Which half of family A carries the gain: the 88 windowed columns, or the 260 per-position ones?"""
+    from ..harness.run_ablation import cross_validate
+    from ..harness.curated import load_block
+
+    seeds = list(seeds or config.SEEDS)
+    n_splits = n_splits or config.N_SPLITS
+    X, y, names, protos = load_base()
+    singles = pd.read_csv(config.RESULTS / "ablation_curated.csv").set_index("family")
+    base_rho = float(singles.loc["baseline", "spearman"])
+    published = float(singles.loc["a_flank", "d_spearman"])
+
+    block, bnames = load_block("a_flank", protos)
+    bnames = list(bnames)
+    arms = (("windowed only", [not _is_per_position(n) for n in bnames]),
+            ("per-position only", [_is_per_position(n) for n in bnames]))
+
+    rows = []
+    for label, mask in arms:
+        mask = np.asarray(mask)
+        v = block[:, mask]
+        fnames = [n for n, k in zip(bnames, mask) if k]
+        if verbose:
+            print(f"  {label}: {v.shape[1]} columns", flush=True)
+        res = cross_validate(np.hstack([X, v]), y, names + fnames,
+                             ["base"] * len(names) + ["a_flank_half"] * len(fnames),
+                             n_features=n_features, seeds=seeds, n_splits=n_splits,
+                             verbose=False, tag=f"half_{label.split()[0]}_a_flank",
+                             experiment="a_flank_half")
+        rho = res["summary"]["spearman"]["mean"]
+        rows.append(dict(arm=label, n_cols=int(v.shape[1]), spearman=rho,
+                         spearman_sd=res["summary"]["spearman"]["sd"],
+                         d_spearman=rho - base_rho, d_published=published,
+                         share_of_published=(rho - base_rho) / published))
+    out = pd.DataFrame(rows)
+    out.to_csv(HALVES_OUT, index=False)
+    if verbose:
+        print(f"\n  whole family A (348 columns): {published:+.4f}")
+        for r in rows:
+            print(f"  {r['arm']:20s} ({r['n_cols']:3d} cols): {r['d_spearman']:+.4f}  "
+                  f"{100 * r['share_of_published']:5.1f}% of the published gain")
+        print(f"  -> {HALVES_OUT.name}")
+    return out
 
 
 # ======================================================================================================  positions
@@ -619,7 +684,7 @@ def chi(verbose: bool = True) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-PARTS = ("rows", "windows", "positions", "shift", "chi")
+PARTS = ("rows", "windows", "positions", "windowed", "shift", "chi")
 
 
 def main(argv=None) -> int:
@@ -638,6 +703,8 @@ def main(argv=None) -> int:
             windows()
         elif part == "positions":
             positions(seeds=tuple(a.seeds) if a.seeds else None)
+        elif part == "windowed":
+            halves(seeds=tuple(a.seeds) if a.seeds else None)
         elif part == "shift":
             if not a.summary_only:
                 shift(seeds=tuple(a.seeds) if a.seeds else (41, 42, 43))
