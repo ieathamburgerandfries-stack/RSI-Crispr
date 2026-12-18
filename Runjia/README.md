@@ -44,7 +44,7 @@ Part 3 are the commands recorded with the stored results and were run for the re
 The quick start installed the five packages the model needs. The rest of the pipeline needs more, in the same environment (PyTorch is the largest download):
 
 ```bash
-pip install lightgbm==4.7.0 catboost==1.2.10 shap==0.52.0 matplotlib==3.11.2 biopython==1.88 ViennaRNA==2.7.2 torch==2.14.1 joblib==1.6.0
+pip install lightgbm==4.7.0 catboost==1.2.10 shap==0.52.0 matplotlib==3.11.2 biopython==1.88 ViennaRNA==2.7.2 torch==2.14.1 joblib==1.6.0 psutil==7.2.2
 ```
 
 With these and the five of the quick start, every third-party import under `sgrna/` resolves, except the TensorFlow side of Part 3 (its own environment, there) and the Colab helper `harness/notebook.py`. Parts 1 to 4 also need the raw data, which is not in the repository (Part 1.1), and are run through `run_ext.sh`, which sets the three environment variables the modules need:
@@ -93,7 +93,7 @@ flag, and whatever reads them (`compare.headtohead`, the anchor of 2.1). The aud
 tables still equal what the build writes runs wherever `data/interim/` exists, so the shipped pair cannot go stale.
 
 Flags: `--check`, `--matrix SRC` (a local path or an http(s) URL), `--inputs-only`, `--steps LIST` (`index decode curated
-features models check`, and `cache` for the published-frame `.npy` of 2.1), `--full` (install the eight packages of Part
+features models check`, and `cache` for the published-frame `.npy` of 2.1), `--full` (install the nine packages of Part
 0 as well as the five the build needs), `--crisprhal-full` (clone crisprHAL's whole 144 MB, which Part 3 needs for their
 published weights, instead of fetching only the two curated files the build reads), `--force` (replace an input that is
 there and does not match). `PY=<interpreter>` names an interpreter instead of making `<project>/.venv`. The pinned

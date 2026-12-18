@@ -181,10 +181,10 @@ def run(chk):
         float(_mc.loc["reduced columns, stored reduced + XGBoost", "peak_gb_median"]), 0.65, 2)
     # wall-clock to fit: the quiet session of 24 Nov, which is where the lead's 81x comes from (cost_panel.csv's own run gives 91.7x)
     _rf = pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").wall_seconds.median()
-    chk(P + "quiet-session wall-clock to fit a fold, FACER frozen, s", float(_rf["FACER default"]), 12.8, 1)
-    chk(P + "quiet-session wall-clock to fit a fold, FACER tuned, s", float(_rf["FACER tuned"]), 24.5, 1)
+    chk(P + "quiet-session wall-clock to fit a fold, FACER frozen, s", float(_rf["FACER default"]), 12.9, 1)
+    chk(P + "quiet-session wall-clock to fit a fold, FACER tuned, s", float(_rf["FACER tuned"]), 25.3, 1)
     chk(P + "quiet-session wall-clock to fit a fold, crisprHAL 2, s", float(_rf["crisprHAL 2"]), 1037, 0)
-    chk(P + "  the ratio quoted in the lead and the table", float(_rf["crisprHAL 2"]) / float(_rf["FACER default"]), 81, 0)
+    chk(P + "  the ratio quoted in the lead and the table", float(_rf["crisprHAL 2"]) / float(_rf["FACER default"]), 80, 0)
     # Table 12's two added rows (13 December session; the inference column is pinned as [D15] in paper_numbers_D).
     _sz = pd.read_csv(RES / "model_size.csv").set_index("model").bytes_file
     for _m, _w, _mb in (("LightGBM (lgb045x)", 21.4, 5.78), ("CatBoost (cat167x)", 19.4, 1.45)):

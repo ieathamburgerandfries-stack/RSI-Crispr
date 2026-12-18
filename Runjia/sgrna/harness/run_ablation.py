@@ -109,7 +109,7 @@ def selector_params(seed: int) -> dict:
 
 
 def top_columns(A, y, seed: int, n: int | None, kind: str | None = None, sample_weight=None, n_jobs="keep",
-                with_gain: bool = False):
+                with_gain: bool = False, prefilter: int | None = None):
     """Positions of the `n` highest-gain columns of `A`, ranked by a throw-away model fitted on it (all of them if `n` is None).
 
     Thirty-five fold loops across nine packages wrote these three lines out -- build the selector, fit it on the
@@ -118,8 +118,23 @@ def top_columns(A, y, seed: int, n: int | None, kind: str | None = None, sample_
     raises about it, has exactly one place to be answered. `harness.folds.rank_columns` was a sixth copy, with a thread
     override and no budget; it is this function called with `n=None` and `n_jobs`. `with_gain` returns (positions,
     importances) for the two callers that report the gain values and not the order.
+
+    `prefilter` keeps that many columns of largest variance -- computed on the training rows, without the label -- and
+    ranks only those, leaving the rest at zero plus the smallest positive float, so a column that was offered and earned
+    no gain still outranks one that was never offered. This is `selector_grid.py`'s `prefilter-` kind, which measured
+    +0.0003 [-0.0006, +0.0013] over 15 folds and -0.0001 [-0.0019, +0.0018] on the sealed genes at 2,000 columns
+    (section 62). It is **off by default**: switching it on changes which columns are selected, so every stored number
+    would move. Pass it to measure the saving, not to change a result.
     """
     sel = make_selector(seed, kind)
+    if prefilter is not None and prefilter < A.shape[1]:
+        keep = np.argsort(A.var(axis=0))[::-1][:prefilter]
+        sub = top_columns(A[:, keep], y, seed, None, kind=kind, sample_weight=sample_weight, n_jobs=n_jobs,
+                          with_gain=True)[1]
+        gain = np.zeros(A.shape[1], dtype=float)
+        gain[keep] = np.asarray(sub, dtype=float) + float(np.finfo(np.float32).tiny)
+        top = np.argsort(gain)[::-1][:n]
+        return (top, gain) if with_gain else top
     if n_jobs != "keep":                        # `folds.rank_columns` existed for this one line
         from .folds import N_JOBS
         jobs = N_JOBS if n_jobs is ... else n_jobs

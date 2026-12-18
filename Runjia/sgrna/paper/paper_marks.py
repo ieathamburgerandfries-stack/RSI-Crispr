@@ -664,15 +664,16 @@ def run(chk) -> None:
     # only one of the three that identified a baseline, and it only matches the tuned model. The sentence used to say 0.61x for
     # the fit (a fold-fit figure of another session) and 0.06x for scoring, the latter from `cost_facer.csv`, which times the
     # model and nothing else; every other cost figure in the paper, Table 12 included, is the end-to-end path of `cost_repeats`,
-    # so the two numbers were replaced with that instrument's: 0.79x and 0.86x at the batch of 100 Table 12 is measured at. All
+    # so the two numbers were replaced with that instrument's: 0.79x and 0.86x at the batch of 100 Table 12 is measured at (the
+    # fit ratio became 0.77x on 18 December, when FACER's two controls were re-timed beside the pre-filter arms: section 125). All
     # three ratios are now CatBoost over the tuned model, which is what the sentence says. The old numbers stay checked below:
     # 0.06x is kept as the figure the model-only timer gives, because that is the ratio the sentence must not drift back to.
     _rf22 = pd.read_csv(OUT / "cost_repeats_fit.csv").groupby("model").wall_seconds.median()
     _ri22 = pd.read_csv(OUT / "cost_repeats_inference.csv").groupby(["model", "batch"]).ms_per_guide.median()
     _sz22 = pd.read_csv(OUT / "model_size.csv").set_index("model").bytes_file
     _cf22 = pd.read_csv(OUT / "cost_facer.csv").set_index(["model", "batch"]).per_guide_ms
-    chk(P + "[D.5 entry 22] CatBoost over tuned FACER, fit (the sentence says 0.79x)",
-        float(_rf22["CatBoost (cat167x)"]) / float(_rf22["FACER tuned"]), 0.79, 2)
+    chk(P + "[D.5 entry 22] CatBoost over tuned FACER, fit (the sentence says 0.77x)",
+        float(_rf22["CatBoost (cat167x)"]) / float(_rf22["FACER tuned"]), 0.77, 2)
     chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 100 (the sentence says 0.86x)", 
         float(_ri22[("CatBoost (cat167x)", 100)]) / float(_ri22[("FACER tuned", 100)]), 0.86, 2)
     chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 10,000",

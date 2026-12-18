@@ -191,6 +191,15 @@ claim rather than re-pointing it; and D.2's clause was rewritten in their own vo
 rewrite both survived -- the memory reason for the lower batch, and the cost it carries -- though it quoted the whole-gene figure
 (Δρ = -0.0131) alone and not the five-fold one. Nothing is outstanding in any of the five.
 
+**Table 12 gained two rows for the variance pre-filter, and two of their cells are empty on purpose (18 December).**
+`Untuned FACER, variance pre-filter` and `Tuned FACER, variance pre-filter` carry a measured training time of 5.7 s and
+17.5 s, paired in one session against the controls now in the table at 12.9 s and 25.3 s. Their inference-time and
+storage cells hold an em-dash because neither was re-measured. The pre-filter changes only the selection step, which
+happens during training, and the fitted model keeps the same column budget and tree count, so both are expected to be
+unchanged -- but expected is not measured, and the table states measurements. Either re-measure those two rows or write
+a sentence saying why the cells are blank; the sentence is the authors' to write, and this side has not written one. The
+two refreshed controls also moved crisprHAL 2's fit ratio from 81x to 80x wherever the report quotes it.
+
 **That D.2 paragraph has since been deleted, on instruction (16 December).** The width arms were re-run at the published batch of
 1,024, reached by four accumulated micro-batches of 256, so there is no longer a lower batch to disclose: the whole paragraph
 beginning "The input-width arms were trained at batch 256" is gone from the appendix, 383 characters, which is the only place the

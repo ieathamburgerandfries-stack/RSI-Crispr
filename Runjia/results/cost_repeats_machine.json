@@ -147,5 +147,37 @@
   "xgboost": "3.4.1",
   "lightgbm": "4.7.0",
   "RNA": "2.7.2"
+ },
+ {
+  "session": "2026-12-18 11:17",
+  "cpu": "Apple M5",
+  "cores": 10,
+  "python": "3.12.15",
+  "load1_at_start": 1.8,
+  "argv": [
+   "fit",
+   "champion",
+   "d099x"
+  ],
+  "numpy": "2.5.3",
+  "xgboost": "3.4.1",
+  "lightgbm": "4.7.0",
+  "RNA": "2.7.2"
+ },
+ {
+  "session": "2026-12-18 11:21",
+  "cpu": "Apple M5",
+  "cores": 10,
+  "python": "3.12.15",
+  "load1_at_start": 4.33,
+  "argv": [
+   "fit",
+   "champion",
+   "d099x"
+  ],
+  "numpy": "2.5.3",
+  "xgboost": "3.4.1",
+  "lightgbm": "4.7.0",
+  "RNA": "2.7.2"
  }
 ]

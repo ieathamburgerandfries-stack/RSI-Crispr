@@ -22,7 +22,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**493 files** in 23 groups, 121 audited, 250 cited, 102 receipt, 19 figure, 1 document.
+**496 files** in 23 groups, 121 audited, 253 cited, 102 receipt, 19 figure, 1 document.
 
 | group | files | KB | audited | cited | receipts |
 |---|---:|---:|---:|---:|---:|
@@ -35,7 +35,7 @@ Within a group the order is alphabetical.
 | [Part 2 — Contributions](#part-2--contributions) | 5 | 52 |  | 5 |  |
 | [Part 3 — Where this stops](#part-3--where-this-stops) | 2 | 1 | 1 | 1 |  |
 | [Part 4 — The freeze, and what remains](#part-4--the-freeze-and-what-remains) | 9 | 31 | 4 | 5 |  |
-| [Part 5 — Where this sits in the field](#part-5--where-this-sits-in-the-field) | 93 | 796 | 31 | 55 | 7 |
+| [Part 5 — Where this sits in the field](#part-5--where-this-sits-in-the-field) | 95 | 921 | 31 | 57 | 7 |
 | [Appendix A — Controls and nulls](#appendix-a--controls-and-nulls) | 13 | 20 | 1 | 11 | 1 |
 | [Appendix B — The methods and controls behind the findings](#appendix-b--the-methods-and-controls-behind-the-findings) | 69 | 936 | 8 | 52 | 9 |
 | [Appendix B2 — Why the imported families failed, and why that is not a screen](#appendix-b2--why-the-imported-families-failed-and-why-that-is-not-a-screen) | 1 | 38 |  | 1 |  |
@@ -45,9 +45,9 @@ Within a group the order is alphabetical.
 | [Appendix B5 — A boundary experiment, demoted: the dCas9 / CRISPRi screens](#appendix-b5--a-boundary-experiment-demoted-the-dcas9--crispri-screens) | 22 | 79 |  | 17 | 5 |
 | [Appendix C0 — Reproducibility: versions, seeds and protocol](#appendix-c0--reproducibility-versions-seeds-and-protocol) | 5 | 24 |  | 5 |  |
 | [interpretability readings](#interpretability-readings-hal_-made-in-the-tensorflow-environment-facer_-here-both-read-back-by-interpretvs_crisprhal_interpretpy) | 35 | 6,316 | 1 |  | 34 |
-| [documents](#documents) | 1 | 46 |  |  |  |
+| [documents](#documents) | 1 | 47 |  |  |  |
 | [figures](#figures) | 19 | 2,534 |  |  |  |
-| [not placed in a section](#not-placed-in-a-section-kept-by-decision-see-code_mapmd-what-looks-removable-and-is-kept) | 36 | 31 | 4 | 9 | 23 |
+| [not placed in a section](#not-placed-in-a-section-kept-by-decision-see-code_mapmd-what-looks-removable-and-is-kept) | 37 | 117 | 4 | 10 | 23 |
 | [re-derived result files](#re-derived-result-files-kept-as-evidence-they-can-be-rebuilt) | 12 | 6 |  | 12 |  |
 
 ### Finding 1 — The published representation is a re-encoding of the guide, and holds about twenty variables
@@ -292,9 +292,11 @@ Within a group the order is alphabetical.
 | `cost_flops.csv` | 0.6 | cited | `cost/cost` | model, forward_flops_per_guide, train_flops, note, vs_crisprHAL |
 | `cost_panel.csv` | 0.7 | cited | `cost/cost`, `paper/paper_numbers_C`, `paper/report_checks_R1`, `paper/report_checks_R6`, `paper/report_checks_R7` | model, train_flops, bytes_moved, flops_per_byte, cpu_seconds, wall_seconds, peak_gb … |
 | `cost_repeats_featurisers.csv` | 21.0 | cited | `cost/cost_repeats`, `paper/paper_numbers_D` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
-| `cost_repeats_fit.csv` | 3.4 | cited | `cost/cost_repeats`, `paper/paper_marks`, `paper/paper_numbers_D`, `paper/report_checks_R6` | model, rep, cpu_seconds, wall_seconds, n_train, session, load1_start … |
+| `cost_repeats_fit.csv` | 4.9 | cited | `cost/cost_repeats`, `paper/paper_marks`, `paper/paper_numbers_D`, `paper/report_checks_R6` | model, rep, cpu_seconds, wall_seconds, n_train, session, load1_start … |
 | `cost_repeats_inference.csv` | 137.0 | cited | `cost/cost_repeats`, `paper/paper_marks`, `paper/paper_numbers_D` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
-| `cost_repeats_machine.json` | 2.5 | cited | `cost/cost_repeats` |  |
+| `cost_repeats_machine.json` | 3.0 | cited | `cost/cost_repeats` |  |
+| `cost_trace.csv` | 122.7 | cited | `cost/cost` | config, rep, t_s, rss_gb, cpu_s, stage |
+| `cost_trace_summary.csv` | 0.8 | cited | `cost/cost` | config, wall_s, peak_gb, cpu_s, samples, gb_seconds, cpu_per_wall … |
 | `crisprhal_gene_grouped_3seeds.csv` | 1.5 | cited | `tuning/tune_cheap`, `compare/gene_grouped3`, `compare/lgb_vs_xgb`, `paper/paper_numbers_D` | model, seed, fold, spearman, r2, fit_minutes, n_train … |
 | `crisprhal_gene_grouped_fcolab_b1024.csv` | 0.5 | cited | `compare/vs_crisprhal`, `paper/paper_numbers_D` | model, fold, spearman, r2, fit_minutes, n_train, n_test … |
 | `crisprhal_gene_grouped_fcolab_b256.csv` | 0.5 | cited | `compare/vs_crisprhal` | model, fold, spearman, r2, fit_minutes, n_train, n_test … |
@@ -574,7 +576,7 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `RESULTS.md` | 45.6 | document | — |  |
+| `RESULTS.md` | 46.5 | document | — |  |
 
 ### figures
 
@@ -607,6 +609,7 @@ Within a group the order is alphabetical.
 | `attribution_shap.csv` | 1.1 | cited | — | picked_by, column, kind, closest_in_other_set, abs_corr |
 | `boostmec_shipped_image.txt` | 0.4 | receipt | — |  |
 | `cost_repeats_plan.txt` | 0.8 | cited | — |  |
+| `cost_trace.png` | 86.1 | cited | — |  |
 | `crisprhal_wide_window_f2.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f3.csv` | 0.3 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |
 | `crisprhal_wide_window_f4.csv` | 0.2 | receipt | — | model, arm, input_nt, batch, fold, spearman, r2 … |

@@ -5116,3 +5116,65 @@ them. The width rule has been checked since the figures were first written and i
 shape -- `every figure is a legal ACS column width` went from 1 to 0 while the three count pins went from 6 to 9. `fig5`
 is now 3.33 in, a true single column, and reads the same. The lesson is the cheap one: the check that mattered was not
 about any number in the figure but about its geometry, and only a redraw plus the audit could have found it.
+
+## 125. Memory against time through a fold, and what the selector costs (18 December)
+
+**The trace, run for the first time.** `cost.py --what trace` samples resident memory and cumulative CPU every 0.05 s
+through one fold of each of seven configurations; three repetitions each. It needs `psutil`, which was not installed, so
+that is now pinned in Part 0 of the reproduce guide. The shipped configuration holds **3.06 GB for 15.6 s** -- 38.2
+GB-seconds, 49.0 CPU-seconds, 3.2 cores busy on average -- and the curve shows the shape a peak cannot: a long plateau at
+2.7 GB that is one continuous occupation, not a spike. Stored reduced columns finish in **3.0 s at 0.63 GB** (1.5 GB-s).
+
+**The stage breakdown settles what training time is spent on.** Of the 15.6 s fold, ranking the columns is **11.6 s**,
+loading 1.2 s, imputing 1.3 s, and the model's own fit **0.9 s**. The selector is **74% of a fold** and the model that is
+actually shipped is under a sixteenth of it. That confirms the premise this section was asked to test.
+
+**What was already known, and what is new.** The selector had been searched on every axis: depth and tree count (section
+52), then learning rate, row subsample and model class (section 62), which pre-registered a *speed* rule -- half the
+baseline's ranking seconds at no worse than -0.001 rho with the interval above -0.003 -- and found exactly one cell that
+passes it: keep the 2,000 columns of largest variance, label-free and on the training rows only, and rank those with the
+same XGBoost. It measured **+0.0003** [-0.0006, +0.0013] over 15 folds and **-0.0001** [-0.0019, +0.0018] on the 1,204
+sealed genes, at 2.8x the ranking step. Section 62 left adopting it as the user's call and nothing was changed then.
+What is new here is the end-to-end measurement: ranking faster is worth a fraction of a fold, not 2.8x of one, and
+nobody had measured which fraction.
+
+**The pre-filter is now a knob, off by default.** `top_columns` grew a `prefilter` argument -- the one place in the
+project where ranking happens, which is why it goes there and not into nine fold loops -- threaded through
+`train_predict` and reachable as `cost_repeats fit --prefilter N`. It reproduces `selector_grid`'s own `prefilter-`
+ranking exactly: on a 900x400 random matrix the two gain vectors differ by **0.0** and give the same order, and the test
+is not vacuous, since the pre-filter changes the top 20. It is off everywhere else: switching it on changes which
+columns are selected, so every stored rho would move, and no stored accuracy number is computed with it.
+
+**What it saves, paired in one session.** Both arms and both controls were timed in the same session, on the same fold,
+with the same instrument, because the stored 12.8 s was measured on 24 November and a ratio across sessions is a ratio
+across machine states. The control reproduced the stored numbers at **12.9 s** and **25.3 s** against 12.8 and 24.5,
+which is what makes the pair readable:
+
+| fit | baseline | with the pre-filter | faster |
+| --- | --- | --- | --- |
+| FACER default | 12.9 s wall, 78.0 CPU-s | **5.7 s**, 24.7 CPU-s | **2.27x** wall, 3.16x CPU |
+| FACER tuned | 25.3 s wall, 132.0 CPU-s | **17.5 s**, 77.7 CPU-s | **1.44x** wall, 1.70x CPU |
+
+The tuned model gains less because it is the larger share of its own fold: 450 columns and 4,000 trees, so shrinking the
+ranker leaves more behind. Both are well short of 2.8x for the same reason the trace gives -- ranking is 74% of a fold,
+not all of it, and Amdahl's law does the rest.
+
+**Table 12 and its dependents.** On instruction the table keeps its six shipped rows and gains two: `Untuned FACER,
+variance pre-filter` at 5.7 s and `Tuned FACER, variance pre-filter` at 17.5 s, with an em-dash in the inference and
+storage columns, which were not re-measured. The two FACER training times were refreshed to the 18 December control
+(12.8 to **12.9**, 24.5 to **25.3**), and refreshing them moved one derived figure: crisprHAL 2's fit over FACER
+default's falls from **81x to 80x**, corrected in `paper_numbers_D`, in two places of `PROGRESS_REPORT.md` and in the
+cost row of `RESULTS.md`. The audit then found three more dependents this side had missed -- `report_checks_R6` pins the
+same two fit times and the same 81x, and `paper_marks` pins appendix D.5's sentence that CatBoost "fits in 0.79x" the
+shipped model, which becomes **0.77x** against the re-timed 25.3 s. The D.5 cell was corrected in the Doc. That is the
+real cost of refreshing a stored timing: five numbers move, in four files and one sentence of the paper, and only the
+audit says which.
+
+**Appendices B and C are now one.** The teammate merged them in the Doc between sessions: the live appendix runs A.1 to
+A.3, then B.2 to B.11 for families B to K, then D, E and F, with no C section at all, and a separate `Appendix b+c merge
+draft` tab holds the working copy. One cross-reference in the report had gone stale -- "provided in Appendices B and C"
+-- and now reads "provided in Appendix B", in the report tab and in Draft 2, which is kept in agreement with it. Nothing
+else needed changing, and two things that look like they do must not: `PROGRESS_REPORT.md` has **its own** Appendix C
+("Feature sets and data sources") and `CODE_MAP.md` points at its Appendix C0, neither of which is the paper's appendix;
+a blind replacement would have corrupted both. `Draft 1 of Report sent to prof` keeps the old wording because it records
+what was sent.

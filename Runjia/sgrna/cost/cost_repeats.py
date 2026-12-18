@@ -26,13 +26,14 @@ Run:
     ./run_ext.sh sgrna.cost.cost_repeats inference        # FACER default and tuned and the two other libraries, raw 20-mer plus flanks to score, one thread
     PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost_repeats hal          # crisprHAL 2 inference, one thread
     ./run_ext.sh sgrna.cost.cost_repeats fit              # FACER fit times
+    ./run_ext.sh sgrna.cost.cost_repeats fit --prefilter 2000 champion d099x   # the same two fits with the variance pre-filter, for the speed comparison
     PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost_repeats hal_fit      # crisprHAL 2 fit times, three fits of about 17 minutes
     ./run_ext.sh sgrna.cost.cost_repeats featurisers      # original against array featurisers
     ./run_ext.sh sgrna.cost.cost_repeats summary          # print the distributions and the crisprHAL 2 / FACER ratios; writes nothing
     ./run_ext.sh sgrna.cost.cost_repeats plan lgb045x cat167x   # which configurations `inference` and `fit` would time under those names; times nothing (the `--reproduce` case)
     ./run_ext.sh sgrna.cost.cost_repeats                  # no part, or an unknown one: prints this text
 
-Flags: none; the first command-line word selects the part (`sys.argv[1]`), and any further words restrict `inference` and `fit` to those
+Flags: `--prefilter N` (`fit` only, see below); otherwise none -- the first command-line word selects the part (`sys.argv[1]`), and any further words restrict `inference` and `fit` to those
     configurations by member name (`inference lgb045x cat167x` times only the two libraries, into their own session, keeping every other
     model's rows -- the way BoostMEC and crisprHAL 2 entered these files from their own commands):
     inference           FACER default (configuration `champion`), FACER tuned (`d099x`) and, from 13 December, the two other libraries at their 200-draw
@@ -46,7 +47,11 @@ Flags: none; the first command-line word selects the part (`sys.argv[1]`), and a
                         batches 1, 100 and 10,000
     fit                 FACER default (10 fits), tuned (5 fits) and, from 13 December, LightGBM `lgb045x` and CatBoost `cat167x` (5 fits each) on the
                         training part of the first fold of a five-fold split with seed 41 (26,853 guides):
-                        process CPU seconds and wall seconds per fit
+                        process CPU seconds and wall seconds per fit.
+                        `--prefilter N` times the same fits with `top_columns`' label-free variance pre-filter to N columns in front of the
+                        ranker, and labels those rows `<model>, varN selector` so they sit beside the unfiltered ones in the same file rather
+                        than replacing them. The pre-filter is a **speed measurement only**: it changes which columns are selected, so it is
+                        off everywhere else and no stored accuracy number is computed with it (section 62, section 125)
     hal_fit             crisprHAL 2's published configuration (48 epochs, batch 1,024) fitted 3 times on the same training part, wall and process CPU seconds;
                         every thread TensorFlow chooses is used
     summary             per model and batch the number of repeats, median, mean, sd and 2.5% and 97.5% quantiles of the ms per guide, and crisprHAL 2 / FACER
@@ -253,6 +258,13 @@ def fit():
     sys.path.insert(0, str(RUNJIA))
     import resource
 
+    pf = None                                   # --prefilter N: time the same fits with the variance pre-filter in front of the ranker
+    if "--prefilter" in sys.argv:
+        i = sys.argv.index("--prefilter")
+        pf = int(sys.argv[i + 1])
+        del sys.argv[i:i + 2]                   # `_only` reads the rest of the line as member names, so the flag must not survive
+    suffix = "" if pf is None else f", var{pf} selector"
+
     from sgrna.harness.curated import load_base, load_block
     from sgrna.compare.vs_crisprhal import member_specs, train_predict
     from sklearn.model_selection import KFold
@@ -270,10 +282,10 @@ def fit():
             l0 = load1()
             c0, w0 = time.process_time(), time.perf_counter()
             r0 = resource.getrusage(resource.RUSAGE_CHILDREN)
-            train_predict(specs, X[tr], y[tr], X[va][:10], seed=41 + i)
+            train_predict(specs, X[tr], y[tr], X[va][:10], seed=41 + i, prefilter=pf)
             cpu = time.process_time() - c0
-            rows.append(dict(model=lab, rep=i, cpu_seconds=cpu, wall_seconds=time.perf_counter() - w0, n_train=len(tr), session=SESSION, load1_start=l0, load1_end=load1()))
-            print(f"  {lab} fit {i + 1}/{reps}: {cpu:.0f} CPU-s, {rows[-1]['wall_seconds']:.0f} s wall", flush=True)
+            rows.append(dict(model=lab + suffix, rep=i, cpu_seconds=cpu, wall_seconds=time.perf_counter() - w0, n_train=len(tr), session=SESSION, load1_start=l0, load1_end=load1()))
+            print(f"  {lab}{suffix} fit {i + 1}/{reps}: {cpu:.0f} CPU-s, {rows[-1]['wall_seconds']:.0f} s wall", flush=True)
             save_fit(rows)
 
 

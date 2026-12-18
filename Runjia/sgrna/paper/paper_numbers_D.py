@@ -565,20 +565,30 @@ def run(chk):
     # fits on the laptop
     fit = pd.read_csv(OUT / "cost_repeats_fit.csv")
     # Four commands, one session each, as in the scoring table: FACER's two models, BoostMEC's two, crisprHAL 2, and the two libraries of 13 December.
-    assert fit.session.nunique() == 4, "the fit table collects one session per command, not one session in all"
-    FIT = {"FACER default": (10, "12.8", "81.5"), "FACER tuned": (5, "24.5", "132"), "BoostMEC, final fit": (5, "13.2", "46.0"), "BoostMEC, with its tree count": (5, "29.2", "181"), "crisprHAL 2": (3, "1,037", "9,617")}
+    assert fit.session.nunique() == 5, "the fit table collects one session per command, not one session in all"
+    # FACER's two rows were re-timed on 18 December beside the pre-filter arms, so the pair is one session and one machine
+    # state (section 125). The re-timing reproduced the stored 12.8 / 24.5 at 12.9 / 25.3, which is why the saving is read
+    # from these rows and not across sessions.
+    FIT = {"FACER default": (10, "12.9", "78.0"), "FACER tuned": (5, "25.3", "132"), "BoostMEC, final fit": (5, "13.2", "46.0"), "BoostMEC, with its tree count": (5, "29.2", "181"), "crisprHAL 2": (3, "1,037", "9,617"),
+           "FACER default, var2000 selector": (10, "5.7", "24.7"), "FACER tuned, var2000 selector": (5, "17.5", "77.7")}
     for m, (n_, w_, c_) in FIT.items():
         q = fit[fit.model == m]
         claim(f"[D15] fits timed, {m}", len(q), str(n_))
         claim("[D15]   median wall-clock seconds per fit", q.wall_seconds.median(), w_)
         claim("[D15]   median process CPU seconds", q.cpu_seconds.median(), c_)
+    # the pre-filter's saving, read within the 18 December session so the arm and its control share a machine state
+    for _lab, _w, _c in (("FACER default", "2.27", "3.16"), ("FACER tuned", "1.44", "1.70")):
+        _b, _a = fit[fit.model == _lab], fit[fit.model == _lab + ", var2000 selector"]
+        claim(f"[D15] var2000 pre-filter, {_lab}: wall-clock times faster", _b.wall_seconds.median() / _a.wall_seconds.median(), _w)
+        claim(f"[D15]   and CPU-seconds times fewer", _b.cpu_seconds.median() / _a.cpu_seconds.median(), _c)
+        claim(f"[D15]   same fold and session as its control", float(_b.session.nunique() == _a.session.nunique() == 1), "1")
     hq = fit[fit.model == "crisprHAL 2"]
     claim("[D15] crisprHAL 2 fit on the laptop: median minutes", hq.wall_seconds.median() / 60, "17.3")
     claim("[D15]   shortest, minutes", hq.wall_seconds.min() / 60, "17.0")
     claim("[D15]   CPU minutes", hq.cpu_seconds.median() / 60, "160")
     claim("[D15]   cores busy on average", (hq.cpu_seconds / hq.wall_seconds).median(), "9.3")
     wm = lambda m: fit[fit.model == m].wall_seconds.median()
-    claim("[D15] crisprHAL 2 on the laptop over FACER default, fit time", wm("crisprHAL 2") / wm("FACER default"), "81")
+    claim("[D15] crisprHAL 2 on the laptop over FACER default, fit time", wm("crisprHAL 2") / wm("FACER default"), "80")
     claim("[D15] crisprHAL 2 on the T4 over FACER default", gfv("crisprHAL 2", "T4").median() / wm("FACER default"), "25")
     claim("[D15] computing the training features, FACER default (26,853 guides, one thread, s)", 26853 * med[("FACER default", 10000)] / 1000, "2.13")
     claim("[D15]   BoostMEC", 26853 * med[("BoostMEC", 10000)] / 1000, "83.5")

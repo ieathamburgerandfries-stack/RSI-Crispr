@@ -232,16 +232,18 @@ def member_specs(names):
     return out
 
 
-def train_predict(specs, X_tr, y_tr, X_te, seed=41, selector=None):
+def train_predict(specs, X_tr, y_tr, X_te, seed=41, selector=None, prefilter=None):
     """Selection on the training rows, then every member; returns ({name: prediction}, {name: fit seconds}).
 
     `selector` is the kind of throw-away ranker that picks the 900-column prefilter (`run_ablation.make_selector`);
     `None`, the default every caller but `compare.lgb_vs_xgb --selector` uses, leaves it at `config.SELECTOR`.
+    `prefilter` is the label-free variance pre-filter of `top_columns`, off unless `cost_repeats fit --prefilter` asks
+    for it: it is a speed measurement, and switching it on would move every stored number.
     """
     from sgrna.harness.run_ablation import _impute, top_columns
     from ..tuning import mix_ecoli as M
     A, _ = _impute(X_tr, X_te[:1])
-    top = top_columns(A, y_tr, seed, 900, kind=selector)
+    top = top_columns(A, y_tr, seed, 900, kind=selector, prefilter=prefilter)
     preds, secs = {}, {}
     for kind, name, k, cfg in specs:
         cfg = dict(cfg)
