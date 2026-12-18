@@ -255,7 +255,7 @@ point the paper does not carry could be deleted on 9 December and no module coul
 
 <!-- generated:begin -->
 
-**128 modules, 47,921 lines** of Python in 12 folders (not counting the `__init__.py` markers).
+**128 modules, 48,051 lines** of Python in 12 folders (not counting the `__init__.py` markers).
 
 #### By the report section each module supports
 
@@ -269,7 +269,7 @@ point the paper does not carry could be deleted on 9 December and no module coul
 | Finding 7 | What the signal is made of: GC over a few hundred bases, a seed region that inverts between kingdoms, and the two coupled | 3 | 1,545 | 37 | compare, interpret, paper |
 | Part 2 | Contributions | 1 | 300 | 3 | cohorts |
 | Part 4 | The freeze, and what remains | 2 | 885 | 9 | compare, controls |
-| Part 5 | Where this sits in the field | 30 | 9,811 | 132 | build, cohorts, compare, controls, cost, design, harness, interpret, paper, tuning |
+| Part 5 | Where this sits in the field | 30 | 9,941 | 132 | build, cohorts, compare, controls, cost, design, harness, interpret, paper, tuning |
 | Appendix A | Controls and nulls | 4 | 1,159 | 52 | harness, paper |
 | Appendix B | The methods and controls behind the findings | 20 | 9,071 | 197 | cohorts, compare, controls, harness, interpret, paper, tuning |
 | Appendix B3 | The family ablations on the curated cohort, and what they measure | 13 | 2,993 | 11 | cohorts, features, paper |
@@ -444,16 +444,16 @@ Every comparison with something else (Part 5 of the report): crisprHAL 2, the in
 | `transfer` | 779 | A model trained on SpCas9 keeps 88% of its own accuracy on eSpCas9, a different nuclease in the same genome, and flank features supply +0.098 of its ρ. | Finding 3 | `hybrid.csv`, `transfer.csv` +7 |
 | `vs_crisprhal` | 936 | FACER against crisprHAL 2 under every protocol of Part 5: the tuned model leads by +0.0226 on crisprHAL 2's SpCas9 split and +0.0286 on its eSpCas9 split … | Part 5 | `clean_vs_hal.csv`, `crisprhal_gene_grouped_fcolab_b1024.csv` +10 |
 
-### `sgrna/cost/`  —  4 modules, 1,965 lines
+### `sgrna/cost/`  —  4 modules, 2,095 lines
 
 What each model costs to train and to run, measured rather than estimated.
 
 | module | lines | what it does | reported in | writes |
 |---|---:|---|---|---|
-| `cost` | 790 | What one training fold costs: floating-point operations, CPU-seconds and peak memory of FACER, a cut-down FACER and crisprHAL 2, and of a dense network on the reduced columns. | Part 5 | `cost_cpu_seconds.csv`, `cost_flops.csv` +6 |
+| `cost` | 908 | What one training fold costs: floating-point operations, CPU-seconds and peak memory of FACER, a cut-down FACER and crisprHAL 2, and of a dense network on the reduced columns. | Part 5 | `cost_cpu_seconds.csv`, `cost_flops.csv` +6 |
 | `cost_repeats` | 391 | Cost with its spread: every timing repeated, every repeat kept, so a ratio comes with a distribution and not a bare range. | Part 5 | `cost_repeats_featurisers.csv`, `cost_repeats_fit.csv` +2 |
 | `latency` | 531 | Scoring latency of FACER against crisprHAL 2, on one thread, in the three forms it has been measured: the model alone (0.002 ms per guide for FACER's default model against 1.32 ms for crisprHAL 2 at a batch of 100) … | Part 5 | `cost_crisprhal.csv`, `cost_facer.csv` +9 |
-| `model_size` | 253 | FACER's default model stores 6,338 leaf values against 790,533 parameters for crisprHAL 2, but the tuned FACER model is larger on disk than crisprHAL 2's file. | Part 5 | `complexity.json`, `model_size.csv` |
+| `model_size` | 265 | FACER's default model stores 6,338 leaf values against 790,533 parameters for crisprHAL 2, but the tuned FACER model is larger on disk than crisprHAL 2's file. | Part 5 | `complexity.json`, `model_size.csv` |
 
 ### `sgrna/design/`  —  6 modules, 1,338 lines
 

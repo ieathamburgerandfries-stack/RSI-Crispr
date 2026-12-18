@@ -340,7 +340,7 @@ Within a group the order is alphabetical.
 | `mix_nnls_weights.csv` | 0.1 | audited | `tuning/mix_ecoli` | family, weight |
 | `mix_pred_corr.csv` | 0.2 | audited | `tuning/mix_ecoli` | , xgb, lgb, cat, et, mlp, ridge |
 | `mix_residual_corr.csv` | 0.2 | audited | `tuning/mix_ecoli`, `paper/report_checks_R7` | , xgb, lgb, cat, et, mlp, ridge |
-| `model_size.csv` | 0.9 | cited | `compare/boostmec`, `cost/model_size`, `paper/paper_marks`, `paper/paper_numbers_D`, `paper/report_checks_R6`, `paper/report_checks_R7` | model, trees, nodes, leaves, inner_nodes, columns_used, columns_selected … |
+| `model_size.csv` | 1.2 | cited | `compare/boostmec`, `cost/model_size`, `paper/paper_marks`, `paper/paper_numbers_D`, `paper/report_checks_R6`, `paper/report_checks_R7` | model, trees, nodes, leaves, inner_nodes, columns_used, columns_selected … |
 | `net_cost.csv` | 0.1 | receipt | `cost/cost` | config, columns, params, train_s, rho, peak_gb |
 | `noshay_original.csv` | 1.7 | cited | `compare/noshay_replicate`, `paper/report_checks_CIT`, `paper/report_checks_R6` | model, node_size, fold, seed, n_train, n_test, n_features … |
 | `panel_espcas9.csv` | 2.5 | audited | `paper/paper_numbers_C` | split, arm, n, spearman, kendall_tau, pearson, r2 … |
