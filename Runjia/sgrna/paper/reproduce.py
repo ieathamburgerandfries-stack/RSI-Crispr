@@ -3,13 +3,19 @@
 The audit (`verify_numbers`) checks that the numbers in the documents equal the numbers in the result files. This is its counterpart for the *code*: that the module which wrote a result file still writes
 that file, byte for byte, when run again. It is the check that proves a merge, a rename or a refactor changed no result, and before this module it was done by hand.
 
-Each case in `CASES` is one command (a module and its arguments). It is run against a scratch copy of `results/`, never against the tracked files, so a failing case cannot damage them. A case passes when
-(1) it exits 0, (2) every file it is listed to write was actually rewritten (a command that quietly does nothing must not pass), and (3) no file of the scratch tree differs from the tracked one. A case whose output
+Each case in `CASES` is one command (a module and its arguments). It is run against a scratch copy of `results/` -- both of them, for a `project=True` case -- never against the tracked files, so a failing case cannot damage them. A case passes when
+(1) it exits 0, (2) every file it is listed to write was actually rewritten (a command that quietly does nothing must not pass), and (3) no file of the scratch tree differs from the tracked one.
+
+Point (3) compares *every* file of the tree, including the documents that live in `results/` (`INDEX.md`, `RESULTS.md`), so this module needs the working tree to itself, as the audit does: the scratch copy is taken when
+the case starts and compared when it ends, and anything rewritten in `results/` meanwhile -- by `code_map`, by another session, by hand -- is reported against whichever case was running. On 19 December the longest case
+(`human-shape-twin`, 89 s) failed twice that way, once on `INDEX.md` and once on `RESULTS.md`, neither of which `human_shape` can write. Narrowing (3) to the files whose modification time changed during the case would
+make it immune to that, and is a change nobody has made. A case whose output
 is printed rather than written names the file the output must equal (`stdout`). Only cases that finish in minutes from stored rows and caches belong here; a module that times something, or refits a model from
 scratch, cannot reproduce bytes and does not.
 
 Two options for modules that resume from fold checkpoints (`results/folds_<tag>.csv`, which live in the main project's `results/`, outside the repository): `project=True` runs the case against a scratch copy of the
-whole project root (data and external_data linked, `results/` copied), so a missing checkpoint could only ever refit into the copy; `rtol=1e-9` compares the listed files as numbers instead of bytes, for results that
+whole project root (data and external_data linked, `results/` copied), so a missing checkpoint could only ever refit into the copy, and it is also what makes `writes_main` possible, since a module that writes under
+`config.RESULTS` needs somewhere harmless to write; `rtol=1e-9` compares the listed files as numbers instead of bytes, for results that
 are re-summarised from stored folds and so agree to floating-point rounding (about 1e-14), not to the byte. `fresh=[...]` deletes the named files from the scratch copy first, for a module that resumes from its own result file and would otherwise do nothing. All three are named in the case, never assumed.
 
     ./run_audit.sh --reproduce                  # every case
@@ -35,7 +41,11 @@ Flags:
 A case is a dict in `CASES` with these keys:
     name      str, the label printed and matched by `--only`
     cmd       list, a module name and its arguments, run as `python -m <module> <args>` from `Runjia/` in the interpreter that runs this module
-    writes    list of file names relative to `results/` that the case must rewrite (checked by modification time, then compared with the tracked file)
+    writes    list of file names relative to the fork's `results/` that the case must rewrite (checked by modification time, then compared with the tracked file)
+    writes_main  the same, for file names relative to the *main project's* `results/` (`config.RESULTS`), for the 20 modules that write there. Needs `project=True`,
+              and a case that asks for one without the other fails without being run, because it would write into the tracked tree. Only the named files are
+              compared: the rest of that tree is not swept, because `project=True` cases legitimately refit fold checkpoints into their copy of it. Changed files
+              are reported tagged `(main results/)`, as `import_check` tags them.
     stdout    file name relative to `results/` that the case's printed output must equal byte for byte (for a command that prints instead of writing)
     project   True: run against a scratch copy of the whole project root (`data/` and `external_data/` linked, `results/` copied), for modules that resume from
               fold checkpoints kept in the main project's `results/`
@@ -44,8 +54,8 @@ A case is a dict in `CASES` with these keys:
 
 Reads:   results/ (the tracked result files: copied into a scratch folder for each case, and the reference every rewritten file is compared with); for
          `project=True` cases, the project root's results/ is copied and its data/ and external_data/ are linked; whatever each case's module reads
-Writes:  nothing under the tracked results/: each case writes into a temporary folder that is deleted afterwards, and the files named in its `writes` are the
-         ones that must come out identical
+Writes:  nothing under either tracked results/: each case writes into a temporary folder that is deleted afterwards, and the files named in its `writes` and
+         `writes_main` are the ones that must come out identical
 
 Provides: `CASES` is the list of cases above; `run_case(case)` returns (passed, one-line detail) for one case; `main(argv=None)` is the command above.
 """
@@ -65,6 +75,14 @@ from .. import common
 
 RUNJIA = Path(common.OUT).parent            # the folder that holds sgrna/ and results/
 RESULTS = RUNJIA / "results"
+
+
+def _main_results() -> Path:
+    from .. import config                    # imported late: `config` reads RSI09_ROOT, which this module rewrites per case
+    return Path(config.RESULTS)
+
+
+_MAIN_RESULTS = _main_results()             # the tracked main project's results/, the reference `writes_main` is compared with
 
 CASES = [
     dict(name="tune-analysis", cmd=["sgrna.tuning.tune_ecoli", "--analyze"], stdout="tune_stage1_effects.txt"),
@@ -95,7 +113,7 @@ CASES = [
     dict(name="family-a-controls", cmd=["sgrna.controls.family_a_controls", "--parts", "rows", "windows", "shift", "chi"], writes=["why_inflation.csv", "window_robustness.csv", "shift_null.csv", "chi_sites.csv"], project=True, rtol=1e-9),
     dict(name="vs-crisprhal-paired", cmd=["sgrna.compare.vs_crisprhal", "--condition", "paired"], writes=["heldout_compare.csv"]),
     dict(name="vs-crisprhal-confirm", cmd=["sgrna.compare.vs_crisprhal", "--condition", "confirm"], writes=["clean_vs_hal.csv"]),
-    dict(name="vs-crisprhal-gene-assemble", cmd=["sgrna.compare.vs_crisprhal", "--condition", "gene-assemble"], writes=["gene_grouped_vs_crisprhal.csv"]),
+    dict(name="vs-crisprhal-gene-assemble", cmd=["sgrna.compare.vs_crisprhal", "--condition", "gene-assemble"], writes=["gene_grouped_vs_crisprhal.csv"], rtol=1e-9),
     dict(name="flank-signal", cmd=["sgrna.interpret.flank_signal", "--parts", "profile", "gate", "gc-corr", "asym-audit"],
          writes=["signal_corr.csv", "signal_decile.csv", "signal_slope.csv", "signal_target_gc.csv", "gate_test.csv", "gc_strata_corr_curated.csv", "asymmetry_strand_audit.csv"]),
     dict(name="flank-signal-ablations", cmd=["sgrna.interpret.flank_signal", "--parts", "gc-ablation", "asym-run"], writes=["gc_strata_ablation.csv", "asymmetry_expression.csv"], project=True, rtol=1e-9),
@@ -115,6 +133,7 @@ CASES = [
     dict(name="vs-crisprhal-final-compare", cmd=["sgrna.compare.vs_crisprhal", "--condition", "final-compare"], writes=["final_eval_espcas9.csv"], project=True),
     dict(name="vs-crisprhal-transfer-report", cmd=["sgrna.compare.vs_crisprhal", "--condition", "transfer-report"], writes=["transfer_vs_crisprhal_nuclease.csv", "transfer_vs_crisprhal_kingdom.csv"]),
     dict(name="cui-final-exam-compare", cmd=["sgrna.compare.cui_screen", "--final-exam", "compare"], writes=["cui_final_exam.csv"], project=True),
+    dict(name="cohort-groups", cmd=["sgrna.harness.cohort_groups"], writes_main=["cohort_groups.csv"], project=True),
     dict(name="crisprhal-width-assemble", cmd=["sgrna.compare.crisprhal_runs", "--run", "width", "--assemble"], writes=["crisprhal_wide_window_folds.csv", "crisprhal_wide_window_summary.csv"]),
     dict(name="diagnose-floors", cmd=["sgrna.controls.diagnose", "--what", "floors"], writes=["permutation_floors.csv"], project=True, rtol=1e-9),
     dict(name="diagnose-no-information", cmd=["sgrna.controls.diagnose", "--what", "no-information"], writes=["no_information.csv"], project=True),
@@ -178,13 +197,19 @@ def _tree(root: Path) -> dict[str, Path]:
 
 def run_case(case: dict) -> tuple[bool, str]:
     """(passed, one-line detail) for one case, run against a scratch copy of `results/`."""
+    if case.get("writes_main") and not case.get("project"):                     # without the scratch root the module would write into the tracked main results/
+        return False, "writes_main needs project=True, or the case would write into the main project's tracked results/"
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp) / "results"
         shutil.copytree(RESULTS, scratch, copy_function=shutil.copy2)          # copy2 keeps mtimes, so "was it rewritten" is a comparison
         before = {k: p.stat().st_mtime_ns for k, p in _tree(scratch).items()}
         env = dict(os.environ, EXT_OUT=str(scratch))
+        main_scratch, before_main = None, {}
         if case.get("project"):
-            env["RSI09_ROOT"] = str(_scratch_project(Path(tmp)))
+            project_root = _scratch_project(Path(tmp))
+            env["RSI09_ROOT"] = str(project_root)
+            main_scratch = project_root / "results"
+            before_main = {k: p.stat().st_mtime_ns for k, p in _tree(main_scratch).items()}
         for rel in case.get("fresh", []):              # a module that resumes from its own result file (skips the arms it holds) must start without it
             for base in (scratch, Path(env.get("RSI09_ROOT", tmp)) / "results"):
                 (base / rel).unlink(missing_ok=True)
@@ -200,8 +225,19 @@ def run_case(case: dict) -> tuple[bool, str]:
             f = scratch / rel
             if not f.exists() or f.stat().st_mtime_ns == before.get(rel):
                 problems.append(f"{rel} was not rewritten")
-        changed = []
         rtol = case.get("rtol")
+        for rel in case.get("writes_main", []):                                 # the same two questions as `writes`, asked of the other tree
+            f = main_scratch / rel
+            if not f.exists() or f.stat().st_mtime_ns == before_main.get(rel):
+                problems.append(f"{rel} was not rewritten under the main project's results/")
+        changed = []
+        for rel in case.get("writes_main", []):
+            f, tracked = main_scratch / rel, _MAIN_RESULTS / rel
+            if not f.exists() or not tracked.exists() or _digest(f) == _digest(tracked):
+                continue
+            if rtol and _close_csv(f, tracked, rtol):
+                continue
+            changed.append(f"(main results/) {rel}")
         for rel, p in _tree(scratch).items():
             tracked = RESULTS / rel
             if not tracked.exists() or _digest(p) == _digest(tracked):

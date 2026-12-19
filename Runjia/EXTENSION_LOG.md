@@ -5692,3 +5692,53 @@ would have kept honest. The nine now call it `MAIN_OUT`: `curated_ablation`, `da
 
 Audit: 5,291 checks, 0 mismatches, unchanged -- a rename adds no check. The one that matters here is the first static
 scan, names bound in no enclosing scope, at 0: that is the check a missed reference would have failed.
+
+## 138. `--reproduce` can check the main project's results/ now, and one case had been failing (19 December)
+
+Section 137 said `./run_audit.sh --reproduce` "is what would test that rather than argue it", about the claim that renaming
+`OUT` to `MAIN_OUT` moved no bytes. Running it is how this section starts, and the first thing it established is that the
+sentence was too generous: of the nine renamed modules, three have cases at all -- seven of them, all passing byte for byte --
+and not one case in the file could ever have tested a main-tree write.
+
+**The reason was the harness, not the modules.** `run_case` copied and compared only the fork's `results/`. `project=True` built
+a scratch copy of the whole project root and pointed `RSI09_ROOT` at it, so a missing fold checkpoint could only refit into the
+copy, but nothing ever looked at that tree afterwards. A module writing under `config.RESULTS` therefore put its output where
+the checker did not look, and declaring that file under `writes` would have failed as "not rewritten" on a perfectly correct
+run. All 55 cases wrote files to the fork, which reads as a fact about the modules and was a fact about the checker.
+
+* **`writes_main` asks the same two questions of the other tree**: was each declared file rewritten, and does it match the
+  tracked one, byte for byte or within `rtol`. Differences are reported tagged `(main results/)`, the tag `import_check` uses
+  for the same distinction. A case that declares `writes_main` without `project=True` fails *before anything runs*: that pair
+  would send the module's writes into the tracked tree, which is the one mistake here that could do real damage.
+* **`cohort-groups` is the first main-tree case**, and passes in 1 s. It is also the only one of the six uncovered renamed
+  modules that could become a case: `data_ablation`, `replicate_weight`, `sample_complexity`, `selector_audit` and `xgb_knobs`
+  have between 2 and 8 model-fit sites each and cannot reproduce bytes, which is the rule `CASES` already states.
+* **Capacity measured against code, not against silence.** Changing `index=False` to `index=True` in `cohort_groups` fails the
+  case with "differs from the tracked file: (main results/) cohort_groups.csv"; the mutation was then reverted and `git status`
+  confirmed it. A case declaring `writes_main` with no `project=True` returns `(False, ...)` having run nothing.
+* **Only the declared files are compared in that tree.** The rest of it is not swept, because `project=True` cases legitimately
+  refit fold checkpoints into their copy, and a whole-tree comparison would fail on the behaviour `project=True` exists to
+  allow. That is a choice with a reason, not a measurement, and the header says so.
+* **A failing case this surfaced, which nothing in this work caused.** `vs-crisprhal-gene-assemble` fails identically with the
+  committed `run_case`, so it predates the extension. Its output differs from the tracked file only in how a float is printed:
+  `0.0104873928368438` against `0.010487392836843848`, the same double to 16 digits and to 17, every value and every row
+  agreeing. The tracked file was last written by 42bce60, which regenerated the keyed result families, and
+  `gene_grouped_facer.csv` carries the same shortened style; the case has been red since, unnoticed because `--reproduce` is not
+  part of `./run_audit.sh`. It now takes `rtol=1e-9`, which is what the harness documents `rtol` for. No result moved: what
+  changed is that the case no longer asks a question about CSV serialisation.
+* **A hazard this does not close.** A case that is not `project=True` runs with the real `RSI09_ROOT`, so a module that writes
+  under `config.RESULTS` without its case saying so would write into the tracked tree, and the new guard only catches a
+  *declared* `writes_main`. Measured over the full run: no file under the main project's `results/` was modified, so no case
+  does this today. Making that a guarantee rather than an observation would mean giving every case a scratch project root, or
+  comparing the tracked main tree before and after each case.
+
+Reproduce: 55 of the 56 cases pass, `cohort-groups` and `vs-crisprhal-gene-assemble` among them. The 56th could not be run
+clean: `human-shape-twin`, the longest case at 89 s, failed on `INDEX.md` in one run and on `RESULTS.md` in the next, both
+documents another session was editing inside `results/` at the time -- `RESULTS.md` was written two minutes into the second
+run and stood modified in git when it ended. `human_shape` writes its own CSVs and two JSON files under data/interim, and
+cannot write either document, so the difference is provably not the case's. The header now says this module needs the tree
+to itself, as the audit does.
+Audit: not yet. The import guard is clean on both trees and `doc_refs` reports no stale reference, but a full run would have
+crossed another session's uncommitted changes to three `report_checks` modules, which is the contamination section 131
+describes; the total goes in when a clean run is possible. The last clean one was 5,291 at section 137.
+
