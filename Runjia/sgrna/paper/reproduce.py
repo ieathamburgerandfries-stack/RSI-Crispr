@@ -8,9 +8,10 @@ Each case in `CASES` is one command (a module and its arguments). It is run agai
 
 Point (3) compares the files the case actually wrote -- those whose modification time moved while it ran, new ones included -- and not the whole tree. Comparing every file made each case sensitive to anything else
 rewriting `results/` meanwhile, because the scratch copy is taken when the case starts and compared when it ends: on 19 December the longest case (`human-shape-twin`, 89 s) failed twice that way, once on `INDEX.md`
-and once on `RESULTS.md`, documents it cannot write, while another session was editing both. Nothing that matters is given up, because a module writing where it should not still moves a modification time. Two gaps are
-left, neither of them made by this narrowing: a file the case *deletes* goes unreported, the loop walking what is there afterwards, and a file another session rewrites while the case writes it too is still read as the
-case's doing. A case whose output
+and once on `RESULTS.md`, documents it cannot write, while another session was editing both. Nothing that matters is given up, because a module writing where it should not still moves a modification time. A file the case removes is
+reported too, as `deleted`, the files this module itself clears for a `fresh` case excepted. One gap is left, and the narrowing did not make it: a file another session rewrites while the case writes it too is still read
+as the case's doing. In the main project's results/ only the declared `writes_main` files are compared either way, deletions included, because a `project=True` case legitimately refits checkpoints into its copy and a
+whole-tree sweep there would fail on the behaviour `project=True` exists to allow. A case whose output
 is printed rather than written names the file the output must equal (`stdout`). Only cases that finish in minutes from stored rows and caches belong here; a module that times something, or refits a model from
 scratch, cannot reproduce bytes and does not.
 
@@ -239,7 +240,11 @@ def run_case(case: dict) -> tuple[bool, str]:
             if rtol and _close_csv(f, tracked, rtol):
                 continue
             changed.append(f"(main results/) {rel}")
-        for rel, p in _tree(scratch).items():
+        after = _tree(scratch)
+        gone = sorted(set(before) - set(after) - set(case.get("fresh", [])))     # `fresh` files this module deleted itself, before the run
+        if gone:
+            problems.append("deleted: " + ", ".join(gone[:5]) + (" ..." if len(gone) > 5 else ""))
+        for rel, p in after.items():
             if p.stat().st_mtime_ns == before.get(rel):        # the case never wrote here, so a difference could only be the tracked tree moving under us
                 continue
             tracked = RESULTS / rel

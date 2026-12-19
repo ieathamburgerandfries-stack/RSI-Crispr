@@ -5969,3 +5969,27 @@ the reach run measured itself. No mark: both figures are right, and which to pri
 closed. Two other entries closed with it, neither by this side: the authors corrected "81 times" to "80 times" (entry 65), and
 removed Table 12's untuned row while renaming the tuned one *FACER*, which takes away the word entry 1 was about and both of its
 marks. Six \u2644 are left, four in the report tab and two in the appendix.
+
+## 145. A case that removes a file is reported as removing it (19 December)
+
+Section 143 narrowed the comparison to the files a case wrote and left two gaps named in the header. This closes the first:
+the loop walked the files present when the case ended, so a file the case *deleted* was in neither the comparison nor any
+other check, and a module that removed a tracked result would have passed.
+
+* **The harness's own deletions had to be excepted, or the fix would have failed a case that is right.** A `fresh` case has
+  its named files cleared *after* the mtime snapshot is taken, so "present at the start, absent at the end" describes them
+  exactly. `human-shape-twin` is the only case using `fresh`, and would have been reported as deleting the very file it is
+  there to rewrite. Those files are excluded: this module removed them, not the case, and a case that must restore one
+  declares it under `writes`, where "was not rewritten" already demands it -- as `human-shape-twin` does.
+* **Capacity, both directions.** A planted `(OUT / "INDEX.md").unlink()` in `cohort_groups`, a file that case neither declares
+  nor should touch, fails it on `deleted: INDEX.md`. And `human-shape-twin` still passes, which is the test that the exception
+  works rather than merely exists -- the half that a check written without it would have got wrong.
+* **The main project's results/ keeps to the declared files, deletions included.** A `project=True` case legitimately refits
+  checkpoints into its scratch copy of the project root, and a whole-tree sweep there would fail on the behaviour
+  `project=True` exists to allow. The header states that rather than leaving it to be inferred from the code.
+
+One gap is left, and neither narrowing made it: a file the parallel session rewrites while a case writes it too is still read
+as the case's doing. Nothing in the scratch tree can distinguish those, because both writes are real.
+
+Reproduce: 56 of 56. Audit: 5,311 checks, 0 mismatches, on a clone of d62052d carrying only this change -- the same total as
+section 143, which is what a change that adds no check should give.
