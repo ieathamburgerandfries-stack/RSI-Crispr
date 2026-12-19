@@ -22,8 +22,8 @@ and name the entry of Part 2 they belong to.
 
 `PAPER_EDITS.md` lists only what is still outstanding, so most labels here no longer have an entry beside them: an entry leaves that file
 once its sentence has been corrected, and its checks stay here so the figures it rested on remain audited. The labels that still back an open
-entry are `[1]`, `[19]`, `[26]`, `[27]` and `[28]`. Seven entries are open, carrying eight ♄ -- six in the report tab and two in the appendix -- and
-no 🜸 at all, recounted from a full read of the Doc on 18 December, after the authors rewrote all five written-from-here passages that day,
+entry are `[1]`, `[19]`, `[26]`, `[27]`, `[28]` and `[65]`. Eight entries are open, carrying nine ♄ -- seven in the report tab and two in the
+appendix -- and no 🜸 at all, recounted from a full read of the Doc on 19 December, after the authors rewrote all five written-from-here passages that day,
 after Table 9's first row was marked, and after the seven marks on the new reference entries were taken off again;
 the one without a label of its own is 11, whose figures are the kingdom-transfer ones pinned under `[16]` and, since 15 December, `[27]`. Every other label pins a figure whose sentence is now right, which is a reason to keep checking it, not to
 stop. Entry 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A` rather than here, and entry 29's by `report_checks_R6`,
@@ -743,6 +743,27 @@ def run(chk) -> None:
     chk(P + "[D.5 entry 22]   model only, batch 10,000: where the sentence's old 0.06x came from", _mo22, 0.057, 3)
     chk(P + "[D.5 entry 22]   the two harnesses disagree by",
         (float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)])) / _mo22, 15.3, 1)
+
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # [65] The Conclusion's efficiency sentence, which was pinned nowhere until 19 December: the storage percentage below was
+    # checked against Draft 2's copy of it, but neither ratio was, and the fitting one has been wrong since Table 12's cell for
+    # the untuned model moved from 12.8 s to 12.9. All three are pinned here against the live sentence, not against a draft.
+    _f65 = pd.read_csv(OUT / "cost_repeats_fit.csv")
+    _fd65, _fh65 = _f65[_f65.model == "FACER default"].wall_seconds, _f65[_f65.model == "crisprHAL 2"].wall_seconds
+    chk(P + "[65] fitting: the sentence says 81x, the ratio of medians is", float(_fh65.median() / _fd65.median()), 80.2, 1)
+    chk(P + "[65]   the ratio of means", float(_fh65.mean() / _fd65.mean()), 80.1, 1)
+    chk(P + "[65]   and Table 12's own printed cells, 1037.3 / 12.9", 1037.3 / 12.9, 80.4, 1)
+    chk(P + "[65]   81 would need the untuned fit at this, and the median is 12.93", float(_fh65.median() / 81), 12.81, 2)
+    chk(P + "[65]   the untuned model's ten repeats, median", float(_fd65.median()), 12.93, 2)
+    chk(P + "[65]   and their mean, so no statistic of the file gives 12.8", float(_fd65.mean()), 12.90, 2)
+    _e65h = pd.read_csv(OUT / "e2e_crisprhal.csv").set_index("batch").ms_per_guide
+    _e65f = pd.read_csv(OUT / "e2e_facer.csv").query("model == 'original champion'").set_index("batch").ms_per_guide
+    chk(P + "[65] inference: the sentence says 19x, end to end at a batch of 100", float(_e65h[100] / _e65f[100]), 19.0, 1)
+    _i65 = pd.read_csv(OUT / "cost_repeats_inference.csv").groupby(["model", "batch"]).ms_per_guide.median()
+    chk(P + "[65]   and the repeats file, which prints as 19 too", float(_i65[("crisprHAL 2", 100)] / _i65[("FACER default", 100)]), 18.8, 1)
+    _s65 = pd.read_csv(OUT / "model_size.csv").set_index("model").bytes_file
+    chk(P + "[65] storage: the sentence says about 93% less, and the files give %",
+        100 * (1 - float(_s65["FACER default"]) / float(_s65["crisprHAL 2"])), 92.92, 2)
 
     # ------------------------------------------------------------------------------------------------------------------------------
     # Draft 2's Conclusion is its own text -- it exists in no other tab, so merging the Actual Report into it again cannot touch it.

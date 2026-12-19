@@ -15,9 +15,11 @@ this side is an instruction to write a named passage, and then it goes in carryi
 inherits it, and it is an entry below until it has been. **On 15 December the authors rewrote all five**, so none is outstanding:
 what this file lists now is marks alone.
 
-The Doc carries **eight ♄ and no 🜸**, recounted from a full read on 18 December (report tab 36,353 characters, appendix
-34,862). Six ♄ are in the report tab -- Table 9's first row, Table 12's first row and its BoostMEC row, the two sentences under
-that table, and the Discussion's cross-kingdom sentence -- and two in the appendix, on its first line and on Appendix G's file list. The
+The Doc carries **nine ♄ and no 🜸**, recounted from a full read on 19 December (report tab 36,612 characters, appendix
+34,856). Seven ♄ are in the report tab -- Table 9's first row, Table 12's first row and its BoostMEC row, the two sentences under
+that table, the Discussion's cross-kingdom sentence and the Conclusion's efficiency sentence (entry 65, added 19 December) -- and
+two in the appendix, on its first line and on Appendix G's file list. The teammate had edited the report tab between the two
+reads, from 36,353 characters to 36,610, which is why the counts here are not the previous ones plus a marker. The
 seven 🜸 that marked the reference entries came off on 15 December, on instruction: a single word written into a list the authors
 made does not need one. The teammate edits the Doc between sessions, so re-read both tabs before relying on an entry: one whose
 sentence no longer carries ♄ is done. At this recount the two live tabs were byte-identical to the read taken earlier the same day,
@@ -30,7 +32,7 @@ Every number here is recomputed from its stored file by `paper_marks.py`, and th
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## What is still marked in the Doc: eight ♄
+## What is still marked in the Doc: nine ♄
 
 ### Entry 1 -- Table 12's first row, and the sentence under the table (two marks)
 
@@ -249,6 +251,32 @@ than widening it.
 
 **Suggested:** one clause in the caption naming the instrument for the new column and saying featurisation is outside it. The
 wording is the authors'.
+
+### Entry 65 -- the Conclusion says 81x faster fitting, and the data says 80x (one ♄)
+
+**Marked:** the Discussion's closing efficiency sentence, "Despite extended genomic input, untuned FACER achieved 81 times
+faster model fitting and 19 times faster end-to-end inference than crisprHAL 2 under the tested CPU conditions, while requiring
+approximately 93% less model storage."
+
+**Two of its three figures are right, and the first one is not.**
+
+| the sentence | what the files give |
+|---|---|
+| 81x faster model fitting | **80.2x** as a ratio of medians, **80.1x** as a ratio of means, **80.4x** from Table 12's own printed cells (1037.3 / 12.9) |
+| 19x faster end-to-end inference | **19.0x** (`e2e_crisprhal.csv` 1.3648 ms over `e2e_facer.csv` 0.0718 at a batch of 100); 18.8x from `cost_repeats_inference.csv` -- both print as 19 |
+| approximately 93% less model storage | **92.92%** (682,427 bytes against 9,633,304) |
+
+**Why 81 cannot be recovered.** It needs the untuned model's fit at **12.81 s**, and no statistic of `cost_repeats_fit.csv`
+gives that: ten repeats run 12.33 to 13.34 s, median **12.93**, mean **12.90**. Table 12 prints 12.9. An earlier draft of the
+table printed 12.8, which is where 81 comes from (1037.3 / 12.8 = 81.0), and the cell was corrected without the sentence
+following it. The claim is a tenth of a second out, not a measurement error -- which is why it survived every reading until the
+cell it was derived from moved.
+
+**Suggested:** replace "81 times" with "80 times". It is one digit in a sentence a person wrote; everything else in it stands.
+
+**Why nothing caught it.** The sentence was pinned nowhere. `paper_marks.py` pins the storage percentage against Draft 2's
+Conclusion (92.92) but neither ratio, and no module read the fitting ratio at all. All three figures are pinned now, under this
+entry, so the sentence cannot drift again from either side.
 
 ## Table 9 -- the Family A rows now carry intervals
 

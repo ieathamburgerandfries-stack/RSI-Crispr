@@ -5792,3 +5792,41 @@ two missing, which is three Colab sessions and the author's call rather than min
 three seeds would unmatch the pair -- the same error as drawing a figure on an instrument its table was not measured on
 (section 134). R7 had been inheriting the file through a variable bound 450 lines earlier, which is how the switch reached it
 by accident; it now reads the file it means by name. 255 checks in R3, 172 in R1, 427 in R7, 309 in R6, 0 mismatches.
+
+## 140. One claim in the paper no longer followed from the data, and it was not the one that was reported (19 December)
+
+**Reported from the teammate's side: the appendix gives CatBoost's inference at 0.06x the tuned model's cost while Table 12
+gives 0.0763 / 0.0885 = 0.86x.** The appendix says **0.86x**. The sentence reads "CatBoost fits in 0.77x, scores a guide in
+0.86x and stores in 0.14x the shipped model's cost", it occurs once in the live Doc and in no other tab, and all three figures
+reproduce: 19.4 / 25.3 = 0.767, 0.0763 / 0.0885 = 0.862, 1.445 / 10.229 = 0.141. **0.06x is the sentence's own history, not its
+present.** It was the model-only timer's ratio, corrected on 13 December, and `paper_marks.py` has pinned it ever since at
+0.057 under entry 22 with the note "kept as the figure the sentence must not drift back to", beside a pin on how far the two
+harnesses disagree: **15.3x**. So the report is of a sentence that was already fixed, and the guard against it returning is
+already in the audit.
+
+**Asked of the whole paper instead, one claim is stale, and it is in the Conclusion.** Every ratio, percentage and superlative
+in both live tabs was pulled out and checked against the files.
+
+* **"81 times faster model fitting" is 80.** The ratio of medians is **80.23**, of means **80.05**, and Table 12's own printed
+  cells give **80.41**. 81 needs the untuned model's fit at **12.81 s**; its ten repeats run 12.33 to 13.34, median **12.93**,
+  mean **12.90**. An earlier draft of Table 12 printed 12.8 (1037.3 / 12.8 = 81.0) and the cell was corrected to 12.9 without
+  the sentence following it. Marked, entry 65, suggested wording "80 times" -- one digit, nothing else in the sentence.
+* **The other two figures in that sentence are right**: 19x end to end (**19.02**, from `e2e_crisprhal.csv`'s 1.3648 ms a guide
+  over `e2e_facer.csv`'s 0.0718 at a batch of 100; 18.84 from the repeats file, both printing as 19) and 93% less storage
+  (**92.92%**, 682,427 bytes against 9,633,304).
+* **Nothing else moved.** The appendix's whole cost block reproduces -- 0.629 / 0.0726 / 0.0795, 0.716 / 0.0885 / 0.0935, 2.94 /
+  3.07 / 3.11, 15.4 / 1.37 / 1.22 at batches of 1, 100 and 10,000, and the ratios 24.5x, 18.8x, 15.4x and 42.3x. Table 11's six
+  rows and their sds are exact (0.7074 +- 0.0088, 0.7236 +- 0.0079, 0.6933 +- 0.0114). "Across all 15 validation folds" is
+  literally true: **15 of 15** in all four comparisons, the narrowest margin being the untuned model's +0.0033 over crisprHAL 2.
+  Table 10's +0.045 and +0.080 are +0.0454 and +0.0795.
+
+**The recount this needed.** The mark went in by a scoped `replaceAllText`, because the sentence occurs in Draft 2 as well and
+that tab is not the paper. Read back afterwards, the live tabs carry **nine ♄ and no 🜸**: seven in the report tab, now
+**36,612** characters, and two in the appendix at **34,856**. The teammate had edited the report tab between the 18 December
+read and this one, from 36,353 characters to **36,610**, so the counts in `PAPER_EDITS.md` are not the previous ones plus a
+marker and the file says so.
+
+**Why it survived.** The sentence was pinned nowhere: `paper_marks.py` checked its storage percentage against *Draft 2's* copy
+of the Conclusion, and no module read the fitting ratio at all. A claim derived from a cell does not move when the cell is
+corrected, and nothing was watching this one. All three figures are pinned now, against the live sentence rather than a draft,
+with the figure 81 would require (12.81 s) pinned beside the median that refutes it. 361 checks in `paper_marks`, 0 mismatches.
