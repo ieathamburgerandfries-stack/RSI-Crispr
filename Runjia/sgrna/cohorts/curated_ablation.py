@@ -187,7 +187,7 @@ from sklearn.model_selection import KFold
 from .. import config
 from ..harness.curated import load_base, load_block, load_groups
 
-OUT = config.RESULTS / "ablation_curated.csv"
+MAIN_OUT = config.RESULTS / "ablation_curated.csv"
 GROUPED_OUT = {"gene": config.RESULTS / "ablation_curated_gene.csv",
                "block100k": config.RESULTS / "ablation_curated_block.csv"}
 FAMILIES = ("a_flank", "b_energy", "c_folding", "d_mechanics", "d_supercoiling",
@@ -202,7 +202,7 @@ def _write(rows, out=None):
     """Write the table in family order, whatever order the runs happened in."""
     df = pd.DataFrame(rows)
     df["_k"] = df["family"].map({f: i for i, f in enumerate(ORDER)})
-    df.sort_values("_k").drop(columns="_k").to_csv(out or OUT, index=False)
+    df.sort_values("_k").drop(columns="_k").to_csv(out or MAIN_OUT, index=False)
 
 
 def run(families=FAMILIES, seeds=None, n_splits=None, n_features=300,
@@ -214,7 +214,7 @@ def run(families=FAMILIES, seeds=None, n_splits=None, n_features=300,
     n_splits = n_splits or config.N_SPLITS
     X, y, names, protos = load_base()
 
-    OUT_ = OUT if grouping is None else GROUPED_OUT[grouping]
+    MAIN_OUT_ = MAIN_OUT if grouping is None else GROUPED_OUT[grouping]
     tag_prefix = "curabl" if grouping is None else f"curabl{grouping[:4]}"
     groups = None
     if grouping is not None:
@@ -228,9 +228,9 @@ def run(families=FAMILIES, seeds=None, n_splits=None, n_features=300,
 
     # Families arrive over days as their blocks get rebuilt on this cohort, so
     # a run of one family must not discard the rest of the table -- the first
-    # version of this rewrote OUT from scratch every time, which would have
+    # version of this rewrote MAIN_OUT from scratch every time, which would have
     # silently deleted eight measured families to add one.
-    prev = (pd.read_csv(OUT_) if OUT_.exists() and OUT_.stat().st_size
+    prev = (pd.read_csv(MAIN_OUT_) if MAIN_OUT_.exists() and MAIN_OUT_.stat().st_size
             else pd.DataFrame(columns=["family"]))
     rows = [r for r in prev.to_dict("records")
             if r["family"] not in ("baseline",) + tuple(families)]
@@ -252,7 +252,7 @@ def run(families=FAMILIES, seeds=None, n_splits=None, n_features=300,
         if verbose:
             print(f"  {'baseline':>16}: rho {base_rho:.4f}", flush=True)
     rows.insert(0, base)
-    _write(rows, OUT_)
+    _write(rows, MAIN_OUT_)
 
     for fam in families:
         try:
@@ -277,15 +277,15 @@ def run(families=FAMILIES, seeds=None, n_splits=None, n_features=300,
         if verbose:
             print(f"  {fam:>16}: rho {rho:.4f}   delta {rho - base_rho:+.4f}  "
                   f"({len(fnames)} cols)", flush=True)
-        # Must be OUT_, not OUT: a leftover raw write here sent the
+        # Must be MAIN_OUT_, not MAIN_OUT: a leftover raw write here sent the
         # gene-grouped results into the random-row table and destroyed it.
-        _write(rows, OUT_)
+        _write(rows, MAIN_OUT_)
 
-    out = pd.read_csv(OUT_)
+    out = pd.read_csv(MAIN_OUT_)
     if verbose:
         print()
         print(out.round(4).to_string(index=False))
-        print(f"written -> {OUT_}")
+        print(f"written -> {MAIN_OUT_}")
     return out
 
 
@@ -304,7 +304,7 @@ def shape_audit(verbose: bool = True) -> pd.DataFrame:
     values on the cohort -- crude, but it separates real-valued summaries from
     motif indicators and small counts without a hand-made list.
     """
-    abl = pd.read_csv(OUT).set_index("family")
+    abl = pd.read_csv(MAIN_OUT).set_index("family")
     rows = []
     for fam in abl.index:
         if fam == "baseline":
@@ -463,7 +463,7 @@ def joint(arms=None, seeds=None, n_splits=None, n_features=300,
     n_splits = n_splits or config.N_SPLITS
     X, y, names, protos = load_base()
 
-    singles = pd.read_csv(OUT).set_index("family")
+    singles = pd.read_csv(MAIN_OUT).set_index("family")
     base_rho = float(singles.loc["baseline", "spearman"])
 
     rows = []
@@ -723,7 +723,7 @@ def interactions(seeds=None, n_splits=None, n_features=300, verbose: bool = True
         print(f"  g_transcription: {len(fnames)} columns, {is_ix.sum()} interactions, "
               f"{(~is_ix).sum()} marginals")
 
-    base = pd.read_csv(OUT).set_index("family")
+    base = pd.read_csv(MAIN_OUT).set_index("family")
     base_rho = float(base.loc["baseline", "spearman"])
 
     # Why these two extra arms. The curated label is *survival after cutting*,

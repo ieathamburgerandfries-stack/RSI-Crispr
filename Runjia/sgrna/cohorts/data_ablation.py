@@ -58,7 +58,7 @@ from scipy.stats import spearmanr
 from .. import config
 from ..harness.curated import load_base, load_block
 
-OUT = config.RESULTS / "data_ablation.csv"
+MAIN_OUT = config.RESULTS / "data_ablation.csv"
 TEST = config.EXTERNAL / "crisprHAL" / "data" / "WT-SpCas9_testing_data.csv"
 PROTO_OFFSET = 189          # verified: 100% of their test guides match at 189
 HAL_PUBLISHED = 0.695       # Browne et al.'s reported rho on THIS partition.
@@ -131,7 +131,7 @@ def run(verbose: bool = True):
         if verbose:
             print(f"  {arm:>20}: rho {rho:.4f}  (n_train {len(idx):,})",
                   flush=True)
-        pd.DataFrame(rows).to_csv(OUT, index=False)
+        pd.DataFrame(rows).to_csv(MAIN_OUT, index=False)
 
     record("noshay_rows", "the 1,222-gene panel Noshay published", noshay_tr)
     record("noshay_rows_label", "same rows, Noshay's own cut_score", noshay_tr,
@@ -150,7 +150,7 @@ def run(verbose: bool = True):
     out = pd.DataFrame(rows)
     if verbose:
         print(f"\n  crisprHAL 2 published on this partition: {HAL_PUBLISHED}")
-        print(f"written -> {OUT}")
+        print(f"written -> {MAIN_OUT}")
     return out
 
 

@@ -127,7 +127,7 @@ from ..build import genome
 from ..common import OUT as RESULTS_OUT
 
 CACHE = config.INTERIM / "cui_crispri"
-OUT = config.RESULTS / "cui_screen.csv"
+MAIN_OUT = config.RESULTS / "cui_screen.csv"
 FLANK = 1000
 
 
@@ -298,16 +298,16 @@ def run(seeds=(41, 42, 43), n_splits=None, verbose: bool = True):
                 print(f"  {scheme:>6} / {arm:>12}: rho "
                       f"{rows[-1]['spearman']:.4f} ± {rows[-1]['spearman_sd']:.4f}",
                       flush=True)
-            pd.DataFrame(rows).to_csv(OUT, index=False)
+            pd.DataFrame(rows).to_csv(MAIN_OUT, index=False)
 
     out = pd.DataFrame(rows)
-    out.to_csv(OUT, index=False)
+    out.to_csv(MAIN_OUT, index=False)
     if verbose:
         for scheme in ("gene", "random"):
             a = out[(out.cv == scheme)].set_index("arm")["spearman"]
             print(f"\n  family A under {scheme:>6} CV: "
                   f"{a['base+a_flank'] - a['base']:+.4f}")
-        print(f"written -> {OUT}")
+        print(f"written -> {MAIN_OUT}")
     return out
 
 
@@ -336,9 +336,9 @@ def cas9_reference(seeds=(41, 42, 43), n_splits=None, verbose: bool = True):
     if verbose:
         print(f"  Cas9 reference, family A alone: rho {row['spearman']:.4f} "
               f"± {row['spearman_sd']:.4f}")
-    prev = pd.read_csv(OUT) if OUT.exists() and OUT.stat().st_size else pd.DataFrame()
+    prev = pd.read_csv(MAIN_OUT) if MAIN_OUT.exists() and MAIN_OUT.stat().st_size else pd.DataFrame()
     prev = prev[prev.get("arm", pd.Series(dtype=str)) != row["arm"]] if len(prev) else prev
-    pd.concat([prev, pd.DataFrame([row])], ignore_index=True).to_csv(OUT, index=False)
+    pd.concat([prev, pd.DataFrame([row])], ignore_index=True).to_csv(MAIN_OUT, index=False)
     return row
 
 

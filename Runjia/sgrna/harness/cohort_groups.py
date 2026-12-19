@@ -45,7 +45,7 @@ import pandas as pd
 from .. import config
 from ..build.build_features import _b_numbers, load_curated_index
 
-OUT = config.RESULTS / "cohort_groups.csv"
+MAIN_OUT = config.RESULTS / "cohort_groups.csv"
 BLOCK = 100_000
 
 
@@ -78,10 +78,10 @@ def run(verbose: bool = True) -> pd.DataFrame:
                      **_share(pub, "gene_name", "cut_score")))
 
     out = pd.DataFrame(rows)
-    out.to_csv(OUT, index=False)
+    out.to_csv(MAIN_OUT, index=False)
     if verbose:
         print(out.to_string(index=False))
-        print(f"\nwritten -> {OUT}")
+        print(f"\nwritten -> {MAIN_OUT}")
     return out
 
 

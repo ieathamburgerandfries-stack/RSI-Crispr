@@ -64,7 +64,7 @@ import pandas as pd
 from .. import config
 from ..harness.curated import load_base, load_block
 
-OUT = config.RESULTS / "selector_audit.csv"
+MAIN_OUT = config.RESULTS / "selector_audit.csv"
 RANKS_OUT = config.RESULTS / "selector_audit_ranks.csv"
 SHAP_ROWS = 3000          # TreeSHAP is O(rows x trees x depth); 3k is ample
                           # for a mean-|SHAP| ranking and fits in a minute
@@ -166,9 +166,9 @@ def run(seed: int = 41, n_features: int = None, seeds=None, n_splits=None,
 
     out = pd.DataFrame(rows)
     out["overlap_cols"] = overlap
-    out.to_csv(OUT, index=False)
+    out.to_csv(MAIN_OUT, index=False)
     if verbose:
-        print(f"written -> {OUT}")
+        print(f"written -> {MAIN_OUT}")
     return out
 
 

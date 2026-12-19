@@ -200,7 +200,7 @@ from .. import config
 from ..common import OUT as OUT_DIR
 from ..harness.curated import load_base, load_block
 
-OUT = config.RESULTS / "representation.csv"
+MAIN_OUT = config.RESULTS / "representation.csv"
 OUT_DEPTH = config.RESULTS / "representation_depth.csv"
 
 
@@ -271,7 +271,7 @@ def run(seeds=None, n_splits=None, with_flank: bool = True, verbose: bool = True
             r2=s["r2"]["mean"], r2_sd=s["r2"]["sd"],
             complete=res["complete"],
         ))
-        pd.DataFrame(rows).to_csv(OUT, index=False)
+        pd.DataFrame(rows).to_csv(MAIN_OUT, index=False)
         if verbose:
             print(f"   rho {s['spearman']['mean']:.4f}  R2 {s['r2']['mean']:.4f}",
                   flush=True)
@@ -358,7 +358,7 @@ def summary_depth():
 
 
 def summary():
-    d = pd.read_csv(OUT)
+    d = pd.read_csv(MAIN_OUT)
     full = d.loc[d["arm"] == "published_full", "spearman"]
     if len(full):
         d["delta_vs_full"] = (d["spearman"] - float(full.iloc[0])).round(4)

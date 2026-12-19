@@ -65,7 +65,7 @@ from sklearn.model_selection import KFold
 
 from .. import config
 
-OUT = config.RESULTS / "xgb_knobs.csv"
+MAIN_OUT = config.RESULTS / "xgb_knobs.csv"
 
 # Everything the champion does not set, with values either side of the default.
 SWEEP = {
@@ -141,7 +141,7 @@ def run(with_flank: bool = True, seed: int = 41, verbose: bool = True):
             if verbose:
                 print(f"  {knob:20s} = {str(val):>9}: rho {rho:.4f}  "
                       f"d {rho - ref:+.4f}", flush=True)
-            pd.DataFrame(rows).to_csv(OUT, index=False)
+            pd.DataFrame(rows).to_csv(MAIN_OUT, index=False)
 
     for g in GROW:
         p = dict(champ)
@@ -155,17 +155,17 @@ def run(with_flank: bool = True, seed: int = 41, verbose: bool = True):
         if verbose:
             print(f"  {'grow_policy':20s} = {label:>9}: rho {rho:.4f}  "
                   f"d {rho - ref:+.4f}", flush=True)
-        pd.DataFrame(rows).to_csv(OUT, index=False)
+        pd.DataFrame(rows).to_csv(MAIN_OUT, index=False)
 
     out = pd.DataFrame(rows)
-    out.to_csv(OUT, index=False)
+    out.to_csv(MAIN_OUT, index=False)
     if verbose:
         best = out.iloc[out["d_spearman"].idxmax()]
         print(f"\n  best single change: {best['knob']} = {best['value']}  "
               f"{best['d_spearman']:+.4f}")
         print(f"  for scale, family A is worth +0.164 and the LightGBM search "
               f"bought +0.0131")
-        print(f"written -> {OUT}")
+        print(f"written -> {MAIN_OUT}")
     return out
 
 

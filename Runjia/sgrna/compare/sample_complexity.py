@@ -77,7 +77,7 @@ if __package__ in (None, ""):                 # run as a script from the TF venv
 else:
     from .. import config
 
-OUT = config.RESULTS / "sample_complexity.csv"
+MAIN_OUT = config.RESULTS / "sample_complexity.csv"
 SIZES = (4000, 8000, 13880, 20000, 26853)
 
 
@@ -102,14 +102,14 @@ def _nested_subsets(train_idx: np.ndarray, sizes, seed: int):
 
 def _append(row: dict):
     df = pd.DataFrame([row])
-    if OUT.exists() and OUT.stat().st_size:
-        prev = pd.read_csv(OUT)
+    if MAIN_OUT.exists() and MAIN_OUT.stat().st_size:
+        prev = pd.read_csv(MAIN_OUT)
         key = ["model", "seed", "fold", "n_train"]
         prev = prev[~(prev[key].astype(str)
                       .apply(tuple, axis=1)
                       .isin([tuple(str(row[k]) for k in key)]))]
         df = pd.concat([prev, df], ignore_index=True)
-    df.to_csv(OUT, index=False)
+    df.to_csv(MAIN_OUT, index=False)
 
 
 def facer(sizes=SIZES, seeds=(41, 42), folds=(1, 2, 3, 4, 5), verbose: bool = True):
@@ -122,8 +122,8 @@ def facer(sizes=SIZES, seeds=(41, 42), folds=(1, 2, 3, 4, 5), verbose: bool = Tr
 
     X, y, names = _assemble("curated_flank", verbose=verbose)
     done = set()
-    if OUT.exists() and OUT.stat().st_size:
-        p = pd.read_csv(OUT)
+    if MAIN_OUT.exists() and MAIN_OUT.stat().st_size:
+        p = pd.read_csv(MAIN_OUT)
         done = set(zip(p["model"], p["seed"], p.get("fold", 1), p["n_train"]))
 
     for fold in folds:
@@ -165,8 +165,8 @@ def crisprhal(sizes=SIZES, seeds=(41,), folds=(1, 2, 3, 4, 5), verbose: bool = T
     seqs = hal.set_index("protospacer")["seq"].reindex(protos).to_numpy()
 
     done = set()
-    if OUT.exists() and OUT.stat().st_size:
-        p = pd.read_csv(OUT)
+    if MAIN_OUT.exists() and MAIN_OUT.stat().st_size:
+        p = pd.read_csv(MAIN_OUT)
         done = set(zip(p["model"], p["seed"], p.get("fold", 1), p["n_train"]))
 
     for fold in folds:
@@ -239,7 +239,7 @@ def tuned(sizes=SIZES, folds=(1, 2, 3, 4, 5), seed: int = 41):
             print(f"  fold {fold} n {n}: " + " ".join(f"{r['arm'][:14]} {r['rho']:.4f}" for r in rows[-3:]), flush=True)
             pd.DataFrame(rows).to_csv(EXT_OUT / "data_efficiency.csv", index=False)
     d = pd.DataFrame(rows)
-    hal = pd.read_csv(OUT)
+    hal = pd.read_csv(MAIN_OUT)
     hal = hal[(hal.model == "crisprHAL 2") & (hal.seed == 41)]
     t = d.pivot_table(index="n_train", columns="arm", values="rho")
     t["crisprHAL 2 (stored)"] = hal.groupby("n_train").spearman.mean()
@@ -248,7 +248,7 @@ def tuned(sizes=SIZES, folds=(1, 2, 3, 4, 5), seed: int = 41):
 
 
 def summary():
-    d = pd.read_csv(OUT)
+    d = pd.read_csv(MAIN_OUT)
     piv = d.pivot_table(index="n_train", columns="model", values="spearman")
     print("\n== Spearman against training size, fixed test set ==")
     print(piv.round(4).to_string())

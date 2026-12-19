@@ -72,7 +72,7 @@ from .. import config
 from ..harness.curated import load_base, load_block
 from .ceiling import COUNTS, EPS, log_ratio, read_counts
 
-OUT = config.RESULTS / "replicate_weight.csv"
+MAIN_OUT = config.RESULTS / "replicate_weight.csv"
 ARMS = ("unweighted", "inverse_variance", "inverse_variance_permuted",
         "inverse_variance_flat_in_y", "depth",
         "trim_worst_decile", "trim_random_decile")
@@ -190,7 +190,7 @@ def run(seeds=(41, 42, 43), n_splits=None, arms=ARMS, verbose: bool = True):
             print(f"  {arm:28s}: rho {r['spearman']:+.4f} "
                   f"(sd {r['spearman_sd']:.4f}, {r['train_rows']:,} train rows)",
                   flush=True)
-        pd.DataFrame(rows).to_csv(OUT, index=False)
+        pd.DataFrame(rows).to_csv(MAIN_OUT, index=False)
 
     out = pd.DataFrame(rows).set_index("arm")
     if verbose and "unweighted" in out.index:
@@ -199,7 +199,7 @@ def run(seeds=(41, 42, 43), n_splits=None, arms=ARMS, verbose: bool = True):
         for arm in out.index:
             if arm != "unweighted":
                 print(f"    {arm:28s} {out.loc[arm, 'spearman'] - base:+.4f}")
-        print(f"written -> {OUT}")
+        print(f"written -> {MAIN_OUT}")
     return out
 
 

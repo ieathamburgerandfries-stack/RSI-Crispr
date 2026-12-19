@@ -5660,3 +5660,35 @@ reads as writing nothing to the main tree, which is exactly how section 135's co
 Audit: 5,291 checks, 0 mismatches, one more than section 135's 5,290 -- the ninth check under 22.4, which is this scan.
 It is the first of the five whose count the audit has ever been able to move, since the other four were already at zero
 when they were written.
+
+## 137. `OUT` means the fork's results/ in every module now (19 December)
+
+Section 135 left this as the hazard behind the three stale headers rather than a defect of its own: nine modules bound a
+module-level `OUT` to `config.RESULTS`, in a package where `OUT` is the fork's results/ everywhere else. Nothing mis-landed
+because of it -- each of the nine wrote where its header said -- but it is the reading that let `latency.py` take `common.OUT`
+for the cost package's own (section 131), and it is the reason a scan had to be written to check headers that a consistent name
+would have kept honest. The nine now call it `MAIN_OUT`: `curated_ablation`, `data_ablation`, `replicate_weight`, `cui_screen`,
+`sample_complexity`, `selector_audit`, `cohort_groups`, `representation`, `xgb_knobs`.
+
+* **Renamed with a tokenizer, not a regex.** Only NAME tokens move, so nothing inside a string is touched, and the lines of
+  import statements are skipped by line number from the syntax tree. That exclusion is not cosmetic: in four of the nine the
+  bare `OUT` on the import line is the name being taken *from* `common` under an alias -- `OUT as OUT_PF`, `as RESULTS_OUT`,
+  `as EXT_OUT`, `as OUT_DIR` -- and renaming it would have imported a name that does not exist. Two comments in
+  `curated_ablation` named the old constants and were corrected by hand, which the tokenizer cannot do.
+* **The aliases are left as they are.** `OUT_PF`, `RESULTS_OUT`, `EXT_OUT` and `OUT_DIR` all point at the fork and none of them
+  misleads; `EXT_OUT` names the environment variable, which is the clearest of the four. The ambiguity was never that the fork's
+  folder has several local names, it was that bare `OUT` meant the other folder.
+* **The rename is module-local by construction, not by inspection.** No module imports any of these names from another (the
+  cross-module imports of these nine are all functions), there is no `import *` anywhere in the package, and no `getattr` reads
+  the name dynamically.
+* **What shows it is complete is the audit, not a reading of the diff.** 49 insertions against 49 deletions, and `CODE_MAP.md`
+  and `results/INDEX.md` regenerate to identical bytes, so no line moved and no module changed length. All 139 modules import.
+  And the first of the five static scans is the one that settles it: after the rename `OUT` is bound nowhere in any of the nine
+  -- five never imported it and four import it only under an alias -- so a single missed reference would be read as a name
+  bound in no enclosing scope and would fail the audit. It reports zero.
+* **Behaviour is unchanged by construction rather than by re-running.** Every renamed token is a reference to the same object
+  built from the same `config.RESULTS` path, so the files written and their contents cannot move; `./run_audit.sh --reproduce`,
+  which re-runs the resumable modules, was not used, and would be the way to test that claim rather than argue it.
+
+Audit: 5,291 checks, 0 mismatches, unchanged -- a rename adds no check. The one that matters here is the first static
+scan, names bound in no enclosing scope, at 0: that is the check a missed reference would have failed.
