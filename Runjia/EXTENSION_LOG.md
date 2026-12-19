@@ -5905,3 +5905,67 @@ ratios are prose the authors wrote after, and the pins on the reach ladder check
 31), which is why a table whose own cells disagree with the file by a constant baseline passed every audit. Both are pinned
 now; the coverage test in this section is the thing to re-run when the paper is next edited, because it is the only check that
 starts from the Doc rather than from what was already known to be in it.
+
+## 143. `--reproduce` compares what the case wrote, not the whole folder (19 December)
+
+Sections 138 and 141 both ran into this: a case is handed a scratch copy of `results/` when it starts and every file of that
+copy is compared with the tracked one when it ends, so anything else rewriting `results/` in between is reported against
+whichever case happened to be running. The longest case, `human-shape-twin` at about 90 s, failed twice that way in one
+afternoon -- once on `INDEX.md`, once on `RESULTS.md`, documents `human_shape` cannot write -- while the parallel session was
+editing both. The failing file moving between runs while the case stays the same is the signature of it.
+
+The comparison now skips a file whose modification time did not move while the case ran. `before` already held those times,
+for the "was it actually rewritten" question, so the change is a two-line guard.
+
+* **Both halves had to be shown, because a narrowing can fail in either direction.** That it still catches what matters: a
+  planted `(OUT / "INDEX.md").write_text("stray")` in `cohort_groups`, a file that case neither declares nor should touch,
+  fails it on `differs from the tracked file: INDEX.md`. That it removes the noise: with the race injected by hand -- start
+  `human-shape-twin`, wait 12 s, append a line to the tracked `RESULTS.md` -- the case is `ok` with the narrowing and
+  `FAIL ... differs from the tracked file: RESULTS.md` with the committed code. Same injected race, run both ways.
+* **Nothing real is given up.** A module writing where it should not still moves a modification time, which is what the sweep
+  is for. Two gaps are left and neither is made by this change: a file a case *deletes* goes unreported, the loop walking what
+  is present afterwards, and a file the parallel session rewrites while the case writes it too is still read as the case's.
+  The header says both.
+* **The map was regenerated from a clone holding HEAD and this change alone.** Regenerating in the working tree would have
+  encoded the parallel session's uncommitted work -- `latency` at 609 lines against the 517 committed, `cost_repeats` at 402
+  against 390 -- into a generated file: a map recording code nobody has committed is the same
+  inconsistency, with the authors the other way round, that had to be repaired in the shared repository earlier the same day.
+  Doing it in the clone also caught up what was already stale at HEAD against committed code: `paper_marks` 761 to 800,
+  `report_checks_R7` 772 to 773, `RESULTS.md` 50.3 KB to 50.6, and five reader lists.
+
+Reproduce: 56 of 56, the first full pass that needed no quiet tree. Audit: 5,311 checks, 0 mismatches, on a clone of 4c186d8
+carrying only this change; the eleven above section 141's 5,300 are from three commits of the parallel session, and this change
+adds none.
+
+## 143. Table 4 recomputed from the file it comes from (19 December)
+
+**Instruction: recompute Table 4's gain and retained columns from the file.** Section 142 established that the \u03c1 column is the
+reach run's own and reproduces, while the other two subtract Table 3's baseline (0.5461) rather than the reach run's (0.54663).
+Both columns are now taken from `flank_reach_retention.csv` directly, through the Doc's table cells.
+
+| offset | \u0394 was | \u0394 now | retained % was | retained % now |
+|---|---|---|---|---|
+| 0 bp | +0.1612 | **+0.1608** | 100.00 | 100.00 |
+| 1 bp | +0.1414 | **+0.1409** | 87.67 | **87.64** |
+| 10 bp | +0.1289 | **+0.1284** | 79.92 | **79.86** |
+| 100 bp | +0.1071 | **+0.1067** | 66.45 | **66.35** |
+| 1 kb | +0.0506 | **+0.0501** | 31.36 | **31.16** |
+| 10 kb | +0.0006 | **+0.0001** | 0.34 | **0.05** |
+| 100 kb | +0.0006 | **+0.0001** | 0.38 | **0.08** |
+| 1 Mb | -0.0007 | **-0.0012** | -0.46 | **-0.75** |
+
+**The table now reconciles in both directions.** Every \u03c1 cell is the baseline plus the new \u0394 to four decimals -- 0.54663 +
+0.1409 = 0.6875, + 0.0001 = 0.5467, - 0.0012 = 0.5454 -- which it was not before, and every \u0394 and percentage is the file's.
+Entry 66's pins were rewritten from "the table prints X, the file gives Y" into that reconciliation, 25 checks, so a future edit
+that pulls the two apart again fails the audit rather than passing it.
+
+**One thing for the authors, which is not an error.** The 0 bp row now reads **+0.1608** where Table 3 reads **+0.1612** for the
+same quantity, Family A's full gain. The two come from different runs -- Table 3 from the family ablation, Table 4 from the
+reach experiment's own aligned baseline on the same folds -- and 0.0004 is well inside the fold-to-fold spread. Recomputing from
+the file is what makes the difference visible; the alternative was a table that hid it by borrowing Table 3's number for a row
+the reach run measured itself. No mark: both figures are right, and which to print is the authors' call.
+
+**The mark came off.** Table 4 was marked the same day (section 142) and the correction was made on instruction, so entry 66
+closed. Two other entries closed with it, neither by this side: the authors corrected "81 times" to "80 times" (entry 65), and
+removed Table 12's untuned row while renaming the tuned one *FACER*, which takes away the word entry 1 was about and both of its
+marks. Six \u2644 are left, four in the report tab and two in the appendix.

@@ -4,12 +4,13 @@ The audit (`verify_numbers`) checks that the numbers in the documents equal the 
 that file, byte for byte, when run again. It is the check that proves a merge, a rename or a refactor changed no result, and before this module it was done by hand.
 
 Each case in `CASES` is one command (a module and its arguments). It is run against a scratch copy of `results/` -- both of them, for a `project=True` case -- never against the tracked files, so a failing case cannot damage them. A case passes when
-(1) it exits 0, (2) every file it is listed to write was actually rewritten (a command that quietly does nothing must not pass), and (3) no file of the scratch tree differs from the tracked one.
+(1) it exits 0, (2) every file it is listed to write was actually rewritten (a command that quietly does nothing must not pass), and (3) no file the case wrote differs from the tracked one.
 
-Point (3) compares *every* file of the tree, including the documents that live in `results/` (`INDEX.md`, `RESULTS.md`), so this module needs the working tree to itself, as the audit does: the scratch copy is taken when
-the case starts and compared when it ends, and anything rewritten in `results/` meanwhile -- by `code_map`, by another session, by hand -- is reported against whichever case was running. On 19 December the longest case
-(`human-shape-twin`, 89 s) failed twice that way, once on `INDEX.md` and once on `RESULTS.md`, neither of which `human_shape` can write. Narrowing (3) to the files whose modification time changed during the case would
-make it immune to that, and is a change nobody has made. A case whose output
+Point (3) compares the files the case actually wrote -- those whose modification time moved while it ran, new ones included -- and not the whole tree. Comparing every file made each case sensitive to anything else
+rewriting `results/` meanwhile, because the scratch copy is taken when the case starts and compared when it ends: on 19 December the longest case (`human-shape-twin`, 89 s) failed twice that way, once on `INDEX.md`
+and once on `RESULTS.md`, documents it cannot write, while another session was editing both. Nothing that matters is given up, because a module writing where it should not still moves a modification time. Two gaps are
+left, neither of them made by this narrowing: a file the case *deletes* goes unreported, the loop walking what is there afterwards, and a file another session rewrites while the case writes it too is still read as the
+case's doing. A case whose output
 is printed rather than written names the file the output must equal (`stdout`). Only cases that finish in minutes from stored rows and caches belong here; a module that times something, or refits a model from
 scratch, cannot reproduce bytes and does not.
 
@@ -239,6 +240,8 @@ def run_case(case: dict) -> tuple[bool, str]:
                 continue
             changed.append(f"(main results/) {rel}")
         for rel, p in _tree(scratch).items():
+            if p.stat().st_mtime_ns == before.get(rel):        # the case never wrote here, so a difference could only be the tracked tree moving under us
+                continue
             tracked = RESULTS / rel
             if not tracked.exists() or _digest(p) == _digest(tracked):
                 continue
