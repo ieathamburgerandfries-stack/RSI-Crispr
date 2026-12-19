@@ -22,8 +22,8 @@ and name the entry of Part 2 they belong to.
 
 `PAPER_EDITS.md` lists only what is still outstanding, so most labels here no longer have an entry beside them: an entry leaves that file
 once its sentence has been corrected, and its checks stay here so the figures it rested on remain audited. The labels that still back an open
-entry are `[1]`, `[19]`, `[26]`, `[27]`, `[28]` and `[66]`. Eight entries are open, carrying nine ♄ -- seven in the report tab and two in the
-appendix -- and no 🜸 at all, recounted from a full read of the Doc on 19 December after entry 65 was corrected and its mark replaced by Table 4's, after the authors rewrote all five written-from-here passages that day,
+entry are `[19]`, `[26]`, `[27]` and `[28]`. Six entries are open, carrying six ♄ -- four in the report tab and two in the
+appendix -- and three 🜸, all three placed by the authors on 19 December and none by this side, recounted from a full read of the Doc that day, after the authors rewrote all five written-from-here passages that day,
 after Table 9's first row was marked, and after the seven marks on the new reference entries were taken off again;
 the one without a label of its own is 11, whose figures are the kingdom-transfer ones pinned under `[16]` and, since 15 December, `[27]`. Every other label pins a figure whose sentence is now right, which is a reason to keep checking it, not to
 stop. Entry 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A` rather than here, and entry 29's by `report_checks_R6`,
@@ -302,7 +302,7 @@ def run(chk) -> None:
     chk(P + "[28] BoostMEC is the slowest of the six to predict at the table's batch of 100 (1 = yes)",
         float(max(_SIX_INF, key=lambda m: _ms(m, 100)) == "BoostMEC"), 1, 0)
     chk(P + "[28]   times crisprHAL 2", _ms("BoostMEC", 100) / _ms("crisprHAL 2", 100), 2.2, 1)
-    chk(P + "[28]   times the frozen baseline", _ms("BoostMEC", 100) / _ms("FACER default", 100), 42, 0)
+    chk(P + "[28]   times the frozen baseline", _ms("BoostMEC", 100) / _ms("FACER default", 100), 43, 0)
     chk(P + "[28] BoostMEC is the largest of the six on disk (1 = yes)",
         float(max(_SIX_SZ, key=lambda m: float(_sz28.loc[m, "bytes_file"])) == "BoostMEC (released)"), 1, 0)
     # the released artifact against the model that was timed: different data, different tree count, so different file size
@@ -320,7 +320,7 @@ def run(chk) -> None:
               == _fit28[_fit28.model == "BoostMEC, with its tree count"].trees.median()), 1, 0)
     # what the column leaves out, at the per-guide rate the inference column measures at its largest batch
     _feat28 = lambda m: 26853 * _ms(m, 10000) / 1000
-    chk(P + "[28] featurising the 26,853 training guides, FACER's path, s", _feat28("FACER default"), 2.13, 2)
+    chk(P + "[28] featurising the 26,853 training guides, FACER's path, s", _feat28("FACER default"), 2.16, 2)
     chk(P + "[28]   BoostMEC's path, s", _feat28("BoostMEC"), 83.5, 1)
     chk(P + "[28] fitting from raw sequence, the frozen baseline, s", _feat28("FACER default") + _wall("FACER default"), 15.1, 1)
     chk(P + "[28]   BoostMEC, with its own tree count, s", _feat28("BoostMEC") + _wall("BoostMEC, with its tree count"), 112.7, 1)
@@ -733,34 +733,32 @@ def run(chk) -> None:
     _cf22 = pd.read_csv(OUT / "cost_facer.csv").set_index(["model", "batch"]).per_guide_ms
     chk(P + "[D.5 entry 22] CatBoost over tuned FACER, fit (the sentence says 0.77x)",
         float(_rf22["CatBoost (cat167x)"]) / float(_rf22["FACER tuned"]), 0.77, 2)
-    chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 100 (the sentence says 0.86x)", 
-        float(_ri22[("CatBoost (cat167x)", 100)]) / float(_ri22[("FACER tuned", 100)]), 0.86, 2)
+    chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 100 (the sentence says 0.81x since the standardisation, section 144)", 
+        float(_ri22[("CatBoost (cat167x)", 100)]) / float(_ri22[("FACER tuned", 100)]), 0.81, 2)
     chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 10,000",
-        float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)]), 0.88, 2)
+        float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)]), 0.84, 2)
     chk(P + "[D.5 entry 22]   storage, the one ratio the sentence always got right",
         float(_sz22["CatBoost (cat167x)"]) / float(_sz22["FACER tuned"]), 0.14, 2)
     _mo22 = float(_cf22[("CatBoost (cat167x)", 10000)]) / float(_cf22[("tuned XGBoost (d099x)", 10000)])
     chk(P + "[D.5 entry 22]   model only, batch 10,000: where the sentence's old 0.06x came from", _mo22, 0.057, 3)
     chk(P + "[D.5 entry 22]   the two harnesses disagree by",
-        (float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)])) / _mo22, 15.3, 1)
+        (float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)])) / _mo22, 14.6, 1)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # [66] Table 4. Its rho column is the reach run's own, and reproduces; its gain and retained columns subtract Table 3's
-    # baseline (0.5461) instead of the reach run's (0.54663, the basis of the file's `aligned_gain_same_folds`), so every gain
-    # is 0.00053 high and the four near-zero rows are several times what was measured. Pinned against the file, not the table.
+    # [66] Table 4, recomputed from its file on 19 December (section 143). It used to subtract Table 3's baseline (0.5461)
+    # instead of the reach run's own (0.54663, the basis of `aligned_gain_same_folds`), which put every gain 0.00053 high and
+    # made the residue at 10 kb 6.7 times what was measured. These check the table as it now stands: every cell is the file's.
     _r66 = pd.read_csv(OUT / "flank_reach_retention.csv")
     _w66 = _r66[_r66.method == "window"].set_index("offset_bp")
     _b66 = 0.7074 - float(_w66["aligned_gain_same_folds"].iloc[0])
-    chk(P + "[66] the baseline the reach run measures against", _b66, 0.54663, 5)
-    chk(P + "[66]   Table 4 subtracts Table 3's instead, and the gap is added to every row", _b66 - 0.5461, 0.00053, 5)
-    for _off, _table_pct in ((1, 87.67), (10, 79.92), (100, 66.45), (1000, 31.36), (10000, 0.34), (100000, 0.38), (1000000, -0.46)):
-        chk(P + f"[66] retained at {_off:,} bp: the table prints {_table_pct}, the file gives",
-            100 * float(_w66.loc[_off, "retention"]),
-            {1: 87.64, 10: 79.86, 100: 66.35, 1000: 31.16, 10000: 0.05, 100000: 0.08, 1000000: -0.75}[_off], 2)
-    chk(P + "[66] the residue at 10 kb is this many times the measured one", 0.34 / (100 * float(_w66.loc[10000, "retention"])), 6.7, 1)
-    _rho66 = {1: 0.6875, 10: 0.6750, 100: 0.6533, 1000: 0.5967, 10000: 0.5467, 100000: 0.5468, 1000000: 0.5454}
-    chk(P + "[66] but Table 4's rho column is the file's, to within",
-        max(abs(_rho66[o] - (_b66 + float(_w66.loc[o, "gain"]))) for o in _rho66), 0.00004, 5)
+    chk(P + "[66] the baseline the reach run measures against, which Table 4 now uses", _b66, 0.54663, 5)
+    _t66 = {0: (0.7074, 0.1608, 100.00), 1: (0.6875, 0.1409, 87.64), 10: (0.6750, 0.1284, 79.86), 100: (0.6533, 0.1067, 66.35),
+            1000: (0.5967, 0.0501, 31.16), 10000: (0.5467, 0.0001, 0.05), 100000: (0.5468, 0.0001, 0.08), 1000000: (0.5454, -0.0012, -0.75)}
+    for _off, (_rho, _d, _pct) in _t66.items():
+        _g = float(_w66["aligned_gain_same_folds"].iloc[0]) if _off == 0 else float(_w66.loc[_off, "gain"])
+        chk(P + f"[66] Table 4 at {_off:,} bp, gain", _g, _d, 4)
+        chk(P + f"[66]   retained %", 100.0 if _off == 0 else 100 * float(_w66.loc[_off, "retention"]), _pct, 2)
+        chk(P + f"[66]   and the rho column is the baseline plus that gain", _b66 + _g, _rho, 4)
 
     # ------------------------------------------------------------------------------------------------------------------------------
     # [65] The Conclusion's efficiency sentence, which was pinned nowhere until 19 December: the storage percentage below was
@@ -778,7 +776,7 @@ def run(chk) -> None:
     _e65f = pd.read_csv(OUT / "e2e_facer.csv").query("model == 'original champion'").set_index("batch").ms_per_guide
     chk(P + "[65] inference: the sentence says 19x, end to end at a batch of 100 (unchanged)", float(_e65h[100] / _e65f[100]), 19.0, 1)
     _i65 = pd.read_csv(OUT / "cost_repeats_inference.csv").groupby(["model", "batch"]).ms_per_guide.median()
-    chk(P + "[65]   and the repeats file, which prints as 19 too", float(_i65[("crisprHAL 2", 100)] / _i65[("FACER default", 100)]), 18.8, 1)
+    chk(P + "[65]   and the repeats file, which prints as 19 too", float(_i65[("crisprHAL 2", 100)] / _i65[("FACER default", 100)]), 19.1, 1)
     _s65 = pd.read_csv(OUT / "model_size.csv").set_index("model").bytes_file
     chk(P + "[65] storage: the sentence says about 93% less, and the files give %",
         100 * (1 - float(_s65["FACER default"]) / float(_s65["crisprHAL 2"])), 92.92, 2)

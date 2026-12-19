@@ -76,10 +76,13 @@ import argparse
 import json
 import time
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
 QUICK = False
+RUNJIA = Path(__file__).resolve().parents[2]          # `Runjia/`, which holds `models/` -- the fitted artefacts `real_models` loads
 
 
 def _batches():
@@ -239,6 +242,95 @@ def _make_models(sets):
     sel, cfgs, fin, rng = _registry()
 
     return {lab: [_surrogate(n, sel, cfgs, fin, rng, scatter=True)[0] for n in names] for lab, names in sets.items()}
+
+
+SHIPPED = {"champion": "facer_default", "d099x": "facer"}   # the two configurations that ship as fitted models, in `Runjia/models/`
+
+
+def _curated_matrix():
+    """The 6,517 curated columns and their labels, in the order the featurisers build them (what `cost_repeats.fit` trains on)."""
+    from ..harness.curated import load_base, load_block
+    X, y, _, protos = load_base()
+    A, _ = load_block("a_flank", protos)
+    return np.hstack([X, A]).astype(np.float32), y
+
+
+def _scorer(m, cols, med, predict=None):
+    """The deployed scorer: gather the model's own columns out of the 6,517, fill what the featurisers left missing with the stored medians."""
+    f = predict or m.predict
+
+    def fn(X):
+        B = X[:, cols]
+        return f(np.where(np.isnan(B), med, B))
+    return fn
+
+
+def real_models(sets, verbose: bool = True):
+    """One callable per model, from a real estimator fitted on the real curated guides -- the counterpart of `_make_models`.
+
+    `_make_models` fits every configuration on 3,000 rows of Gaussian noise. That gives a model of the right library, tree count, depth and
+    width, but not of the right *shape*: a boosted tree's prediction cost is the work of walking its trees, and trees grown on noise are not
+    the trees that ship. Against crisprHAL 2, whose timing has always used the real shipped weights, that made the two halves of the
+    comparison different kinds of object (section 144). This builds the real thing on both sides.
+
+    The two FACER configurations are loaded from `models/facer_default.ubj` and `models/facer.ubj` -- the artefacts `design.design_guide`
+    scores with, fitted on all 33,567 curated guides. The other libraries ship no artefact, so their finalist configuration is fitted here on
+    the same guides and the same selected columns (both are nf 450, which is the tuned FACER's own column set, so the three differ only in
+    library and tree count), seed 41, with `tuning.mix_ecoli.fit_predict`'s parameters line for line. Fitting costs about a minute and is
+    deterministic. The scorer is the deployed one for every model: the stored column positions and medians, not drawn ones.
+    """
+    import json as _json
+    from ..compare.vs_crisprhal import member_specs
+
+    names = [n for ns in sets.values() for n in ns]
+    need_fit = [n for n in names if n not in SHIPPED]
+    X = y = None
+    if need_fit:
+        t0 = time.perf_counter()
+        X, y = _curated_matrix()
+        if verbose:
+            print(f"  real curated matrix {X.shape[0]:,} x {X.shape[1]:,} in {time.perf_counter() - t0:.0f} s", flush=True)
+
+    built = {}
+    for name in dict.fromkeys(names):
+        kind, _, k, cfg = member_specs([name])[0]
+        if name in SHIPPED:
+            import xgboost as xgb
+            tag = SHIPPED[name]
+            meta = _json.loads((RUNJIA / "models" / f"{tag}.json").read_text())
+            m = xgb.XGBRegressor(); m.load_model(str(RUNJIA / "models" / f"{tag}.ubj")); m.set_params(n_jobs=1)
+            cols, med = np.asarray(meta["column_index"]), np.asarray(meta["medians"], dtype=np.float32)
+            assert len(cols) == int(cfg.get("nf", 0) or 6517), f"{name}: shipped width {len(cols)} is not the configuration's {cfg.get('nf')}"
+            built[name] = _scorer(m, cols, med)
+            if verbose:
+                print(f"  {name:10s} shipped models/{tag}.ubj: {m.get_booster().num_boosted_rounds():,} trees, {len(cols)} columns", flush=True)
+            continue
+        nf = int(cfg["nf"])
+        meta = _json.loads((RUNJIA / "models" / "facer.json").read_text())        # nf 450 is the tuned model's own selection
+        assert nf == len(meta["column_index"]), f"{name}: nf {nf} is not the stored selection's {len(meta['column_index'])}"
+        cols, med = np.asarray(meta["column_index"]), np.asarray(meta["medians"], dtype=np.float32)
+        B = X[:, cols]
+        Xf = np.where(np.isnan(B), med, B)
+        t0 = time.perf_counter()
+        if kind == "lgb":
+            import lightgbm as lgb
+            m = lgb.LGBMRegressor(n_estimators=int(k), learning_rate=cfg["learning_rate"], num_leaves=int(cfg["num_leaves"]),
+                                  min_child_samples=int(cfg["min_child_samples"]), colsample_bytree=cfg["feature_fraction"],
+                                  subsample=cfg["bagging_fraction"], subsample_freq=1, reg_lambda=cfg["lambda_l2"],
+                                  reg_alpha=cfg["lambda_l1"], max_depth=int(cfg["max_depth"]), random_state=41, n_jobs=1,
+                                  verbose=-1).fit(Xf, y)
+            built[name] = _scorer(m, cols, med)
+        elif kind == "cat":
+            from catboost import CatBoostRegressor
+            m = CatBoostRegressor(iterations=int(k), learning_rate=cfg["learning_rate"], depth=int(cfg["depth"]),
+                                  l2_leaf_reg=cfg["l2_leaf_reg"], rsm=cfg["rsm"], bootstrap_type="Bernoulli", subsample=cfg["subsample"],
+                                  border_count=int(cfg["border_count"]), thread_count=1, verbose=0, random_seed=41).fit(Xf, y)
+            built[name] = _scorer(m, cols, med)
+        else:
+            raise ValueError(f"{name}: no shipped model and no real fit for kind {kind!r}")
+        if verbose:
+            print(f"  {name:10s} fitted on {len(y):,} real guides: {k:,} trees, {nf} columns, {time.perf_counter() - t0:.0f} s", flush=True)
+    return {lab: [built[n] for n in ns] for lab, ns in sets.items()}
 
 
 def e2e_side(sets):

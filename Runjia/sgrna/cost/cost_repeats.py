@@ -37,14 +37,16 @@ Flags: `--prefilter N` (`fit` only, see below); otherwise none -- the first comm
     configurations by member name (`inference lgb045x cat167x` times only the two libraries, into their own session, keeping every other
     model's rows -- the way BoostMEC and crisprHAL 2 entered these files from their own commands):
     inference           FACER default (configuration `champion`), FACER tuned (`d099x`) and, from 13 December, the two other libraries at their 200-draw
-                        finalists (`lgb045x`, `cat167x`, the configurations appendix D.1 scores), as `latency._make_models` builds them (trained on random data of
-                        the real width and tree count): the featurisers `base_fast.matrix_fast` and `a_flank_fast.build_matrix` on the first b curated guides, then the model;
+                        finalists (`lgb045x`, `cat167x`, the configurations appendix D.1 scores), as `latency.real_models` builds them -- **the real fitted models**:
+                        FACER from `models/facer_default.ubj` and `models/facer.ubj` as shipped, the other two libraries fitted here on the same 33,567 curated
+                        guides and the same 450 columns (section 144; until 19 December these were surrogates fitted on 3,000 rows of Gaussian noise): the featurisers `base_fast.matrix_fast` and `a_flank_fast.build_matrix` on the first b curated guides, then the model;
                         batches b = 1, 100 and 10,000 with 300, 60 and 15 repeats
     featurisers         the FACER default model scored through the original featurisers (`featurise.matrix`, `features.a_flank.build`) and through the array
                         ones, alternating repeat by repeat (100, 20 and 3 repeats at batches 1, 100 and 10,000); stops with an AssertionError if the two paths do not give the
                         same scores (atol 1e-5)
-    hal                 crisprHAL 2 (the shipped WT-SPCAS9 Keras model) on random 378-nt contexts, one-hot encoded and predicted, with 200, 40 and 8 repeats at
-                        batches 1, 100 and 10,000
+    hal                 crisprHAL 2 (the shipped WT-SPCAS9 Keras model) on the **real 378-nt contexts of the first b curated guides**, in the curated order, so
+                        both sides of the comparison score the same guides (section 144; until 19 December these were random ACGT strings). One-hot encoded and
+                        predicted, with 200, 40 and 8 repeats at batches 1, 100 and 10,000
     fit                 FACER default (10 fits), tuned (5 fits) and, from 13 December, LightGBM `lgb045x` and CatBoost `cat167x` (5 fits each) on the
                         training part of the first fold of a five-fold split with seed 41 (26,853 guides):
                         process CPU seconds and wall seconds per fit.
@@ -65,7 +67,10 @@ Environment: for `inference`, `hal` and `featurisers` the module sets OMP_NUM_TH
 Imported by: compare.boostmec, which uses `INF`, `SESSION`, `load1()` (the one-minute load average), `machine(extra)` (append the processor and library versions
     to the machine file) and `save_fit(rows)` (write fit timings, keeping the rows of the other models).
 
-Reads:   data/interim/curated_guide_index.csv, qct_lookup_tables.json and v_column_mapping.json (`inference`, `featurisers`); results/tune_configs.json,
+Reads:   data/interim/curated_guide_index.csv, qct_lookup_tables.json and v_column_mapping.json (`inference`, `featurisers`, and the index also for `hal`);
+         models/facer.json, facer.ubj, facer_default.json and facer_default.ubj, the shipped models `inference` times (`latency.real_models`);
+         data/interim/expanded_X.npy and features/a_flank_curated.csv again for the two libraries it fits;
+         external_data/crisprHAL/data/WT-SpCas9_training_data.csv and WT-SpCas9_testing_data.csv for the real contexts of `hal`; results/tune_configs.json,
          tune_stage2.csv and mix_finalists.csv (the models of `inference`, `fit`); data/interim/expanded_X.npy, expanded_meta.json and
          features/a_flank_curated.csv (`fit`); external_data/crisprHAL/models/WT-SPCAS9.keras (`hal`); external_data/crisprHAL/data/WT-SpCas9_training_data.csv
          and WT-SpCas9_testing_data.csv with data/interim/expanded_meta.json (`hal_fit`); results/cost_repeats_inference.csv (`summary`)
@@ -151,13 +156,13 @@ def inference():
     sys.path.insert(0, str(RUNJIA))
     from sgrna import config
     from sgrna.build import featurise, qct
-    from sgrna.cost.latency import _make_models, e2e_runner
+    from sgrna.cost.latency import e2e_runner, real_models
 
     idx = pd.read_csv(config.INTERIM / "curated_guide_index.csv")
     idx["located"] = idx["located"].astype(bool)
     tables, vm = qct.load_tables(), featurise.load_v_mapping()
     keep = _only(list(SPEC.values()))
-    models = _make_models({lab: [m] for lab, m in SPEC.items() if m in keep})
+    models = real_models({lab: [m] for lab, m in SPEC.items() if m in keep})
     machine()
     rows = []
     for lab, fns in models.items():
@@ -235,11 +240,18 @@ def hal():
     proc = processing()
     model = keras.models.load_model("models/WT-SPCAS9.keras", compile=False)
     os.chdir(cwd)
-    rng = np.random.default_rng(0)
+    sys.path.insert(0, str(RUNJIA))
+    from sgrna import config
+    from sgrna.compare.crisprhal_runs import _read
+    idx = pd.read_csv(config.INTERIM / "curated_guide_index.csv")
+    seqs = (pd.concat([_read("train"), _read("test")]).drop_duplicates("protospacer")
+            .set_index("protospacer")["seq"].reindex(idx["protospacer"]))
+    assert seqs.notna().all() and (seqs.str.len() == 378).all(), "every curated guide needs its real 378-nt context"
+    seqs = seqs.tolist()
     machine()
     rows = []
     for b, reps in {1: 200, 100: 40, 10_000: 8}.items():
-        ctx = ["".join(rng.choice(list("ACGT"), 378)) for _ in range(b)]
+        ctx = seqs[:b]
 
         def run():
             X = proc.onehotencode(ctx)

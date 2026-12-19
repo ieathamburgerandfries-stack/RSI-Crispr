@@ -238,8 +238,8 @@ def run(chk):
             float(_cs.loc[_m, "total_s"]) / (_ms100(_im) * 100 / 1000), _r, 1 if _m == "BoostMEC" else 0)
     _ms10k = lambda m: float(_infm[(_infm.model == m) & (_infm.batch == 10000)].ms_per_guide.median())
     chk(P + "guides at which crisprHAL 2's startup equals its own scoring",
-        float(_cs.loc["crisprHAL 2", "total_s"]) * 1000 / _ms10k("crisprHAL 2"), 3461, 0)
-    chk(P + "  the same for the frozen baseline", float(_cs.loc["FACER default", "total_s"]) * 1000 / _ms10k("FACER default"), 8367, 0)
+        float(_cs.loc["crisprHAL 2", "total_s"]) * 1000 / _ms10k("crisprHAL 2"), 3463, 0)
+    chk(P + "  the same for the frozen baseline", float(_cs.loc["FACER default", "total_s"]) * 1000 / _ms10k("FACER default"), 8274, 0)
     _szb = pd.read_csv(RES / "model_size.csv").set_index("model").bytes_file
     # Table 12 carries this column from 18 December, so the six measured cells are the paper's own numbers (pinned above by
     # value). The two pre-filter rows repeat their parent's figure, which is the convention that column of the table already

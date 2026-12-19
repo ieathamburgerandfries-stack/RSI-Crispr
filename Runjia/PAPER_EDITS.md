@@ -16,10 +16,13 @@ inherits it, and it is an entry below until it has been. **On 15 December the au
 what this file lists now is marks alone.
 
 The Doc carries **nine ♄ and no 🜸**, recounted from a full read on 19 December (report tab 36,612 characters, appendix
-34,856). Seven ♄ are in the report tab -- Table 4's caption, Table 9's first row, Table 12's first row and its BoostMEC row, the two
-sentences under that table, and the Discussion's cross-kingdom sentence -- and two in the appendix, on its first line and on
-Appendix G's file list. Entry 65 was opened and closed on 19 December: the authors corrected "81 times" to "80 times", so its
-mark came off and Table 4's took its place in the same count. The teammate had edited the report tab between the two
+34,856). Four ♄ are in the report tab -- Table 9's first row, Table 12's BoostMEC row, the caption sentence under that table and the
+Discussion's cross-kingdom sentence -- and two in the appendix, on its first line and on Appendix G's file list. **Three entries
+closed on 19 December.** Entry 65: the authors corrected "81 times" to "80 times". Entry 66 (Table 4's gain and retained
+columns, opened the same day): the columns were recomputed from `flank_reach_retention.csv` on instruction, so the table now
+reconciles with its file and the mark came off. Entry 1: the authors removed the untuned row from Table 12 and renamed the
+tuned one *FACER*, which takes away the word the entry was about and both of its marks. The checks of all three stay in
+`paper_marks.py` as guards. The teammate had edited the report tab between the two
 reads, from 36,353 characters to 36,610, which is why the counts here are not the previous ones plus a marker. The
 seven 🜸 that marked the reference entries came off on 15 December, on instruction: a single word written into a list the authors
 made does not need one. The teammate edits the Doc between sessions, so re-read both tabs before relying on an entry: one whose
@@ -33,25 +36,7 @@ Every number here is recomputed from its stored file by `paper_marks.py`, and th
 `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
 comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
 
-## What is still marked in the Doc: nine ♄
-
-### Entry 1 -- Table 12's first row, and the sentence under the table (two marks)
-
-<!-- quoted:begin -->
-> Untuned FACER
-<!-- quoted:end -->
-
-**The row is the frozen baseline, not XGBoost run at its own defaults.** It is `models/facer_default.json`: 400 trees, depth 4,
-learning rate 0.05, subsample 0.8, colsample 0.8 and a 300-column budget, settled by one-knob sweeps before the 11 October
-freeze. **Five** of the library's ten settings differ from that -- depth (6), learning rate (0.3), trees (100), subsample (1) and
-colsample (1) -- and the column budget beside them is not a library setting at all. So *Untuned* overstates it exactly as
-*Default* did, the sweeps being tuning, and the project calls this configuration the frozen baseline for that reason. The
-released files are `facer` (tuned) and `facer_default` (the baseline), so the label does name a file; Tables 11 and 12 are
-otherwise right, because their rows are configurations and a shipped file carries no held-out number. The row and the sentence
-under the table agree with each other, which is why both carry a mark: agreeing on an inaccurate word settles nothing.
-
-**Suggested:** *FACER (pre-tuning baseline)* in Tables 11 and 12, and one clause in the Methods saying the baseline is the
-configuration this work froze on 11 October rather than library defaults.
+## What is still marked in the Doc: six ♄
 
 ### Entry 11 -- Discussion: a cross-kingdom comparison the data cannot resolve
 
@@ -247,44 +232,11 @@ inside the third decimal the cell prints either way. `report_checks_R6` pins bot
 **Why the column earns its place**, which the clause may or may not choose to say: at the batch of 100 the table is measured at,
 starting up costs **31 times** what crisprHAL 2's scoring costs and **92 times** what the baseline's does, and startup only
 equals scoring at **3,461 guides** for crisprHAL 2 and **8,367** for the baseline. Below those counts the inference column is not
-what a user waits for. On startup the lead is **6.4x** against 18.8x on inference, so the column narrows the reported gap rather
+what a user waits for. On startup the lead is **6.4x** against 19.1x on inference, so the column narrows the reported gap rather
 than widening it.
 
 **Suggested:** one clause in the caption naming the instrument for the new column and saying featurisation is outside it. The
 wording is the authors'.
-
-### Entry 66 -- Table 4's gain and retention columns subtract the wrong baseline (one ♄)
-
-**Marked:** Table 4, "Predictive gain retained at increasing genomic offsets". Its ρ column is right; the other two are not.
-
-**What the file says.** `flank_reach_retention.csv` measures the flank cut from the genome at each offset, three seeds and 15
-folds, and reports each gain against **its own baseline on the same folds** -- the column is called `aligned_gain_same_folds`
-and the baseline it implies is **0.54663**. Table 4 subtracts **0.5461**, the baseline of Table 3, which is a different
-experiment. The gap is **0.00053**, and it is added to every row.
-
-<!-- quoted:begin -->
-| offset | ρ (table) | Δ (table) | Δ (file) | retained % (table) | retained % (file) |
-|---|---|---|---|---|---|
-| 1 bp | 0.6875 | +0.1414 | +0.14090 | 87.67 | **87.64** |
-| 10 bp | 0.6750 | +0.1289 | +0.12840 | 79.92 | **79.86** |
-| 100 bp | 0.6533 | +0.1071 | +0.10667 | 66.45 | **66.35** |
-| 1 kb | 0.5967 | +0.0506 | +0.05009 | 31.36 | **31.16** |
-| 10 kb | 0.5467 | +0.0006 | +0.00008 | 0.34 | **0.05** |
-| 100 kb | 0.5468 | +0.0006 | +0.00013 | 0.38 | **0.08** |
-| 1 Mb | 0.5454 | -0.0007 | -0.00121 | -0.46 | **-0.75** |
-<!-- quoted:end -->
-
-**The ρ column reproduces the file exactly** (every row to within 0.00004 of baseline + gain), which is what identifies the
-defect as the subtraction rather than the measurement.
-
-**What it costs.** Nothing in the paragraph under the table: "practically none retained at 10 kb or beyond" is true at 0.34%
-and at 0.05%. It costs the four near-zero rows their size -- the table makes the residue at 10 kb **seven times** what was
-measured -- and it means the table does not reconcile with the file a reader is pointed at. The four rounded percentages the
-Results text quotes (88, 80, 66, 31) are unaffected: both baselines give them.
-
-**Suggested:** recompute the Δ and retained columns from `flank_reach_retention.csv` (the numbers above), or state in the
-caption that the gains are measured against Table 3's baseline rather than the reach run's own. The second keeps every
-printed cell and is one clause; the first makes the table reproduce.
 
 ## Table 9 -- the Family A rows now carry intervals
 

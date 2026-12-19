@@ -5970,6 +5970,57 @@ closed. Two other entries closed with it, neither by this side: the authors corr
 removed Table 12's untuned row while renaming the tuned one *FACER*, which takes away the word entry 1 was about and both of its
 marks. Six \u2644 are left, four in the report tab and two in the appendix.
 
+## 144. The cost comparison standardised: real fitted models and real guides on both sides (19 December)
+
+**Instruction: the crisprHAL 2 and FACER columns were not on the same protocol -- standardise them to real model and real
+data.** They were not. `latency._surrogate` fitted every FACER configuration on `rng.standard_normal((3000, nf))`, 3,000 rows of
+Gaussian noise, and `cost_repeats.hal` fed crisprHAL 2's **real shipped weights** 378-nt strings drawn letter by letter from
+ACGT. So one side of the headline ratio was a real network on invented sequence and the other an invented model on real
+sequence, and the header said so in a parenthesis no reader of the table would reach.
+
+**Both sides are now real.** `latency.real_models` replaces `_make_models` in the `inference` part: FACER default and tuned are
+loaded from `models/facer_default.ubj` and `models/facer.ubj`, the artefacts the design tool scores with, and LightGBM and
+CatBoost -- which ship no artefact -- are fitted here on all **33,567** curated guides on the tuned model's own 450 columns,
+so the three differ only in library and tree count. The shipped shapes turned out to be exactly what the surrogate assumed
+(300 columns and 400 trees at depth 4; 450 and 4,000 at depth 5), which is why this is a swap of tree *contents*, not of
+anything else. `hal` now scores **the same curated guides** through their real 378-nt contexts, joined protospacer to
+protospacer through `crisprhal_runs._read` at offset 189: all 33,567 are present, every one 378 nt.
+
+**Two controls, because a re-timing can move for reasons that have nothing to do with the change.**
+
+* **Surrogate against real, alternating repeat by repeat in one session**, so drift hits both equally. At a batch of 100 the
+  real model costs **1.00x, 1.04x, 1.03x and 1.00x** the surrogate for FACER default, FACER tuned, LightGBM and CatBoost; at
+  10,000, **1.01x, 1.03x, 1.03x and 0.99x**. The surrogate was a good proxy for cost and a bad description of what was timed.
+* **The machine against 24 November.** The first attempt put every model 10 to 16% above its stored figure, which would have
+  been a fine story about real trees being deeper. It was not: a parallel session in this same clone was running
+  `vs_crisprhal` and then `boostmec compare` at 100% of a core. Timed again on a quiet machine, **the surrogate reproduces its
+  own stored numbers to 1%** -- 0.0720 against 0.0726, 0.0881 against 0.0885 -- so the session is comparable to the stored one
+  and the difference that remains is the models.
+
+**crisprHAL 2 is itself the third control.** Its one-hot tensor has the same shape for real and random contexts, so the forward
+pass is identical work and its timing cannot move from this change. It came back at **1.3772 ms** against **1.3670**, 0.7%.
+
+| at a batch of 100 | stored (surrogate / random) | standardised (real / real) | change |
+|---|---|---|---|
+| FACER default | 0.0726 | **0.0723** | -0.4% |
+| FACER tuned | 0.0885 | **0.0928** | +4.9% |
+| LightGBM `lgb045x` | 0.1204 | **0.1234** | +2.5% |
+| CatBoost `cat167x` | 0.0763 | **0.0757** | -0.8% |
+| crisprHAL 2 (control) | 1.3670 | **1.3772** | +0.7% |
+
+**What moved in the paper.** Table 12's inference column: FACER **0.0928**, tuned LightGBM **0.1234**, tuned CatBoost
+**0.0757**, crisprHAL 2 **1.38**, and the variance pre-filter row follows its parent as that column's convention already has
+it. The appendix's CatBoost sentence goes from **0.86x** to **0.81x**. The ratios against the frozen baseline become **25.0x,
+19.1x and 15.2x** at batches of 1, 100 and 10,000 (from 24.5, 18.8 and 15.4) and BoostMEC **42.5x** (from 42.3); against the
+tuned model crisprHAL 2 is **14.8x** rather than 15.4x. Every claim keeps its direction and none changes by more than 5%.
+
+**One row is not standardised and one repeat is not representative.** BoostMEC needs Docker, which was not running, so its
+three cells are still the 24 November chain's -- which the surrogate control says is comparable to 1%, and section 142's rule
+applies: a figure measured elsewhere is labelled, not quietly mixed in. And CatBoost at a batch of one has a coefficient of
+variation of **98%** against 6.4% for the worst of the other fourteen: one repeat of 300 took **16.08 ms** against a 99th
+percentile of **1.09**. Every pin uses medians, so the stalled repeat moves the number it feeds by **0.5%**; it is pinned
+rather than dropped, because a session that hiccups once is a fact about the session.
+
 ## 145. A case that removes a file is reported as removing it (19 December)
 
 Section 143 narrowed the comparison to the files a case wrote and left two gaps named in the header. This closes the first:
