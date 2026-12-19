@@ -38,7 +38,7 @@ import re
 import numpy as np
 import pandas as pd
 
-from ..common import INTERIM, OUT
+from ..common import INTERIM, MAIN_RESULTS, OUT
 from sgrna import config
 
 RUNJIA = pathlib.Path(OUT).parent      # the fork's Runjia/, which holds the documents these checks read
@@ -336,7 +336,7 @@ def main():
         x = ss[ss.split == sp].lead
         chk(f"seed lead {sp} min", float(x.min()), mn, 4); chk(f"seed lead {sp} max", float(x.max()), mx, 4); chk(f"seed lead {sp} mean", float(x.mean()), mean, 4)
     de = pd.read_csv(OUT / "data_efficiency.csv")
-    hal_sc = pd.read_csv(OUT.parents[2] / "results" / "sample_complexity.csv"); hal_sc = hal_sc[(hal_sc.model == "crisprHAL 2") & (hal_sc.seed == 41)]
+    hal_sc = pd.read_csv(MAIN_RESULTS / "sample_complexity.csv"); hal_sc = hal_sc[(hal_sc.model == "crisprHAL 2") & (hal_sc.seed == 41)]
     dm = de.pivot_table(index="n_train", columns="arm", values="rho")
     for nn, ch_, tu_, hh_ in ((4000, 0.6524, 0.6576, 0.5235), (8000, 0.6814, 0.6915, 0.6323), (13880, 0.6988, 0.7106, 0.6733), (20000, 0.7053, 0.7198, 0.6879), (26853, 0.7076, 0.7251, 0.6950)):
         chk(f"n={nn} champion", float(dm.loc[nn, "champion"]), ch_, 4); chk(f"n={nn} tuned", float(dm.loc[nn, "tuned d099x"]), tu_, 4)

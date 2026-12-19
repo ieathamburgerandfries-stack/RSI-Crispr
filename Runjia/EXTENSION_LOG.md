@@ -5738,7 +5738,8 @@ run. All 55 cases wrote files to the fork, which reads as a fact about the modul
   died there on a `FileNotFoundError` for a path in neither tree. It is the only `OUT.parents[` in the package and the fourth
   way of naming that folder, after `config.RESULTS`, `common.MAIN_RESULTS` and `latency.py`'s hardcoded
   `RSI-Crispr-fork/Runjia/results` (section 131). `config.RESULTS` is the one-token replacement, and it would make auditing a
-  clone work instead of needing a symlink; it is not made here, because changing `verify_numbers` needs an audit to land and
+  clone work instead of needing a symlink; it is not made here -- section 141 makes it -- because changing `verify_numbers`
+  needs an audit to land and
   an audit was the thing being obtained. The clone was given a `results` symlink to the main project's folder instead, which
   the audit only reads -- no file under it was modified during the run. `run_ext.sh` cannot launch from a clone either, since
   it derives `RSI09_ROOT` from the same layout, so the three variables were set by hand.
@@ -5830,3 +5831,35 @@ marker and the file says so.
 of the Conclusion, and no module read the fitting ratio at all. A claim derived from a cell does not move when the cell is
 corrected, and nothing was watching this one. All three figures are pinned now, against the live sentence rather than a draft,
 with the figure 81 would require (12.81 s) pinned beside the median that refutes it. 361 checks in `paper_marks`, 0 mismatches.
+
+## 141. The audit's own way of naming the main results folder (19 December)
+
+Section 138 recorded this and left it, because an audit was the thing being obtained and the defect sat in the module that
+performs the audit. With that audit in hand it is safe to make, and it is two lines.
+
+`verify_numbers` line 339 read `OUT.parents[2] / "results" / "sample_complexity.csv"`, reaching the main project's results by
+counting directories upward from this fork's layout. In the real checkout `parents[2]` is `RSI09` and the expression is
+right; from a clone it is the clone's grandparent, so the audit died on a `FileNotFoundError` for a path in neither tree.
+That is why section 138's clone needed a `results` symlink beside it.
+
+* **`MAIN_RESULTS`, not `config.RESULTS`.** Section 138 named `config.RESULTS` as the replacement, which would work under
+  `run_ext.sh` and nowhere else. `common._main_results()` exists because two layouts do: it returns `config.ROOT / "results"`
+  under `RSI09_ROOT` and `config.ROOT.parent / "results"` in the original checkout, and it chooses between them by probing for
+  `sample_complexity.csv` or `preds_crisprhal_*`. The file this line reads is the file that probe is defined by, so
+  `MAIN_RESULTS` is the accessor the package already had for exactly this read.
+* **The fix cannot move a number, which is provable rather than hoped.** In this checkout `OUT.parents[2] / "results"`,
+  `config.RESULTS` and `MAIN_RESULTS` all resolve to the same folder, so no check has a different value to compute. What
+  changes is only the behaviour outside this checkout.
+* **Capacity, against the environment that crashed.** In the clone with its symlink removed the old expression gives
+  `.../scratchpad/results/sample_complexity.csv` and `exists: False`; the new one gives the real file and reads 75 rows. The
+  full audit then ran there with no symlink at all, and the five `n=... crisprHAL stored` checks this line feeds are `ok`,
+  which is what shows the line was exercised rather than skipped -- a run that never reached it would prove nothing.
+* **Scope.** Two dozen `parents[N]` expressions remain and nearly all locate the package's own folder from `__file__`, which
+  is stable. Three others build a results path from the layout: `common.py` line 49 is the documented probe with an existence
+  test, and `latency.py` line 495 and `hal_readout.py` line 57 build `RSI-Crispr-fork/Runjia/results` under an explicit
+  `--hal ROOT` argument, a stated convention rather than a silent guess (section 131). Line 339 was the only place rebuilding
+  the main project's results without honouring `RSI09_ROOT`, and no `OUT.parents[` is left in the package.
+
+Audit: 5,300 checks, 0 mismatches, on a clone of 876ab2b carrying this change, with no symlink. The nine above section 138's
+5,291 come from two commits of the parallel session, not from here: this change adds no check, `verify_numbers` keeps its line
+count so `CODE_MAP.md` and `results/INDEX.md` do not move, and no `--reproduce` case runs `verify_numbers`.
