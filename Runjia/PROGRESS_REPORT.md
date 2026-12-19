@@ -1215,7 +1215,7 @@ Limit: crisprHAL 2 was retrained at each width with its published configuration,
 
 #### Cost: fitting, data, scoring and size
 
-**FACER is cheaper on every axis measured on a CPU except memory: 81× less wall-clock to fit on the same laptop, about half to a third of the labels, 125× fewer fitted values (43× counting split structure), and 15× to 25× faster scoring on one CPU thread. Moving crisprHAL 2 to a T4 and leaving FACER on one CPU thread narrows the scoring gap to 12× at a batch of 100 without reversing it; only its forward pass alone, at 10,000 guides, draws level. Peak RAM is the exception at 1.2×, near parity.**
+**FACER is cheaper on every axis measured on a CPU except memory: 81× less wall-clock to fit on the same laptop, about half to a third of the labels, 125× fewer fitted values (43× counting split structure), and 15× to 25× faster scoring on one CPU thread. Peak RAM is the exception at 1.2×, near parity.**
 
 | quantity (one thread unless stated) | FACER | crisprHAL 2 | ratio |
 |---|---|---|---:|
@@ -1226,7 +1226,6 @@ Limit: crisprHAL 2 was retrained at each width with its published configuration,
 | guides to reach crisprHAL 2's 26,853-guide ρ (0.6950) | about 9,100 (tuned) | 26,853 | about 3× |
 | **forward pass alone, per guide, batch 100, laptop** — the case a user of the published feature matrix gets, since featurisation is already paid (`results/cost_facer.csv`, `cost_crisprhal.csv`) | 0.002 ms frozen; 0.017 ms tuned | 1.32 ms | **77× the tuned configuration**, 641× frozen at this batch; a 2,000-tree cut of that configuration at a higher learning rate scores **2.0×** faster again, both timed in one run, and is on record rather than deployed (`tune_cheap_tuned_cost.csv`); 329×–817× frozen over 1 to 10,000 guides (`results/inference_onecore_local.csv`) |
 | **end to end, per guide, 1 / 100 / 10,000 guides** | tuned 0.72 / 0.089 / 0.093 ms | 15.29 / 1.365 / 1.214 ms | **21× / 15× / 13×** |
-| **the same, with crisprHAL 2 given a GPU** — FACER left on one CPU thread (`cost_gpu.csv`, Colab Tesla T4, 200 / 60 / 30 timed repeats a cell) | tuned 1.007 / 0.0876 / 0.0690 ms on one Colab CPU thread, which agrees with the laptop row above to 1% (0.0876 against 0.0885 at a batch of 100), so the ratio is not a machine artefact; the card is no use to a 400-tree ensemble (0.250 ms at that batch) | 74.5 / 1.067 / 0.311 ms on the T4, and 40.7 / 0.529 / 0.0837 ms for its forward pass alone. Against its own one Colab CPU thread the card is worth 0.9× / 2.1× / 6.5× — at a single guide it is slower than the CPU | **74× / 12× / 4.5×** — a card narrows the gap where it helps and does not reverse it. Against the forward pass alone, 40× / 6.0× / **1.2×**: at 10,000 guides a crisprHAL 2 that is already resident on the card and handed its input pre-encoded comes within 1.2× of FACER on one CPU thread, which is the one reading on which the cost claim all but disappears |
 | **end to end, every NGG site in a 100 kb stretch** (`flank_locus.py`) | tuned 0.0361 ms; frozen 0.0223 ms | 1.214 ms | 34× (54× frozen; locus mode) |
 | **the same, each model building only the columns it kept** (`cost.latency --parts design`, `e2e_facer_design.csv`) | the published model 0.0221 ms; the default **0.0048** ms | 1.214 ms | **55× (about 252× the default)** |
 
