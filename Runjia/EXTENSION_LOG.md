@@ -5423,8 +5423,8 @@ the modules wrote to the fork. The justification given -- that the main tree is 
 `MAIN_RESULTS` is a read -- is true of that symbol and irrelevant: **19 modules build their output paths from `config.RESULTS`
 directly** (`run_ablation`'s fold checkpoints and `ablation_<tag>.csv`, `tune`, `transfer`, `redescription`, `representation`,
 `cui_screen`, `interp_extra`, `xgb_knobs`, `selector_audit` and others), and their headers say so in as many words: "not the `EXT_OUT`
-folder that most modules use". 58 modules take `OUT`, 19 take `config.RESULTS`; a guard on either tree alone is a guard on part of the
-package.
+folder that most modules use". 56 modules write to `OUT`, 20 write to `config.RESULTS` and seven write to both; a guard on either
+tree alone is a guard on part of the package. (These counts were first written as 58 and 19; section 135 corrects them.)
 
 * **Each single-tree version catches exactly half, and the halves are disjoint.** A probe module writing four files at import -- one
   new and one overwrite in each tree -- is caught **4 of 4** by the sweep as it now stands; **2 of 4** by section 130's version, which
@@ -5567,3 +5567,57 @@ the drawing environment between whenever those were last written and now, not a 
 their committed bytes, so this commit carries only the figure that was asked for. Whether the stored figures should all be
 rewritten in one pass, so that the folder comes from one environment, is a separate question and not one this instruction
 settles.
+
+## 135. The 20 main-tree writers' headers hold, and two counts of mine did not (19 December)
+
+Section 130 found this module's guard watching the wrong results tree and section 131 found the same mistake inside the cost
+package's own header. The question this section answers is whether the rest of the package has it: of the modules that write to
+the main project's `results/`, does any header name an output folder the code does not use?
+
+**It does not, with one exception.** All 20 name the main tree in their `Writes:` line and mean it -- "in `config.RESULTS` (the
+project root's results/ folder, not `EXT_OUT`)", "which `run_ext.sh` does not redirect", "not the fork's Runjia/results". Checked
+file by file, no header names an output the code does not write and none omits one it does. Two of them state the package's rule
+outright rather than leaving it implicit: `controls/diagnose` and `controls/family_a_controls` both end with "Unmarked `results/`
+is EXT_OUT (the fork's Runjia/results)". Four headers that read as wrong survived checking: `compare/crisprhal_runs` does write
+`preds_crisprhal_tuned_fold<fold>.csv` (line 441, in a call spread over two lines), `compare/vs_crisprhal` writes both
+`final_eval_espcas9.csv` and `preds_final_wt_crisprhal.csv` where it says, and `compare/transfer` documents `transfer_model.csv`
+and `hybrid.csv` under Provides, both correctly as the main tree.
+
+* **The exception is `interpret/representation`, and it is section 127's defect exactly.** Its `Writes:` line scopes a
+  parenthetical to "these four" -- `representation.csv`, `representation_depth.csv`, `representation_residual.csv`,
+  `representation_headroom.csv`, which do go to `config.RESULTS` -- and then ends the second list of six with "in
+  `config.RESULTS`". The code writes all six to `OUT_DIR`, which is `from ..common import OUT as OUT_DIR`: the fork's. The disk
+  says when it stopped being true. Five of the six exist in both trees, byte-identical, the main copies dated through October and
+  the fork copies all stamped 8 November 22:10 -- one bulk copy, made when the writes moved. The line was correct when it was
+  written and nobody came back to it. The six are now marked as `EXT_OUT`, in the form `diagnose` uses.
+
+* **Two counts of mine were wrong, and were committed and mirrored before this check found them.** Section 131 and this module's
+  own header both said "58 modules take `OUT`, 19 take `config.RESULTS`". Neither number survived.
+  - **58** came from `grep -rln "import OUT"`, which cannot see `from ..common import INTERIM, OUT` -- twelve modules where `OUT`
+    is not the first name on the line. 70 import it.
+  - **19** came from an AST scan of direct write calls, which cannot see a path handed to a helper. `harness/evaluate` writes
+    `model_comparison.csv` and `interpretability.csv` to the main tree through `_append(df, path)`, so it is the twentieth.
+  - Worse than either: the two numbers were not the same kind of thing. 58 counted modules that *import* `OUT` while 19 counted
+    modules that *write*. Of the 70 importers, 56 write to `OUT` and 14 only read from it. The counts now read 56 writing to
+    `OUT`, 20 to `config.RESULTS` and seven to both, and they say that they count writers.
+
+* **The scan that settles it, and the one that did not.** A write count has to follow a helper to the parameter position it
+  writes, so that `_append(df, path)` counts as a write to `path`; collecting `.to_csv` calls alone undercounts. An intermediate
+  version over-counted instead: by treating the receiver of a chained call as a write target it reported `controls/diagnose` and
+  `controls/family_a_controls` as main-tree writers, on the strength of a `pd.read_csv(config.RESULTS / ...)` feeding a fork-tree
+  `.to_csv`. Both are reads. Three scans disagreed before the numbers held still, which is the argument for writing the check
+  into the audit rather than running it again by hand.
+
+* **Nothing guards a header's output folder.** `static_scan` checks that a module's docstring names every command-line flag,
+  every environment variable it reads and its run line, and the audit enforces that. It does not check the folder the header says
+  it writes to, which is why all three stale ones -- `cost.py` in section 127, this module in 130, `representation` here -- were
+  found by hand.
+
+* **The naming that caused it is still in place.** Nine modules bind a module-level `OUT` to `config.RESULTS`, in a package where
+  `OUT` means the fork's results/: `curated_ablation`, `data_ablation`, `replicate_weight`, `cui_screen`, `sample_complexity`,
+  `selector_audit`, `cohort_groups`, `representation`, `xgb_knobs`. `compare/sample_complexity` is the inverted case, importing
+  the fork's folder as `EXT_OUT` while calling the main tree `OUT`. This is the same reading that let `latency.py` take
+  `common.OUT` for the cost package's own (section 131), and renaming them is a separate change from this one.
+
+Audit: 5,290 checks, 0 mismatches, the total unchanged -- this section adds no check, and the counts it corrects sit in
+prose that nothing pins. That is the gap the section is about.

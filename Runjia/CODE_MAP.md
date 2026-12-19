@@ -255,13 +255,13 @@ point the paper does not carry could be deleted on 9 December and no module coul
 
 <!-- generated:begin -->
 
-**128 modules, 48,689 lines** of Python in 12 folders (not counting the `__init__.py` markers).
+**128 modules, 48,696 lines** of Python in 12 folders (not counting the `__init__.py` markers).
 
 #### By the report section each module supports
 
 | report section | what it is | modules | lines | result files | where the code lives |
 |---|---|---:|---:|---:|---|
-| Finding 1 | The published representation is a re-encoding of the guide, and holds about twenty variables | 4 | 2,020 | 37 | build, controls, interpret, paper |
+| Finding 1 | The published representation is a re-encoding of the guide, and holds about twenty variables | 4 | 2,022 | 37 | build, controls, interpret, paper |
 | Finding 2 | The DNA around the cut site predicts cutting — the one large effect, and it is local and compositional | 4 | 2,027 | 41 | controls, harness, interpret, paper |
 | Finding 3 | The effect belongs to the DNA, and transfers | 5 | 1,778 | 38 | build, compare, controls, paper |
 | Finding 4 | The model is out of *material*, and the tuning gain is evidence for it | 2 | 856 | 23 | cohorts, tuning |
@@ -271,12 +271,12 @@ point the paper does not carry could be deleted on 9 December and no module coul
 | Part 4 | The freeze, and what remains | 2 | 885 | 9 | compare, controls |
 | Part 5 | Where this sits in the field | 30 | 10,222 | 134 | build, cohorts, compare, controls, cost, design, harness, interpret, paper, tuning |
 | Appendix A | Controls and nulls | 4 | 1,159 | 52 | harness, paper |
-| Appendix B | The methods and controls behind the findings | 20 | 9,152 | 198 | cohorts, compare, controls, harness, interpret, paper, tuning |
+| Appendix B | The methods and controls behind the findings | 20 | 9,153 | 198 | cohorts, compare, controls, harness, interpret, paper, tuning |
 | Appendix B3 | The family ablations on the curated cohort, and what they measure | 13 | 2,993 | 11 | cohorts, features, paper |
 | Appendix B4 | The flank's shape and 3D structure add nothing that its composition does not already hold | 6 | 1,889 | 10 | build, cohorts, compare, features |
 | Appendix B5 | A boundary experiment, demoted: the dCas9 / CRISPRi screens | 4 | 2,216 | 57 | compare, paper |
 | Appendix C0 | Reproducibility: versions, seeds and protocol | 2 | 777 | 7 | (top), interpret |
-| tooling | the audit, the figures, the guards and this map | 7 | 3,576 | 0 | paper |
+| tooling | the audit, the figures, the guards and this map | 7 | 3,580 | 0 | paper |
 | library | shared code the experiments are built on | 8 | 1,405 | 1 | (top), build |
 | — | no section of the report points at it | 6 | 1,448 | 9 | compare, controls, design, paper |
 
@@ -399,7 +399,7 @@ The adversarial phase: nulls, shuffles, floors, selector and leakage audits, and
 | `sealed` | 417 | On genes sealed away from column selection and settings, family A's gain is 0.0087 lower than in cross-validation of the pool; holding whole genes out of the pool too leaves +0.0081, so unseen genes explain almost none of it … | Part 4 | `sealed_crossscreen.csv`, `sealed_holdout.csv` +2 |
 | `selector_audit` | 296 | The pipeline selects columns with the one metric the report says never to use. | Appendix B | `selector_audit.csv`, `selector_audit_ranks.csv` +1 |
 
-### `sgrna/interpret/`  —  12 modules, 7,864 lines
+### `sgrna/interpret/`  —  12 modules, 7,866 lines
 
 What the model uses and what the signal is made of: importance, attribution, redundancy, the mechanism work of Finding 7, and what the tuned settings say.
 
@@ -414,7 +414,7 @@ What the model uses and what the signal is made of: importance, attribution, red
 | `interp_extra` | 346 | Three interpretability probes on one fixed model: sensitivity-n of SHAP, SHAP interaction values, and counterfactual flank edits. | Finding 5 | `interp_counterfactual.csv`, `interp_interaction_blocks.csv` +3 |
 | `mechanism` | 921 | What the flank effect physically is can be asked of the cohort directly, without a model: flank GC and the seed base act in synergy and not as compensation … | Finding 7 | `hypotheses_audit_gate.csv`, `hypotheses_audit_scale.csv` +24 |
 | `redescription` | 782 | Re-description helps only when it means something: random linear or non-linear functions of the guide add nothing, while the guide's real self-folding energy adds +0.0117. | Appendix B | `recoverability_percolumn.csv`, `recoverability_trend.csv` +7 |
-| `representation` | 966 | Seventy-four mononucleotide columns, a lossless spelling of the 20-mer, recover 96.4% of the full published matrix's rho, so the model does not need the other columns; and the published 63 hand-named summary columns … | Finding 1 | `base_enrichment.csv`, `base_enrichment_published.csv` +8 |
+| `representation` | 968 | Seventy-four mononucleotide columns, a lossless spelling of the 20-mer, recover 96.4% of the full published matrix's rho, so the model does not need the other columns; and the published 63 hand-named summary columns … | Finding 1 | `base_enrichment.csv`, `base_enrichment_published.csv` +8 |
 | `tuned_settings` | 231 | The tuned settings show a mostly additive signal: single-split stumps reach held-out rho 0.6905 against 0.7210 for shallow trees, and deeper trees do no better. | Part 5 | `interpret_data_scaling.csv`, `interpret_depth.csv` +4 |
 | `vs_crisprhal_interpret` | 627 | FACER is more faithful than crisprHAL 2 (sensitivity-n +0.081 to +0.111) but ties or splits on stability, truth and compressibility, so it is not shown to be more interpretable. | Finding 5 | `facer_compact_sensitivity_n.csv`, `facer_flank_edits.csv` +14 |
 
@@ -468,7 +468,7 @@ The tool the project is for: give it a genome and a cut site and it returns the 
 | `family_a_table` | 332 | Family A for any genome: a FASTA file in, the 348 flank columns of every NGG guide out -- or, with `--columns all`, every one of the 6,517 columns the model is fitted on. | — | — |
 | `train_model` | 103 | Fit the two shipped FACER models on all 33,567 curated guides and save them with everything needed to score a new guide. | Part 5 | `tune_configs.json` |
 
-### `sgrna/paper/`  —  25 modules, 10,851 lines
+### `sgrna/paper/`  —  25 modules, 10,856 lines
 
 The tooling the paper rests on: the audit, the figures, the import and reference guards, and the code map.
 
@@ -476,11 +476,11 @@ The tooling the paper rests on: the audit, the figures, the import and reference
 |---|---:|---|---|---|
 | `code_map` | 483 | Generate the per-module tables of CODE_MAP.md from the code itself, so the map cannot drift from the files. | tooling | — |
 | `doc_refs` | 193 | Every module, path and Colab script that a document or a docstring names still exists. | tooling | — |
-| `figures` | 886 | The paper's figures, every one drawn from a stored result file. | tooling | — |
+| `figures` | 889 | The paper's figures, every one drawn from a stored result file. | tooling | — |
 | `hooks` | 104 | The audit's whole coupling to experiment code, in one table: every module, function or constant of `sgrna/` that a check imports to recompute a number. | tooling | — |
-| `import_check` | 288 | Every module in the package imports, and importing it writes nothing. | tooling | — |
+| `import_check` | 289 | Every module in the package imports, and importing it writes nothing. | tooling | — |
 | `paper_marks` | 761 | Audit of `PAPER_EDITS.md`: every number that file states about a marked (♄) or written-in (🜸) sentence of the paper, recomputed from the stored file it came from. | Appendix B | `ablation_main.csv`, `ablation_paper_folds_summary.csv` +41 |
-| `paper_numbers` | 217 | Audit of every number in the paper (point form): each is recomputed from a stored result file, as `verify_numbers` does for the report. | Appendix B | `ablation_paper_folds_summary.csv`, `blend_with_hal.csv` +15 |
+| `paper_numbers` | 218 | Audit of every number in the paper (point form): each is recomputed from a stored result file, as `verify_numbers` does for the report. | Appendix B | `ablation_paper_folds_summary.csv`, `blend_with_hal.csv` +15 |
 | `paper_numbers_A` | 444 | Audit of the numbers in the draft paper's claims [0]-[19], [35]-[45] (group A): data sets and methods, the flank effect, its mechanism and the appendix constraints. | Appendix A | `ablation_curated.csv`, `ablation_curated_gene.csv` +41 |
 | `paper_numbers_B` | 319 | Audit of the numbers in the draft paper's claims [20]-[28], [32]-[34] and [49] (group B): every number is recomputed from a stored result file and compared with the value the paper prints. | Finding 3 | `ablation_curated.csv`, `ceiling_parametric.csv` +21 |
 | `paper_numbers_C` | 333 | Audit of paper claims [29]-[31], [46]-[48], [50]-[55] (group C): every number is recomputed from a stored result file. | Part 5 | `ablation_curated.csv`, `ablation_label_curated.csv` +35 |

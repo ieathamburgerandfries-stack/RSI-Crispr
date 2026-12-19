@@ -179,7 +179,9 @@ Reads:   data/interim/base_X.npy and base_meta.json (the published matrix; built
          results/portability_audit.csv (`--handnamed`)
 Writes:  results/representation.csv, representation_depth.csv, representation_residual.csv and representation_headroom.csv (these four go to `config.RESULTS`, the
          `results/` folder of the project root, not to `EXT_OUT`), results/base_enrichment.csv, base_enrichment_published.csv, portability.csv,
-         portability_audit.csv, handnamed_split.csv, representation_scarce.csv, and the fold checkpoints `folds_<tag>.csv` (`repr_<arm>`, `reprdepth_<arm>_d<depth>`, `reprres_<arm>`,
+         portability_audit.csv, handnamed_split.csv, representation_scarce.csv (these six go to `EXT_OUT`, the fork's results/, not to
+         `config.RESULTS`; they were written to `config.RESULTS` until November, and this line still said so until 19 December),
+         and the fold checkpoints `folds_<tag>.csv` (`repr_<arm>`, `reprdepth_<arm>_d<depth>`, `reprres_<arm>`,
          `curabl_baseline`, `curabl_a_flank`, `enrich_*`, `enrpub_*`, `port_<arm>`, `hns_<arm>`) in `config.RESULTS`
 """
 

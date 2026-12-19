@@ -13,12 +13,13 @@ What it asserts
 1. Every module under `sgrna/` imports without raising -- which is also the only check in this project that the code
    *loads*, as distinct from the audit's check that the numbers in the documents match their files.
 2. The import sweep leaves **both** results trees byte-identical: every file under each is hashed before and after. This package
-   writes to two folders on purpose, and a guard on one of them is a guard on half the package. 58 modules take `OUT`
-   (`sgrna.common.OUT`: `EXT_OUT` when it is set, which `run_ext.sh` always sets, else the fork's `results/`); 19 others build
-   their output paths from `config.RESULTS`, the main project's `results/`, and say so in their own headers ("not the `EXT_OUT`
-   folder that most modules use"). Until 18 December this module hashed `config.RESULTS` alone, so it watched the tree that holds
-   the minority and missed `equiv_check`'s own result file -- the overwrite-at-import that is the reason this module exists -- which
-   goes to `OUT`. Pointing it at `OUT` alone, earlier the same day, only moved the blind spot onto the other 19 (`MAIN_RESULTS` is
+   writes to two folders on purpose, and a guard on one of them is a guard on part of the package. 56 modules write to `OUT`
+   (`sgrna.common.OUT`: `EXT_OUT` when it is set, which `run_ext.sh` always sets, else the fork's `results/`); 20 write to
+   `config.RESULTS`, the main project's `results/`, and say so in their own headers ("not the `EXT_OUT` folder that most modules
+   use"); seven write to both. These count the modules that *write*: 70 import `OUT`, and 14 of those only read from it.
+   Until 18 December this module hashed `config.RESULTS` alone, so it watched the tree that holds the minority and missed
+   `equiv_check`'s own result file -- the overwrite-at-import that is the reason this module exists -- which goes to `OUT`.
+   Pointing it at `OUT` alone, earlier the same day, only moved the blind spot onto the other 20 (`MAIN_RESULTS` is
    indeed read-only everywhere, but that is not the route those modules take: they use `config.RESULTS` directly). It now hashes
    both. `files_in_results` counts the fork's tree only, so the stored receipt stays reproducible from a clone; the main tree's
    file count is a property of the machine and is not recorded, only its changes are, tagged `(main results/)` in `changed`, and
@@ -235,8 +236,8 @@ def _hash_tree(root: Path) -> dict[str, str]:
 
 def run(verbose: bool = True, write: bool = True) -> dict:
     """Import every module in a fresh interpreter and report what failed and which result files changed. `write=False` leaves the stored receipt (`import_check.json`) alone, which is how the audit calls it."""
-    results = OUT                                   # the fork's results/ (EXT_OUT): where 58 modules write
-    main = Path(config.RESULTS)                     # the main project's results/: where 19 others write on purpose, saying so in their headers
+    results = OUT                                   # the fork's results/ (EXT_OUT): where 56 modules write
+    main = Path(config.RESULTS)                     # the main project's results/: where 20 write on purpose, saying so in their headers
     watched = [results] + ([main] if main.exists() and main.resolve() != results.resolve() else [])
     before = [_hash_tree(d) for d in watched]
     proc = subprocess.run([sys.executable, "-c", _SWEEP, json.dumps(sorted(EXCLUDE))],
