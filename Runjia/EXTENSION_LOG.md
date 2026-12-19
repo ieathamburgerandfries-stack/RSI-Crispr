@@ -5959,11 +5959,24 @@ Both columns are now taken from `flank_reach_retention.csv` directly, through th
 Entry 66's pins were rewritten from "the table prints X, the file gives Y" into that reconciliation, 25 checks, so a future edit
 that pulls the two apart again fails the audit rather than passing it.
 
-**One thing for the authors, which is not an error.** The 0 bp row now reads **+0.1608** where Table 3 reads **+0.1612** for the
-same quantity, Family A's full gain. The two come from different runs -- Table 3 from the family ablation, Table 4 from the
-reach experiment's own aligned baseline on the same folds -- and 0.0004 is well inside the fold-to-fold spread. Recomputing from
-the file is what makes the difference visible; the alternative was a table that hid it by borrowing Table 3's number for a row
-the reach run measured itself. No mark: both figures are right, and which to print is the authors' call.
+**One thing for the authors, which is not an error, and not what it first looked like.** The 0 bp row now reads **+0.1608**
+where Table 3 reads **+0.1612** for the same quantity, Family A's full gain. This was first written up as two runs differing
+inside the fold-to-fold spread. It is not: it is **one measurement under two controls**, and the two differ by a fixed amount,
+not by noise. `ablation_paper_folds_summary.csv` carries both columns --
+
+* `gain_same_selection` = **0.16125**, against the 20-mer **put through the same 300-column selection** every family arm gets;
+* `gain_vs_no_selection` = **0.16077**, against the raw 20-mer with no selection at all,
+
+-- and 0.16077 is to five decimals the reach experiment's own `aligned_gain_same_folds`. So Table 3 and Table 4 are not two
+runs: they are the same gain quoted against two baselines whose rho differs by **0.00047** (0.54615 selected, 0.54662 not).
+The selection step costs the baseline arm that much, and charging it to Family A is what makes the gain look 0.0005 larger.
+
+**Which control is right depends on the question, and each table already has the right one.** Table 3 asks what a family adds,
+and every family arm goes through the 300-column selection, so its baseline must too -- otherwise the gain quietly includes
+whatever the selection step does. Table 4 asks what *fraction* survives when the flank is read from the wrong place, and a
+ratio of two gains has to take both from the same baseline; the reach run measures its own aligned arm on its own folds, so
+that is the one. Mixing them is the only thing that was wrong, and it showed worst at the far end, where a constant 0.00053
+added to a gain of 0.00008 turned 0.05% retained into 0.34%.
 
 **The mark came off.** Table 4 was marked the same day (section 142) and the correction was made on instruction, so entry 66
 closed. Two other entries closed with it, neither by this side: the authors corrected "81 times" to "80 times" (entry 65), and

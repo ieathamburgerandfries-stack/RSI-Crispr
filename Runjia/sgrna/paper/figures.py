@@ -1,6 +1,6 @@
 """The paper's figures, every one drawn from a stored result file.
 
-Eleven figures, every one drawn, in the order of the figure review of 18 December 2026 (`ARC` and `SUPPLEMENT` at the
+Twelve figures, every one drawn, in the order of the figure review of 18 December 2026 (`ARC` and `SUPPLEMENT` at the
 foot of this module hold that order; the file names keep the numbering the figures had before it, because renumbering them
 would silently break the Doc's captions and `PROGRESS_REPORT.md`, and the paper's numbers are fixed at assembly). A figure is here only when it does something the paper's tables cannot: show a shape (a decay, a
 plateau, a curve), or show a result the text states without evidence beside it. A figure whose point the paper does not carry is not
@@ -28,6 +28,9 @@ history holds them; `EXTENSION_LOG.md` sections 83 to 85 say what each was).
   fig9_memory         Table 12's two scalars as the curve they come from: how much memory each model holds and for how long,
                       where a fold's ranking step is most of its time and crisprHAL 2 is two orders of magnitude to the right
   figA1_composition   how finely the flank has to be described (appendix; its composition panel moved into fig1_reach)
+  fig10_families_on_a figure 6's question asked from a baseline that already holds family A: what each family adds once genomic
+                      context is in the model, with where it sat before beside it, and the thermodynamics family's two halves
+                      asked the same way (added 19 December 2026, section 145)
 
 ACS graphics specifications are applied throughout (JACS author guidelines): single column <= 3.33 in, double column <= 7.0 in, depth
 <= 9.167 in, sans-serif lettering >= 7 pt, no rule thinner than 0.5 pt, vector PDF with a 600 dpi PNG beside it, RGB, and every figure
@@ -36,12 +39,12 @@ assigned by the job (categorical / sequential / diverging), validated rather tha
 axes, no rainbow ramps, no hue at a diverging midpoint.
 
 Run:
-    ./run_ext.sh sgrna.paper.figures                        # all eleven
+    ./run_ext.sh sgrna.paper.figures                        # all twelve
     ./run_ext.sh sgrna.paper.figures --fig reach,labels     # some of them, by key
 
 Flags:
     --fig KEYS    which figures to draw: `paper` (the default and the same as `all`, the eleven above), or comma-separated keys of
-                  `FIGS`: hook, reach, signal, accuracy_cost, labels, ceiling, composition, families, columns, models, memory
+                  `FIGS`: hook, reach, signal, accuracy_cost, labels, ceiling, composition, families, families_on_a, columns, models, memory
 
 Reads:   results/ -- ablation_paper_folds_summary.csv, curated_joint.csv, ablation_curated_shape.csv (hook, families);
          flank_scale.csv, flank_reach_retention.csv, flank_window_tune.csv (optional), signal_decile.csv, signal_slope.csv,
@@ -128,6 +131,13 @@ LABEL = {"chari2015Train293T": "Chari 293T", "doench2014-Hs": "Doench 2014 Hs", 
 GREEN = "#3a9a5b"
 PURPLE = "#8e5fb0"
 GREY = "#b9b8b4"                              # recessive fill: a bar shown for completeness, not for the claim
+
+
+def _tint(hex_colour, f=0.45):
+    """The same hue, f of the way to paper. The data-viz procedure's `before -> after per item` is a dumbbell in one hue and
+    two shades, so a second value of the same series is this colour and never a second hue or a second marker shape."""
+    r, g, b = (int(hex_colour[i:i + 2], 16) for i in (1, 3, 5))
+    return "#%02x%02x%02x" % tuple(int(round(v + (255 - v) * f)) for v in (r, g, b))
 
 
 def _clean(ax):
@@ -463,19 +473,18 @@ TABLE3 = ("a_flank", "d_mechanics", "b_energy", "c_folding", "f_methylation", "h
 # Families for which a joint fit with family A was run, so the bar can be read against what the family adds once family A is
 # already in the model. `curated_joint.csv` and `ablation_curated_shape.csv` are both on the curated cohort, which is not the
 # basis of the bars (`ablation_paper_folds_summary.csv`, 3 seeds x 5 whole-gene folds); the marker is annotated as such.
-JOINT_ON_A = {"i_shape": "a_flank+i_shape", "d_supercoiling": "a_flank+d_supercoiling"}
-
-
 def _gain_on_top_of_a():
-    """How much each family of `JOINT_ON_A` adds once family A is in the model: the joint gain less family A's own, on the
-    curated cohort. Returns {family: gain}, empty if either file is missing."""
+    """How much each family adds once family A is in the model, measured directly on the standard protocol.
+
+    Until 19 December 2026 this was an indirect estimate for two families only (`curated_joint.csv`'s joint arm less family A's
+    own gain, on the random-row protocol), which gave +0.0009 for `i_shape` and +0.0243 for `d_supercoiling`. The
+    `paper_folds_on_a` design now fits every family on top of the 20-mer plus family A on the paper's own whole-gene folds, the
+    same folds and the same 300-column selection as the bars themselves, so the marker and the bar it sits beside are two
+    readings of one experiment rather than two protocols (section 145). Returns {family: gain}, empty if the file is missing."""
     try:
-        j = pd.read_csv(R / "curated_joint.csv").set_index("arm")["d_spearman"]
-        alone = pd.read_csv(R / "ablation_curated_shape.csv").set_index("family")["d_spearman"]
+        return {f: float(v) for f, v in pd.read_csv(R / "ablation_on_a_paper_folds_summary.csv").set_index("family")["gain_on_a"].items()}
     except (OSError, KeyError):
         return {}
-    a = float(alone["a_flank"])
-    return {f: float(j[arm]) - a for f, arm in JOINT_ON_A.items() if arm in j.index}
 
 
 def fig_families():
@@ -511,14 +520,15 @@ def fig_families():
     for f, v in on_a.items():
         if f in fam:
             yi = fam.index(f)
+            c = BLUE if f in TABLE3 else GREY
             ax[0].plot([v, g[yi]], [yi, yi], color=INK2, lw=0.6, ls=(0, (1.5, 1.5)), zorder=3)
-            ax[0].plot([v], [yi], marker="D", ms=3.2, mfc="white", mec=INK, mew=0.8, ls="none", zorder=4)
+            ax[0].plot([v], [yi], marker="o", ms=3.6, mfc=_tint(c), mec=c, mew=0.7, ls="none", zorder=4)
     from matplotlib.patches import Patch
     from matplotlib.lines import Line2D
     handles = [Patch(facecolor=BLUE, label="in Table 3"), Patch(facecolor=GREY, label="in the appendix")]
     if on_a:
-        handles.append(Line2D([], [], marker="D", ms=3.2, mfc="white", mec=INK, mew=0.8, ls="none",
-                              label="the same family on top of family A"))
+        handles.append(Line2D([], [], marker="o", ms=3.6, mfc=_tint(BLUE), mec=BLUE, mew=0.7, ls="none",
+                              label="the same family once family A is in"))
     ax[0].legend(handles=handles, loc="lower right", fontsize=6.0, handlelength=1.3, handleheight=0.9)
     _panel(ax[0], "a", dx=-0.42)
     split = [("whole family", "d_mechanics"), ("flank columns only", "d_mechanics, flank columns only"),
@@ -542,6 +552,83 @@ def fig_families():
     _panel(ax[1], "b", dx=-0.38)
     fig.tight_layout(w_pad=1.2)
     return _save(fig, "fig6_families")
+
+
+# ------------------------------------------------------------------ Figure 10: the families once genomic context is already in
+
+
+def fig_families_on_a():
+    """Figure 10: every family measured again on top of the 20-mer **plus family A**, which is the question figure 6 cannot answer.
+
+    Figure 6 adds each family to the guide-derived baseline, so a family that reads flanking DNA is credited with information family A
+    already carries, and two of the three tallest bars there are largely family A read through another instrument. This runs the same
+    ablation from a baseline that already holds family A -- same folds, same 300-column selection, same three seeds, paired fold by
+    fold (`ablation_on_a_paper_folds_summary.csv`). Panel (a) draws what each family adds once context is in, with the open marker and
+    the dashed line showing where the same family sat against the plain baseline, so the collapse is visible rather than argued. Panel
+    (b) asks it of the thermodynamics family's two halves: the eight columns that read flanking DNA against the twenty-two that are
+    functions of the protospacer."""
+    _style()
+    f_on_a = R / "ablation_on_a_paper_folds_summary.csv"
+    if not f_on_a.exists():                       # say which command produces it rather than fail on a missing path
+        raise SystemExit(f"{f_on_a.name} is not in {R}: run `./run_ext.sh sgrna.cohorts.curated_ablation --paper-folds-on-a` first")
+    d = pd.read_csv(f_on_a).set_index("family")
+    fam = sorted((f for f in FAMILY if f in d.index), key=lambda f: d.loc[f, "gain_on_a"])
+    g = d.loc[fam, "gain_on_a"].to_numpy()
+    err = [g - d.loc[fam, "gain_on_a_lo"].to_numpy(), d.loc[fam, "gain_on_a_hi"].to_numpy() - g]
+    alone = d.loc[fam, "gain_alone"].to_numpy()
+    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.95, 3.15), gridspec_kw=dict(width_ratios=[1.8, 1]))
+    y = np.arange(len(fam))
+    ax[0].barh(y, g, xerr=err, height=0.66, linewidth=0, color=[BLUE if f in TABLE3 else GREY for f in fam],
+               error_kw=dict(lw=0.6, capsize=1.5, ecolor=INK2))
+    for i, f in enumerate(fam):                       # where the family sat before family A was in the model
+        if alone[i] == alone[i]:
+            c = BLUE if f in TABLE3 else GREY
+            ax[0].plot([g[i], alone[i]], [i, i], color=INK2, lw=0.6, ls=(0, (1.5, 1.5)), zorder=3)
+            ax[0].plot([alone[i]], [i], marker="o", ms=3.6, mfc=_tint(c), mec=c, mew=0.7, ls="none", zorder=4)
+        ax[0].text(max(g[i] + err[1][i], alone[i]) + 0.004, i, f"{int(d.loc[f, 'folds_positive'])}/{int(d.loc[f, 'n_folds'])}",
+                   va="center", fontsize=5.8, color=INK2)
+    ax[0].axvline(0, color=INK2, lw=0.5)
+    ax[0].set_yticks(y)
+    ax[0].set_yticklabels([FAMILY[f] for f in fam], fontsize=6.3)
+    ax[0].set_xlabel("gain in Spearman ρ over the 20-mer plus family A (95% interval)")
+    lo = min(0.0, float(np.min(g - err[0])))
+    ax[0].set_xlim(lo - 0.006, max(float(np.nanmax(alone)), float(np.max(g + err[1]))) + 0.028)
+    ax[0].grid(axis="x", color=GRID, lw=0.5)
+    ax[0].set_axisbelow(True)
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+    ax[0].legend(handles=[Patch(facecolor=BLUE, label="in Table 3"), Patch(facecolor=GREY, label="in the appendix"),
+                          Line2D([], [], marker="o", ms=3.6, mfc=_tint(BLUE), mec=BLUE, mew=0.7, ls="none",
+                                 label="the same family over the plain baseline")],
+                 loc="lower right", fontsize=6.0, handlelength=1.3, handleheight=0.9)
+    _panel(ax[0], "a", dx=-0.42)
+    split = [("whole family", "d_mechanics"), ("flank columns only", "d_mechanics, flank columns only"),
+             ("guide columns only", "d_mechanics, guide columns only")]
+    sg = np.array([d.loc[k, "gain_on_a"] for _, k in split])
+    serr = [sg - [d.loc[k, "gain_on_a_lo"] for _, k in split], [d.loc[k, "gain_on_a_hi"] for _, k in split] - sg]
+    sa = np.array([d.loc[k, "gain_alone"] for _, k in split])
+    ys = np.arange(3)[::-1]
+    ax[1].barh(ys, sg, xerr=serr, height=0.58, linewidth=0, color=[BLUE, BLUE, GREY],
+               error_kw=dict(lw=0.6, capsize=1.5, ecolor=INK2))
+    for yi, v0, v1 in zip(ys, sg, sa):
+        if v1 == v1:
+            ax[1].plot([v0, v1], [yi, yi], color=INK2, lw=0.6, ls=(0, (1.5, 1.5)), zorder=3)
+            ax[1].plot([v1], [yi], marker="o", ms=3.6, mfc=_tint(BLUE), mec=BLUE, mew=0.7, ls="none", zorder=4)
+    ax[1].axvline(0, color=INK2, lw=0.5)
+    ax[1].set_yticks(ys)
+    ax[1].set_yticklabels([lab for lab, _ in split], fontsize=6.3)
+    ax[1].set_xlabel("gain in Spearman ρ (95% interval)")
+    ax[1].set_xlim(min(0.0, float(np.min(sg - serr[0]))) - 0.004, float(np.nanmax(sa)) * 1.15)
+    ax[1].set_ylim(-1.15, 2.5)
+    _keep = sg[1] / sa[1] if sa[1] else float("nan")
+    ax[1].text(0.98, 0.02, f"the flank columns keep {_keep * 100:.0f}% of what they\nearned before family A was in the model",
+               transform=ax[1].transAxes, ha="right", va="bottom", fontsize=6.3, color=INK2)
+    ax[1].grid(axis="x", color=GRID, lw=0.5)
+    ax[1].set_axisbelow(True)
+    ax[1].set_title("DNA thermodynamics, by the columns it reads", fontsize=6.8, pad=4)
+    _panel(ax[1], "b", dx=-0.38)
+    fig.tight_layout(w_pad=1.2)
+    return _save(fig, "fig10_families_on_a")
 
 
 # ------------------------------------------------------------------ Figure 7: columns against information
@@ -851,23 +938,24 @@ def fig_hook():
 
 # ---------------------------------------------------------------- Fig 7: the evaluation pipeline
 
-PAPER = ("hook", "signal", "reach", "accuracy_cost", "labels", "families", "models", "ceiling", "columns",
+PAPER = ("hook", "signal", "reach", "accuracy_cost", "labels", "families", "families_on_a", "models", "ceiling", "columns",
          "composition", "memory")
 FIGS = {"hook": fig_hook, "reach": fig_reach, "signal": fig_signal, "accuracy_cost": fig_accuracy_cost,
         "labels": fig_labels, "families": fig_families, "columns": fig_columns, "models": fig_models,
-        "memory": fig_memory, "ceiling": fig_ceiling, "composition": fig_composition}
+        "memory": fig_memory, "ceiling": fig_ceiling, "composition": fig_composition,
+        "families_on_a": fig_families_on_a}
 
 # The arc the figure review of 18 December 2026 settled. The file names are this module's stable identifiers and carry the
 # numbering the figures had before that review, not the one the arc implies: renumbering the files would silently break the
 # Doc's captions and `PROGRESS_REPORT.md`, so the numbers are fixed when the manuscript is assembled, from this order.
 ARC = (("hook", "hook"), ("signal", "mechanism"), ("reach", "evidence"), ("accuracy_cost", "evidence"),
        ("labels", "application"))
-SUPPLEMENT = ("families", "models", "ceiling", "columns", "composition", "memory")
+SUPPLEMENT = ("families", "families_on_a", "models", "ceiling", "columns", "composition", "memory")
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Draw the paper's figures from the stored result files.")
-    ap.add_argument("--fig", default="paper", help="paper (default, all six), or comma-separated keys of FIGS")
+    ap.add_argument("--fig", default="paper", help="paper (default, all twelve), or comma-separated keys of FIGS")
     a = ap.parse_args(argv)
     want = list(PAPER) if a.fig in ("paper", "all") else [k.strip() for k in a.fig.split(",") if k.strip()]
     bad = [k for k in want if k not in FIGS]

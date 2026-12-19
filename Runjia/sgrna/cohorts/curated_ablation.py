@@ -111,6 +111,7 @@ Run:
     ./run_ext.sh sgrna.cohorts.curated_ablation --shape-audit
         # no fits: how many dense continuous columns each family supplies, against its measured gain
     ./run_ext.sh sgrna.cohorts.curated_ablation --paper-folds [--threads 9] [--seeds 41 42 43] [--summary-only]
+    ./run_ext.sh sgrna.cohorts.curated_ablation --paper-folds-on-a [--threads 9] [--seeds 41 42 43] [--summary-only]
         # the ablation on the paper's own whole-gene folds
     ./run_ext.sh sgrna.cohorts.curated_ablation --joint [--arms a_flank+i_shape ...]     # how the family gains combine
     ./run_ext.sh sgrna.cohorts.curated_ablation --ladder                         # reduced representations with no column selection
@@ -131,6 +132,9 @@ Flags:
     --shape-audit       skip the fits: read ablation_curated.csv and each `<family>_curated.csv`, count the columns with more than ten distinct values, and
                         write the count against the family's measured gain
     --force-baseline    default design only: measure the base representation again instead of reusing the `baseline` row already in the result file
+    --paper-folds-on-a  the `paper_folds_on_a` design (see the comment block above `run_paper_folds_on_a`): the same arms measured on top of the 20-mer **plus
+                        family A**, so each family is reported for what it adds once genomic context is already in the model rather than against the
+                        guide-derived baseline alone. Same folds, same selection, same seeds; `--threads` and `--summary-only` apply as below
     --paper-folds       the `paper_folds` design (see the comment block above `run_paper_folds`): the 20-mer with 300 selected columns, the 20-mer plus each of
                         ten families, and d_mechanics split into its guide columns and its flank columns, on the paper's whole-gene folds (guides outside genes
                         in 100 kb blocks), seeds 41 to 43; arms already in the result file are not refitted
@@ -168,6 +172,7 @@ Writes:  curated_models_protocol.csv (--class-protocol: arm, n_pool, model, n_se
          results/ folder, not `EXT_OUT`), with the fold checkpoints `folds_curabl_<family>.csv`, `folds_curablgene_<family>.csv` and
          `folds_curablbloc_<family>.csv` (and `folds_joint_*`, `folds_ladder_*`, `folds_txnix_*` for the other designs) beside them, which `cross_validate`
          reads back to resume; in `EXT_OUT` (this fork's results/): ablation_paper_folds.csv (one row per arm, seed and fold), ablation_paper_folds_summary.csv,
+         ablation_on_a_paper_folds.csv and ablation_on_a_paper_folds_summary.csv (--paper-folds-on-a),
          curated_joint.csv, curated_ladder.csv, txn_interactions.csv, curated_models.csv
          Unmarked `results/` is `EXT_OUT` (the fork's Runjia/results); `config.RESULTS` is the results/ folder of
          RSI09_ROOT, the main project.
@@ -424,6 +429,91 @@ def summary_paper_folds() -> pd.DataFrame:
                          base_selected_rho=float(sel.loc[ix].mean()), base_no_selection_rho=float(nosel.loc[ix].mean())))
     s = pd.DataFrame(rows)
     s.to_csv(PF_SUMMARY, index=False)
+    return s
+
+
+# Design `paper_folds_on_a`: the same ablation asked the question Table 3 cannot answer. Table 3 adds each family to the *guide-derived*
+# baseline, so two families that both read flanking DNA both look large without either being told it is mostly the other one. This adds
+# each family to the 20-mer **plus family A**, on the same folds, with the same 300-column selection, so what it reports is what the
+# family is worth once genomic context is already in the model. Arms: the 20-mer + family A (refit here rather than read, so the paired
+# baseline comes through the same code as the arms -- it reproduces `flank_scale.csv`'s aligned arm, which is the check), then each
+# family on top of it, and the two halves of `d_mechanics`. Results: `ablation_on_a_paper_folds.csv` (per fold) and
+# `ablation_on_a_paper_folds_summary.csv`; fold checkpoints are the rows of the csv, so a rerun resumes.
+#     python -m sgrna.cohorts.curated_ablation --paper-folds-on-a [--threads 9] [--seeds 41 42 43] [--summary-only]
+PF_A_RESULT = OUT_PF / "ablation_on_a_paper_folds.csv"
+PF_A_SUMMARY = OUT_PF / "ablation_on_a_paper_folds_summary.csv"
+PF_A_REF = "20-mer + family A, 300 selected"
+
+
+def run_paper_folds_on_a(seeds=(41, 42, 43), threads: int = 9, verbose: bool = True) -> None:
+    from ..harness import folds as sg
+    from ..interpret import flank_scale as FS
+
+    sg.N_JOBS = threads
+    X, y, names, protos = load_base()
+    A, _ = load_block("a_flank", protos)
+    XA = np.hstack([X, A]).astype(np.float32)                      # the baseline every arm here is measured against
+    groups = load_groups("gene_else_block100k", protos)[0]
+    done = pd.read_csv(PF_A_RESULT) if PF_A_RESULT.exists() and PF_A_RESULT.stat().st_size else pd.DataFrame(columns=["arm", "seed", "fold", "rho", "n_cols"])
+    rows = done.to_dict("records")
+    have = {(r["arm"], r["seed"]) for r in rows}
+    blocks = {}
+    for seed in seeds:
+        fold = sg.fold_ids(groups, 5, seed)
+        for arm in (PF_A_REF,) + PF_ORDER + tuple(PF_SPLIT):
+            if (arm, seed) in have:
+                continue
+            if arm == PF_A_REF:
+                M = XA
+            elif arm in PF_SPLIT:
+                if "d_mechanics" not in blocks:
+                    blocks["d_mechanics"] = load_block("d_mechanics", protos)
+                v, fnames = blocks["d_mechanics"]
+                is_flank = np.array([PF_FLANK in f for f in fnames])
+                M = np.hstack([XA, v[:, is_flank if PF_SPLIT[arm] else ~is_flank]])
+            else:
+                if arm not in blocks:
+                    blocks[arm] = load_block(arm, protos)
+                M = np.hstack([XA, blocks[arm][0]])
+            t0 = time.time()
+            pred = FS._cv(M, y, groups, fold, config.N_FEATURES, seed)
+            for k in range(5):
+                va = fold == k
+                rows.append(dict(arm=arm, seed=seed, fold=k + 1, rho=float(spearmanr(y[va], pred[va]).statistic), n_cols=int(M.shape[1])))
+            pd.DataFrame(rows).to_csv(PF_A_RESULT, index=False)
+            if verbose:
+                print(f"  {arm:34s} seed {seed}  rho {spearmanr(y, pred).statistic:.4f}  {time.time() - t0:.0f}s", flush=True)
+
+
+def summary_paper_folds_on_a() -> pd.DataFrame:
+    """One row per family: what it adds once family A is already in the model, with a 95% paired interval over the same 15 folds.
+
+    Beside it, for the same folds, the family's gain over the plain guide-derived baseline (`ablation_paper_folds_summary.csv`'s
+    like-for-like column), so the two readings of the same family sit in one table. `shared_with_a` is the share of the family's own
+    gain that family A already carries: 1 means the family adds nothing new, 0 that the two are independent on these folds.
+    """
+    from scipy.stats import t as student_t
+
+    def _ci(v):
+        h = float(student_t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / np.sqrt(len(v))) if len(v) > 1 else float("nan")
+        return float(v.mean()) - h, float(v.mean()) + h
+
+    d = pd.read_csv(PF_A_RESULT)
+    ref = d[d.arm == PF_A_REF].set_index(["seed", "fold"]).rho
+    alone = pd.read_csv(PF_SUMMARY).set_index("family") if PF_SUMMARY.exists() else None
+    rows = []
+    for arm, g in d[d.arm != PF_A_REF].groupby("arm", sort=False):
+        r = g.set_index(["seed", "fold"]).rho
+        ix = r.index.intersection(ref.index)
+        a = r.loc[ix] - ref.loc[ix]
+        own = float(alone.loc[arm, "gain_same_selection"]) if alone is not None and arm in alone.index else float("nan")
+        rows.append(dict(family=arm, n_folds=len(ix), seeds=int(ix.get_level_values(0).nunique()), rho=float(r.loc[ix].mean()),
+                         gain_on_a=float(a.mean()), gain_on_a_sd=float(a.std(ddof=1)), folds_positive=int((a > 0).sum()),
+                         gain_on_a_lo=_ci(a)[0], gain_on_a_hi=_ci(a)[1], gain_alone=own,
+                         shared_with_a=float("nan") if own != own or own == 0 else 1 - float(a.mean()) / own,
+                         base_a_rho=float(ref.loc[ix].mean())))
+    s = pd.DataFrame(rows).sort_values("gain_on_a", ascending=False)
+    s.to_csv(PF_A_SUMMARY, index=False)
     return s
 
 
@@ -782,6 +872,8 @@ def main(argv=None) -> int:
     ap.add_argument("--force-baseline", action="store_true",
                     help="re-measure the base representation instead of reusing it")
     ap.add_argument("--paper-folds", action="store_true", help="design paper_folds: the ablation on the paper's own folds (see the section above)")
+    ap.add_argument("--paper-folds-on-a", action="store_true",
+                    help="design paper_folds_on_a: the same ablation measured on top of the 20-mer plus family A (see the section above)")
     ap.add_argument("--threads", type=int, default=9, help="paper_folds only")
     ap.add_argument("--summary-only", action="store_true", help="paper_folds only")
     ap.add_argument("--joint", action="store_true", help="how the family gains combine (see the section above)")
@@ -813,6 +905,11 @@ def main(argv=None) -> int:
                        arms=tuple(a.class_arms) if a.class_arms else tuple(PROTOCOL_ARMS),
                        seeds=tuple(a.seeds) if a.seeds else LADDER_SEEDS,
                        n_features=a.n_features)
+        return 0
+    if a.paper_folds_on_a:
+        if not a.summary_only:
+            run_paper_folds_on_a(tuple(a.seeds or (41, 42, 43)), a.threads)
+        print(summary_paper_folds_on_a().round(4).to_string(index=False))
         return 0
     if a.paper_folds:
         if not a.summary_only:
