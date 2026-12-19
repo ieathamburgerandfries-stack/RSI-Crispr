@@ -434,16 +434,16 @@ def _compare(chk, RES):
     chk(P + "400 stumps: arms where they fall below ridge (all four)", float(sum(
         float(ag[(ag.arm == a) & (ag.model == "stumps")].spearman.iloc[0]) < float(red.loc[a, "ridge"]) for a in red.index)), 4, 0)
     # the curated cohort, where the model classes were ranked
-    cm = pd.read_csv(OUT / "curated_models.csv").set_index("model")
+    cm = pd.read_csv(OUT / "curated_models_protocol.csv").query("n_pool == 6517").set_index("model")
     chk(P + "curated: model classes compared", float(len(cm)), 10, 0)
-    chk(P + "curated: the GAM (one spline per column)", float(cm.loc["gam_splines", "spearman"]), 0.6920, 4)
-    chk(P + "curated: additive boosting", float(cm.loc["boosted_stumps", "spearman"]), 0.6885, 4)
-    chk(P + "curated: the GAM's share of the champion", float(cm.loc["gam_splines", "spearman"] / cm.loc["xgboost", "spearman"]), 0.977, 3)
+    chk(P + "curated: the GAM (one spline per column)", float(cm.loc["gam_splines", "spearman"]), 0.6934, 4)
+    chk(P + "curated: additive boosting", float(cm.loc["boosted_stumps", "spearman"]), 0.6886, 4)
+    chk(P + "curated: the GAM's share of the champion", float(cm.loc["gam_splines", "spearman"] / cm.loc["xgboost", "spearman"]), 0.979, 3)
     chk(P + "curated: additive boosting's share", float(cm.loc["boosted_stumps", "spearman"] / cm.loc["xgboost", "spearman"]), 0.972, 3)
     _gap = float(cm.loc["xgboost", "spearman"] - cm.loc["ridge", "spearman"])
-    chk(P + "curated: the gap ridge leaves", _gap, 0.0611, 4)
-    chk(P + "curated: the share of it curvature closes", float(cm.loc["gam_splines", "spearman"] - cm.loc["ridge", "spearman"]) / _gap, 0.73, 2)
-    chk(P + "curated: the GAM's distance from the champion", float(cm.loc["xgboost", "spearman"] - cm.loc["gam_splines", "spearman"]), 0.0164, 4)
+    chk(P + "curated: the gap ridge leaves", _gap, 0.0605, 4)
+    chk(P + "curated: the share of it curvature closes", float(cm.loc["gam_splines", "spearman"] - cm.loc["ridge", "spearman"]) / _gap, 0.75, 2)
+    chk(P + "curated: the GAM's distance from the champion", float(cm.loc["xgboost", "spearman"] - cm.loc["gam_splines", "spearman"]), 0.0149, 4)
 
 
 def _ceiling(chk, RES):

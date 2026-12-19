@@ -5742,3 +5742,43 @@ Audit: not yet. The import guard is clean on both trees and `doc_refs` reports n
 crossed another session's uncommitted changes to three `report_checks` modules, which is the contamination section 131
 describes; the total goes in when a clean run is possible. The last clean one was 5,291 at section 137.
 
+## 139. Everything off the three-seed standard, found and sorted into two kinds (19 December)
+
+**Instruction: run crisprHAL 2's two missing seeds on Colab through GitHub, and fix anything else off the standard protocol.**
+Section 72 put the four exception *tables* on three seeds on 7 December. This is the same question asked of every result file
+rather than of the tables: 97 of the 507 carry a seed column, **41 of them hold fewer than three seeds**, and the useful
+distinction turned out not to be the count.
+
+**Most of the 41 are single-seed by design, not by omission.** The `tune_*` and `mix_*` stages (15 files) and the `folds_*`
+checkpoints are search and resume state -- a search may explore on one partition, and its *confirmation* is what runs three
+seeds (`tune_*_confirm.csv`, with a per-seed column). The six `interp_hal_cache/hal_*_fit.csv` carry seeds 101, 102, 120, 121,
+130, 131 because they are three *pairs*, not three repeats. What is left is claims, and claims split in two.
+
+**Kind one, a protocol a reader is told about.** The width curve says "*Limit:* one seed per fold" where it is stated and again
+in Appendix A; the CNN table names "seed 41" in the sentence above it; `selector_control` says "one seed" in the clause that
+cites it; the fork-against-team comparison says **one seed** and that it cannot be settled here; and Tables 2 and 9 keep the
+random-row partition of the matrix's own paper, which section 72 settled. These are declared, so they are the reader's to
+discount, and the only one worth money is the width curve: 20 fits a seed at 11.9 min on a T4 is **4.0 h a seed**, 8 h for the
+two missing, which is three Colab sessions and the author's call rather than mine.
+
+**Kind two, a protocol nobody is told about. Two, and both are now closed.**
+
+* **crisprHAL 2's sample-complexity curve.** FACER's side has seeds 41 and 42; crisprHAL 2's has seed 41 alone, and no sentence
+  says so. It is also the arm a data-efficiency figure would be drawn from, so the omission would have been published. The run
+  is `colab/crisprhal_sample_complexity_3seeds.py` (commit aa48ea1): seeds 42 and 43, fetched from GitHub with no upload step,
+  the control first, resumable from its own printed lines.
+* **Ten model classes on the curated cohort, which the report called eight, cited at one seed, while the three-seed
+  measurement already existed.** `curated_models.csv` holds ten rows spanning 0.1076 at seed 41. `curated_models_protocol.csv`
+  holds **the same ten models on three seeds** -- and `paper_marks.py` and `verify_numbers.py` were already reading it, so the
+  Doc's numbers were checked against three seeds while the report's were not. The two agree: span **0.1070** against 0.1076,
+  and **no model moves by more than 0.0014**. Moved to the three-seed file: the span in R1, R3 and R7, and the additivity
+  paragraph's cells -- the GAM **0.6934** (was 0.6920), additive boosting **0.6886** (0.6885), the champion **0.7083**
+  (0.7084), ridge **0.6478** (0.6473), the shares **97.9%** and 97.2%, the gap ridge leaves **0.0605** (0.0611), of which
+  curvature closes **75%** (73%), and the GAM's distance from the champion **0.0149**, which is two fold sd rather than "about
+  two". The count was wrong in `PROGRESS_REPORT.md`, in `RESULTS.md` and in R1's own label.
+
+**What did not move, and why that is the point.** R6's wall-clock ratios and R7's comparison against crisprHAL 2 keep
+`curated_models.csv`: their other side is crisprHAL 2 at seed 41 and that file's own fitting seconds, so putting one side on
+three seeds would unmatch the pair -- the same error as drawing a figure on an instrument its table was not measured on
+(section 134). R7 had been inheriting the file through a variable bound 450 lines earlier, which is how the switch reached it
+by accident; it now reads the file it means by name. 255 checks in R3, 172 in R1, 427 in R7, 309 in R6, 0 mismatches.

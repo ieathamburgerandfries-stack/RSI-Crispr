@@ -123,7 +123,7 @@ less of.
 So "412 ≈ all 6,232" holds for the published matrix under a 300-column budget **at full size** and does not transfer
 to the curated cohort, whose arms (6,517 columns = 6,169 regenerated + 348 flank) contain none of
 the 63 hand-named columns in any case. The same redundancy accompanies sixteen model classes
-spanning only 0.116 ρ (published matrix, 3 seeds × 5 folds; eight span 0.1076 on the curated cohort with family A, one seed) and no correlate of the champion's residuals above 0.031 (published matrix with family A given; 0.028 without).
+spanning only 0.116 ρ (published matrix, 3 seeds × 5 folds; ten span 0.1070 on the curated cohort with family A, 3 seeds x 5 folds) and no correlate of the champion's residuals above 0.031 (published matrix with family A given; 0.028 without).
 
 **The gain is better located by how much of a column the guide determines than by which family
 built it** (Appendix B). Of the 636 family columns that have an R² against the guide, the 18 the
@@ -1792,10 +1792,10 @@ not how well the model scores.**
   **+0.0029** of curvature and **+0.0159** of interaction, and on the 775-column basis (97.0%) +0.0155 and +0.0178. The pattern follows
   the columns: the reduced basis is almost all binary mono- and dinucleotide indicators, where a spline has nothing to bend,
   and curvature's share grows with every continuous column added (family A, then the QCT lookups).
-  **On the curated cohort, the cohort the model ships on**, the same two classes reach **0.6920** and **0.6885** against the
-  champion's 0.7084 — 97.7% and 97.2%, about two fold sd — against ridge's 0.6473, so curvature closes **73%** of the gap
-  ridge leaves and interaction the remaining 27% (`curated_models.csv`, ten classes now). A model with one curve per column and
-  no term in two columns is therefore within 0.016 ρ of the champion, which is what makes Finding 2's per-column reading a
+  **On the curated cohort, the cohort the model ships on**, the same two classes reach **0.6934** and **0.6886** against the
+  champion's 0.7083 — 97.9% and 97.2%, two fold sd — against ridge's 0.6478, so curvature closes **75%** of the gap
+  ridge leaves and interaction the remaining 25% (`curated_models_protocol.csv`, ten classes, 3 seeds x 5 folds). A model with one curve per column and
+  no term in two columns is therefore within 0.015 ρ of the champion, which is what makes Finding 2's per-column reading a
   statement about the model and not only about the data. Caveat on the column budget: the published-matrix arms of this paragraph select nothing (every
   one of the 427, 775, 6,232 and 6,580 columns is shown to every model), but **every arm of the curated ten-class design is
   fed the 300 columns an XGBoost gain ranker picked inside the fold**, so the curated additive figures — and only those —

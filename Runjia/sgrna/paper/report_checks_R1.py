@@ -259,8 +259,8 @@ def run(chk):
     mc = pd.read_csv(RES / "model_comparison.csv").groupby("model").spearman.mean()
     chk(P + "Finding 1: model classes on the published matrix (3 seeds x 5 folds)", float(len(mc)), 16, 0)
     chk(P + "Finding 1: ... span of their mean rho", float(mc.max() - mc.min()), 0.116, 3)
-    cm = pd.read_csv(RES / "curated_models.csv").set_index("model").spearman
-    chk(P + "Finding 1: eight model classes on the curated cohort with family A (one seed), span", float(cm.max() - cm.min()), 0.1076, 4)
+    cm = pd.read_csv(RES / "curated_models_protocol.csv").query("n_pool == 6517").set_index("model").spearman
+    chk(P + "Finding 1: ten model classes on the curated cohort with family A (3 seeds x 5 folds), span", float(cm.max() - cm.min()), 0.1070, 4)
     hd = pd.read_csv(RES / "representation_headroom.csv")
     hd = hd[hd.group == "given to the model"].assign(a=lambda d: d.rho_with_residual.abs()).groupby("arm").a.max()
     chk(P + "Finding 1 / Summary 4: strongest |rho| of a column with the champion's residuals, all 6,232 (published, seed 41)", float(hd["published_full"]), 0.028, 3)

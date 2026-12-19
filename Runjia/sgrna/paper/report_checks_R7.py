@@ -281,8 +281,8 @@ def run(chk):
     mc = pd.read_csv(RES / "model_comparison.csv").groupby("model").spearman.mean()
     chk(P + "16 model classes, published matrix + family A, 3 x 5: spread", float(mc.max() - mc.min()), 0.116, 3)
     chk(P + "... number of classes", float(len(mc)), 16, 0)
-    cm = pd.read_csv(RES / "curated_models.csv")
-    chk(P + "10 model classes, curated + family A: spread", float(cm.spearman.max() - cm.spearman.min()), 0.108, 3)
+    cm = pd.read_csv(RES / "curated_models_protocol.csv").query("n_pool == 6517")
+    chk(P + "10 model classes, curated + family A: spread", float(cm.spearman.max() - cm.spearman.min()), 0.107, 3)
     chk(P + "... number of classes", float(len(cm)), 10, 0)
     am_a = float(am.loc["a_flank", "spearman"])
     for n, claimed_rho, claimed_gain in ((600, 0.0011, 0.0013), (1200, 0.0014, 0.0036)):
@@ -735,7 +735,8 @@ def run(chk):
     chk(P + "cost: CPU-seconds per wall-second, FACER", float(cp.loc["FACER, as published", "cpu_per_wall"]), 4.8, 1)
     chk(P + "cost: ... crisprHAL 2", float(cp.loc["crisprHAL 2, published", "cpu_per_wall"]), 7.9, 1)
     chk(P + "cost: crisprHAL 2 wall-seconds x CPU per wall-second", float(cp.loc["crisprHAL 2, published", "wall_seconds"] * cp.loc["crisprHAL 2, published", "cpu_per_wall"]), 10000, -1)
-    xg = cm.set_index("model")
+    xg = pd.read_csv(RES / "curated_models.csv").set_index("model")   # seed 41 on both sides: these pins
+                                                                      # compare against crisprHAL 2 at seed 41 and use this file's own seconds
     chk(P + "wall-clock, 5 folds: XGBoost champion, minutes", float(xg.loc["xgboost", "seconds"] / 60), 1.9, 1)
     chk(P + "... ridge, minutes", float(xg.loc["ridge", "seconds"] / 60), 1.0, 1)
     hal_pub = float(hr.query("arm == 'our_folds'").fit_seconds.sum() / 60)
