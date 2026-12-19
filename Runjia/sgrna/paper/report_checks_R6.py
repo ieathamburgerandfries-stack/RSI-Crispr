@@ -293,6 +293,16 @@ def run(chk):
     chk(P + "T4, input on host, largest ratio (10,000 guides)", r(th, hl, 10000) / r(th, sl, 10000), 20, 0)
     chk(P + "T4, input on card, smallest ratio (100 guides)", r(tc, hl, 100) / r(tc, sl, 100), 12, 0)
     chk(P + "T4, input on card, largest ratio (10,000 guides)", r(tc, hl, 10000) / r(tc, sl, 10000), 110, -1)
+    # Table 12's GPU row: the comparison a reader makes when asking whether a card rescues crisprHAL 2 -- FACER is left
+    # on one CPU thread and crisprHAL 2 is given the T4. From `cost_gpu.csv`'s timed repeats, one session, both sides.
+    _cg = pd.read_csv(RES / "cost_gpu.csv")
+    _cgq = lambda m, pl, b: float(_cg[(_cg.model == m) & (_cg.placement == pl) & (_cg.batch == b)
+                                      & (_cg.unit == "ms/guide")].value.median())
+    for _b, _want, _dp in ((1, 74, 0), (100, 12, 0), (10000, 4.5, 1)):
+        chk(P + f"GPU row: FACER tuned on one CPU thread over crisprHAL 2 on the T4, {_b:,} guides",
+            _cgq("crisprHAL 2", "raw contexts on host", _b) / _cgq("FACER tuned shape", "one CPU thread", _b), _want, _dp)
+    chk(P + "GPU row: at 10,000 guides crisprHAL 2's forward pass alone comes within 1.2x",
+        _cgq("crisprHAL 2", "encoded batch on the card", 10000) / _cgq("FACER tuned shape", "one CPU thread", 10000), 1.2, 1)
     icl = pd.read_csv(RES / "inference_colab.csv").dropna(subset=["cold_start_s"])
     chk(P + "cold start, crisprHAL 2 on CPU", float(icl[(icl.model.str.startswith("crisprHAL")) & (icl.device.str.contains("CPU"))].cold_start_s.iloc[0]), 6.0, 1)
     chk(P + "cold start, crisprHAL 2 on the T4", float(icl[(icl.model.str.startswith("crisprHAL")) & (icl.device == "Colab T4")].cold_start_s.iloc[0]), 9.9, 1)
