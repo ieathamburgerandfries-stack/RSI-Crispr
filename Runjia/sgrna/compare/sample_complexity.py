@@ -36,7 +36,7 @@ Run:
     ./run_ext.sh sgrna.compare.sample_complexity                                                           # the bare command is `--model none`: only prints the summary
 
 Flags:
-    --model {facer,crisprhal,tuned,none}   which curve to fit (default none, which fits nothing and prints the summary of the stored file). `facer`: FACER's
+    --model {facer,crisprhal,tuned,prepare,none}   which curve to fit (default none, which fits nothing and prints the summary of the stored file). `facer`: FACER's
                         default LightGBM, column selection refitted at every size, on the curated rows with family A. `crisprhal`: their architecture at its
                         published defaults (their model-specific epochs, batch 1,024; needs TensorFlow). `tuned`: champion, tuned d099x and d099x with early
                         stopping on a 10% inner split, all XGBoost, at seed 41. `facer` and `crisprhal` skip rows already in the file and end by printing the
@@ -281,14 +281,44 @@ def summary():
     return d
 
 
+COLAB_INPUT = pathlib.Path(__file__).resolve().parents[2] / "colab" / "sample_complexity_labels.csv.gz"
+
+
+def prepare() -> pathlib.Path:
+    """Write the only input the Colab run needs from this side: the curated protospacers in `expanded_meta.json`'s order and their labels.
+
+    The fits themselves need three things -- the guide order (so `_fixed_split`
+    and `_nested_subsets` rebuild the same subsets), the curated label, and the
+    378-nt context of each guide. Only the first two are ours: crisprHAL's own
+    repository carries a 378-nt row for **every one** of the 33,567 curated
+    protospacers, so the Colab cell clones that for the sequences and the
+    network both, and needs no upload. 0.6 MB gzipped, deterministic (mtime 0),
+    so re-running this does not churn the file's bytes.
+    """
+    import gzip
+
+    meta = json.loads((config.INTERIM / "expanded_meta.json").read_text())
+    body = pd.DataFrame({"protospacer": np.asarray(meta["protospacers"]),
+                         "y": np.asarray(meta["y"], dtype=float)}).to_csv(index=False).encode()
+    COLAB_INPUT.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.GzipFile(COLAB_INPUT, "wb", mtime=0) as fh:
+        fh.write(body)
+    print(f"{COLAB_INPUT.relative_to(COLAB_INPUT.parents[1])}: {len(body.splitlines()) - 1:,} guides, "
+          f"{COLAB_INPUT.stat().st_size / 1e6:.2f} MB gzipped")
+    return COLAB_INPUT
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--model", choices=["facer", "crisprhal", "tuned", "none"],
+    ap.add_argument("--model", choices=["facer", "crisprhal", "tuned", "prepare", "none"],
                     default="none")
     ap.add_argument("--seeds", type=int, nargs="*", default=None)
     ap.add_argument("--folds", type=int, nargs="*", default=None)
     ap.add_argument("--sizes", type=int, nargs="*", default=None, help="tuned: training sizes (default: the five of the curve)")
     a = ap.parse_args(argv)
+    if a.model == "prepare":
+        prepare()
+        return 0
     if a.model == "facer":
         facer(seeds=tuple(a.seeds) if a.seeds else (41, 42),
                folds=tuple(a.folds) if a.folds else (1, 2, 3, 4, 5))

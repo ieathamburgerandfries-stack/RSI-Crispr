@@ -255,7 +255,7 @@ point the paper does not carry could be deleted on 9 December and no module coul
 
 <!-- generated:begin -->
 
-**128 modules, 48,799 lines** of Python in 12 folders (not counting the `__init__.py` markers).
+**128 modules, 48,860 lines** of Python in 12 folders (not counting the `__init__.py` markers).
 
 #### By the report section each module supports
 
@@ -269,14 +269,14 @@ point the paper does not carry could be deleted on 9 December and no module coul
 | Finding 7 | What the signal is made of: GC over a few hundred bases, a seed region that inverts between kingdoms, and the two coupled | 3 | 1,545 | 37 | compare, interpret, paper |
 | Part 2 | Contributions | 1 | 300 | 3 | cohorts |
 | Part 4 | The freeze, and what remains | 2 | 885 | 9 | compare, controls |
-| Part 5 | Where this sits in the field | 30 | 10,226 | 134 | build, cohorts, compare, controls, cost, design, harness, interpret, paper, tuning |
+| Part 5 | Where this sits in the field | 30 | 10,256 | 134 | build, cohorts, compare, controls, cost, design, harness, interpret, paper, tuning |
 | Appendix A | Controls and nulls | 4 | 1,159 | 52 | harness, paper |
 | Appendix B | The methods and controls behind the findings | 20 | 9,155 | 198 | cohorts, compare, controls, harness, interpret, paper, tuning |
 | Appendix B3 | The family ablations on the curated cohort, and what they measure | 13 | 2,995 | 11 | cohorts, features, paper |
 | Appendix B4 | The flank's shape and 3D structure add nothing that its composition does not already hold | 6 | 1,889 | 10 | build, cohorts, compare, features |
 | Appendix B5 | A boundary experiment, demoted: the dCas9 / CRISPRi screens | 4 | 2,218 | 57 | compare, paper |
 | Appendix C0 | Reproducibility: versions, seeds and protocol | 2 | 777 | 7 | (top), interpret |
-| tooling | the audit, the figures, the guards and this map | 7 | 3,669 | 0 | paper |
+| tooling | the audit, the figures, the guards and this map | 7 | 3,700 | 0 | paper |
 | library | shared code the experiments are built on | 8 | 1,405 | 1 | (top), build |
 | — | no section of the report points at it | 6 | 1,448 | 9 | compare, controls, design, paper |
 
@@ -418,7 +418,7 @@ What the model uses and what the signal is made of: importance, attribution, red
 | `tuned_settings` | 231 | The tuned settings show a mostly additive signal: single-split stumps reach held-out rho 0.6905 against 0.7210 for shallow trees, and deeper trees do no better. | Part 5 | `interpret_data_scaling.csv`, `interpret_depth.csv` +4 |
 | `vs_crisprhal_interpret` | 627 | FACER is more faithful than crisprHAL 2 (sensitivity-n +0.081 to +0.111) but ties or splits on stability, truth and compressibility, so it is not shown to be more interpretable. | Finding 5 | `facer_compact_sensitivity_n.csv`, `facer_flank_edits.csv` +14 |
 
-### `sgrna/compare/`  —  19 modules, 8,072 lines
+### `sgrna/compare/`  —  19 modules, 8,102 lines
 
 Every comparison with something else (Part 5 of the report): crisprHAL 2, the inherited baseline, other organisms and the human matrix, and other assays (the dCas9 boundary experiment of Appendix B5).
 
@@ -438,7 +438,7 @@ Every comparison with something else (Part 5 of the report): crisprHAL 2, the in
 | `lit_followups` | 226 | Two ideas taken from the published predictors and tested on our cohort (Part 5 of the report). | Part 5 | `lit_binary.csv`, `lit_merf.csv` +2 |
 | `noshay_replicate` | 201 | Run Noshay et al.'s own iterative random forest, the program their paper names, on their published matrix, as their driver runs it. | Part 5 | `noshay_original.csv` |
 | `panel` | 468 | Beyond rank correlation: the other things a guide-efficiency model is judged on, for FACER and crisprHAL 2 (FACER's lead is not a Spearman artefact, and the top of the ranking is where it is smallest). | Part 4 | `blend_with_hal.csv`, `metric_panel.csv` +3 |
-| `sample_complexity` | 307 | crisprHAL 2 needs 1.7 to 2.5 times as many labelled guides as FACER to reach the same accuracy, at every accuracy level that both models reach. | Part 5 | `data_efficiency.csv`, `sample_complexity.csv` +1 |
+| `sample_complexity` | 337 | crisprHAL 2 needs 1.7 to 2.5 times as many labelled guides as FACER to reach the same accuracy, at every accuracy level that both models reach. | Part 5 | `data_efficiency.csv`, `sample_complexity.csv` +1 |
 | `strand` | 503 | With the strand call given to every family, flank family A adds only +0.007 on the dCas9 screen, but inside the coding strand its gain is not only gene ranking (+0.102 within genes on Cui's screen). | Appendix B5 | `cut_within_gene.csv`, `strand_families.csv` +8 |
 | `topend` | 106 | No objective aimed at the top of the ranking beat plain squared error on top-decile precision (0.291 for squared error, at most 0.289 for the others), and the rank objectives lose Spearman. | Part 5 | `topend_confirm.csv`, `tune_configs.json` |
 | `transfer` | 781 | A model trained on SpCas9 keeps 88% of its own accuracy on eSpCas9, a different nuclease in the same genome, and flank features supply +0.098 of its ρ. | Finding 3 | `hybrid.csv`, `transfer.csv` +7 |
@@ -468,7 +468,7 @@ The tool the project is for: give it a genome and a cut site and it returns the 
 | `family_a_table` | 332 | Family A for any genome: a FASTA file in, the 348 flank columns of every NGG guide out -- or, with `--columns all`, every one of the 6,517 columns the model is fitted on. | — | — |
 | `train_model` | 103 | Fit the two shipped FACER models on all 33,567 curated guides and save them with everything needed to score a new guide. | Part 5 | `tune_configs.json` |
 
-### `sgrna/paper/`  —  25 modules, 10,945 lines
+### `sgrna/paper/`  —  25 modules, 10,976 lines
 
 The tooling the paper rests on: the audit, the figures, the import and reference guards, and the code map.
 
@@ -496,7 +496,7 @@ The tooling the paper rests on: the audit, the figures, the import and reference
 | `report_checks_R7` | 772 | Report checks R7: numbers of Appendix A and the first part of Appendix B of PROGRESS_REPORT.md (Controls and nulls; the methods and controls behind Findings 1-7, up to 'Why rho, and why R2') that had no line in the audit … | Appendix B | `ablation_curated.csv`, `ablation_curated_gene.csv` +77 |
 | `report_checks_R8` | 546 | Audit of the rest of the appendices of PROGRESS_REPORT.md (Appendix B2 why the imported families failed, B2a curation, B3 the family ablations on the curated cohort, B4 shape and 3D structure … | Appendix B5 | `ablation_curated.csv`, `ablation_curated_gene.csv` +44 |
 | `report_numbers` | 44 | Audit of the numbers added to the report by the line-by-line review of 23 Nov 2026 (modules R1 to R8 and CIT). | — | — |
-| `reproduce` | 238 | Do the modules still write the files the audit reads? | tooling | — |
+| `reproduce` | 269 | Do the modules still write the files the audit reads? | tooling | — |
 | `standalone` | 38 | Run one audit module on its own, with the same pass rule as the whole audit. | Appendix B3 | — |
 | `verify_numbers` | 1385 | Audit: recompute every headline number of Appendix B4 and the Finding 3 addendum from the result files and compare with the value typed into the report. | tooling | — |
 

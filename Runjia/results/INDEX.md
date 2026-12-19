@@ -22,7 +22,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**507 files** in 23 groups, 121 audited, 262 cited, 100 receipt, 23 figure, 1 document.
+**507 files** in 23 groups, 121 audited, 263 cited, 99 receipt, 23 figure, 1 document.
 
 | group | files | KB | audited | cited | receipts |
 |---|---:|---:|---:|---:|---:|
@@ -35,7 +35,7 @@ Within a group the order is alphabetical.
 | [Part 2 — Contributions](#part-2--contributions) | 5 | 52 |  | 5 |  |
 | [Part 3 — Where this stops](#part-3--where-this-stops) | 2 | 1 | 1 | 1 |  |
 | [Part 4 — The freeze, and what remains](#part-4--the-freeze-and-what-remains) | 9 | 31 | 4 | 5 |  |
-| [Part 5 — Where this sits in the field](#part-5--where-this-sits-in-the-field) | 96 | 924 | 31 | 58 | 7 |
+| [Part 5 — Where this sits in the field](#part-5--where-this-sits-in-the-field) | 96 | 924 | 31 | 59 | 6 |
 | [Appendix A — Controls and nulls](#appendix-a--controls-and-nulls) | 13 | 20 | 1 | 11 | 1 |
 | [Appendix B — The methods and controls behind the findings](#appendix-b--the-methods-and-controls-behind-the-findings) | 70 | 938 | 8 | 54 | 8 |
 | [Appendix B2 — Why the imported families failed, and why that is not a screen](#appendix-b2--why-the-imported-families-failed-and-why-that-is-not-a-screen) | 1 | 38 |  | 1 |  |
@@ -321,7 +321,7 @@ Within a group the order is alphabetical.
 | `flank_locus_bench.csv` | 0.7 | audited | `build/flank_locus`, `paper/paper_numbers_D` | width_nt, n_guides, nt_per_guide, a_flank_fast_ms_per_guide, flank_locus_ms_per_guide, precompute_ms, precompute_ms_per_guide … |
 | `fold_distance.csv` | 0.3 | audited | `controls/fold_distance` | scheme, n_guides, guide_len, min, p1, median, frac_identical … |
 | `folds_ladder_base_full+a_flank.csv` | 1.6 | cited | `paper/paper_numbers_C`, `paper/report_checks_R6` | experiment, seed, fold, r2, spearman, pearson, mse … |
-| `gene_grouped_facer.csv` | 1.3 | receipt | `tuning/tune_cheap`, `compare/gene_grouped3`, `compare/lgb_vs_xgb`, `compare/vs_crisprhal`, `paper/report_checks_R6` | model, seed, fold, n_test, spearman |
+| `gene_grouped_facer.csv` | 1.3 | cited | `tuning/tune_cheap`, `compare/gene_grouped3`, `compare/lgb_vs_xgb`, `compare/vs_crisprhal`, `paper/report_checks_R6` | model, seed, fold, n_test, spearman |
 | `gene_grouped_vs_crisprhal.csv` | 1.0 | cited | `tuning/tune_cheap`, `compare/gene_grouped3`, `compare/vs_crisprhal`, `paper/paper_marks`, `paper/paper_numbers_D` | model, against, seeds, n_folds, mean, sd, crisprhal_mean … |
 | `headtohead.csv` | 7.5 | cited | `compare/crisprhal_runs`, `compare/headtohead`, `paper/paper_numbers`, `paper/paper_numbers_C`, `paper/report_checks_R2`, `paper/report_checks_R6`, `paper/report_checks_R7`, `paper/report_checks_R8` | arm, model, seed, fold, n_rows, n_cols, spearman … |
 | `heldout_compare.csv` | 0.4 | cited | `compare/vs_crisprhal`, `paper/paper_numbers_C`, `paper/report_checks_R6` | pairing, n, facer, crisprhal, difference, ci_lo, ci_hi … |
