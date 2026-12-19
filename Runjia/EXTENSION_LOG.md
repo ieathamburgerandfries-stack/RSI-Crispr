@@ -5431,16 +5431,19 @@ package.
   sees only the fork's two; **2 of 4** by the pre-130 version, which sees only the main project's two. The guard's original incident,
   `equiv_check` overwriting its own result file at import, writes to `OUT`: the version that stood for the first 28 days of this
   module's life could not have caught the event it was written for.
-* **The receipt stays reproducible from a clone.** `files_in_results` still counts the fork's tree only (513); the main tree's count
-  is a property of the machine and is not stored. Its changes are, tagged `(main results/)` in `changed`, and `main_results_watched`
-  records whether it was a separate folder at all -- false in a clone that has no main tree, where the check degenerates to one tree
-  and says so.
+* **The receipt stays reproducible from a clone.** `files_in_results` still counts the fork's tree only (511, and 513 when this was
+  written -- the file-name merge of section 133 removed two); the main tree's count is a property of the machine and is not stored.
+  Its changes are, tagged `(main results/)` in `changed`, and `main_results_watched` records whether it was a separate folder at all
+  -- false in a clone that has no main tree, where the check degenerates to one tree and says so.
 * **A test artefact worth naming, because it read as a null.** Re-running the probe without resetting its files first reported 0 of 4
   for every version: the files were already on disk from the previous run with the exact bytes the probe writes, so there was nothing
   to change. The fixture has to be reset between trials, or a capacity check reports that nothing has capacity.
 
 Nothing in the package writes to either tree at import: 139 modules, 1 excluded, 0 failed, **0 changed** across both. No module had to
-be added to `EXCLUDE`. Audit 5,287 checks, 0 mismatches.
+be added to `EXCLUDE`. Audit **5,290 checks, 0 mismatches**, against the commit that carries this section, on a tree nothing else
+was writing to. The 5,287 first recorded here was the run *before* the change; the run taken straight after it returned 5,285,
+because a concurrent session was deleting two pins of its own while it ran, and that run certified neither of us. This section adds
+no check of its own -- the `22.4` family stands at eight before and after -- so the net three are that session's (sections 132 to 134).
 
 ## 132. The unreproduced crisprHAL 2 latencies are deleted, and Table 12 carries cold start (18 December)
 
