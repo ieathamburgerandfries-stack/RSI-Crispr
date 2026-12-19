@@ -193,6 +193,8 @@ Writes:  results/vs_crisprhal_{espcas9,wt,folds}.csv, heldout_compare.csv, clean
          final_eval_espcas9.csv, transfer_vs_crisprhal_nuclease.csv, transfer_vs_crisprhal_kingdom.csv; in the main project's results/:
          preds_final_espcas9_{facer,crisprhal}.csv, preds_final_wt_crisprhal.csv, preds_facer_{untuned,tuned}_oof.csv; in data/interim/:
          crisprhal_widewindow_input_genefolds.csv.gz and the folder post_freeze/transfer_vs_crisprhal/
+         Unmarked `results/` is `EXT_OUT` (the fork's Runjia/results); `config.RESULTS` is the results/ folder of
+         RSI09_ROOT, the main project.
 """
 from __future__ import annotations
 

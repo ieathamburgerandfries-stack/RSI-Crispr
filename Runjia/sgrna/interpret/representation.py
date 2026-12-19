@@ -183,6 +183,8 @@ Writes:  results/representation.csv, representation_depth.csv, representation_re
          `config.RESULTS`; they were written to `config.RESULTS` until November, and this line still said so until 19 December),
          and the fold checkpoints `folds_<tag>.csv` (`repr_<arm>`, `reprdepth_<arm>_d<depth>`, `reprres_<arm>`,
          `curabl_baseline`, `curabl_a_flank`, `enrich_*`, `enrpub_*`, `port_<arm>`, `hns_<arm>`) in `config.RESULTS`
+         Unmarked `results/` is `EXT_OUT` (the fork's Runjia/results); `config.RESULTS` is the results/ folder of
+         RSI09_ROOT, the main project.
 """
 
 from __future__ import annotations

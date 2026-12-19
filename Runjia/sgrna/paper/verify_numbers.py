@@ -740,6 +740,7 @@ def main():
     chk("22.4 calls of a function of the package whose arguments do not fit its signature (static scan)", float(len(ic["static"]["bad_calls"])), 0, 0)
     chk("22.4 functions or classes defined twice in one module (static scan)", float(len(ic["static"]["duplicates"])), 0, 0)
     chk("22.4 command-line options, environment variables and run lines that a module's docstring does not name (static scan)", float(len(ic["static"]["undocumented"])), 0, 0)
+    chk("22.4 headers that do not name the results/ folder their own writes go to (static scan)", float(len(ic["static"]["mislabelled"])), 0, 0)
 
     print("4. headroom: does the model leave information on the table? (representation_headroom.csv, restored 22 Nov)")
     rh = pd.read_csv(OUT / "representation_headroom.csv"); rh["a"] = rh.rho_with_residual.abs()

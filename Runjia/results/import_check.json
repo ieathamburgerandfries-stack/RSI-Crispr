@@ -13,6 +13,7 @@
   "undefined": [],
   "bad_calls": [],
   "duplicates": [],
-  "undocumented": []
+  "undocumented": [],
+  "mislabelled": []
  }
 }

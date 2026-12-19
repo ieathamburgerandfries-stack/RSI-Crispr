@@ -5621,3 +5621,42 @@ and `hybrid.csv` under Provides, both correctly as the main tree.
 
 Audit: 5,290 checks, 0 mismatches, the total unchanged -- this section adds no check, and the counts it corrects sit in
 prose that nothing pins. That is the gap the section is about.
+
+## 136. A header's results/ folder is audited now, and the part of it that cannot be (19 December)
+
+Section 135 ended on the gap: `static_scan` enforces that a header names every flag, environment variable and run line, and
+nothing enforced that it names the folder its writes go to, which is why all three stale ones were found by hand. This closes as
+much of that as can be closed exactly. `static_scan` gains a fifth key, `mislabelled`, and the audit a ninth check under 22.4.
+
+**What it checks, all of it exactly.** A module that writes under `config.RESULTS` whose docstring never names the main tree at
+all; a literal file name it writes there that the docstring does not carry; and a module writing to *both* folders whose
+docstring does not say which folder an unmarked `results/` means. Write targets are read from the syntax, and the scan follows a
+helper to the argument it writes, so `_append(df, path)` counts as a write to `path` -- without that step `harness/evaluate`
+reads as writing nothing to the main tree, which is exactly how section 135's count came to be one short.
+
+* **Capacity, measured on a copy of the package rather than argued.** A `config.RESULTS` write planted in `compare/topend`, whose
+  header says nothing about the main tree, raises three findings (all three checks fire at once, which is right: it writes there
+  undeclared, the file is unnamed, and the module now writes to both). Renaming a main-tree output in `interp_extra`'s code so the
+  header no longer carries the name raises one. Adding the default sentence to one of the seven takes the count from 7 to 6.
+* **The first capacity test proved nothing, and looked like it had.** It mutated the header rather than the code, and the
+  replacement matched no occurrence -- the file name is carried twice in that header, once followed by a comma and once by a full
+  stop, and the pattern had the comma. The scan stayed silent and was right to: the header still named the file. A capacity test
+  that fails to mutate is indistinguishable from a rule that works, so the mutation has to be confirmed to have landed, not
+  assumed. The same discipline as the four-file probe of section 131, where identical bytes over existing files reported 0 of 4.
+* **What is not checked, and why not.** Which of a header's named files goes to which folder -- the defect `representation`
+  actually had -- is prose, and three ways of parsing it each failed differently. Nearest marker: 0 findings, and no capacity,
+  since it missed the one header that prompted the work. A window from each file name to the next: one false positive, in
+  `vs_crisprhal`, where the window ran past the end of the fork list into the phrase introducing the main-tree one. Treating a
+  trailing phrase as closing the list before it: 43 false positives, because "the fold checkpoints named above
+  (`config.RESULTS`)" scopes one item in `diagnose` and a whole list in `representation` as it stood. The same English scopes
+  differently in two headers of the same package and no rule separates them without reading them. The third check is the
+  mitigation and not a substitute: a module writing to both folders must state its default, which is the one thing the stale
+  header did not do.
+* **Seven headers gained the sentence**, the mixed writers: `curated_ablation`, `crisprhal_runs`, `cui_screen`,
+  `sample_complexity`, `transfer`, `vs_crisprhal` and `representation`. `controls/diagnose` and `controls/family_a_controls`
+  already carried it, which is where the wording comes from; neither writes to both folders, so neither is required to.
+* **It costs nothing.** All five scans together run in 2.3 s on this machine, so the audit's 85 minutes are unchanged.
+
+Audit: 5,291 checks, 0 mismatches, one more than section 135's 5,290 -- the ninth check under 22.4, which is this scan.
+It is the first of the five whose count the audit has ever been able to move, since the other four were already at zero
+when they were written.

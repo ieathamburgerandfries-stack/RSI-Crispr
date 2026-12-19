@@ -40,15 +40,21 @@ reason; anything else that fails is a defect.
 
 Report section: Part 4.
 
+5. A fifth static scan checks where a module says it writes (`static_scan`, key `mislabelled`), because this package writes to two results/ folders and the header is the only place that says which. Three things are checked, all of them
+   exactly: a module that writes under `config.RESULTS` whose docstring never names the main tree at all; a literal file name it writes there that the docstring does not carry; and a module writing to *both* folders whose docstring
+   does not say which folder an unmarked `results/` means (the form `controls/diagnose` uses: "Unmarked `results/` is `EXT_OUT` (the fork's Runjia/results)"). Write targets are read from the syntax, following a helper to the
+   argument it writes, so `_append(df, path)` counts as a write to `path` -- without that, `harness/evaluate` reads as writing nothing to the main tree. What it does *not* check is which of a header's named files goes to which
+   folder: that is prose, and three attempts to parse it disagreed -- nearest marker caught nothing, a window to the next file name raised one false positive, and treating a trailing phrase as closing the list before it raised 43,
+   because the same phrase scopes one file in `diagnose` and a whole list in `representation` (section 136). The third check is the mitigation: a mixed writer has to state its default, which is what the one stale header lacked.
 Run:
-    ./run_ext.sh sgrna.paper.import_check            # the sweep, the three source scans and the documentation scan; exit 1 if any of them finds something
+    ./run_ext.sh sgrna.paper.import_check            # the sweep, the three source scans, the documentation scan and the write-target scan; exit 1 if any of them finds something
     ./run_ext.sh sgrna.paper.import_check --quiet    # same, prints nothing
 
 Flags:
     --quiet    print nothing; only the exit status (0 clean, 1 a module failed to import, either results/ tree changed, or a static scan found something)
 
 Provides:
-    static_scan(root=None)   the four source scans as {'undefined', 'bad_calls', 'duplicates', 'undocumented'}: lists of "file:line: what" strings
+    static_scan(root=None)   the five source scans as {'undefined', 'bad_calls', 'duplicates', 'undocumented', 'mislabelled'}: lists of "file:line: what" strings
     run(verbose=True, write=True)   the whole check as a dict; `write=False` leaves the stored receipt alone (the audit calls it that way)
                                     keys: n_modules, n_skipped, fails, files_in_results (the fork's tree), files_changed_by_import, changed, main_results_watched, excluded, static
     EXCLUDE   modules that cannot be imported on purpose, with the reason (the audit checks that this table and the sweep agree)
@@ -95,7 +101,7 @@ print("@@" + json.dumps(dict(n_modules=len(names), n_skipped=len(exclude), fails
 
 
 def static_scan(root: Path | None = None) -> dict:
-    """{'undefined': [...], 'bad_calls': [...], 'duplicates': [...], 'undocumented': [...]} for every module under `sgrna/` (see the module docstring); each entry is a line of text naming file, line and the name."""
+    """{'undefined': [...], 'bad_calls': [...], 'duplicates': [...], 'undocumented': [...], 'mislabelled': [...]} for every module under `sgrna/` (see the module docstring); each entry is a line of text naming file, line and the name."""
     import ast
     import builtins
     import re
@@ -223,7 +229,89 @@ def static_scan(root: Path | None = None) -> dict:
         runnable = any(isinstance(n, ast.If) and isinstance(n.test, ast.Compare) and isinstance(n.test.left, ast.Name) and n.test.left.id == "__name__" for n in t.body)
         if runnable and modname(p) not in doc:
             undoc.append(f"{rel}: the module can be run but its docstring does not name {modname(p)}")
-    return dict(undefined=undefined, bad_calls=bad, duplicates=dup, undocumented=undoc)
+    # 5. the header of each module names the results/ folder its own writes go to
+    MAIN_MARK = (r"config\.RESULTS", r"main project", r"project root", r"RSI09_ROOT", r"project's own `?results/?`?")
+    FORK_MARK = (r"EXT_OUT", r"fork's")
+    FILE_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.<>{}*-]*\.(?:csv|json|npz|npy|png|keras)")
+    DEFAULT_RE = re.compile(r"unmarked\s+`?results/?`?\s+is\s+`?EXT_OUT", re.I)
+    ARG_WRITE = {"to_csv", "to_json", "savefig", "to_parquet", "to_pickle", "savez", "savez_compressed"}
+    RECV_WRITE = {"write_text", "write_bytes"}
+
+    def _targets(node):                                   # what each write call in `node` writes TO
+        for c in ast.walk(node):
+            if not isinstance(c, ast.Call):
+                continue
+            f = c.func
+            if isinstance(f, ast.Attribute) and f.attr in ARG_WRITE and c.args:
+                yield c.args[0]
+            elif isinstance(f, ast.Attribute) and f.attr in RECV_WRITE:
+                yield f.value
+            elif isinstance(f, ast.Name) and f.id == "open" and len(c.args) > 1 and isinstance(c.args[1], ast.Constant) and "w" in str(c.args[1].value):
+                yield c.args[0]
+
+    sinks = {}                                            # helper -> positional arguments it writes to, so `_append(df, path)` counts as a write to `path`
+    for t2 in trees.values():
+        for fn in ast.walk(t2):
+            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            pos, idx = [a.arg for a in fn.args.args], set()
+            for tgt in _targets(fn):
+                idx |= {pos.index(n.id) for n in ast.walk(tgt) if isinstance(n, ast.Name) and n.id in pos}
+            if idx:
+                sinks.setdefault(fn.name, set()).update(idx)
+
+    mislabelled = []
+    for p2, t2 in trees.items():
+        if p2.name == "__init__.py":
+            continue
+        rel, doc = p2.relative_to(root.parent), ast.get_docstring(t2) or ""
+        main, fork = {"config.RESULTS"}, set()
+        for c in ast.walk(t2):
+            if isinstance(c, ast.ImportFrom):
+                fork |= {a.asname or "OUT" for a in c.names if a.name == "OUT"}
+        assigns = {a.targets[0].id: a.value for a in ast.walk(t2)
+                   if isinstance(a, ast.Assign) and len(a.targets) == 1 and isinstance(a.targets[0], ast.Name)}
+        for _ in range(3):                                # RESULTS = Path(config.RESULTS); OUT = RESULTS / "x.csv"
+            for k, v in assigns.items():
+                u = ast.unparse(v)
+                if re.search(r"\b(config|cfg)\.RESULTS\b", u) or any(re.search(rf"(?<![\w.]){re.escape(n)}(?![\w])", u) for n in main if n != "config.RESULTS"):
+                    main.add(k)
+                if any(re.search(rf"(?<![\w.]){re.escape(n)}(?![\w])", u) for n in fork):
+                    fork.add(k)
+
+        def _tree(e, main=main, fork=fork):
+            u = ast.unparse(e)
+            if any(re.search(rf"(?<![\w.]){re.escape(x)}(?![\w])", u) for x in main):
+                return "main"
+            return "fork" if any(re.search(rf"(?<![\w.]){re.escape(x)}(?![\w])", u) for x in fork) else None
+
+        def _name(e, assigns=assigns):
+            for n in ast.walk(e):
+                if isinstance(n, ast.Constant) and isinstance(n.value, str) and FILE_RE.search(n.value):
+                    return n.value
+            return _name(assigns[e.id]) if isinstance(e, ast.Name) and e.id in assigns else None
+
+        tgts = list(_targets(t2))
+        for c in ast.walk(t2):
+            if isinstance(c, ast.Call):
+                nm = c.func.attr if isinstance(c.func, ast.Attribute) else getattr(c.func, "id", "")
+                tgts += [c.args[i] for i in sinks.get(nm, ()) if i < len(c.args)]
+        written = {}
+        for e in tgts:
+            tr = _tree(e)
+            if tr:
+                written.setdefault(tr, set()).add(_name(e))
+        if "main" in written:
+            if not any(re.search(m, doc) for m in MAIN_MARK):
+                mislabelled.append(f"{rel}: writes to the main project's results/ and the docstring never names it")
+            for fn in sorted(x for x in written["main"] if x):
+                stem = re.sub(r"\{[^}]*\}|<[^>]*>", "", fn).strip("_-. ")
+                if stem and stem not in doc:
+                    mislabelled.append(f"{rel}: writes {fn} to the main project's results/ and the docstring does not name it")
+        if set(written) == {"main", "fork"} and not DEFAULT_RE.search(doc):
+            mislabelled.append(f"{rel}: writes to both results/ folders and the docstring does not say which one an unmarked results/ means")
+
+    return dict(undefined=undefined, bad_calls=bad, duplicates=dup, undocumented=undoc, mislabelled=mislabelled)
 
 
 def _hash_tree(root: Path) -> dict[str, str]:
@@ -267,7 +355,7 @@ def run(verbose: bool = True, write: bool = True) -> dict:
               f"{info['files_changed_by_import']} changed by the sweep")
         for c in changed:
             print(f"    CHANGED {c}")
-        for k, label in (("undefined", "name bound nowhere"), ("bad_calls", "call that does not fit"), ("duplicates", "defined twice"), ("undocumented", "flag, environment variable or run line missing from a header")):
+        for k, label in (("undefined", "name bound nowhere"), ("bad_calls", "call that does not fit"), ("duplicates", "defined twice"), ("undocumented", "flag, environment variable or run line missing from a header"), ("mislabelled", "header that does not name the results/ folder its writes go to")):
             print(f"  static scan: {len(info['static'][k])} {label}")
             for line in info["static"][k]:
                 print(f"    {line}")

@@ -133,6 +133,8 @@ Writes:  `rerun`: results/crisprhal_rerun.csv (one row per arm, seed and fold; r
          results/crisprhal_wide_window_f<fold>.csv (one row per arm and batch) and lock files in results/.slots/ (at most 3 `mid_1023` and 2 `wide_2023` fits at
          once across processes); `--assemble`: results/crisprhal_wide_window_folds.csv and results/crisprhal_wide_window_summary.csv, or
          results/crisprhal_wide_window_folds_batch<N>.csv and _summary_batch<N>.csv when `--batch` is not 256
+         Unmarked `results/` is `EXT_OUT` (the fork's Runjia/results); `config.RESULTS` is the results/ folder of
+         RSI09_ROOT, the main project.
 """
 from __future__ import annotations
 

@@ -106,6 +106,8 @@ Writes:  in the main project's results/ (`config.RESULTS`, which `run_ext.sh` do
          (`--marginals`), preds_cui_facer.csv and preds_cui_crisprhal.csv (the two exam arms), and one fold checkpoint `folds_cui_*.csv` per cross-validated
          arm; results/cui_final_exam.csv (in the fork's results/, one row per exam arm: facer, crisprhal, difference); and the cache
          data/interim/cui_crispri/X.npy and meta.json (`--build`)
+         Unmarked `results/` is `EXT_OUT` (the fork's Runjia/results); `config.RESULTS` is the results/ folder of
+         RSI09_ROOT, the main project.
 """
 
 from __future__ import annotations

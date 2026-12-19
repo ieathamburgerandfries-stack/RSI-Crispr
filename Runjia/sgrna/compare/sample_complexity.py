@@ -53,6 +53,8 @@ Reads:   data/interim/expanded_X.npy and expanded_meta.json (the curated cohort 
 Writes:  sample_complexity.csv in the main project's results/ (`config.RESULTS`, which `run_ext.sh` does not redirect; `facer` and `crisprhal`: one row per
          model, seed, fold and training size, replacing a row with the same key); results/data_efficiency.csv (`tuned`: one row per arm, fold and size,
          rewritten after every size)
+         Unmarked `results/` is `EXT_OUT` (the fork's Runjia/results); `config.RESULTS` is the results/ folder of
+         RSI09_ROOT, the main project.
 """
 
 from __future__ import annotations

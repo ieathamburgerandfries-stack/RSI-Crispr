@@ -85,6 +85,8 @@ Writes:  transfer.csv in the main project's results/ (`config.RESULTS`, which `r
          n_cols, spearman, r2, pick_percentile, seconds; data/interim/transfer_<NAME>/X.npy and meta.json and data/interim/features/a_flank_<NAME>.csv
          (`--build`, `--run`); results/transfer_retention.csv in the fork's results/ (`--retention`): source, target, model, arm, seed, fold, rows, n_rows,
          group_by, local, arriving, seconds
+         Unmarked `results/` is `EXT_OUT` (the fork's Runjia/results); `config.RESULTS` is the results/ folder of
+         RSI09_ROOT, the main project.
 """
 
 from __future__ import annotations

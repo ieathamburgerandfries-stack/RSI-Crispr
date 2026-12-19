@@ -169,6 +169,8 @@ Writes:  curated_models_protocol.csv (--class-protocol: arm, n_pool, model, n_se
          `folds_curablbloc_<family>.csv` (and `folds_joint_*`, `folds_ladder_*`, `folds_txnix_*` for the other designs) beside them, which `cross_validate`
          reads back to resume; in `EXT_OUT` (this fork's results/): ablation_paper_folds.csv (one row per arm, seed and fold), ablation_paper_folds_summary.csv,
          curated_joint.csv, curated_ladder.csv, txn_interactions.csv, curated_models.csv
+         Unmarked `results/` is `EXT_OUT` (the fork's Runjia/results); `config.RESULTS` is the results/ folder of
+         RSI09_ROOT, the main project.
 """
 
 from __future__ import annotations
