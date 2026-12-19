@@ -6057,3 +6057,64 @@ as the case's doing. Nothing in the scratch tree can distinguish those, because 
 
 Reproduce: 56 of 56. Audit: 5,311 checks, 0 mismatches, on a clone of d62052d carrying only this change -- the same total as
 section 143, which is what a change that adds no check should give.
+
+## 145. Every family measured again from a baseline that already holds family A (19 December)
+
+**Instruction: run the ablation for rho against family, but against the baseline *plus family A* rather than the baseline.**
+Table 3 and figure 6 add each family to the guide-derived baseline, which answers "what does this family add?" and not "what is
+it worth once genomic context is in the model?" -- and two of the three tallest bars there read flanking DNA, so they are partly
+family A seen through another instrument. The new design `paper_folds_on_a` (`curated_ablation --paper-folds-on-a`) adds each
+family to the 20-mer **plus family A**: same whole-gene folds, same 300-column selection, same three seeds, paired fold by
+fold. 13 arms x 3 seeds, about 65 s each, `ablation_on_a_paper_folds.csv` and its summary.
+
+**The reference arm reproduces the stored one exactly.** The design refits the 20-mer + family A rather than reading it, so the
+paired baseline comes through the same code as the arms. It lands on **0.70740**, and its difference from `flank_scale.csv`'s
+aligned arm is **0.00000 on every one of the 15 folds** -- the two code paths are the same computation, which is what makes the
+gains below comparable to figure 6's.
+
+| family | once family A is in | alone | share family A carries | folds |
+|---|---|---|---|---|
+| Supercoiling (K) | **+0.0238** | +0.1363 | 83% | 15/15 |
+| Transcription (G) | **+0.0154** | +0.0455 | 66% | 15/15 |
+| Nucleoid organisation (E) | **+0.0125** | +0.0651 | 81% | 15/15 |
+| RNA secondary structure (C) | **+0.0116** | +0.0143 | **19%** | 15/15 |
+| Binding energetics (B) | **+0.0092** | +0.0181 | 49% | 15/15 |
+| DNA thermodynamics (D) | +0.0007 | +0.0972 | **99%** | 11/15 |
+| Off-target (H) | +0.0003 | -0.0003 | -- | 9/15 |
+| Methylation motifs (F) | +0.0002 | +0.0077 | 97% | 7/15 |
+| DNA shape (I) | +0.0001 | +0.1174 | **99.9%** | 9/15 |
+| Sequence periodicity (J) | -0.0003 | +0.0081 | 100% | 8/15 |
+
+**It is a different ranking, not a smaller version of the same one.** Over the ten families the rank correlation between the two
+readings is **0.44**. Two of the three largest change: supercoiling stays, and DNA shape and thermodynamics are replaced by
+transcription and nucleoid organisation. **DNA shape moves seven places**, from second to eleventh of twelve -- 99.9% of what it
+earned alone is already in family A, which is what section 72 suspected of it and never measured on these folds. The families
+that *rise* are the ones that read something family A cannot: RNA secondary structure, which is about how the guide RNA folds
+rather than the DNA neighbourhood, keeps 81% of its own gain and climbs from seventh to fourth.
+
+**Two independent checks.** The only previous estimates of this were indirect -- a joint arm's gain less family A's own, on the
+random-row protocol, for two families. They were +0.0009 for DNA shape and +0.0243 for supercoiling; the direct measurement on
+the paper's folds gives **+0.0001** and **+0.0238**, within 0.0008 and 0.0005 of figures taken under a different fold design.
+And `d_mechanics` split by the columns it reads: its eight flank columns earned +0.0963 alone and keep **+0.0011** once family A
+is in, 1% -- the clean form of the claim that the thermodynamics family is genomic context in another coordinate system.
+
+**`shared_with_a` is only meaningful where the family has a gain to share.** Off-target's own gain is -0.0003, so its share
+comes out at 2.09 and means nothing; the column is left in the file and the family is left out of the figure's share panel,
+which is stated on the panel rather than silently done.
+
+**Figures.** The ranking reshuffles, so the separate plot earns its place rather than being folded into figure 6's markers:
+**fig6_families** keeps the dumbbell -- bars for what a family adds alone, a marker for where it lands once family A is in,
+which reads as the *fall* -- and **fig10_families_on_a** gives the surviving gains their own axis, because on figure 6's scale
+the whole of this result is 2% of the width. Its panel (b) is the share family A already carries.
+
+**The marker is no longer an open diamond.** Figure 6 panel (a) is visually a forest plot, and in that idiom a diamond is the
+pooled summary estimate, so the mark's conventional meaning contradicted its use. The project's data-viz procedure has a rule
+for a second value of the same series -- before/after per item is a dumbbell, one hue and two shades -- so it is a dot in its own
+bar's hue, 45% toward paper, edged in that hue (`_tint`).
+
+**Two practices this confirmed.** Figures are not drawn by `run_audit.sh`, so changing the data under one means redrawing it by
+hand; the standardised scoring session (section 144) fed exactly two of the twelve, and only those two were redrawn, because a
+blanket redraw rewrites every file with bounding-box drift and no change of content. And the BoostMEC ratio that section 144
+corrected in `CODE_MAP.md` came back at 42.3 twice: that line is **generated** from `compare/boostmec.py`'s docstring, so the
+previous commit's guess that a parallel session had overwritten it was wrong -- regenerating the page restored it from the
+module. It is fixed at the source now.

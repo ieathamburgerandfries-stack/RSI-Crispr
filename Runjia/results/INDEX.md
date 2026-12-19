@@ -8,7 +8,7 @@ section of `PROGRESS_REPORT.md` that cites them most (or, for a file the report 
 Within a group the order is alphabetical.
 
 * **`results/`** holds every tracked result file in one folder, a file named after the module that writes it, plus three subfolders.
-  `figures/` holds the six figures the paper can use, drawn by `sgrna/paper/figures.py`, which draws every figure it defines: a
+  `figures/` holds the twelve figures the paper can use, drawn by `sgrna/paper/figures.py`, which draws every figure it defines: a
   figure whose point the paper does not carry is not kept there and not kept at all.
   `interp_hal_cache/` holds the attribution readings the interpretability comparison loads: `hal_*.npz` can only be made in the
   TensorFlow environment (`sgrna/interpret/hal_readout.py`), `facer_*.npz` are made here, and `interpret/vs_crisprhal_interpret.py`
@@ -22,7 +22,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**507 files** in 23 groups, 121 audited, 263 cited, 99 receipt, 23 figure, 1 document.
+**511 files** in 23 groups, 121 audited, 263 cited, 101 receipt, 25 figure, 1 document.
 
 | group | files | KB | audited | cited | receipts |
 |---|---:|---:|---:|---:|---:|
@@ -35,8 +35,8 @@ Within a group the order is alphabetical.
 | [Part 2 — Contributions](#part-2--contributions) | 5 | 52 |  | 5 |  |
 | [Part 3 — Where this stops](#part-3--where-this-stops) | 2 | 1 | 1 | 1 |  |
 | [Part 4 — The freeze, and what remains](#part-4--the-freeze-and-what-remains) | 9 | 31 | 4 | 5 |  |
-| [Part 5 — Where this sits in the field](#part-5--where-this-sits-in-the-field) | 96 | 924 | 31 | 59 | 6 |
-| [Appendix A — Controls and nulls](#appendix-a--controls-and-nulls) | 13 | 20 | 1 | 11 | 1 |
+| [Part 5 — Where this sits in the field](#part-5--where-this-sits-in-the-field) | 96 | 923 | 31 | 59 | 6 |
+| [Appendix A — Controls and nulls](#appendix-a--controls-and-nulls) | 15 | 31 | 1 | 11 | 3 |
 | [Appendix B — The methods and controls behind the findings](#appendix-b--the-methods-and-controls-behind-the-findings) | 70 | 938 | 8 | 54 | 8 |
 | [Appendix B2 — Why the imported families failed, and why that is not a screen](#appendix-b2--why-the-imported-families-failed-and-why-that-is-not-a-screen) | 1 | 38 |  | 1 |  |
 | [Appendix B2a — Curation: what it is, and why family A doubled between cohorts](#appendix-b2a--curation-what-it-is-and-why-family-a-doubled-between-cohorts) | 1 | 0 |  | 1 |  |
@@ -46,7 +46,7 @@ Within a group the order is alphabetical.
 | [Appendix C0 — Reproducibility: versions, seeds and protocol](#appendix-c0--reproducibility-versions-seeds-and-protocol) | 5 | 24 |  | 5 |  |
 | [interpretability readings](#interpretability-readings-hal_-made-in-the-tensorflow-environment-facer_-here-both-read-back-by-interpretvs_crisprhal_interpretpy) | 35 | 6,316 | 1 |  | 34 |
 | [documents](#documents) | 1 | 51 |  |  |  |
-| [figures](#figures) | 23 | 3,268 |  |  |  |
+| [figures](#figures) | 25 | 3,624 |  |  |  |
 | [not placed in a section](#not-placed-in-a-section-kept-by-decision-see-code_mapmd-what-looks-removable-and-is-kept) | 40 | 2,518 | 4 | 13 | 23 |
 | [re-derived result files](#re-derived-result-files-kept-as-evidence-they-can-be-rebuilt) | 12 | 6 |  | 12 |  |
 
@@ -296,8 +296,8 @@ Within a group the order is alphabetical.
 | `cost_panel.csv` | 0.7 | cited | `cost/cost`, `paper/paper_numbers_C`, `paper/report_checks_R1`, `paper/report_checks_R6`, `paper/report_checks_R7` | model, train_flops, bytes_moved, flops_per_byte, cpu_seconds, wall_seconds, peak_gb … |
 | `cost_repeats_featurisers.csv` | 21.0 | cited | `cost/cost_repeats`, `paper/paper_numbers_D` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
 | `cost_repeats_fit.csv` | 4.9 | cited | `cost/cost_repeats`, `paper/paper_marks`, `paper/paper_numbers_D`, `paper/report_checks_R6` | model, rep, cpu_seconds, wall_seconds, n_train, session, load1_start … |
-| `cost_repeats_inference.csv` | 137.0 | cited | `cost/cost_repeats`, `paper/paper_marks`, `paper/paper_numbers_D`, `paper/report_checks_R6` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
-| `cost_repeats_machine.json` | 3.0 | cited | `cost/cost_repeats` |  |
+| `cost_repeats_inference.csv` | 136.2 | cited | `cost/cost_repeats`, `paper/paper_marks`, `paper/paper_numbers_D`, `paper/report_checks_R6` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
+| `cost_repeats_machine.json` | 3.4 | cited | `cost/cost_repeats` |  |
 | `cost_trace.csv` | 122.7 | cited | `cost/cost` | config, rep, t_s, rss_gb, cpu_s, stage |
 | `cost_trace_summary.csv` | 0.8 | cited | `cost/cost` | config, wall_s, peak_gb, cpu_s, samples, gb_seconds, cpu_per_wall … |
 | `crisprhal_gene_grouped_3seeds.csv` | 1.5 | cited | `tuning/tune_cheap`, `compare/gene_grouped3`, `compare/lgb_vs_xgb`, `paper/paper_numbers_D` | model, seed, fold, spearman, r2, fit_minutes, n_train … |
@@ -381,6 +381,8 @@ Within a group the order is alphabetical.
 | `ablation_label_curated.csv` | 0.5 | cited | `harness/notebook`, `paper/paper_numbers_C`, `paper/report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
 | `ablation_label_published.csv` | 0.5 | cited | `harness/notebook`, `paper/paper_numbers_C`, `paper/report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
 | `ablation_nfeat600.csv` | 0.5 | receipt | `harness/notebook` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
+| `ablation_on_a_paper_folds.csv` | 8.8 | receipt | `harness/notebook`, `cohorts/curated_ablation`, `paper/paper_numbers_D` | arm, seed, fold, rho, n_cols |
+| `ablation_on_a_paper_folds_summary.csv` | 2.3 | receipt | `harness/notebook`, `cohorts/curated_ablation`, `paper/paper_numbers_D` | family, n_folds, seeds, rho, gain_on_a, gain_on_a_sd, folds_positive … |
 | `ablation_paper_folds.csv` | 8.6 | cited | `harness/notebook`, `cohorts/curated_ablation`, `compare/family_a_by_organism`, `paper/report_checks_R8` | arm, seed, fold, rho, n_cols |
 | `dissection_supercoiling.csv` | 1.5 | cited | `paper/paper_numbers_A`, `paper/report_checks_R5`, `paper/report_checks_R7`, `paper/report_checks_R8` | experiment, columns, grouping, seeds, folds, baseline_r2, r2 … |
 | `final_eval_metric_bootstrap.csv` | 0.6 | cited | `paper/report_checks_R7` | metric, diff, ci_lo, ci_hi, excludes_zero, favours |
@@ -580,25 +582,27 @@ Within a group the order is alphabetical.
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
-| `RESULTS.md` | 50.6 | document | — |  |
+| `RESULTS.md` | 50.8 | document | — |  |
 
 ### figures
 
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
 | `figure_manifest.csv` | 0.3 | figure | — | figure, width_in, height_in |
+| `figures/fig10_families_on_a.pdf` | 23.6 | figure | — |  |
+| `figures/fig10_families_on_a.png` | 372.1 | figure | — |  |
 | `figures/fig1_reach.pdf` | 32.4 | figure | — |  |
 | `figures/fig1_reach.png` | 359.3 | figure | — |  |
 | `figures/fig2_signal.pdf` | 25.2 | figure | — |  |
 | `figures/fig2_signal.png` | 214.9 | figure | — |  |
 | `figures/fig3_accuracy_cost.pdf` | 25.2 | figure | — |  |
-| `figures/fig3_accuracy_cost.png` | 210.2 | figure | — |  |
+| `figures/fig3_accuracy_cost.png` | 209.8 | figure | — |  |
 | `figures/fig4_labels.pdf` | 22.3 | figure | — |  |
 | `figures/fig4_labels.png` | 198.4 | figure | — |  |
 | `figures/fig5_ceiling.pdf` | 25.0 | figure | — |  |
 | `figures/fig5_ceiling.png` | 273.5 | figure | — |  |
-| `figures/fig6_families.pdf` | 27.6 | figure | — |  |
-| `figures/fig6_families.png` | 316.7 | figure | — |  |
+| `figures/fig6_families.pdf` | 29.5 | figure | — |  |
+| `figures/fig6_families.png` | 325.5 | figure | — |  |
 | `figures/fig7_columns.pdf` | 19.3 | figure | — |  |
 | `figures/fig7_columns.png` | 263.1 | figure | — |  |
 | `figures/fig8_models.pdf` | 26.2 | figure | — |  |
@@ -607,8 +611,8 @@ Within a group the order is alphabetical.
 | `figures/fig9_memory.png` | 396.3 | figure | — |  |
 | `figures/figA1_composition.pdf` | 12.7 | figure | — |  |
 | `figures/figA1_composition.png` | 142.0 | figure | — |  |
-| `figures/fig_hook.pdf` | 27.3 | figure | — |  |
-| `figures/fig_hook.png` | 352.3 | figure | — |  |
+| `figures/fig_hook.pdf` | 28.2 | figure | — |  |
+| `figures/fig_hook.png` | 301.1 | figure | — |  |
 
 ### not placed in a section (kept by decision; see CODE_MAP.md, "What looks removable and is kept")
 

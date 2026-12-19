@@ -558,15 +558,16 @@ def fig_families():
 
 
 def fig_families_on_a():
-    """Figure 10: every family measured again on top of the 20-mer **plus family A**, which is the question figure 6 cannot answer.
+    """Figure 10: what each family is worth once genomic context is already in the model, and how much of it family A carries.
 
-    Figure 6 adds each family to the guide-derived baseline, so a family that reads flanking DNA is credited with information family A
-    already carries, and two of the three tallest bars there are largely family A read through another instrument. This runs the same
-    ablation from a baseline that already holds family A -- same folds, same 300-column selection, same three seeds, paired fold by
-    fold (`ablation_on_a_paper_folds_summary.csv`). Panel (a) draws what each family adds once context is in, with the open marker and
-    the dashed line showing where the same family sat against the plain baseline, so the collapse is visible rather than argued. Panel
-    (b) asks it of the thermodynamics family's two halves: the eight columns that read flanking DNA against the twenty-two that are
-    functions of the protospacer."""
+    Figure 6 adds each family to the guide-derived baseline and marks where it lands once family A is in; the bars there are the
+    large quantity and the marker sits inside them, so that panel shows the *fall*. This figure is the other half, and it needs
+    its own axis to show it: ranked by what survives, the order is not figure 6's. On the plain baseline the three tallest are
+    supercoiling, DNA shape and thermodynamics; once family A is in, DNA shape is eleventh of twelve and thermodynamics seventh,
+    while transcription and RNA secondary structure climb. Same folds, same 300-column selection, same three seeds, paired fold
+    by fold (`ablation_on_a_paper_folds_summary.csv`). Panel (b) is the share of each family's own gain that family A already
+    carries; the off-target family is left out of it because its own gain is not distinguishable from zero, which makes a share
+    of it meaningless rather than large."""
     _style()
     f_on_a = R / "ablation_on_a_paper_folds_summary.csv"
     if not f_on_a.exists():                       # say which command produces it rather than fail on a missing path
@@ -575,58 +576,43 @@ def fig_families_on_a():
     fam = sorted((f for f in FAMILY if f in d.index), key=lambda f: d.loc[f, "gain_on_a"])
     g = d.loc[fam, "gain_on_a"].to_numpy()
     err = [g - d.loc[fam, "gain_on_a_lo"].to_numpy(), d.loc[fam, "gain_on_a_hi"].to_numpy() - g]
-    alone = d.loc[fam, "gain_alone"].to_numpy()
-    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.95, 3.15), gridspec_kw=dict(width_ratios=[1.8, 1]))
+    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.95, 3.15), gridspec_kw=dict(width_ratios=[1.6, 1]))
     y = np.arange(len(fam))
     ax[0].barh(y, g, xerr=err, height=0.66, linewidth=0, color=[BLUE if f in TABLE3 else GREY for f in fam],
                error_kw=dict(lw=0.6, capsize=1.5, ecolor=INK2))
-    for i, f in enumerate(fam):                       # where the family sat before family A was in the model
-        if alone[i] == alone[i]:
-            c = BLUE if f in TABLE3 else GREY
-            ax[0].plot([g[i], alone[i]], [i, i], color=INK2, lw=0.6, ls=(0, (1.5, 1.5)), zorder=3)
-            ax[0].plot([alone[i]], [i], marker="o", ms=3.6, mfc=_tint(c), mec=c, mew=0.7, ls="none", zorder=4)
-        ax[0].text(max(g[i] + err[1][i], alone[i]) + 0.004, i, f"{int(d.loc[f, 'folds_positive'])}/{int(d.loc[f, 'n_folds'])}",
+    for i, f in enumerate(fam):
+        ax[0].text(g[i] + err[1][i] + 0.0007, i, f"{int(d.loc[f, 'folds_positive'])}/{int(d.loc[f, 'n_folds'])}",
                    va="center", fontsize=5.8, color=INK2)
     ax[0].axvline(0, color=INK2, lw=0.5)
     ax[0].set_yticks(y)
     ax[0].set_yticklabels([FAMILY[f] for f in fam], fontsize=6.3)
     ax[0].set_xlabel("gain in Spearman ρ over the 20-mer plus family A (95% interval)")
-    lo = min(0.0, float(np.min(g - err[0])))
-    ax[0].set_xlim(lo - 0.006, max(float(np.nanmax(alone)), float(np.max(g + err[1]))) + 0.028)
+    ax[0].set_xlim(min(0.0, float(np.min(g - err[0]))) - 0.0012, float(np.max(g + err[1])) + 0.006)
     ax[0].grid(axis="x", color=GRID, lw=0.5)
     ax[0].set_axisbelow(True)
-    from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
-    ax[0].legend(handles=[Patch(facecolor=BLUE, label="in Table 3"), Patch(facecolor=GREY, label="in the appendix"),
-                          Line2D([], [], marker="o", ms=3.6, mfc=_tint(BLUE), mec=BLUE, mew=0.7, ls="none",
-                                 label="the same family over the plain baseline")],
+    ax[0].legend(handles=[Patch(facecolor=BLUE, label="in Table 3"), Patch(facecolor=GREY, label="in the appendix")],
                  loc="lower right", fontsize=6.0, handlelength=1.3, handleheight=0.9)
-    _panel(ax[0], "a", dx=-0.42)
-    split = [("whole family", "d_mechanics"), ("flank columns only", "d_mechanics, flank columns only"),
-             ("guide columns only", "d_mechanics, guide columns only")]
-    sg = np.array([d.loc[k, "gain_on_a"] for _, k in split])
-    serr = [sg - [d.loc[k, "gain_on_a_lo"] for _, k in split], [d.loc[k, "gain_on_a_hi"] for _, k in split] - sg]
-    sa = np.array([d.loc[k, "gain_alone"] for _, k in split])
-    ys = np.arange(3)[::-1]
-    ax[1].barh(ys, sg, xerr=serr, height=0.58, linewidth=0, color=[BLUE, BLUE, GREY],
-               error_kw=dict(lw=0.6, capsize=1.5, ecolor=INK2))
-    for yi, v0, v1 in zip(ys, sg, sa):
-        if v1 == v1:
-            ax[1].plot([v0, v1], [yi, yi], color=INK2, lw=0.6, ls=(0, (1.5, 1.5)), zorder=3)
-            ax[1].plot([v1], [yi], marker="o", ms=3.6, mfc=_tint(BLUE), mec=BLUE, mew=0.7, ls="none", zorder=4)
-    ax[1].axvline(0, color=INK2, lw=0.5)
+    _panel(ax[0], "a", dx=-0.47)
+    # (b) the share family A already carries. A share needs a denominator that is really there, so a family whose own gain is
+    # inside the noise is left out rather than shown with a ratio its own interval would send anywhere.
+    REAL = 0.005
+    sh = [(f, 1 - d.loc[f, "gain_on_a"] / d.loc[f, "gain_alone"]) for f in FAMILY if f in d.index and d.loc[f, "gain_alone"] >= REAL]
+    sh.sort(key=lambda kv: kv[1])
+    ys = np.arange(len(sh))
+    ax[1].barh(ys, [100 * v for _, v in sh], height=0.66, linewidth=0,
+               color=[BLUE if f in TABLE3 else GREY for f, _ in sh])
+    ax[1].axvline(100, color=INK2, lw=0.5, ls=(0, (1.5, 1.5)))
     ax[1].set_yticks(ys)
-    ax[1].set_yticklabels([lab for lab, _ in split], fontsize=6.3)
-    ax[1].set_xlabel("gain in Spearman ρ (95% interval)")
-    ax[1].set_xlim(min(0.0, float(np.min(sg - serr[0]))) - 0.004, float(np.nanmax(sa)) * 1.15)
-    ax[1].set_ylim(-1.15, 2.5)
-    _keep = sg[1] / sa[1] if sa[1] else float("nan")
-    ax[1].text(0.98, 0.02, f"the flank columns keep {_keep * 100:.0f}% of what they\nearned before family A was in the model",
-               transform=ax[1].transAxes, ha="right", va="bottom", fontsize=6.3, color=INK2)
+    ax[1].set_yticklabels([FAMILY[f] for f, _ in sh], fontsize=6.3)
+    ax[1].set_xlabel("share of the family's own gain that family A already carries (%)")
+    ax[1].set_xlim(0, 118)
+    ax[1].set_xticks([0, 25, 50, 75, 100])
     ax[1].grid(axis="x", color=GRID, lw=0.5)
     ax[1].set_axisbelow(True)
-    ax[1].set_title("DNA thermodynamics, by the columns it reads", fontsize=6.8, pad=4)
-    _panel(ax[1], "b", dx=-0.38)
+    ax[1].set_title(f"{sum(1 for _, v in sh if v >= 0.95)} of the {len(sh)} are at least 95% carried\noff-target is omitted: its own gain is ~0",
+                    fontsize=5.8, pad=4, color=INK2)
+    _panel(ax[1], "b", dx=-0.40)
     fig.tight_layout(w_pad=1.2)
     return _save(fig, "fig10_families_on_a")
 

@@ -631,7 +631,7 @@ def main():
     print("figures: ACS geometry and completeness")
     import os
     man = pd.read_csv(OUT / "figure_manifest.csv")
-    chk("figures produced", float(len(man)), 11, 0)
+    chk("figures produced", float(len(man)), 12, 0)
     # the widest width was pinned at 7.0 while the retired set held a figure drawn to the full double-column limit; the limit itself
     # is what matters, and the line below checks it
     chk("no figure exceeds the 7.0 in limit", 0.0 if (man.width_in > 7.0 + 1e-6).any() else 1.0, 1, 0)
@@ -642,8 +642,8 @@ def main():
     _legal = ((man.width_in <= 3.33 + 1e-6) | ((man.width_in >= 4.167 - 1e-6) & (man.width_in <= 7.0 + 1e-6))).all()
     chk("every figure is a legal ACS column width (<= 3.33 single, 4.167 to 7.0 double)", 1.0 if _legal else 0.0, 1, 0)
     _fd = OUT / "figures"
-    chk("every figure has a vector PDF", float(sum((_fd / f"{n_}.pdf").exists() for n_ in man.figure)), 11, 0)
-    chk("every figure has a 600 dpi PNG", float(sum((_fd / f"{n_}.png").exists() for n_ in man.figure)), 11, 0)
+    chk("every figure has a vector PDF", float(sum((_fd / f"{n_}.pdf").exists() for n_ in man.figure)), 12, 0)
+    chk("every figure has a 600 dpi PNG", float(sum((_fd / f"{n_}.png").exists() for n_ in man.figure)), 12, 0)
 
     print("figure 2: the shift null, against a de-duplicated baseline")
     _sh = pd.read_csv(config.RESULTS / "shift_null.csv").sort_values("shift_bp")

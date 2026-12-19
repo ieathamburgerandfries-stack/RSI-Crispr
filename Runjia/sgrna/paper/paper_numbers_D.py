@@ -772,6 +772,36 @@ def run(chk):
                 and bool(apf.loc["h_offtarget", "gain_same_selection_lo"] <= 0 <= apf.loc["h_offtarget", "gain_same_selection_hi"])), "1")
     claim("[D25]   energy, folding, methylation and periodicity: folds with a positive gain (the smallest of the four, of 15)", apf.loc[["b_energy", "c_folding", "f_methylation", "j_periodicity"], "folds_positive_same_selection"].min(), "15")
     claim("[D25]   off-target: folds with a positive gain", apf.loc["h_offtarget", "folds_positive_same_selection"], "7")
+    # [D26a] The same ablation from a baseline that already holds family A (`--paper-folds-on-a`, section 145). Figure 6's bars
+    # answer "what does this family add?"; these answer "what is it worth once genomic context is in?", which is a different
+    # ranking, not a smaller version of the same one.
+    ona = pd.read_csv(OUT / "ablation_on_a_paper_folds_summary.csv").set_index("family")
+    onr = pd.read_csv(OUT / "ablation_on_a_paper_folds.csv")
+    _ref = onr[onr.arm == "20-mer + family A, 300 selected"].set_index(["seed", "fold"]).rho
+    _al = pd.read_csv(OUT / "flank_scale.csv")
+    _al = _al[_al.arm == "family A shifted 0"].set_index(["seed", "fold"]).rho
+    _ix = _ref.index.intersection(_al.index)
+    claim("[D26a] folds the reference arm was refitted on", len(_ix), "15")
+    claim("[D26a] the refitted 20-mer + family A, mean rho", _ref.loc[_ix].mean(), "0.7074")
+    claim("[D26a]   largest difference from flank_scale's aligned arm on any one fold", float((_ref.loc[_ix] - _al.loc[_ix]).abs().max()), "0.00000")
+    for fam, txt in (("d_supercoiling", "0.0238"), ("g_transcription", "0.0154"), ("e_nucleoid", "0.0125"), ("c_folding", "0.0116"),
+                     ("b_energy", "0.0092"), ("d_mechanics, flank columns only", "0.0011"), ("d_mechanics", "0.0007"),
+                     ("h_offtarget", "0.0003"), ("f_methylation", "0.0002"), ("d_mechanics, guide columns only", "0.0002"),
+                     ("i_shape", "0.0001"), ("j_periodicity", "−0.0003")):
+        claim(f"[D26a]   gain once family A is in: {fam}", ona.loc[fam, "gain_on_a"], txt)
+    claim("[D26a]   families whose gain once family A is in holds in all 15 folds", int((ona.folds_positive == 15).sum()), "5")
+    for fam, txt in (("i_shape", "0.999"), ("d_mechanics", "0.993"), ("f_methylation", "0.971"), ("d_supercoiling", "0.826"),
+                     ("g_transcription", "0.662"), ("b_energy", "0.495"), ("c_folding", "0.188")):
+        claim(f"[D26a]   share of its own gain that family A already carries: {fam}", ona.loc[fam, "shared_with_a"], txt)
+    _FAM10 = ["b_energy", "c_folding", "f_methylation", "j_periodicity", "h_offtarget", "d_mechanics", "i_shape",
+              "e_nucleoid", "g_transcription", "d_supercoiling"]
+    _o = ona.loc[_FAM10]
+    claim("[D26a] rank correlation of the ten families, alone against once family A is in", float(spearmanr(_o.gain_alone, _o.gain_on_a).statistic), "0.44")
+    _mv = (_o.gain_alone.rank(ascending=False) - _o.gain_on_a.rank(ascending=False)).abs()
+    claim("[D26a]   largest move in rank, places", _mv.max(), "7")
+    claim("[D26a]   and it is DNA shape (1 = yes)", float(_mv.idxmax() == "i_shape"), "1")
+    claim("[D26a]   of the three largest on the plain baseline, how many are still in the three largest", 
+          len({"d_supercoiling", "i_shape", "d_mechanics"} & set(_o.gain_on_a.sort_values(ascending=False).index[:3])), "1")
     claim("[D25]   share of the thermodynamics gain owed to the 8 flank columns, %", 100 * apf.loc["d_mechanics, flank columns only", "gain_same_selection"] / apf.loc["d_mechanics", "gain_same_selection"], "99")
     claim("[D25]   largest gain of the guide-derived families (energy, folding, methylation, periodicity, off-target) is below 0.02 (1 = yes)", float(apf.loc[["b_energy", "c_folding", "f_methylation", "j_periodicity", "h_offtarget"], "gain_same_selection"].max() < 0.02), "1")
     for fam, txt in (("a_flank", "0.164"), ("b_energy", "0.0187"), ("c_folding", "0.0144"), ("f_methylation", "0.0078"), ("j_periodicity", "0.0108"), ("e_nucleoid", "0.0720"), ("g_transcription", "0.0581")):
