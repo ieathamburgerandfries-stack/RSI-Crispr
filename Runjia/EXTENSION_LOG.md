@@ -5732,15 +5732,25 @@ run. All 55 cases wrote files to the fork, which reads as a fact about the modul
   does this today. Making that a guarantee rather than an observation would mean giving every case a scratch project root, or
   comparing the tracked main tree before and after each case.
 
-Reproduce: 55 of the 56 cases pass, `cohort-groups` and `vs-crisprhal-gene-assemble` among them. The 56th could not be run
-clean: `human-shape-twin`, the longest case at 89 s, failed on `INDEX.md` in one run and on `RESULTS.md` in the next, both
-documents another session was editing inside `results/` at the time -- `RESULTS.md` was written two minutes into the second
-run and stood modified in git when it ended. `human_shape` writes its own CSVs and two JSON files under data/interim, and
-cannot write either document, so the difference is provably not the case's. The header now says this module needs the tree
-to itself, as the audit does.
-Audit: not yet. The import guard is clean on both trees and `doc_refs` reports no stale reference, but a full run would have
-crossed another session's uncommitted changes to three `report_checks` modules, which is the contamination section 131
-describes; the total goes in when a clean run is possible. The last clean one was 5,291 at section 137.
+* **Auditing the clone needed a path worked around first, which is a defect of the same family.** `verify_numbers` line 339
+  reads `OUT.parents[2] / "results" / "sample_complexity.csv"`, reaching the main project's results by counting directories
+  upward from this fork's layout. `parents[2]` is `RSI09` in the real checkout and the scratch folder in a clone, so the audit
+  died there on a `FileNotFoundError` for a path in neither tree. It is the only `OUT.parents[` in the package and the fourth
+  way of naming that folder, after `config.RESULTS`, `common.MAIN_RESULTS` and `latency.py`'s hardcoded
+  `RSI-Crispr-fork/Runjia/results` (section 131). `config.RESULTS` is the one-token replacement, and it would make auditing a
+  clone work instead of needing a symlink; it is not made here, because changing `verify_numbers` needs an audit to land and
+  an audit was the thing being obtained. The clone was given a `results` symlink to the main project's folder instead, which
+  the audit only reads -- no file under it was modified during the run. `run_ext.sh` cannot launch from a clone either, since
+  it derives `RSI09_ROOT` from the same layout, so the three variables were set by hand.
+
+Reproduce: 56 of 56, on a clone of f8ad177 -- the commit that added the case -- with nothing else writing to it. `cohort-groups` and
+`vs-crisprhal-gene-assemble` pass, and so does `human-shape-twin`, which is what settles the paragraph above: in the shared
+tree it failed on `INDEX.md` in one run and on `RESULTS.md` in the next, both documents another session was editing inside
+`results/` -- `RESULTS.md` was written two minutes into the second run and stood modified in git when it ended -- and
+`human_shape` can write neither, writing only its own CSVs and two JSON files under data/interim. On a quiet tree it passes.
+The header now says this module needs the tree to itself, as the audit does.
+Audit: 5,291 checks, 0 mismatches, against f8ad177 on that clone, with all five static scans at zero. The total is
+unchanged from section 137 because nothing here adds a check.
 
 ## 139. Everything off the three-seed standard, found and sorted into two kinds (19 December)
 
