@@ -5863,3 +5863,45 @@ That is why section 138's clone needed a `results` symlink beside it.
 Audit: 5,300 checks, 0 mismatches, on a clone of 876ab2b carrying this change, with no symlink. The nine above section 138's
 5,291 come from two commits of the parallel session, not from here: this change adds no check, `verify_numbers` keeps its line
 count so `CODE_MAP.md` and `results/INDEX.md` do not move, and no `--reproduce` case runs `verify_numbers`.
+
+## 142. Every number in the paper tested against the files it comes from, and Table 4 does not reconcile (19 December)
+
+**Instruction: the claims and analyses in the paper rest on the tables, directly or indirectly -- do they all hold?** Section
+140 checked the ratios and superlatives. This is the complete test: every numeric token in both live tabs, against every stored
+result file, every pin in `sgrna/paper/` and the project's own documents.
+
+**379 numbers, and six do not resolve.** 178 in the report tab, 201 in the appendix. Four of the six are not measurements:
+`10.1145`, `2017.12` and `2939672.2939785` are DOIs, and `500,200` is the column name `w{500,2000}` read by a rule that looks
+for thousands separators. That leaves two.
+
+* **87.67, Table 4's retained percentage at 1 bp**, and with it the whole gain and retained columns. Traced below.
+* **12,222, the appendix's count of curated protospacers found once on hg38.** It is internally consistent -- 12,222 unique +
+  893 at multiple sites + 23 missing = 13,138, the human matrix's distinct guides, which is pinned elsewhere -- but the
+  breakdown is in no stored file and no module, so nothing here can confirm or refute it. Recorded, not marked: an unaudited
+  count is not a wrong one.
+
+**Table 4's \u03c1 column is right and its other two columns are not (entry 66).** `flank_reach_retention.csv` measures each offset
+against **its own baseline on the same folds** -- the column is `aligned_gain_same_folds`, and the baseline it implies is
+**0.54663**. Table 4 subtracts **0.5461**, Table 3's baseline, from a different experiment. The gains the file actually
+holds, window method, are **0.14090** at 1 bp, **0.12840** at 10, **0.10667** at 100, **0.05009** at 1 kb, 0.00008 at 10 kb,
+**0.00013** at 100 kb and **-0.00121** at 1 Mb. The gap, **0.00053**, is added to
+every row: the table reads 87.67 / 79.92 / 66.45 / 31.36 where the file gives **87.64 / 79.86 / 66.35 / 31.16**, and at the
+far end 0.34 / 0.38 / -0.46 against **0.05 / 0.08 / -0.75**, so the residue the table shows at 10 kb is **6.7 times** what was
+measured. The \u03c1 column reproduces the file to **0.00004** on every row, which is what identifies the defect as the subtraction
+rather than the measurement. The paragraph under the table survives it -- "practically none retained at 10 kb or beyond" is
+true at either figure -- and so do the four rounded percentages the Results text quotes (88, 80, 66, 31), which both baselines
+give. Pinned against the file, eleven checks.
+
+**Everything else holds, including the parts that could easily not have.** Table 1's 6,169 of 6,232 is 99.0% and its 85.6
+million values are 6,169 x 13,880. Table 2's three increments are its own rows' differences. Table 3's families are all under
+0.02 but for D and A, and "0.546 to 0.707, +0.161 across 15 of 15 folds" is exact. Table 5's plateau (150-500 nt), its 5,000 nt
+figure (+0.0423) and "two-thirds" for the two GC columns (66%) are what section 72 re-measured. Table 7's four retentions and
+four Family A gains are the paired re-measurement of section 72 to the decimal. Tables 10 to 12 were checked in section 140.
+**"Across all 15 validation folds" is literally true** -- 15 of 15 in all four comparisons.
+
+**What this says about the audit.** `paper_numbers`' docstring opens "Audit of every number in the paper (point form)", and the
+parenthesis is load-bearing: it pins the numbers the paper carried when it was point form. Table 4's cells and the Conclusion's
+ratios are prose the authors wrote after, and the pins on the reach ladder check the *text's* rounded percentages (88, 80, 66,
+31), which is why a table whose own cells disagree with the file by a constant baseline passed every audit. Both are pinned
+now; the coverage test in this section is the thing to re-run when the paper is next edited, because it is the only check that
+starts from the Doc rather than from what was already known to be in it.

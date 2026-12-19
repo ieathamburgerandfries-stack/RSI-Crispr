@@ -22,8 +22,8 @@ and name the entry of Part 2 they belong to.
 
 `PAPER_EDITS.md` lists only what is still outstanding, so most labels here no longer have an entry beside them: an entry leaves that file
 once its sentence has been corrected, and its checks stay here so the figures it rested on remain audited. The labels that still back an open
-entry are `[1]`, `[19]`, `[26]`, `[27]`, `[28]` and `[65]`. Eight entries are open, carrying nine ♄ -- seven in the report tab and two in the
-appendix -- and no 🜸 at all, recounted from a full read of the Doc on 19 December, after the authors rewrote all five written-from-here passages that day,
+entry are `[1]`, `[19]`, `[26]`, `[27]`, `[28]` and `[66]`. Eight entries are open, carrying nine ♄ -- seven in the report tab and two in the
+appendix -- and no 🜸 at all, recounted from a full read of the Doc on 19 December after entry 65 was corrected and its mark replaced by Table 4's, after the authors rewrote all five written-from-here passages that day,
 after Table 9's first row was marked, and after the seven marks on the new reference entries were taken off again;
 the one without a label of its own is 11, whose figures are the kingdom-transfer ones pinned under `[16]` and, since 15 December, `[27]`. Every other label pins a figure whose sentence is now right, which is a reason to keep checking it, not to
 stop. Entry 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A` rather than here, and entry 29's by `report_checks_R6`,
@@ -745,20 +745,38 @@ def run(chk) -> None:
         (float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)])) / _mo22, 15.3, 1)
 
     # ------------------------------------------------------------------------------------------------------------------------------
+    # [66] Table 4. Its rho column is the reach run's own, and reproduces; its gain and retained columns subtract Table 3's
+    # baseline (0.5461) instead of the reach run's (0.54663, the basis of the file's `aligned_gain_same_folds`), so every gain
+    # is 0.00053 high and the four near-zero rows are several times what was measured. Pinned against the file, not the table.
+    _r66 = pd.read_csv(OUT / "flank_reach_retention.csv")
+    _w66 = _r66[_r66.method == "window"].set_index("offset_bp")
+    _b66 = 0.7074 - float(_w66["aligned_gain_same_folds"].iloc[0])
+    chk(P + "[66] the baseline the reach run measures against", _b66, 0.54663, 5)
+    chk(P + "[66]   Table 4 subtracts Table 3's instead, and the gap is added to every row", _b66 - 0.5461, 0.00053, 5)
+    for _off, _table_pct in ((1, 87.67), (10, 79.92), (100, 66.45), (1000, 31.36), (10000, 0.34), (100000, 0.38), (1000000, -0.46)):
+        chk(P + f"[66] retained at {_off:,} bp: the table prints {_table_pct}, the file gives",
+            100 * float(_w66.loc[_off, "retention"]),
+            {1: 87.64, 10: 79.86, 100: 66.35, 1000: 31.16, 10000: 0.05, 100000: 0.08, 1000000: -0.75}[_off], 2)
+    chk(P + "[66] the residue at 10 kb is this many times the measured one", 0.34 / (100 * float(_w66.loc[10000, "retention"])), 6.7, 1)
+    _rho66 = {1: 0.6875, 10: 0.6750, 100: 0.6533, 1000: 0.5967, 10000: 0.5467, 100000: 0.5468, 1000000: 0.5454}
+    chk(P + "[66] but Table 4's rho column is the file's, to within",
+        max(abs(_rho66[o] - (_b66 + float(_w66.loc[o, "gain"]))) for o in _rho66), 0.00004, 5)
+
+    # ------------------------------------------------------------------------------------------------------------------------------
     # [65] The Conclusion's efficiency sentence, which was pinned nowhere until 19 December: the storage percentage below was
     # checked against Draft 2's copy of it, but neither ratio was, and the fitting one has been wrong since Table 12's cell for
     # the untuned model moved from 12.8 s to 12.9. All three are pinned here against the live sentence, not against a draft.
     _f65 = pd.read_csv(OUT / "cost_repeats_fit.csv")
     _fd65, _fh65 = _f65[_f65.model == "FACER default"].wall_seconds, _f65[_f65.model == "crisprHAL 2"].wall_seconds
-    chk(P + "[65] fitting: the sentence says 81x, the ratio of medians is", float(_fh65.median() / _fd65.median()), 80.2, 1)
+    chk(P + "[65] fitting: the sentence said 81x until 19 December and says 80x now; the ratio of medians is", float(_fh65.median() / _fd65.median()), 80.2, 1)
     chk(P + "[65]   the ratio of means", float(_fh65.mean() / _fd65.mean()), 80.1, 1)
     chk(P + "[65]   and Table 12's own printed cells, 1037.3 / 12.9", 1037.3 / 12.9, 80.4, 1)
-    chk(P + "[65]   81 would need the untuned fit at this, and the median is 12.93", float(_fh65.median() / 81), 12.81, 2)
+    chk(P + "[65]   81 would have needed the untuned fit at this, and the median is 12.93", float(_fh65.median() / 81), 12.81, 2)
     chk(P + "[65]   the untuned model's ten repeats, median", float(_fd65.median()), 12.93, 2)
     chk(P + "[65]   and their mean, so no statistic of the file gives 12.8", float(_fd65.mean()), 12.90, 2)
     _e65h = pd.read_csv(OUT / "e2e_crisprhal.csv").set_index("batch").ms_per_guide
     _e65f = pd.read_csv(OUT / "e2e_facer.csv").query("model == 'original champion'").set_index("batch").ms_per_guide
-    chk(P + "[65] inference: the sentence says 19x, end to end at a batch of 100", float(_e65h[100] / _e65f[100]), 19.0, 1)
+    chk(P + "[65] inference: the sentence says 19x, end to end at a batch of 100 (unchanged)", float(_e65h[100] / _e65f[100]), 19.0, 1)
     _i65 = pd.read_csv(OUT / "cost_repeats_inference.csv").groupby(["model", "batch"]).ms_per_guide.median()
     chk(P + "[65]   and the repeats file, which prints as 19 too", float(_i65[("crisprHAL 2", 100)] / _i65[("FACER default", 100)]), 18.8, 1)
     _s65 = pd.read_csv(OUT / "model_size.csv").set_index("model").bytes_file

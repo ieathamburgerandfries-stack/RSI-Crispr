@@ -16,9 +16,10 @@ inherits it, and it is an entry below until it has been. **On 15 December the au
 what this file lists now is marks alone.
 
 The Doc carries **nine ♄ and no 🜸**, recounted from a full read on 19 December (report tab 36,612 characters, appendix
-34,856). Seven ♄ are in the report tab -- Table 9's first row, Table 12's first row and its BoostMEC row, the two sentences under
-that table, the Discussion's cross-kingdom sentence and the Conclusion's efficiency sentence (entry 65, added 19 December) -- and
-two in the appendix, on its first line and on Appendix G's file list. The teammate had edited the report tab between the two
+34,856). Seven ♄ are in the report tab -- Table 4's caption, Table 9's first row, Table 12's first row and its BoostMEC row, the two
+sentences under that table, and the Discussion's cross-kingdom sentence -- and two in the appendix, on its first line and on
+Appendix G's file list. Entry 65 was opened and closed on 19 December: the authors corrected "81 times" to "80 times", so its
+mark came off and Table 4's took its place in the same count. The teammate had edited the report tab between the two
 reads, from 36,353 characters to 36,610, which is why the counts here are not the previous ones plus a marker. The
 seven 🜸 that marked the reference entries came off on 15 December, on instruction: a single word written into a list the authors
 made does not need one. The teammate edits the Doc between sessions, so re-read both tabs before relying on an entry: one whose
@@ -252,31 +253,38 @@ than widening it.
 **Suggested:** one clause in the caption naming the instrument for the new column and saying featurisation is outside it. The
 wording is the authors'.
 
-### Entry 65 -- the Conclusion says 81x faster fitting, and the data says 80x (one ♄)
+### Entry 66 -- Table 4's gain and retention columns subtract the wrong baseline (one ♄)
 
-**Marked:** the Discussion's closing efficiency sentence, "Despite extended genomic input, untuned FACER achieved 81 times
-faster model fitting and 19 times faster end-to-end inference than crisprHAL 2 under the tested CPU conditions, while requiring
-approximately 93% less model storage."
+**Marked:** Table 4, "Predictive gain retained at increasing genomic offsets". Its ρ column is right; the other two are not.
 
-**Two of its three figures are right, and the first one is not.**
+**What the file says.** `flank_reach_retention.csv` measures the flank cut from the genome at each offset, three seeds and 15
+folds, and reports each gain against **its own baseline on the same folds** -- the column is called `aligned_gain_same_folds`
+and the baseline it implies is **0.54663**. Table 4 subtracts **0.5461**, the baseline of Table 3, which is a different
+experiment. The gap is **0.00053**, and it is added to every row.
 
-| the sentence | what the files give |
-|---|---|
-| 81x faster model fitting | **80.2x** as a ratio of medians, **80.1x** as a ratio of means, **80.4x** from Table 12's own printed cells (1037.3 / 12.9) |
-| 19x faster end-to-end inference | **19.0x** (`e2e_crisprhal.csv` 1.3648 ms over `e2e_facer.csv` 0.0718 at a batch of 100); 18.8x from `cost_repeats_inference.csv` -- both print as 19 |
-| approximately 93% less model storage | **92.92%** (682,427 bytes against 9,633,304) |
+<!-- quoted:begin -->
+| offset | ρ (table) | Δ (table) | Δ (file) | retained % (table) | retained % (file) |
+|---|---|---|---|---|---|
+| 1 bp | 0.6875 | +0.1414 | +0.14090 | 87.67 | **87.64** |
+| 10 bp | 0.6750 | +0.1289 | +0.12840 | 79.92 | **79.86** |
+| 100 bp | 0.6533 | +0.1071 | +0.10667 | 66.45 | **66.35** |
+| 1 kb | 0.5967 | +0.0506 | +0.05009 | 31.36 | **31.16** |
+| 10 kb | 0.5467 | +0.0006 | +0.00008 | 0.34 | **0.05** |
+| 100 kb | 0.5468 | +0.0006 | +0.00013 | 0.38 | **0.08** |
+| 1 Mb | 0.5454 | -0.0007 | -0.00121 | -0.46 | **-0.75** |
+<!-- quoted:end -->
 
-**Why 81 cannot be recovered.** It needs the untuned model's fit at **12.81 s**, and no statistic of `cost_repeats_fit.csv`
-gives that: ten repeats run 12.33 to 13.34 s, median **12.93**, mean **12.90**. Table 12 prints 12.9. An earlier draft of the
-table printed 12.8, which is where 81 comes from (1037.3 / 12.8 = 81.0), and the cell was corrected without the sentence
-following it. The claim is a tenth of a second out, not a measurement error -- which is why it survived every reading until the
-cell it was derived from moved.
+**The ρ column reproduces the file exactly** (every row to within 0.00004 of baseline + gain), which is what identifies the
+defect as the subtraction rather than the measurement.
 
-**Suggested:** replace "81 times" with "80 times". It is one digit in a sentence a person wrote; everything else in it stands.
+**What it costs.** Nothing in the paragraph under the table: "practically none retained at 10 kb or beyond" is true at 0.34%
+and at 0.05%. It costs the four near-zero rows their size -- the table makes the residue at 10 kb **seven times** what was
+measured -- and it means the table does not reconcile with the file a reader is pointed at. The four rounded percentages the
+Results text quotes (88, 80, 66, 31) are unaffected: both baselines give them.
 
-**Why nothing caught it.** The sentence was pinned nowhere. `paper_marks.py` pins the storage percentage against Draft 2's
-Conclusion (92.92) but neither ratio, and no module read the fitting ratio at all. All three figures are pinned now, under this
-entry, so the sentence cannot drift again from either side.
+**Suggested:** recompute the Δ and retained columns from `flank_reach_retention.csv` (the numbers above), or state in the
+caption that the gains are measured against Table 3's baseline rather than the reach run's own. The second keeps every
+printed cell and is one clause; the first makes the table reproduce.
 
 ## Table 9 -- the Family A rows now carry intervals
 
