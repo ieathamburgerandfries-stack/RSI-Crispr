@@ -238,6 +238,41 @@ than widening it.
 **Suggested:** one clause in the caption naming the instrument for the new column and saying featurisation is outside it. The
 wording is the authors'.
 
+### Entry 30 -- the untuned model is gone from the table but still in four sentences (four ♄)
+
+The comparison table's `Untuned FACER | 0.7074 ± 0.0088` row was deleted on 20 December on instruction: the paper presents the
+published model and the variance pre-filter, and an intermediate configuration that loses to the one that ships is not a result
+a reader needs. Four sentences still rest on the row that is gone, and each is marked.
+
+<!-- quoted:begin -->
+> Both the default and tuned FACER outperformed crisprHAL 2 and BoostMEC across all 15 validation folds (ρ 0.7074 ± 0.0088 and
+> 0.7236 ± 0.0079 against crisprHAL 2's 0.6933 ± 0.0114 …)
+>
+> On genes withheld from hyperparameter selection, tuning improved Spearman's ρ from 0.7073 to 0.7215.
+>
+> Despite extended genomic input, untuned FACER achieved 80 times faster model fitting and 19 times faster end-to-end inference
+> than crisprHAL 2 under the tested CPU conditions …
+>
+> The tuned configuration of FACER allowed for even greater predictive performance at the expense of additional computational
+> costs, allowing for users to balance performance and resource availability.
+<!-- quoted:end -->
+
+**The first names a model the table no longer lists.** The claim it makes is true of the model that remains: FACER reads
+**0.7236** against crisprHAL 2's **0.6933** and is ahead on all 15 folds.
+
+**The second is a statement about the tuning step, and both its numbers are the before and after of it.** It is marked rather
+than cut because the tuning gain is a real result (0.7073 to **0.7215** on genes withheld from selection); what is for the
+authors to decide is whether a paper that presents one model still wants to name where it started.
+
+**The third quotes the untuned model's cost ratios, and both figures move.** Fitting is **41×** for the published model, not 80×,
+and end-to-end scoring is **13× to 21×** over 10,000 to 1 guides, not 19×. Nothing about the direction changes; the numbers do,
+because they were the 400-tree model's.
+
+**The fourth frames the tuned model as an increment over the untuned one** -- "even greater", "at the expense of additional
+computational costs" -- and that comparison no longer has its other half in the paper.
+
+**Suggested:** restate the four for one model. The wording is the authors'.
+
 ## Table 9 -- the Family A rows now carry intervals
 
 Closed on 15 December. The teammate published `family_a_kingdom_transfer_bootstrap_ci.csv`, a percentile bootstrap of 2,000

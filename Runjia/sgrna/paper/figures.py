@@ -14,7 +14,7 @@ history holds them; `EXTENSION_LOG.md` sections 83 to 85 say what each was).
                       controls that moved up from the appendix on 18 December 2026 in place of the uncontrolled GC sweep
   fig2_signal         the step at the AT-rich end, which the text states as two numbers and no table carries, and the same dependence
                       split by the base at guide position 20
-  fig3_accuracy_cost  what Tables 10 and 11 say together: accuracy against the cost of one prediction, and the size on disk
+  fig3_accuracy_cost  what Tables 10 and 11 say together: accuracy against the cost of one prediction, and the count of numbers each fit produces
   fig4_labels         how many labelled guides each model needs -- in the project's results, in the paper nowhere
   fig5_ceiling        what the screen's own replicate agreement allows any model to reach. This is a claim the paper does not yet
                       make. It carried the models itself until 16 December 2026, when fig8_models took them (section 124)

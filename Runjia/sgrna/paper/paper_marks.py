@@ -22,8 +22,10 @@ and name the entry of Part 2 they belong to.
 
 `PAPER_EDITS.md` lists only what is still outstanding, so most labels here no longer have an entry beside them: an entry leaves that file
 once its sentence has been corrected, and its checks stay here so the figures it rested on remain audited. The labels that still back an open
-entry are `[19]`, `[26]`, `[27]` and `[28]`. Six entries are open, carrying six ♄ -- four in the report tab and two in the
-appendix -- and three 🜸, all three placed by the authors on 19 December and none by this side, recounted from a full read of the Doc that day, after the authors rewrote all five written-from-here passages that day,
+entry are `[19]`, `[26]`, `[27]`, `[28]` and `[30]`. Seven entries are open, carrying ten ♄ -- eight in the report tab and two
+in the appendix -- and ten 🜸: three in the report tab, placed by the authors on 19 December, and seven in the appendix, five of
+them the authors' and two heading the figure list written from this side on 20 December (section 146). Counted from a full read
+of the Doc on 20 December, after the authors rewrote all five written-from-here passages on 19 December,
 after Table 9's first row was marked, and after the seven marks on the new reference entries were taken off again;
 the one without a label of its own is 11, whose figures are the kingdom-transfer ones pinned under `[16]` and, since 15 December, `[27]`. Every other label pins a figure whose sentence is now right, which is a reason to keep checking it, not to
 stop. Entry 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A` rather than here, and entry 29's by `report_checks_R6`,

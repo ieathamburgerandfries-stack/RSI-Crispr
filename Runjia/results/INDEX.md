@@ -22,7 +22,7 @@ Within a group the order is alphabetical.
 * All files are distinct: no two have identical bytes. (Files that teammates added to the shared repository, `folds_h6_*`, `folds_hstrand_*` and
   `folds_hdisc_*`, are not this project's and are not indexed.)
 
-**510 files** in 23 groups, 121 audited, 266 cited, 99 receipt, 23 figure, 1 document.
+**512 files** in 23 groups, 121 audited, 266 cited, 99 receipt, 25 figure, 1 document.
 
 | group | files | KB | audited | cited | receipts |
 |---|---:|---:|---:|---:|---:|
@@ -37,7 +37,7 @@ Within a group the order is alphabetical.
 | [Part 4 — The freeze, and what remains](#part-4--the-freeze-and-what-remains) | 9 | 31 | 4 | 5 |  |
 | [Part 5 — Where this sits in the field](#part-5--where-this-sits-in-the-field) | 90 | 914 | 26 | 58 | 6 |
 | [Appendix A — Controls and nulls](#appendix-a--controls-and-nulls) | 15 | 31 | 1 | 13 | 1 |
-| [Appendix B — The methods and controls behind the findings](#appendix-b--the-methods-and-controls-behind-the-findings) | 74 | 948 | 9 | 57 | 8 |
+| [Appendix B — The methods and controls behind the findings](#appendix-b--the-methods-and-controls-behind-the-findings) | 74 | 952 | 9 | 57 | 8 |
 | [Appendix B2 — Why the imported families failed, and why that is not a screen](#appendix-b2--why-the-imported-families-failed-and-why-that-is-not-a-screen) | 1 | 38 |  | 1 |  |
 | [Appendix B2a — Curation: what it is, and why family A doubled between cohorts](#appendix-b2a--curation-what-it-is-and-why-family-a-doubled-between-cohorts) | 1 | 0 |  | 1 |  |
 | [Appendix B3 — The family ablations on the curated cohort, and what they…](#appendix-b3--the-family-ablations-on-the-curated-cohort-and-what-they-measure) | 6 | 6 |  | 6 |  |
@@ -46,7 +46,7 @@ Within a group the order is alphabetical.
 | [Appendix C0 — Reproducibility: versions, seeds and protocol](#appendix-c0--reproducibility-versions-seeds-and-protocol) | 5 | 24 |  | 5 |  |
 | [interpretability readings](#interpretability-readings-hal_-made-in-the-tensorflow-environment-facer_-here-both-read-back-by-interpretvs_crisprhal_interpretpy) | 35 | 6,316 | 1 |  | 34 |
 | [documents](#documents) | 1 | 49 |  |  |  |
-| [figures](#figures) | 23 | 3,199 |  |  |  |
+| [figures](#figures) | 25 | 3,663 |  |  |  |
 | [not placed in a section](#not-placed-in-a-section-kept-by-decision-see-code_mapmd-what-looks-removable-and-is-kept) | 40 | 2,518 | 4 | 13 | 23 |
 | [re-derived result files](#re-derived-result-files-kept-as-evidence-they-can-be-rebuilt) | 12 | 6 |  | 12 |  |
 
@@ -446,7 +446,7 @@ Within a group the order is alphabetical.
 | `reference_genome_versions.csv` | 0.3 | cited | `paper/paper_numbers_D` | accession_version, length_bp, status, replaced_by, record_updated, looked_up, source |
 | `replicate_weight.csv` | 0.6 | cited | `cohorts/replicate_weight`, `paper/report_checks_R5`, `paper/report_checks_R7` | arm, n_fits, spearman, spearman_sd, train_rows, weight_ratio |
 | `replicate_weight_raw.csv` | 0.3 | cited | `cohorts/replicate_weight`, `paper/report_checks_R5`, `paper/report_checks_R7` | arm, label, n_fits, spearman, spearman_sd |
-| `rodentium_tuned_transfer.csv` | 6.2 | cited | `compare/family_a_by_organism`, `compare/rodentium_tuned` | source, target, arm, model, seed, n_train, n_test … |
+| `rodentium_tuned_transfer.csv` | 9.3 | cited | `compare/family_a_by_organism`, `compare/rodentium_tuned` | source, target, arm, model, seed, n_train, n_test … |
 | `search_plateau.csv` | 1.6 | cited | `tuning/mix_ecoli`, `paper/report_checks_R7` | family, n_draws_scored, n, expected_best, gain_from_half, observed_best, n_within_0p001 |
 | `selector_audit.csv` | 0.2 | cited | `controls/selector_audit`, `paper/report_checks_R7` | metric, n_selected, binary_cols, binary_share, a_flank_cols, dense_cols, spearman … |
 | `selector_audit_ranks.csv` | 244.7 | cited | `controls/selector_audit` | column, family, binary, gain, shap |
@@ -590,6 +590,8 @@ Within a group the order is alphabetical.
 | file | KB | role | written by | columns |
 |---|---:|---|---|---|
 | `figure_manifest.csv` | 0.3 | figure | — | figure, width_in, height_in |
+| `figures/fig10_screens.pdf` | 33.0 | figure | — |  |
+| `figures/fig10_screens.png` | 431.2 | figure | — |  |
 | `figures/fig1_reach.pdf` | 32.4 | figure | — |  |
 | `figures/fig1_reach.png` | 359.3 | figure | — |  |
 | `figures/fig2_signal.pdf` | 25.2 | figure | — |  |
