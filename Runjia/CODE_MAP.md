@@ -189,7 +189,7 @@ tool reads the last mirrored fork commit from that clone's own history, so a fre
 
 * **Importance is SHAP, not split gain.** `interpret/importance.shap_importance` is what `interpret/importance.py` and `harness/evaluate.py` call; both accept `--importance native` for the historical gain figures. Across seven model families gain-based
   rankings agree at rho 0.05 per column against 0.50 for SHAP, and gain credits a column for being binary. No gain plot belongs in a paper from here.
-* **`config.SELECTOR`** picks the model that ranks columns before the champion is fitted. The default `"xgboost"` is the frozen baseline's choice; `"lightgbm"` is 3x faster and ranks as well, but moves the anchor from R² 0.2937 / rho 0.5278 to
+* **`config.SELECTOR`** picks the model that ranks columns before the champion is fitted. The default `"xgboost"` is the unsearched configuration's choice; `"lightgbm"` is 3x faster and ranks as well, but moves the anchor from R² 0.2937 / rho 0.5278 to
   0.2897 / 0.5251. Exploratory sweeps only.
 * **Two configurations, two libraries.** The 13,880-row anchor uses XGBoost as predictor, which reproduces Noshay et al.'s figure. The curated head-to-head modules default to LightGBM as predictor (`--model lightgbm`) with XGBoost still
   selecting, and the main hyperparameter search in `tuning/` ran on LightGBM. They agree within 0.001 wherever both were run, but a number from one is not a number from the other.
