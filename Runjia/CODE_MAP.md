@@ -255,7 +255,7 @@ point the paper does not carry could be deleted on 9 December and no module coul
 
 <!-- generated:begin -->
 
-**128 modules, 49,220 lines** of Python in 12 folders (not counting the `__init__.py` markers).
+**129 modules, 49,349 lines** of Python in 12 folders (not counting the `__init__.py` markers).
 
 #### By the report section each module supports
 
@@ -263,7 +263,7 @@ point the paper does not carry could be deleted on 9 December and no module coul
 |---|---|---:|---:|---:|---|
 | Finding 1 | The published representation is a re-encoding of the guide, and holds about twenty variables | 4 | 2,024 | 37 | build, controls, interpret, paper |
 | Finding 2 | The DNA around the cut site predicts cutting — the one large effect, and it is local and compositional | 4 | 2,027 | 41 | controls, harness, interpret, paper |
-| Finding 3 | The effect belongs to the DNA, and transfers | 5 | 1,780 | 38 | build, compare, controls, paper |
+| Finding 3 | The effect belongs to the DNA, and transfers | 4 | 1,678 | 33 | build, compare, controls, paper |
 | Finding 4 | The model is out of *material*, and the tuning gain is evidence for it | 2 | 856 | 23 | cohorts, tuning |
 | Finding 5 | On a redundant matrix, per-column importance is unstable across fits, but SHAP at block level and edit tests are faithful; FACER is interpretable, more faithful than crisprHAL 2, and ties or splits with it on stability, truth and compressibility depending on the reading used | 7 | 4,441 | 66 | cohorts, interpret, paper |
 | Finding 7 | What the signal is made of: GC over a few hundred bases, a seed region that inverts between kingdoms, and the two coupled | 3 | 1,545 | 37 | compare, interpret, paper |
@@ -271,12 +271,12 @@ point the paper does not carry could be deleted on 9 December and no module coul
 | Part 4 | The freeze, and what remains | 2 | 885 | 9 | compare, controls |
 | Part 5 | Where this sits in the field | 30 | 10,360 | 134 | build, cohorts, compare, controls, cost, design, harness, interpret, paper, tuning |
 | Appendix A | Controls and nulls | 4 | 1,159 | 54 | harness, paper |
-| Appendix B | The methods and controls behind the findings | 20 | 9,227 | 201 | cohorts, compare, controls, harness, interpret, paper, tuning |
+| Appendix B | The methods and controls behind the findings | 22 | 9,514 | 203 | cohorts, compare, controls, harness, interpret, paper, tuning |
 | Appendix B3 | The family ablations on the curated cohort, and what they measure | 13 | 3,092 | 13 | cohorts, features, paper |
 | Appendix B4 | The flank's shape and 3D structure add nothing that its composition does not already hold | 6 | 1,889 | 10 | build, cohorts, compare, features |
 | Appendix B5 | A boundary experiment, demoted: the dCas9 / CRISPRi screens | 4 | 2,218 | 57 | compare, paper |
 | Appendix C0 | Reproducibility: versions, seeds and protocol | 2 | 777 | 7 | (top), interpret |
-| tooling | the audit, the figures, the guards and this map | 7 | 3,787 | 0 | paper |
+| tooling | the audit, the figures, the guards and this map | 7 | 3,731 | 0 | paper |
 | library | shared code the experiments are built on | 8 | 1,405 | 1 | (top), build |
 | — | no section of the report points at it | 6 | 1,448 | 9 | compare, controls, design, paper |
 
@@ -418,7 +418,7 @@ What the model uses and what the signal is made of: importance, attribution, red
 | `tuned_settings` | 231 | The tuned settings show a mostly additive signal: single-split stumps reach held-out rho 0.6905 against 0.7210 for shallow trees, and deeper trees do no better. | Part 5 | `interpret_data_scaling.csv`, `interpret_depth.csv` +4 |
 | `vs_crisprhal_interpret` | 627 | FACER is more faithful than crisprHAL 2 (sensitivity-n +0.081 to +0.111) but ties or splits on stability, truth and compressibility, so it is not shown to be more interpretable. | Finding 5 | `facer_compact_sensitivity_n.csv`, `facer_flank_edits.csv` +14 |
 
-### `sgrna/compare/`  —  19 modules, 8,102 lines
+### `sgrna/compare/`  —  20 modules, 8,287 lines
 
 Every comparison with something else (Part 5 of the report): crisprHAL 2, the inherited baseline, other organisms and the human matrix, and other assays (the dCas9 boundary experiment of Appendix B5).
 
@@ -429,7 +429,7 @@ Every comparison with something else (Part 5 of the report): crisprHAL 2, the in
 | `crispri_screens` | 328 | Three CRISPRi screens instead of one, and what that buys beyond accuracy. | Appendix B5 | `crispri_screen_agreement.csv`, `crispri_screen_family_a.csv` +1 |
 | `cui_screen` | 841 | Family A adds nothing on Cui's dCas9 CRISPRi screen (−0.0093, whole genes held out) against +0.1563 on a cutting screen, although the screens differ in assay, library and laboratory. | Appendix B5 | `cui_essential_marginals.csv`, `cui_essential_position.csv` +5 |
 | `eukaryote_rules` | 396 | Eukaryotes share guide rules (corrected correlation +0.59 between human tables) that are unrelated to E. coli's: G at position 20 helps in every eukaryotic table and hurts in E. coli. | Finding 7 | `eukaryote_contrast_g_minus_t.csv`, `eukaryote_flank_step.csv` +6 |
-| `family_a_by_organism` | 102 | Family A raises held-out rho in every organism it was built for: +0.161 in E. coli, +0.104 for eSpCas9, +0.059 in C. rodentium and +0.023 in human, positive in every fold. | Finding 3 | `ablation_paper_folds.csv`, `family_a_by_organism.csv` +5 |
+| `family_a_by_organism` | 111 | Family A raises held-out rho in every organism it was built for: +0.161 in E. coli, +0.104 for eSpCas9, +0.059 in C. rodentium and +0.023 in human, positive in every fold. | Appendix B | `ablation_paper_folds.csv`, `family_a_by_organism.csv` +6 |
 | `gene_grouped3` | 133 | The gene-grouped head-to-head with crisprHAL 2 on the project's standard protocol: three seeds, 15 folds. | — | `crisprhal_gene_grouped_3seeds.csv`, `gene_grouped_facer.csv` +1 |
 | `headtohead` | 222 | The like-for-like comparison against crisprHAL 2. | Part 5 | `headtohead.csv` |
 | `human_baseline` | 392 | The human boosting baseline (rho 0.5076 against the harness's 0.4036) is a memorisation artefact: with repeat measurements of a guide kept in one fold it falls to 0.2515 … | Appendix B | `human_additivity.csv`, `human_additivity_twin.csv` +7 |
@@ -438,6 +438,7 @@ Every comparison with something else (Part 5 of the report): crisprHAL 2, the in
 | `lit_followups` | 226 | Two ideas taken from the published predictors and tested on our cohort (Part 5 of the report). | Part 5 | `lit_binary.csv`, `lit_merf.csv` +2 |
 | `noshay_replicate` | 201 | Run Noshay et al.'s own iterative random forest, the program their paper names, on their published matrix, as their driver runs it. | Part 5 | `noshay_original.csv` |
 | `panel` | 468 | Beyond rank correlation: the other things a guide-efficiency model is judged on, for FACER and crisprHAL 2 (FACER's lead is not a Spearman artefact, and the top of the ranking is where it is smallest). | Part 4 | `blend_with_hal.csv`, `metric_panel.csv` +3 |
+| `rodentium_tuned` | 176 | Do the three tuned GBDT configurations transfer to another organism as well as an untuned one? | Appendix B | `rodentium_tuned_transfer.csv`, `tune_configs.json` |
 | `sample_complexity` | 337 | crisprHAL 2 needs 1.7 to 2.5 times as many labelled guides as FACER to reach the same accuracy, at every accuracy level that both models reach. | Part 5 | `data_efficiency.csv`, `sample_complexity.csv` +1 |
 | `strand` | 503 | With the strand call given to every family, flank family A adds only +0.007 on the dCas9 screen, but inside the coding strand its gain is not only gene ranking (+0.102 within genes on Cui's screen). | Appendix B5 | `cut_within_gene.csv`, `strand_families.csv` +8 |
 | `topend` | 106 | No objective aimed at the top of the ranking beat plain squared error on top-decile precision (0.291 for squared error, at most 0.289 for the others), and the rank objectives lose Spearman. | Part 5 | `topend_confirm.csv`, `tune_configs.json` |
@@ -468,7 +469,7 @@ The tool the project is for: give it a genome and a cut site and it returns the 
 | `family_a_table` | 332 | Family A for any genome: a FASTA file in, the 348 flank columns of every NGG guide out -- or, with `--columns all`, every one of the 6,517 columns the model is fitted on. | — | — |
 | `train_model` | 103 | Fit the two shipped FACER models on all 33,567 curated guides and save them with everything needed to score a new guide. | Part 5 | `tune_configs.json` |
 
-### `sgrna/paper/`  —  25 modules, 11,135 lines
+### `sgrna/paper/`  —  25 modules, 11,079 lines
 
 The tooling the paper rests on: the audit, the figures, the import and reference guards, and the code map.
 
@@ -476,7 +477,7 @@ The tooling the paper rests on: the audit, the figures, the import and reference
 |---|---:|---|---|---|
 | `code_map` | 483 | Generate the per-module tables of CODE_MAP.md from the code itself, so the map cannot drift from the files. | tooling | — |
 | `doc_refs` | 193 | Every module, path and Colab script that a document or a docstring names still exists. | tooling | — |
-| `figures` | 963 | The paper's figures, every one drawn from a stored result file. | tooling | — |
+| `figures` | 907 | The paper's figures, every one drawn from a stored result file. | tooling | — |
 | `hooks` | 104 | The audit's whole coupling to experiment code, in one table: every module, function or constant of `sgrna/` that a check imports to recompute a number. | tooling | — |
 | `import_check` | 377 | Every module in the package imports, and importing it writes nothing. | tooling | — |
 | `paper_marks` | 798 | Audit of `PAPER_EDITS.md`: every number that file states about a marked (♄) or written-in (🜸) sentence of the paper, recomputed from the stored file it came from. | Appendix B | `ablation_main.csv`, `ablation_paper_folds_summary.csv` +44 |

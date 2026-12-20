@@ -6087,7 +6087,7 @@ gains below comparable to figure 6's.
 
 **It is a different ranking, not a smaller version of the same one.** Over the ten families the rank correlation between the two
 readings is **0.44**. Two of the three largest change: supercoiling stays, and DNA shape and thermodynamics are replaced by
-transcription and nucleoid organisation. **DNA shape moves seven places**, from second to eleventh of twelve -- 99.9% of what it
+transcription and nucleoid organisation. **DNA shape moves seven places**, from second of the ten families to ninth -- 99.9% of what it
 earned alone is already in family A, which is what section 72 suspected of it and never measured on these folds. The families
 that *rise* are the ones that read something family A cannot: RNA secondary structure, which is about how the guide RNA folds
 rather than the DNA neighbourhood, keeps 81% of its own gain and climbs from seventh to fourth.
@@ -6102,10 +6102,25 @@ is in, 1% -- the clean form of the claim that the thermodynamics family is genom
 comes out at 2.09 and means nothing; the column is left in the file and the family is left out of the figure's share panel,
 which is stated on the panel rather than silently done.
 
-**Figures.** The ranking reshuffles, so the separate plot earns its place rather than being folded into figure 6's markers:
-**fig6_families** keeps the dumbbell -- bars for what a family adds alone, a marker for where it lands once family A is in,
-which reads as the *fall* -- and **fig10_families_on_a** gives the surviving gains their own axis, because on figure 6's scale
-the whole of this result is 2% of the width. Its panel (b) is the share family A already carries.
+**Figures.** The ranking reshuffles, so the result needs its own panel rather than only a marker on figure 6's bars --
+**fig6_families** now carries both halves. Panel (a) is unchanged in kind: what each family adds to the guide-derived baseline,
+with a marker where that family lands once family A is in, which reads as the *fall*. Panel (b) is those landing places at their
+own scale, which they need -- on panel (a)'s axis the whole of panel (b) is 2% of the width -- and in their own order, which is
+the point: ranked by what survives, the order is not panel (a)'s. Family A has no bar in panel (b), since it is that panel's
+baseline, and the panel says so on its face.
+
+This replaced panel (b)'s previous occupant, the thermodynamics family split into the columns it reads. That split is the same
+claim this measurement now makes for every family at once -- family D keeps +0.0007 of its +0.0972 once family A is in, against
+the split's 99% of the gain sitting in the eight flank columns -- so drawing both spent a panel on the narrow version of a
+general result. The split itself is not lost: it is pinned in `paper_numbers.py` and as `[D25]`, and it stays in
+`ablation_on_a_paper_folds.csv` as its own two arms, so the number remains audited whether or not it is drawn.
+
+A separate figure for this was drawn first (`fig10_families_on_a`, 19 December) and is gone again the same day. Its panel (a) is
+what figure 6's panel (b) now is; its panel (b), the share of each family's own gain that family A already carries, was dropped
+rather than moved -- a share is a derived quantity whose numerator is already drawn, and it was the weakest panel of the four.
+What that panel handled carefully is worth keeping in words: a share needs a denominator that is really there, and the off-target
+family's own gain is -0.0003, so its share computes to 209% and means nothing. It was omitted from that panel on the panel's own
+face. Nothing now draws it, and `shared_with_a` stays in the summary file for the five families whose own gain is real.
 
 **The marker is no longer an open diamond.** Figure 6 panel (a) is visually a forest plot, and in that idiom a diamond is the
 pooled summary estimate, so the mark's conventional meaning contradicted its use. The project's data-viz procedure has a rule

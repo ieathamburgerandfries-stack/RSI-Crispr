@@ -1,6 +1,6 @@
 """The paper's figures, every one drawn from a stored result file.
 
-Twelve figures, every one drawn, in the order of the figure review of 18 December 2026 (`ARC` and `SUPPLEMENT` at the
+Eleven figures, every one drawn, in the order of the figure review of 18 December 2026 (`ARC` and `SUPPLEMENT` at the
 foot of this module hold that order; the file names keep the numbering the figures had before it, because renumbering them
 would silently break the Doc's captions and `PROGRESS_REPORT.md`, and the paper's numbers are fixed at assembly). A figure is here only when it does something the paper's tables cannot: show a shape (a decay, a
 plateau, a curve), or show a result the text states without evidence beside it. A figure whose point the paper does not carry is not
@@ -19,8 +19,9 @@ history holds them; `EXTENSION_LOG.md` sections 83 to 85 say what each was).
   fig5_ceiling        what the screen's own replicate agreement allows any model to reach. This is a claim the paper does not yet
                       make. It carried the models itself until 16 December 2026, when fig8_models took them (section 124)
   fig6_families       Table 3 with an interval on each family's gain and the folds it holds in, the appendix families beside the
-                      seven the table selects, where each family that has a joint fit is also marked at what it adds once family A
-                      is in the model, and the thermodynamics family split by the columns it reads
+                      seven the table selects, each marked where it lands once family A is already in the model, with those
+                      landing places at their own scale and in their own order in panel (b) -- a different ranking, not a smaller
+                      version of the same one (panel (b) added 19 December 2026, section 145)
   fig7_columns        Table 2 placed at the width each arm makes, where 17 more columns cost 0.0007, and the same question at
                       fifteen times the width against training size
   fig8_models         Table 11 against the ceiling and as paired differences from crisprHAL 2, where the three tuned arms are
@@ -28,9 +29,6 @@ history holds them; `EXTENSION_LOG.md` sections 83 to 85 say what each was).
   fig9_memory         Table 12's two scalars as the curve they come from: how much memory each model holds and for how long,
                       where a fold's ranking step is most of its time and crisprHAL 2 is two orders of magnitude to the right
   figA1_composition   how finely the flank has to be described (appendix; its composition panel moved into fig1_reach)
-  fig10_families_on_a figure 6's question asked from a baseline that already holds family A: what each family adds once genomic
-                      context is in the model, with where it sat before beside it, and the thermodynamics family's two halves
-                      asked the same way (added 19 December 2026, section 145)
 
 ACS graphics specifications are applied throughout (JACS author guidelines): single column <= 3.33 in, double column <= 7.0 in, depth
 <= 9.167 in, sans-serif lettering >= 7 pt, no rule thinner than 0.5 pt, vector PDF with a 600 dpi PNG beside it, RGB, and every figure
@@ -39,12 +37,12 @@ assigned by the job (categorical / sequential / diverging), validated rather tha
 axes, no rainbow ramps, no hue at a diverging midpoint.
 
 Run:
-    ./run_ext.sh sgrna.paper.figures                        # all twelve
+    ./run_ext.sh sgrna.paper.figures                        # all eleven
     ./run_ext.sh sgrna.paper.figures --fig reach,labels     # some of them, by key
 
 Flags:
     --fig KEYS    which figures to draw: `paper` (the default and the same as `all`, the eleven above), or comma-separated keys of
-                  `FIGS`: hook, reach, signal, accuracy_cost, labels, ceiling, composition, families, families_on_a, columns, models, memory
+                  `FIGS`: hook, reach, signal, accuracy_cost, labels, ceiling, composition, families, columns, models, memory
 
 Reads:   results/ -- ablation_paper_folds_summary.csv, curated_joint.csv, ablation_curated_shape.csv (hook, families);
          flank_scale.csv, flank_reach_retention.csv, flank_window_tune.csv (optional), signal_decile.csv, signal_slope.csv,
@@ -57,7 +55,7 @@ Reads:   results/ -- ablation_paper_folds_summary.csv, curated_joint.csv, ablati
 Writes:  results/figures/<name>.pdf and results/figures/<name>.png (600 dpi) for each figure drawn, and results/figure_manifest.csv
          (one row per figure drawn: name, width and height in inches).
 
-Provides: `PAPER` lists the nine keys; `FIGS` maps every key to its drawing function, each of which draws, saves and returns its
+Provides: `PAPER` lists the eleven keys; `FIGS` maps every key to its drawing function, each of which draws, saves and returns its
   manifest row; `_style`, `_save`, `_panel`, `_clean`, `_median_ci`, `_ceiling` and the palette are the house style and the shared
   computations, imported by nothing else;
   `main(argv=None)` is the command above.
@@ -492,15 +490,22 @@ def fig_families():
     in. Each bar adds one family to the same 6,169-column guide-derived baseline under an identical 300-column selection and is
     paired fold by fold over the standard protocol, 3 seeds x 5 folds, with the 95% interval of the paired gain
     (`ablation_paper_folds_summary.csv`). Table 3's seven families are drawn in colour and the four the appendix carries in grey, so
-    the selection is visible rather than implied. Panel (b) splits the thermodynamics family by the columns it is built from: nearly
-    all of its gain is in the eight that read flanking DNA, which is why the paper reads it as context and not as a better
-    description of the protospacer."""
+    the selection is visible rather than implied. A marker on each bar is where that family lands once family A is already in the
+    model, so panel (a) carries the *fall*; panel (b) is those landing places at their own scale, which they need -- on panel (a)'s
+    axis the whole of panel (b) is 2% of the width -- and in their own order, because the ranking from a baseline that already
+    holds genomic context is not the ranking against the plain one. That re-ranking is the result: supercoiling stays largest,
+    transcription and nucleoid organisation replace DNA shape and thermodynamics in the top three, and DNA shape falls seven
+    places, because 99.9% of what it earned alone was family A seen through another instrument
+    (`ablation_on_a_paper_folds_summary.csv`)."""
     _style()
+    f_on_a = R / "ablation_on_a_paper_folds_summary.csv"
+    if not f_on_a.exists():                   # say which command produces it rather than fail on a missing path
+        raise SystemExit(f"{f_on_a.name} is not in {R}: run `./run_ext.sh sgrna.cohorts.curated_ablation --paper-folds-on-a` first")
     d = pd.read_csv(R / "ablation_paper_folds_summary.csv").set_index("family")
     fam = sorted((f for f in FAMILY if f in d.index), key=lambda f: d.loc[f, "gain_same_selection"])
     g = d.loc[fam, "gain_same_selection"].to_numpy()
     err = [g - d.loc[fam, "gain_same_selection_lo"].to_numpy(), d.loc[fam, "gain_same_selection_hi"].to_numpy() - g]
-    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.95, 3.15), gridspec_kw=dict(width_ratios=[1.8, 1]))
+    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.95, 3.15), gridspec_kw=dict(width_ratios=[1.35, 1]))
     y = np.arange(len(fam))
     ax[0].barh(y, g, xerr=err, height=0.66, linewidth=0, color=[BLUE if f in TABLE3 else GREY for f in fam],
                error_kw=dict(lw=0.6, capsize=1.5, ecolor=INK2))
@@ -531,90 +536,30 @@ def fig_families():
                               label="the same family once family A is in"))
     ax[0].legend(handles=handles, loc="lower right", fontsize=6.0, handlelength=1.3, handleheight=0.9)
     _panel(ax[0], "a", dx=-0.42)
-    split = [("whole family", "d_mechanics"), ("flank columns only", "d_mechanics, flank columns only"),
-             ("guide columns only", "d_mechanics, guide columns only")]
-    sg = np.array([d.loc[k, "gain_same_selection"] for _, k in split])
-    serr = [sg - [d.loc[k, "gain_same_selection_lo"] for _, k in split],
-            [d.loc[k, "gain_same_selection_hi"] for _, k in split] - sg]
-    ys = np.arange(3)[::-1]                          # whole family at the top, then the two halves it splits into
-    ax[1].barh(ys, sg, xerr=serr, height=0.58, linewidth=0, color=[BLUE, BLUE, GREY],
+    # (b) the same families measured again from a baseline that already holds family A. Its own axis, because on panel (a)'s
+    # scale this whole panel is 2% of the width; its own order, because the re-ranking is the result and not a detail of it.
+    o = pd.read_csv(f_on_a).set_index("family")
+    famb = sorted((f for f in FAMILY if f in o.index), key=lambda f: o.loc[f, "gain_on_a"])
+    gb = o.loc[famb, "gain_on_a"].to_numpy()
+    errb = [gb - o.loc[famb, "gain_on_a_lo"].to_numpy(), o.loc[famb, "gain_on_a_hi"].to_numpy() - gb]
+    yb = np.arange(len(famb))
+    ax[1].barh(yb, gb, xerr=errb, height=0.66, linewidth=0, color=[BLUE if f in TABLE3 else GREY for f in famb],
                error_kw=dict(lw=0.6, capsize=1.5, ecolor=INK2))
-    ax[1].set_yticks(ys)
-    ax[1].set_yticklabels([lab for lab, _ in split], fontsize=6.3)
-    ax[1].set_xlabel("gain in Spearman ρ (95% interval)")
-    ax[1].set_xlim(0, max(sg) * 1.22)
-    ax[1].set_ylim(-1.15, 2.5)
-    ax[1].text(0.98, 0.02, f"the flank columns alone recover\n{sg[1] / sg[0] * 100:.0f}% of the whole family's gain",
-               transform=ax[1].transAxes, ha="right", va="bottom", fontsize=6.3, color=INK2)
-    ax[1].grid(axis="x", color=GRID, lw=0.5)
-    ax[1].set_axisbelow(True)
-    ax[1].set_title("DNA thermodynamics, by the columns it reads", fontsize=6.8, pad=4)
-    _panel(ax[1], "b", dx=-0.38)
-    fig.tight_layout(w_pad=1.2)
-    return _save(fig, "fig6_families")
-
-
-# ------------------------------------------------------------------ Figure 10: the families once genomic context is already in
-
-
-def fig_families_on_a():
-    """Figure 10: what each family is worth once genomic context is already in the model, and how much of it family A carries.
-
-    Figure 6 adds each family to the guide-derived baseline and marks where it lands once family A is in; the bars there are the
-    large quantity and the marker sits inside them, so that panel shows the *fall*. This figure is the other half, and it needs
-    its own axis to show it: ranked by what survives, the order is not figure 6's. On the plain baseline the three tallest are
-    supercoiling, DNA shape and thermodynamics; once family A is in, DNA shape is eleventh of twelve and thermodynamics seventh,
-    while transcription and RNA secondary structure climb. Same folds, same 300-column selection, same three seeds, paired fold
-    by fold (`ablation_on_a_paper_folds_summary.csv`). Panel (b) is the share of each family's own gain that family A already
-    carries; the off-target family is left out of it because its own gain is not distinguishable from zero, which makes a share
-    of it meaningless rather than large."""
-    _style()
-    f_on_a = R / "ablation_on_a_paper_folds_summary.csv"
-    if not f_on_a.exists():                       # say which command produces it rather than fail on a missing path
-        raise SystemExit(f"{f_on_a.name} is not in {R}: run `./run_ext.sh sgrna.cohorts.curated_ablation --paper-folds-on-a` first")
-    d = pd.read_csv(f_on_a).set_index("family")
-    fam = sorted((f for f in FAMILY if f in d.index), key=lambda f: d.loc[f, "gain_on_a"])
-    g = d.loc[fam, "gain_on_a"].to_numpy()
-    err = [g - d.loc[fam, "gain_on_a_lo"].to_numpy(), d.loc[fam, "gain_on_a_hi"].to_numpy() - g]
-    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.95, 3.15), gridspec_kw=dict(width_ratios=[1.6, 1]))
-    y = np.arange(len(fam))
-    ax[0].barh(y, g, xerr=err, height=0.66, linewidth=0, color=[BLUE if f in TABLE3 else GREY for f in fam],
-               error_kw=dict(lw=0.6, capsize=1.5, ecolor=INK2))
-    for i, f in enumerate(fam):
-        ax[0].text(g[i] + err[1][i] + 0.0007, i, f"{int(d.loc[f, 'folds_positive'])}/{int(d.loc[f, 'n_folds'])}",
+    for i, f in enumerate(famb):
+        ax[1].text(gb[i] + errb[1][i] + 0.0007, i, f"{int(o.loc[f, 'folds_positive'])}/{int(o.loc[f, 'n_folds'])}",
                    va="center", fontsize=5.8, color=INK2)
-    ax[0].axvline(0, color=INK2, lw=0.5)
-    ax[0].set_yticks(y)
-    ax[0].set_yticklabels([FAMILY[f] for f in fam], fontsize=6.3)
-    ax[0].set_xlabel("gain in Spearman ρ over the 20-mer plus family A (95% interval)")
-    ax[0].set_xlim(min(0.0, float(np.min(g - err[0]))) - 0.0012, float(np.max(g + err[1])) + 0.006)
-    ax[0].grid(axis="x", color=GRID, lw=0.5)
-    ax[0].set_axisbelow(True)
-    from matplotlib.patches import Patch
-    ax[0].legend(handles=[Patch(facecolor=BLUE, label="in Table 3"), Patch(facecolor=GREY, label="in the appendix")],
-                 loc="lower right", fontsize=6.0, handlelength=1.3, handleheight=0.9)
-    _panel(ax[0], "a", dx=-0.47)
-    # (b) the share family A already carries. A share needs a denominator that is really there, so a family whose own gain is
-    # inside the noise is left out rather than shown with a ratio its own interval would send anywhere.
-    REAL = 0.005
-    sh = [(f, 1 - d.loc[f, "gain_on_a"] / d.loc[f, "gain_alone"]) for f in FAMILY if f in d.index and d.loc[f, "gain_alone"] >= REAL]
-    sh.sort(key=lambda kv: kv[1])
-    ys = np.arange(len(sh))
-    ax[1].barh(ys, [100 * v for _, v in sh], height=0.66, linewidth=0,
-               color=[BLUE if f in TABLE3 else GREY for f, _ in sh])
-    ax[1].axvline(100, color=INK2, lw=0.5, ls=(0, (1.5, 1.5)))
-    ax[1].set_yticks(ys)
-    ax[1].set_yticklabels([FAMILY[f] for f, _ in sh], fontsize=6.3)
-    ax[1].set_xlabel("share of the family's own gain that family A already carries (%)")
-    ax[1].set_xlim(0, 118)
-    ax[1].set_xticks([0, 25, 50, 75, 100])
+    ax[1].axvline(0, color=INK2, lw=0.5)
+    ax[1].set_yticks(yb)
+    ax[1].set_yticklabels([FAMILY[f] for f in famb], fontsize=6.3)
+    ax[1].set_xlabel("gain over the 20-mer plus family A (95% interval)")
+    ax[1].set_xlim(min(0.0, float(np.min(gb - errb[0]))) - 0.0012, float(np.max(gb + errb[1])) + 0.006)
     ax[1].grid(axis="x", color=GRID, lw=0.5)
     ax[1].set_axisbelow(True)
-    ax[1].set_title(f"{sum(1 for _, v in sh if v >= 0.95)} of the {len(sh)} are at least 95% carried\noff-target is omitted: its own gain is ~0",
+    ax[1].set_title("once family A is already in the model\n(family A is that baseline, so it has no bar here)",
                     fontsize=5.8, pad=4, color=INK2)
     _panel(ax[1], "b", dx=-0.40)
     fig.tight_layout(w_pad=1.2)
-    return _save(fig, "fig10_families_on_a")
+    return _save(fig, "fig6_families")
 
 
 # ------------------------------------------------------------------ Figure 7: columns against information
@@ -924,24 +869,23 @@ def fig_hook():
 
 # ---------------------------------------------------------------- Fig 7: the evaluation pipeline
 
-PAPER = ("hook", "signal", "reach", "accuracy_cost", "labels", "families", "families_on_a", "models", "ceiling", "columns",
+PAPER = ("hook", "signal", "reach", "accuracy_cost", "labels", "families", "models", "ceiling", "columns",
          "composition", "memory")
 FIGS = {"hook": fig_hook, "reach": fig_reach, "signal": fig_signal, "accuracy_cost": fig_accuracy_cost,
         "labels": fig_labels, "families": fig_families, "columns": fig_columns, "models": fig_models,
-        "memory": fig_memory, "ceiling": fig_ceiling, "composition": fig_composition,
-        "families_on_a": fig_families_on_a}
+        "memory": fig_memory, "ceiling": fig_ceiling, "composition": fig_composition}
 
 # The arc the figure review of 18 December 2026 settled. The file names are this module's stable identifiers and carry the
 # numbering the figures had before that review, not the one the arc implies: renumbering the files would silently break the
 # Doc's captions and `PROGRESS_REPORT.md`, so the numbers are fixed when the manuscript is assembled, from this order.
 ARC = (("hook", "hook"), ("signal", "mechanism"), ("reach", "evidence"), ("accuracy_cost", "evidence"),
        ("labels", "application"))
-SUPPLEMENT = ("families", "families_on_a", "models", "ceiling", "columns", "composition", "memory")
+SUPPLEMENT = ("families", "models", "ceiling", "columns", "composition", "memory")
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Draw the paper's figures from the stored result files.")
-    ap.add_argument("--fig", default="paper", help="paper (default, all twelve), or comma-separated keys of FIGS")
+    ap.add_argument("--fig", default="paper", help="paper (default, all eleven), or comma-separated keys of FIGS")
     a = ap.parse_args(argv)
     want = list(PAPER) if a.fig in ("paper", "all") else [k.strip() for k in a.fig.split(",") if k.strip()]
     bad = [k for k in want if k not in FIGS]
