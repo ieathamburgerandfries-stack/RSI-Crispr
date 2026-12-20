@@ -1,4 +1,4 @@
-"""What one training fold costs: floating-point operations, CPU-seconds and peak memory of FACER, a cut-down FACER and crisprHAL 2, and of a dense network on the reduced columns.
+"""What one training fold costs in floating-point operations and CPU-seconds, for FACER, a cut-down FACER, crisprHAL 2 and a dense network on the reduced columns.
 
 Two groups of questions, one set of child-process helpers.
 

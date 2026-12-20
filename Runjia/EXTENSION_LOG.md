@@ -6034,7 +6034,7 @@ variation of **98%** against 6.4% for the worst of the other fourteen: one repea
 percentile of **1.09**. Every pin uses medians, so the stalled repeat moves the number it feeds by **0.5%**; it is pinned
 rather than dropped, because a session that hiccups once is a fact about the session.
 
-## 145. A case that removes a file is reported as removing it (19 December)
+## 144a. A case that removes a file is reported as removing it (19 December)
 
 Section 143 narrowed the comparison to the files a case wrote and left two gaps named in the header. This closes the first:
 the loop walked the files present when the case ended, so a file the case *deleted* was in neither the comparison nor any
@@ -6200,3 +6200,70 @@ either way, since the peak is the 6,517-column feature matrix and not the model.
 **Pins.** `[D20]`'s 252× pin and the "under a fourteenth of the design path" pin were the untuned model's; they are now the
 published model's 55× and "over two fifths". `[D15]`'s fit-time ratio reads 41× against `FACER tuned`. `[D22]` gained four
 pins for what the forest plot states on its face. Audit: 5,359 checks, no mismatch, and `paper_numbers_D` 1,025.
+
+## 148. Memory stops being a cost axis, and the unsearched arm stops being named as a baseline (20 December)
+
+**Instruction: peak RAM is not a good measure of computational cost, so remove every mention of it; and edit anything that
+mentions the frozen baseline so that it does not, marking ♄ where that needs a real rewrite and adding no 🜸 where it is
+only a deletion.** The first half is a judgement about what a peak means, and it is right: a peak says how much memory had
+to be available, not how much work was done, and two fits with the same peak can differ by two orders of magnitude in how
+long they hold it. Ours was also the 6,517-column feature matrix rather than the model, so the row priced the pipeline and
+not the predictor.
+
+**What went.** The cost table's peak-RAM row; the clause in reading (1) that memory is near parity, so the cost case rests
+on time and labels; the clause in reading (2) that the design path drops the 1 Mb feature matrix from 2.95 GB to 0.14 GB;
+three rows of `results/RESULTS.md` (two memory traces and one superseded "comparable memory"), compressed to one row about
+where a fold's time goes; the memory pins in `report_checks_R6` and `paper_numbers`; and the Doc's figure-list entry for the
+memory figure. No peak, no GB-second and no footprint figure is quoted in any document now.
+
+**A figure went with it, so the set is eleven.** `fig9_memory` was the memory figure in both panels: panel (a) plotted
+resident memory against elapsed time, whose only scalar reading is the peak, and panel (b) the memory-seconds. With the peak
+withdrawn there was no claim for it to carry, so it is deleted rather than halved. What that loses is worth naming:
+**GB-seconds, memory held through a fit, is the one memory measure a cloud bill is actually computed from**, and it is now
+in no document. It stays in `cost_trace_summary_models.csv`, and the reason the figure existed -- that a peak and a
+memory-second rank the models differently -- stays in this log.
+
+**The instrument stays.** `cost.py --what memory / trace / models` still measures peak and GB-seconds, and
+`memory_comparison.csv`, `cost_trace*.csv` and the `peak_gb` columns stay as they are. The same runs carry the wall-clock
+and CPU-seconds the ledger does quote, `CODE_MAP.md` still describes what the module does because the module still does it,
+and a measurement in a file is not a claim in a document. Only the claims went.
+
+**The second half found a real inconsistency.** Finding 7's headline had not been restated with Part 5 on 19 December: it
+still read *80 times faster to fit (12.9 s)*, *15.2 to 25.0 times faster to score* and *6,338 leaves (0.68 MB)* -- the
+unsearched arm's figures, against the table's 41x and 13x to 21x two hundred lines below. It now reads **41x to fit (25.3 s
+against 17.3 min), 13 to 21x to score, 33x against BoostMEC at a batch of 100, and 113,540 leaf values (10.2 MB) against
+crisprHAL 2's 790,533 parameters (9.6 MB, so on disk ours is the larger file)**.
+
+**The GPU claims had to be withdrawn, not restated.** Every one-core Colab and laptop forward-pass ratio -- 175x and 344x
+on a Colab CPU, 15x to 110x on a T4, 329x and 817x on the laptop -- times `FACER configuration (synthetic data)`, a
+400-tree stand-in of the shape the model had before the search, and no tuned-shape equivalent was ever measured on those
+machines. Restating them would need a new Colab session, so the two ledger rows and the "15x to 110x on a T4" clause are
+gone. What replaces them is a comparison on one VM that was already measured: **crisprHAL 2 fits in 326 s on a T4 against
+29.0 s for the published model's own shape**, 11x, plus the laptop cold start (4.231 s against 0.689 s), which is measured
+on the real fitted model. The Colab cold-start pair (1.4-1.9 s) was the stand-in's and went with the rest.
+
+**Where the pre-tuning arm was a comparison, it is now the question it answers.** The subsection "Before tuning, no
+difference from crisprHAL 2 is detected" is now "Where the lead comes from: the settings, not the model class", with the
+same intervals ([−0.0031, +0.0072] and [−0.0047, +0.0124]), the same six metrics straddling zero and the same five-fold
+figures, stated as what held before the search rather than as a model's results, and ending on the attribution the
+measurements support: +0.0286 and +0.0226 with the search against intervals spanning zero without it. The head-to-head table
+lost its Δρ column for that arm, the data-efficiency table its row, and the landscape table of published predictors now
+enters the shipped model (ρ 0.7236 gene-grouped, 0.7172 / 0.8107 on crisprHAL 2's splits) instead of the unsearched one.
+
+**Named for what it is, and kept where it is the method.** In prose the arm is now *the unsearched champion* or *the
+unsearched arm*, never *the frozen baseline* and never a product: the protocol sentence still says every ablation is fitted
+under an unsearched 400-tree configuration, and the leak audit still turns on that arm having no hyperparameter to
+re-derive, because that is the argument. In code it keeps its name -- `champion`, `facer_default`, `frozen_baseline`,
+`d_vs_frozen` are arm keys and stored column names, and renaming them would mean rewriting data, not prose. Four audit pins
+whose claims no longer exist anywhere went (641x on the forward pass, the 0.0223 ms locus figure and its 54x, the 2.95 GB
+matrix); the rest stay, since an extra protected number costs nothing and an unprotected one costs a lot.
+
+**The Doc.** Two deletions, no new mark: the memory figure's line left the Appendix H figure list, and
+`models/facer_default.json` left Appendix D.4's file list. Counted from a full read after the edits, the report tab holds
+**36,517** characters with eight ♄ and three 🜸 and the appendix **38,010** with two ♄ and seven 🜸, which is what the
+teammate's own edits of the day before left behind plus these two deletions. The discussion sentence that still claims *untuned FACER achieved
+80 times faster model fitting ... 93% less model storage* was already ♄ under entry 30, which gives the figures that replace
+it; nothing was reworded from this side.
+
+**Housekeeping.** Two sections were numbered 145; the harness fix of 19 December is now 144a, which is where it belongs,
+and the three references to "section 145" all meant the other one.

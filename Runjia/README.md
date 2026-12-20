@@ -7,7 +7,7 @@ This folder holds the pipeline, the shipped models, every result file the pipeli
 ```
 Runjia/
 ├── sgrna/        the pipeline, by function: build, features, harness, tuning, cohorts, controls, interpret, compare, cost, design, paper
-├── models/       the two shipped models (facer, facer_default) and the lookup tables they need
+├── models/       the shipped model `facer`, the unsearched `facer_default` the ablations are fitted under, and the lookup tables they need
 ├── results/      every tracked result file, in one flat folder
 ├── colab/        the GPU runs that had to happen on Colab
 └── run_ext.sh, run_audit.sh      run any module with the environment it needs; the audit
@@ -175,7 +175,7 @@ Reads crisprHAL's curated guides, locates each on the genome with 1,000 nt of fl
 ./run_ext.sh sgrna.design.train_model                     # about a minute: the published model, then the default
 ```
 
-Selects the top columns (450 for the published model, 300 for the default) by a throw-away boosted-tree ranking, fits XGBoost on all 33,567 guides (`facer`: 4,000 trees, depth 5, learning rate 0.0127, the tuned configuration `d099x` with nothing moved; `facer_default`: 400 trees, depth 4, learning rate 0.05, the frozen baseline `champion` with nothing moved; seed 41) and writes `models/facer.{ubj,json}` and `models/facer_default.{ubj,json}`. Each model's settings are read back out of the search that chose them, so neither file can drift from its own justification.
+Selects the top columns (450 for the published model, 300 for the default) by a throw-away boosted-tree ranking, fits XGBoost on all 33,567 guides (`facer`: 4,000 trees, depth 5, learning rate 0.0127, the tuned configuration `d099x` with nothing moved; `facer_default`: 400 trees, depth 4, learning rate 0.05, the unsearched `champion` the ablations use, with nothing moved; seed 41) and writes `models/facer.{ubj,json}` and `models/facer_default.{ubj,json}`. Each model's settings are read back out of the search that chose them, so neither file can drift from its own justification.
 The four files come out **byte for byte** the ones in the repository, so the shipped models are exactly what this step makes. `--model facer|default` fits one.
 
 ### 1.7 Check the design tool against the training data
@@ -260,7 +260,7 @@ git clone https://github.com/jailGroup/RangerBasediRF ../../external_data/Ranger
 It runs their program with the command line of their own driver on the same five random folds (seed 41) of the published 13,880-row matrix and writes `results/noshay_original.csv`: mean ρ 0.4819 at node size 50 and 0.4753 at 5 (their paper gives no node size; their driver's default is 5, its example 50).
 Their program exits with signal 6 at the end of every training run, inside `MPI_Finalize` under Open MPI 5, after it has written its forest; the exit code (134) is recorded and the fold is accepted only if the files exist. A refit with the same seed gives identical figures.
 
-**Cost.** `sgrna.cost.latency --parts ...` times scoring a guide (model, featuriser, end to end, per locus); on a quiet machine FACER's default model scores a guide in tens of microseconds to 1.4 ms depending on the path, and is 0.68 MB.
+**Cost.** `sgrna.cost.latency --parts ...` times scoring a guide (model, featuriser, end to end, per locus); on a quiet machine FACER scores a guide in tens of microseconds to 1.4 ms depending on the path, and is 10.2 MB.
 
 ## Part 4: check the repository
 

@@ -12,12 +12,14 @@ Two markers are used in the Doc, and nothing else is ever written there from thi
 human written"). Numbers, cells, rows and columns are corrected in the Doc when asked for; prose is marked and left for a person.
 A mark comes off only when the sentence it sits on has been corrected on instruction. The one route by which prose enters from
 this side is an instruction to write a named passage, and then it goes in carrying 🜸 so that a person rewrites it rather than
-inherits it, and it is an entry below until it has been. **On 15 December the authors rewrote all five**, so none is outstanding:
-what this file lists now is marks alone.
+inherits it, and it is an entry below until it has been. **On 15 December the authors rewrote all five** that were outstanding then; the figure list
+added to Appendix H on 20 December is the one passage now waiting for that rewrite (entry 31).
 
-The Doc carries **nine ♄ and no 🜸**, recounted from a full read on 19 December (report tab 36,612 characters, appendix
-34,856). Four ♄ are in the report tab -- Table 9's first row, Table 12's BoostMEC row, the caption sentence under that table and the
-Discussion's cross-kingdom sentence -- and two in the appendix, on its first line and on Appendix G's file list. **Three entries
+The Doc carries **ten ♄ and ten 🜸**, recounted from a full read on 20 December (report tab 36,517 characters, appendix
+38,010). Eight ♄ are in the report tab -- Table 9's first row, the four sentences of entry 30, Table 12's BoostMEC row, the caption
+sentence under that table and the Discussion's cross-kingdom sentence -- and two in the appendix, on its first line and on Appendix
+G's file list. Of the 🜸, three are in the report tab, placed by the authors on 19 December, and seven in the appendix: five on the
+*C. rodentium* and alternative-model passages and two heading the figure list of entry 31. **Three entries
 closed on 19 December.** Entry 65: the authors corrected "81 times" to "80 times". Entry 66 (Table 4's gain and retained
 columns, opened the same day): the columns were recomputed from `flank_reach_retention.csv` on instruction, so the table now
 reconciles with its file and the mark came off. Entry 1: the authors removed the untuned row from Table 12 and renamed the
@@ -176,9 +178,9 @@ the figure turns on.
 **Marked on 18 December, on instruction**, after the row was read as low-cost and low-accuracy and the question was put whether
 BoostMEC should be dropped from the paper altogether. It stays, for reasons recorded in EXTENSION_LOG.md §128, and the row is
 marked instead. **Every cell in it is a correct quotation of its file. That is the trouble:** the three are measurements of three
-different things, and nothing in the caption says so, so read across the row the model trains in about the time the frozen
-baseline takes and is therefore cheap. It is not. At the batch the table is measured at it is the slowest of the six to predict,
-2.2 times the CNN and 42 times the frozen baseline, and the largest of the six on disk.
+different things, and nothing in the caption says so, so read across the row BoostMEC trains in half the time the table
+gives FACER and is therefore cheap. It is not. At the batch the table is measured at it is the slowest of the five to predict,
+2.2 times the CNN and 33 times FACER, and the largest of the five on disk.
 
 **The cells do not describe one model.** The size is the *released* artifact -- 1,582 trees fitted on the authors' own 23,902
 guides (`model_size.csv`, row `BoostMEC (released)`). The training time is a refit on this paper's 26,853 training guides, which
@@ -196,8 +198,9 @@ one file is read, and the table does not say which.
 
 **The column excludes featurisation for every row, which is even-handed in form and not in effect.** Featurising the 26,853
 training guides costs 2.13 s on FACER's path and **83.5 s** on BoostMEC's, both at the per-guide rate the inference column itself
-measures at a batch of 10,000. So the column leaves out a sixth of the frozen baseline's real cost and six times BoostMEC's.
-Fitting from raw sequence the two are 15.1 s and 112.7 s, **7.5 times apart**, where the row as printed implies **1.02**. The
+measures at a batch of 10,000. So the column leaves out a tenth of FACER's real cost and six times BoostMEC's.
+Fitting from raw sequence the two are 27.9 s and 112.7 s, **4.0 times apart in FACER's favour**, where the row as printed makes
+BoostMEC **1.92 times** the faster. The
 inference cell, by contrast, is end-to-end on both paths, featurisation included, which is why that cell is the honest one.
 
 **Suggested:** no number in the row needs changing. What is missing is a caption clause saying which BoostMEC each column
@@ -214,14 +217,14 @@ left as it stands, the table invites exactly the reading that prompted the mark.
 
 **A fourth column, `Cold start (s)`, was added on 18 December on instruction**, and the sentence that states the table's
 instrument now covers two of its four measured columns. The column holds the wait between a fresh interpreter and the first
-scored guide, one thread, each model in its own process, median of three: **4.231 s** for crisprHAL 2 against the frozen
-baseline's **0.665 s**, with BoostMEC at 1.035 s, LightGBM 0.676, CatBoost 0.218 and tuned FACER 0.689. Importing the library is
+scored guide, one thread, each model in its own process, median of three: **4.231 s** for crisprHAL 2 against FACER's
+**0.689 s**, with BoostMEC at 1.035 s, LightGBM 0.676 and CatBoost 0.218. Importing the library is
 57-89% of every one of them. Nothing in the numbers is in doubt; what is missing is the clause that says what they are.
 
 **What the clause has to say, because the column cannot be read without it.** Featurisation is *outside* this measure -- the
 first prediction is made on a zero row of the model's own width -- so these seconds and the inference column's milliseconds
-describe different things and must not be added. The artifact loaded is the released one where there is one (`facer_default.ubj`,
-`facer.ubj`, BoostMEC's `model.txt`, crisprHAL 2's `WT-SPCAS9.keras`); LightGBM and CatBoost release nothing for this comparison,
+describe different things and must not be added. The artifact loaded is the released one where there is one (`facer.ubj`,
+BoostMEC's `model.txt`, crisprHAL 2's `WT-SPCAS9.keras`); LightGBM and CatBoost release nothing for this comparison,
 so a model of the finalist's width and tree count stands in, at **0.84x and 1.01x** the real file's size.
 
 **The two pre-filter rows repeat their parent's figure**, which is the convention that table already uses for its inference
@@ -391,3 +394,16 @@ a file name is not a wrong claim, so it is listed here rather than marked in the
 already existed -- Tables 5, 7 and 9 and Appendix Table S17
 -- are measurements put there on instruction, so they carry no authorship and are left unmarked. Whole rows and columns added from
 this side are marked at their label or header, which is the only prose in them.
+
+### Entry 31 -- the figure list in Appendix H was written from this side (two 🜸)
+
+The figure list under *Figures* in Appendix H -- five main figures and six supplementary, each caption naming the file that
+draws it -- was written from this side on 20 December on instruction (`EXTENSION_LOG.md` sections 146 and 148), and carries a
+🜸 at the head of each of its two blocks. **Nothing in it is wrong**; it is in the wrong voice. The captions state what each
+figure shows in this project's words, and the paper's own captions are the authors' to write.
+
+**Suggested:** rewrite both blocks in the authors' voice and take the two marks off. The numbering is the one the manuscript
+assembles from `figures.py` (`ARC` then `SUPPLEMENT`), not the file names, which keep the numbers they had before the figure
+review of 18 December; if the captions are renumbered, that order is where the numbering comes from. The memory figure's
+line was removed on 20 December with the rest of the memory claims (section 148), so the supplementary block now ends at
+Fig. S6.

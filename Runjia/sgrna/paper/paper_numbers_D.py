@@ -463,7 +463,7 @@ def run(chk):
     claim("[D20] facer: the trees are over two fifths of it", float(_pt[("facer", "model prediction")] > 0.40), "1")
     _n1m = float(_ed.loc[("facer_default", 1_000_000), "n_guides"])
     claim("[D20] 1 Mb feature matrix, all 6,517 columns, GB", _n1m * 6517 * 4 / 1e9, "2.95")
-    claim("[D20] 1 Mb feature matrix, the default model's own 300 columns, GB", _n1m * 300 * 4 / 1e9, "0.14")
+    claim("[D20] 1 Mb feature matrix, the 300-column selection's own columns, GB", _n1m * 300 * 4 / 1e9, "0.14")
     _db = pd.read_csv(OUT / "design_benchmark.csv").set_index(["window_bp", "model"])
     for _w, _t in ((250, ("3,044", "5.07", "0.771", "0.760", "0.782", "0.487", "0.209", "0.764")), (500, ("4,150", "6.35", "0.778", "0.768", "0.788", "0.436", "0.176", "0.771")),
                    (1000, ("3,396", "9.33", "0.784", "0.773", "0.795", "0.355", "0.130", "0.780"))):

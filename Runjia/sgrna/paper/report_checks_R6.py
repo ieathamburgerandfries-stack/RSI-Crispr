@@ -170,21 +170,13 @@ def run(chk):
         1.0 if re.search(r"10000\.0,\s*1266\.0", txt) else 0.0, 1, 0)
     cp = pd.read_csv(RES / "cost_panel.csv").set_index("model")
     chk(P + "crisprHAL 2 CPU-s per wall-second implied by the two literals", 10000.0 / 1266.0, 7.9, 1)
-    # the memory row of the cost table (6 Dec): the one axis on which the two models are at parity
-    _ram_f, _ram_h = float(cp.loc["FACER, as published", "peak_gb"]), float(cp.loc["crisprHAL 2, published", "peak_gb"])
-    chk(P + "peak RAM to fit a fold, FACER frozen, GB", _ram_f, 3.76, 2)
-    chk(P + "peak RAM to fit a fold, FACER at minimum cost, GB", float(cp.loc["FACER, minimum cost", "peak_gb"]), 2.83, 2)
-    chk(P + "peak RAM to fit a fold, crisprHAL 2, GB", _ram_h, 4.55, 2)
-    chk(P + "  the ratio: near parity, not an order of magnitude", _ram_h / _ram_f, 1.2, 1)
-    _mc = pd.read_csv(RES / "memory_comparison.csv").set_index("config")
-    chk(P + "peak RAM when only the columns a fit keeps are stored, GB",
-        float(_mc.loc["reduced columns, stored reduced + XGBoost", "peak_gb_median"]), 0.65, 2)
-    # wall-clock to fit: the quiet session of 24 Nov, which is where the lead's 81x comes from (cost_panel.csv's own run gives 91.7x)
+    # wall-clock to fit: the quiet session of 24 Nov, which is where the lead's 41x comes from (cost_panel.csv's own run gives 91.7x
+    # for the 300-column pipeline, which is not the shipped model's fit)
     _rf = pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").wall_seconds.median()
-    chk(P + "quiet-session wall-clock to fit a fold, FACER frozen, s", float(_rf["FACER default"]), 12.9, 1)
     chk(P + "quiet-session wall-clock to fit a fold, FACER tuned, s", float(_rf["FACER tuned"]), 25.3, 1)
     chk(P + "quiet-session wall-clock to fit a fold, crisprHAL 2, s", float(_rf["crisprHAL 2"]), 1037, 0)
-    chk(P + "  the ratio quoted in the lead and the table", float(_rf["crisprHAL 2"]) / float(_rf["FACER default"]), 80, 0)
+    chk(P + "  the ratio quoted in the lead and the table", float(_rf["crisprHAL 2"]) / float(_rf["FACER tuned"]), 41, 0)
+    chk(P + "  and in minutes, as the lead gives crisprHAL 2's fit", float(_rf["crisprHAL 2"]) / 60, 17.3, 1)
     # Table 12's two added rows (13 December session; the inference column is pinned as [D15] in paper_numbers_D).
     _sz = pd.read_csv(RES / "model_size.csv").set_index("model").bytes_file
     for _m, _w, _mb in (("LightGBM (lgb045x)", 21.4, 5.78), ("CatBoost (cat167x)", 19.4, 1.45)):
@@ -198,7 +190,6 @@ def run(chk):
     # it does, to 7% on CPU-seconds. For crisprHAL 2 it does not, and that is recorded rather than smoothed over.
     _ts = pd.read_csv(RES / "cost_trace_summary_models.csv")
     _t0 = _ts.query("threads == 0").set_index("config")      # one file, one row per model and thread setting
-    _t4 = _ts.query("threads == 4").set_index("config")
     _fitcpu = pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").cpu_seconds.median()
     for _tk, _fk, _r in (("FACER default", "FACER default", 0.93), ("FACER tuned", "FACER tuned", 0.97),
                          ("LightGBM (tuned)", "LightGBM (lgb045x)", 0.99), ("CatBoost (tuned)", "CatBoost (cat167x)", 0.96),
@@ -207,39 +198,35 @@ def run(chk):
             float(_t0.loc[_tk, "cpu_s"]) / float(_fitcpu[_fk]), _r, 2)
     chk(P + "  crisprHAL 2 is the one arm whose wall-clock the trace does not reproduce",
         float(_t0.loc["crisprHAL 2", "wall_s"]) / float(pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").wall_seconds.median()["crisprHAL 2"]), 1.71, 2)
-    # peak memory survives the change of instrument where the comparison turns on it; GB-seconds moves with the wall clock
-    for _m, _r in (("BoostMEC", 1.00), ("crisprHAL 2", 1.04), ("LightGBM (tuned)", 0.99), ("CatBoost (tuned)", 1.01)):
-        chk(P + f"peak memory, unpinned over four threads, {_m}", float(_t0.loc[_m, "peak_gb"]) / float(_t4.loc[_m, "peak_gb"]), _r, 2)
-    chk(P + "unpinned: BoostMEC holds the least memory of the eight (1 = yes)", float(_t0.peak_gb.idxmin() == "BoostMEC"), 1, 0)
-    chk(P + "  and the fewest GB-seconds (1 = yes)", float(_t0.gb_seconds.idxmin() == "BoostMEC"), 1, 0)
-    chk(P + "  BoostMEC's peak, GB", float(_t0.loc["BoostMEC", "peak_gb"]), 0.54, 2)
-    chk(P + "  the lowest of the other seven, GB", float(_t0.drop("BoostMEC").peak_gb.min()), 3.56, 2)
-    for _c, _r in (("wall_s", 122), ("cpu_s", 164), ("gb_seconds", 151), ("peak_gb", 1.1)):
-        chk(P + f"crisprHAL 2 over the frozen baseline, unpinned, {_c}",
-            float(_t0.loc["crisprHAL 2", _c]) / float(_t0.loc["FACER default", _c]), _r, 1 if _c == "peak_gb" else 0)
+    # where a fold's time goes, which is the part of this trace the ledger still quotes
+    _st = pd.read_csv(RES / "cost_trace_summary.csv").set_index("config")
+    chk(P + "one fold of the 300-column pipeline, wall-clock, s", float(_st.loc["all columns + XGBoost selector (current)", "wall_s"]), 15.6, 1)
+    chk(P + "  of which the column ranking, s", float(_st.loc["all columns + XGBoost selector (current)", "s_select"]), 11.6, 1)
+    chk(P + "  and the model's own fit, s", float(_st.loc["all columns + XGBoost selector (current)", "s_fit"]), 0.9, 1)
+    chk(P + "  the same fold with the reduced columns stored as such, s",
+        float(_st.loc["reduced columns, stored reduced + XGBoost", "wall_s"]), 3.0, 1)
 
     # (b) Cold start: a fresh interpreter to the first scored guide, one thread, featurisation outside it.
     _cs = pd.read_csv(RES / "cost_coldstart.csv").groupby("model", sort=False)[["t_import_s", "t_load_s", "total_s"]].median()
-    for _m, _tot, _imp in (("FACER default", 0.665, 0.575), ("FACER tuned", 0.689, 0.577), ("LightGBM (tuned)", 0.676, 0.572),
+    for _m, _tot, _imp in (("FACER tuned", 0.689, 0.577), ("LightGBM (tuned)", 0.676, 0.572),
                            ("CatBoost (tuned)", 0.218, 0.156), ("BoostMEC", 1.035, 0.586), ("crisprHAL 2", 4.231, 3.779)):
         chk(P + f"cold start, {_m}, s", float(_cs.loc[_m, "total_s"]), _tot, 3)
         chk(P + "  of which importing the library", float(_cs.loc[_m, "t_import_s"]), _imp, 3)
-    chk(P + "cold start: crisprHAL 2 over the frozen baseline",
-        float(_cs.loc["crisprHAL 2", "total_s"]) / float(_cs.loc["FACER default", "total_s"]), 6.4, 1)
-    chk(P + "  against 19x on the inference column: startup is the narrower gap (1 = yes)",
-        float(float(_cs.loc["crisprHAL 2", "total_s"]) / float(_cs.loc["FACER default", "total_s"]) < 19), 1, 0)
+    chk(P + "cold start: crisprHAL 2 over FACER", float(_cs.loc["crisprHAL 2", "total_s"]) / float(_cs.loc["FACER tuned", "total_s"]), 6.1, 1)
+    chk(P + "  against 15x on the inference column: startup is the narrower gap (1 = yes)",
+        float(float(_cs.loc["crisprHAL 2", "total_s"]) / float(_cs.loc["FACER tuned", "total_s"]) < 15), 1, 0)
     chk(P + "  BoostMEC spends the longest of the six loading its artifact, s", float(_cs.t_load_s.max()), 0.364, 3)
     chk(P + "    and it is BoostMEC (1 = yes)", float(_cs.t_load_s.idxmax() == "BoostMEC"), 1, 0)
     # the quantity this measures against the one Table 12 prices: at the table's batch, starting up costs more than scoring
     _infm = pd.read_csv(RES / "cost_repeats_inference.csv")
     _ms100 = lambda m: float(_infm[(_infm.model == m) & (_infm.batch == 100)].ms_per_guide.median())
-    for _m, _im, _r in (("FACER default", "FACER default", 92), ("crisprHAL 2", "crisprHAL 2", 31), ("BoostMEC", "BoostMEC", 3.4)):
+    for _m, _im, _r in (("FACER tuned", "FACER tuned", 74), ("crisprHAL 2", "crisprHAL 2", 31), ("BoostMEC", "BoostMEC", 3.4)):
         chk(P + f"cold start over scoring the table's 100 guides, {_m}",
             float(_cs.loc[_m, "total_s"]) / (_ms100(_im) * 100 / 1000), _r, 1 if _m == "BoostMEC" else 0)
     _ms10k = lambda m: float(_infm[(_infm.model == m) & (_infm.batch == 10000)].ms_per_guide.median())
     chk(P + "guides at which crisprHAL 2's startup equals its own scoring",
         float(_cs.loc["crisprHAL 2", "total_s"]) * 1000 / _ms10k("crisprHAL 2"), 3463, 0)
-    chk(P + "  the same for the frozen baseline", float(_cs.loc["FACER default", "total_s"]) * 1000 / _ms10k("FACER default"), 8274, 0)
+    chk(P + "  the same for FACER", float(_cs.loc["FACER tuned", "total_s"]) * 1000 / _ms10k("FACER tuned"), 7102, 0)
     _szb = pd.read_csv(RES / "model_size.csv").set_index("model").bytes_file
     # Table 12 carries this column from 18 December, so the six measured cells are the paper's own numbers (pinned above by
     # value). The two pre-filter rows repeat their parent's figure, which is the convention that column of the table already
@@ -265,7 +252,6 @@ def run(chk):
     _cf = pd.read_csv(RES / "cost_facer.csv").set_index(["model", "batch"]).per_guide_ms
     _ch = pd.read_csv(RES / "cost_crisprhal.csv").set_index("batch").per_guide_ms
     chk(P + "forward pass, batch 100, crisprHAL 2 / FACER tuned", float(_ch[100]) / float(_cf[("tuned XGBoost (d099x)", 100)]), 77, 0)
-    chk(P + "forward pass, batch 100, crisprHAL 2 / FACER frozen", float(_ch[100]) / float(_cf[("original champion", 100)]), 641, 0)
     chk(P + "exact CPU-seconds ratio", float(cp.loc["FACER, as published", "ratio_cpu_seconds"]), 152, 0)
     cm = pd.read_csv(RES / "curated_models.csv").set_index("model")
     w_facer = float(cm.loc["xgboost", "seconds"])                       # five folds, champion
@@ -273,37 +259,29 @@ def run(chk):
     w_best = float(pd.read_csv(RES / "crisprhal_tuned_folds.csv").fit_seconds.sum())
     chk(P + "wall-clock ratio against the published configuration (5,100 s / 116.4 s; Appendix B's 45x uses a rounded 1.9 min)", w_pub / w_facer, 44, 0)
     chk(P + "wall-clock ratio against the best configuration found (13,200 s / 116.4 s)", w_best / w_facer, 113, 0)
-    ol = pd.read_csv(RES / "inference_onecore_local.csv")
-    g = lambda m, n: float(ol[(ol.model == m) & (ol.n_guides == n)].latency_ms.iloc[0])
-    sl, hl = "FACER configuration (synthetic data)", "crisprHAL 2 WT-SpCas9 (shipped)"
-    chk(P + "laptop forward pass, 1 guide, crisprHAL 2 / frozen", g(hl, 1) / g(sl, 1), 329, 0)
-    chk(P + "laptop forward pass, 10,000 guides, crisprHAL 2 / frozen", g(hl, 10000) / g(sl, 10000), 817, 0)
-    rows = []                                    # the device names hold unquoted commas, so split from the right
-    for ln in (RES / "inference_onecore.csv").read_text().splitlines()[1:]:
-        f = ln.split(",")
-        if f[-4].strip().isdigit():
-            rows.append(dict(model=f[0], device=",".join(f[1:-4]), n_guides=int(f[-4]), latency_ms=float(f[-3])))
-    oc = pd.DataFrame(rows)
-    r = lambda dev, m, n: float(oc[(oc.device == dev) & (oc.model == m) & (oc.n_guides == n)].latency_ms.iloc[0])
-    cpu = "Colab CPU one host thread"
-    chk(P + "Colab CPU one thread, 1 guide ratio", r(cpu, hl, 1) / r(cpu, sl, 1), 175, 0)
-    chk(P + "Colab CPU one thread, 10,000 guides ratio", r(cpu, hl, 10000) / r(cpu, sl, 10000), 344, 0)
-    th, tc = "Colab T4, input on host, one host thread", "Colab T4, input on card, one host thread"
-    chk(P + "T4, input on host, smallest ratio (100 guides)", r(th, hl, 100) / r(th, sl, 100), 15, 0)
-    chk(P + "T4, input on host, largest ratio (10,000 guides)", r(th, hl, 10000) / r(th, sl, 10000), 20, 0)
-    chk(P + "T4, input on card, smallest ratio (100 guides)", r(tc, hl, 100) / r(tc, sl, 100), 12, 0)
-    chk(P + "T4, input on card, largest ratio (10,000 guides)", r(tc, hl, 10000) / r(tc, sl, 10000), 110, -1)
+    # The one-core Colab and laptop series time a 400-tree stand-in of the shape FACER had before the search, so their ratios
+    # (175x to 817x) were withdrawn with the rest of that arm on 20 December (section 148). What the lead quotes instead is the
+    # chain below, measured on the fitted models themselves.
+    _inf = pd.read_csv(RES / "cost_repeats_inference.csv")
+    _ms = lambda m, b: float(_inf[(_inf.model == m) & (_inf.batch == b)].ms_per_guide.median())
+    chk(P + "quiet chain, per guide at a batch of 100, FACER, ms", _ms("FACER tuned", 100), 0.0928, 4)
+    chk(P + "  crisprHAL 2 over it", _ms("crisprHAL 2", 100) / _ms("FACER tuned", 100), 14.8, 1)
+    chk(P + "  BoostMEC over it, the ratio the lead gives", _ms("BoostMEC", 100) / _ms("FACER tuned", 100), 33.1, 1)
+    # the GPU session: one fit of each shape on the same VM, which is the comparison the lead makes
+    _gp = pd.read_csv(RES / "cost_gpu.csv")
+    _gf = lambda m: float(_gp[(_gp.what == "fit") & (_gp.model == m) & (_gp.device == "T4")].value.median())
+    chk(P + "T4, one fit of the shipped shape, s", _gf("FACER tuned shape"), 29.0, 1)
+    chk(P + "  crisprHAL 2 on the same VM, s", _gf("crisprHAL 2"), 326, 0)
+    chk(P + "  the ratio the lead gives", _gf("crisprHAL 2") / _gf("FACER tuned shape"), 11, 0)
+    chk(P + "  and its forward pass on the card over FACER's whole CPU path at 10,000",
+        float(_gp[(_gp.what == "forward") & (_gp.placement == "encoded batch on the card") & (_gp.batch == 10000)].value.median())
+        / _ms("FACER tuned", 10000), 0.86, 2)
     icl = pd.read_csv(RES / "inference_colab.csv").dropna(subset=["cold_start_s"])
     chk(P + "cold start, crisprHAL 2 on CPU", float(icl[(icl.model.str.startswith("crisprHAL")) & (icl.device.str.contains("CPU"))].cold_start_s.iloc[0]), 6.0, 1)
     chk(P + "cold start, crisprHAL 2 on the T4", float(icl[(icl.model.str.startswith("crisprHAL")) & (icl.device == "Colab T4")].cold_start_s.iloc[0]), 9.9, 1)
-    el = pd.read_csv(OUT / "e2e_facer_locus.csv")
     eh = pd.read_csv(OUT / "e2e_crisprhal.csv")
-    fro = float(el[(el.model == "original champion") & (el.width_nt == 100_000)].ms_per_guide.iloc[0])
-    chk(P + "every NGG site in 100 kb: frozen model ms per guide", fro, 0.0223, 4)
-    chk(P + "... crisprHAL 2 (10,000 batch) over frozen model", float(eh[eh.batch == 10000].ms_per_guide.iloc[0]) / fro, 54, 0)
     e10 = eh[eh.batch == 10000].iloc[0]
     chk(P + "share of crisprHAL 2's end-to-end time that is its forward pass, percent", 100 * float(e10.model_ms / e10.ms_per_call), 95, 0)
-    chk(P + "feature matrix at 1 Mb, GB (113,201 guides x 6,517 float32 columns)", 113201 * 6517 * 4 / 1e9, 2.95, 2)
 
     # ---------------------------------------------------------------- other comparisons
     print("report R6: Noshay's iRF, parity by training rows, the Cui screen")

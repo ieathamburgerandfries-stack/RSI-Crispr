@@ -31,7 +31,7 @@ Flags:
     --exact             do not widen the window when no guide cuts within it; without this flag the window grows one bp at a time, up to 200 bp, until a guide
                         is found, and a note says by how much
     --top N             how many guides to print in the table (default 5); the best guide is always printed
-    --model {facer,default}   which shipped model scores the guides: `models/facer.*`, the published model (default), or `models/facer_default.*`, the frozen baseline
+    --model {facer,default}   which shipped model scores the guides: `models/facer.*`, the published model (default), or `models/facer_default.*`, the unsearched configuration the ablations are fitted under
     --linear            treat the sequence as linear: flanks are cut short at the ends and a guide needs its whole protospacer and PAM inside the sequence
                         (default: circular, as a bacterial chromosome, with flanks wrapping)
     --keep-repeats      keep guides whose 20-mer has NGG copies at more than one site in the sequence (default: set them aside, unless every candidate is a
@@ -43,7 +43,7 @@ Environment: environment variable RSI09_ROOT; if it is not set (a user of the to
 
 Imported by: design.check_design, check_family_a_table, design_benchmark, family_a_table and train_model.
 
-Provides: constants MODELS (the `models/` folder) and FLANK (1,000); `model_path(which, ext)` (`models/facer<ext>` for the published model, `models/facer_default<ext>` for the frozen baseline); `revcomp(s)`;
+Provides: constants MODELS (the `models/` folder) and FLANK (1,000); `model_path(which, ext)` (`models/facer<ext>` for the published model, `models/facer_default<ext>` for the unsearched configuration); `revcomp(s)`;
     `read_records(path, only=None)` (dict of every record of a FASTA, or only those named); `read_fasta(path, contig=None)` (name and sequence of one record);
     `site_context(g, s, strand, circular=True, flank=1000)` (upstream, protospacer, PAM and downstream of the guide at g[s:s+20]); `cut_after(s, strand)` (the
     plus-strand coordinate of the base before the cut); `find_candidates(g, cut_site, window=0, circular=True)` (every NGG guide cutting within the window);

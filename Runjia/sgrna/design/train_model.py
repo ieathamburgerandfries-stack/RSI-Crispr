@@ -3,7 +3,7 @@
 A model is the column selection (the top `nf` of the 6,517 base + flank columns by a throw-away boosted-tree ranking), the medians that fill missing values, and the
 boosted trees (XGBoost), at seed 41. **`facer` is the published model, with nothing moved: the tuned configuration `d099x` (450 columns, 4,000 trees, depth 5,
 learning rate 0.0127), so the file a user downloads is the model the report measures, fitted on every curated guide instead of out of fold.** `facer_default` is
-the **frozen baseline** (configuration `champion`: depth 4, 400 trees, lr 0.05, 300 columns), the settings this work froze on 11 October, which is cheaper to score
+the **unsearched configuration** (`champion`: depth 4, 400 trees, lr 0.05, 300 columns), the settings this work froze on 11 October, which is cheaper to score
 and behind the published model by +0.0143 [+0.0111, +0.0174] rho on the 1,204 sealed genes. The cost-cut configuration `facer_light` (300 trees at depth 3, lr 0.12) shipped here between
 6 and 7 December and was dropped: it bought 1.51 times the throughput of the baseline for too little to keep a third file for, and its measurements are kept in the
 cost section of `PROGRESS_REPORT.md` and `EXTENSION_LOG.md` section 71. Each model's settings are read back out of the search that chose them, so a shipped file
@@ -17,7 +17,7 @@ Run:
     ./run_ext.sh sgrna.design.train_model [--model facer|default|both] [--threads 8]     # refits and overwrites the files in `Runjia/models/`
 
 Flags:
-    --model {facer,default,both}   which shipped model to fit: `facer` (the tuned configuration d099x), `default` (the frozen baseline, configuration
+    --model {facer,default,both}   which shipped model to fit: `facer` (the tuned configuration d099x), `default` (the unsearched configuration, configuration
                         `champion`) or both, in that order (default both)
     --threads N         threads of the final XGBoost fit (`n_jobs`; default 8); the column ranking uses its own settings
 

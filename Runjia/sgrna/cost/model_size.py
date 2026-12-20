@@ -1,4 +1,4 @@
-"""FACER's default model stores 6,338 leaf values against 790,533 parameters for crisprHAL 2, but the tuned FACER model is larger on disk than crisprHAL 2's file.
+"""FACER stores 113,540 leaf values against 790,533 parameters for crisprHAL 2, but its file is the larger of the two on disk.
 
 Three parts (a positional argument; no argument runs `facer`): `facer` and `hal` write `model_size.csv`, `complexity` writes `complexity.json` and counts the same objects on a model fitted on the whole cohort.
 

@@ -1,6 +1,6 @@
 """The paper's figures, every one drawn from a stored result file.
 
-Twelve figures, every one drawn, in the order of the figure review of 18 December 2026 (`ARC` and `SUPPLEMENT` at the
+Eleven figures, every one drawn, in the order of the figure review of 18 December 2026 (`ARC` and `SUPPLEMENT` at the
 foot of this module hold that order; the file names keep the numbering the figures had before it, because renumbering them
 would silently break the Doc's captions and `PROGRESS_REPORT.md`, and the paper's numbers are fixed at assembly). A figure is here only when it does something the paper's tables cannot: show a shape (a decay, a
 plateau, a curve), or show a result the text states without evidence beside it. A figure whose point the paper does not carry is not
@@ -26,8 +26,6 @@ history holds them; `EXTENSION_LOG.md` sections 83 to 85 say what each was).
                       fifteen times the width against training size
   fig8_models         Table 11 against the ceiling and as paired differences from crisprHAL 2, where the three tuned arms are
                       shown to be a tie rather than a ranking
-  fig9_memory         Table 12's two scalars as the curve they come from: how much memory each model holds and for how long,
-                      where a fold's ranking step is most of its time and crisprHAL 2 is two orders of magnitude to the right
   figA1_composition   how finely the flank has to be described (appendix; its composition panel moved into fig1_reach)
   fig10_screens       family A's gain in every screen it has been measured in, as a forest plot: within-screen rows and
                       zero-shot transfer rows, each at that screen's own protocol, with no pooled estimate and the reason
@@ -40,12 +38,12 @@ assigned by the job (categorical / sequential / diverging), validated rather tha
 axes, no rainbow ramps, no hue at a diverging midpoint.
 
 Run:
-    ./run_ext.sh sgrna.paper.figures                        # all twelve
+    ./run_ext.sh sgrna.paper.figures                        # all eleven
     ./run_ext.sh sgrna.paper.figures --fig reach,labels     # some of them, by key
 
 Flags:
     --fig KEYS    which figures to draw: `paper` (the default and the same as `all`, the eleven above), or comma-separated keys of
-                  `FIGS`: hook, reach, signal, accuracy_cost, labels, ceiling, composition, families, screens, columns, models, memory
+                  `FIGS`: hook, reach, signal, accuracy_cost, labels, ceiling, composition, families, screens, columns, models
 
 Reads:   results/ -- ablation_paper_folds_summary.csv, curated_joint.csv, ablation_curated_shape.csv (hook, families);
          flank_scale.csv, flank_reach_retention.csv, flank_window_tune.csv (optional), signal_decile.csv, signal_slope.csv,
@@ -58,7 +56,7 @@ Reads:   results/ -- ablation_paper_folds_summary.csv, curated_joint.csv, ablati
 Writes:  results/figures/<name>.pdf and results/figures/<name>.png (600 dpi) for each figure drawn, and results/figure_manifest.csv
          (one row per figure drawn: name, width and height in inches).
 
-Provides: `PAPER` lists the twelve keys; `FIGS` maps every key to its drawing function, each of which draws, saves and returns its
+Provides: `PAPER` lists the eleven keys; `FIGS` maps every key to its drawing function, each of which draws, saves and returns its
   manifest row; `_style`, `_save`, `_panel`, `_clean`, `_median_ci`, `_ceiling` and the palette are the house style and the shared
   computations, imported by nothing else;
   `main(argv=None)` is the command above.
@@ -815,77 +813,6 @@ def _median_ci(v, n_boot=2000, seed=0):
 
 
 
-def fig_memory(ax=None):
-    """Figure 9 -- resident memory against elapsed time, one curve per model of the efficiency table.
-
-    The table reports a peak and a training time, two scalars. A peak says how much memory had to be available but not for how
-    long; `memory`'s own docstring records an arm whose peak moved by a factor of five between runs. The curve carries both: the
-    height is the peak, the area under it is the memory-seconds, and the shape says whether a fit holds the machine for its whole
-    length or touches a high mark once. Panel (b) plots the three quantities together, so that two models with the same peak and
-    very different occupations are not read as the same cost.
-
-    Drawn from `cost_trace_models.csv` (`cost --what models`), the median repetition of each model, from the rows traced with
-    **no thread cap** -- the instrument Table 12's training column is measured on, which pins threads for inference and not for
-    fitting. Until 18 December this figure was drawn from the four-thread rows, which are still in the file under `threads == 4`;
-    the switch was made because those times were not the table's and these are, to 7% on CPU-seconds for the five tree models
-    (`report_checks_R6`). crisprHAL 2 is the exception at 1.23x on CPU-seconds and 1.71x on wall clock for reasons not
-    established, so its bar is this figure's own figure and not the table's; the tree models' are both.
-    """
-    d = pd.read_csv(R / "cost_trace_models.csv").query("threads == 0")      # unpinned: Table 12's instrument (sections 133, 134)
-    d = d[d["rep"] == d["rep"].min()].copy()
-    g = pd.read_csv(R / "cost_trace_summary_models.csv").query("threads == 0").set_index("config")
-
-    # Okabe-Ito, which is colourblind-safe by construction: eight models need identity, and the two-hue house palette cannot
-    # carry four tree ensembles that overlap. Each pre-filter arm is its parent's colour, dashed, so the pair reads as a pair.
-    STYLE = {
-        "crisprHAL 2":                     ("#D55E00", "-",  1.7),
-        "BoostMEC":                        ("#E69F00", "-",  1.2),
-        "CatBoost (tuned)":                ("#009E73", "-",  1.0),
-        "LightGBM (tuned)":                ("#56B4E9", "-",  1.0),
-        "FACER tuned":                     ("#0072B2", "-",  1.2),
-        "FACER tuned, var2000 selector":   ("#0072B2", "--", 1.0),
-    }
-    order = [c for c in STYLE if c in set(d["config"])]
-    lab = {c: c.replace(", var2000 selector", ", pre-filter") for c in order}
-
-    fig, axes = plt.subplots(1, 2, figsize=(DOUBLE, 3.1))
-
-    a = axes[0]
-    for c in order:
-        q = d[d["config"] == c].sort_values("t_s")
-        col, ls, lw = STYLE[c]
-        a.plot(q["t_s"], q["rss_gb"], color=col, linestyle=ls, linewidth=lw, label=lab[c], alpha=0.9)
-    a.set_xscale("log")
-    a.set_xlim(0.2, 3000)                       # below 0.2 s every curve is the interpreter starting up, and flat
-    a.set_xlabel("elapsed time (s), log scale")
-    a.set_ylabel("resident memory (GB)")
-    a.set_title("(a) one fit per model", fontsize=7, loc="left")
-    a.legend(fontsize=5.2, frameon=False, loc="lower right", handlelength=1.8, labelspacing=0.3)  # upper left sat on the dashed arms
-
-    # Panel (b) was a peak-against-time scatter and five of the eight models landed in one cluster with their labels on top of
-    # each other. Bars on a named axis cannot collide, and memory-seconds is the quantity the table has no column for.
-    b = axes[1]
-    gs = g.loc[order, "gb_seconds"].sort_values()
-    ys = np.arange(len(gs))
-    b.barh(ys, gs.to_numpy(), color=[STYLE[c][0] for c in gs.index], alpha=0.85, height=0.68)
-    b.set_yticks(ys)
-    b.set_yticklabels([lab[c] for c in gs.index], fontsize=5.6)
-    b.set_xscale("log")
-    b.set_xlim(4, 120000)                       # room for the longest value label inside the axes
-    for y_, c in zip(ys, gs.index):
-        b.annotate(f"{gs[c]:,.0f} GB-s  ({g.loc[c, 'wall_s']:,.0f} s)", xy=(gs[c], y_), xytext=(4, 0),
-                   textcoords="offset points", va="center", fontsize=5.0, color=STYLE[c][0])
-    b.set_xlabel("memory held through the fit (GB-seconds)")
-    b.set_title("(b) the quantity the table has no column for", fontsize=7, loc="left")
-
-    for a_ in axes:
-        a_.grid(alpha=0.25, linewidth=0.4)
-        for sp in ("top", "right"):
-            a_.spines[sp].set_visible(False)
-    fig.tight_layout()
-    return _save(fig, "fig9_memory")
-
-
 # ------------------------------------------------------------------ The hook: the claim and what it buys
 
 
@@ -971,23 +898,22 @@ def fig_hook():
 # ---------------------------------------------------------------- Fig 7: the evaluation pipeline
 
 PAPER = ("hook", "signal", "reach", "accuracy_cost", "labels", "families", "screens", "models", "ceiling", "columns",
-         "composition", "memory")
+         "composition")
 FIGS = {"hook": fig_hook, "reach": fig_reach, "signal": fig_signal, "accuracy_cost": fig_accuracy_cost,
         "labels": fig_labels, "families": fig_families, "columns": fig_columns, "models": fig_models,
-        "memory": fig_memory, "ceiling": fig_ceiling, "composition": fig_composition,
-        "screens": fig_screens}
+        "ceiling": fig_ceiling, "composition": fig_composition, "screens": fig_screens}
 
 # The arc the figure review of 18 December 2026 settled. The file names are this module's stable identifiers and carry the
 # numbering the figures had before that review, not the one the arc implies: renumbering the files would silently break the
 # Doc's captions and `PROGRESS_REPORT.md`, so the numbers are fixed when the manuscript is assembled, from this order.
 ARC = (("hook", "hook"), ("signal", "mechanism"), ("reach", "evidence"), ("accuracy_cost", "evidence"),
        ("labels", "application"))
-SUPPLEMENT = ("families", "screens", "models", "ceiling", "columns", "composition", "memory")
+SUPPLEMENT = ("families", "screens", "models", "ceiling", "columns", "composition")
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Draw the paper's figures from the stored result files.")
-    ap.add_argument("--fig", default="paper", help="paper (default, all twelve), or comma-separated keys of FIGS")
+    ap.add_argument("--fig", default="paper", help="paper (default, all eleven), or comma-separated keys of FIGS")
     a = ap.parse_args(argv)
     want = list(PAPER) if a.fig in ("paper", "all") else [k.strip() for k in a.fig.split(",") if k.strip()]
     bad = [k for k in want if k not in FIGS]
