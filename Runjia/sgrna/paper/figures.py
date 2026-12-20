@@ -1,6 +1,6 @@
 """The paper's figures, every one drawn from a stored result file.
 
-Eleven figures, every one drawn, in the order of the figure review of 18 December 2026 (`ARC` and `SUPPLEMENT` at the
+Twelve figures, every one drawn, in the order of the figure review of 18 December 2026 (`ARC` and `SUPPLEMENT` at the
 foot of this module hold that order; the file names keep the numbering the figures had before it, because renumbering them
 would silently break the Doc's captions and `PROGRESS_REPORT.md`, and the paper's numbers are fixed at assembly). A figure is here only when it does something the paper's tables cannot: show a shape (a decay, a
 plateau, a curve), or show a result the text states without evidence beside it. A figure whose point the paper does not carry is not
@@ -29,6 +29,9 @@ history holds them; `EXTENSION_LOG.md` sections 83 to 85 say what each was).
   fig9_memory         Table 12's two scalars as the curve they come from: how much memory each model holds and for how long,
                       where a fold's ranking step is most of its time and crisprHAL 2 is two orders of magnitude to the right
   figA1_composition   how finely the flank has to be described (appendix; its composition panel moved into fig1_reach)
+  fig10_screens       family A's gain in every screen it has been measured in, as a forest plot: within-screen rows and
+                      zero-shot transfer rows, each at that screen's own protocol, with no pooled estimate and the reason
+                      (added 20 December 2026, section 146)
 
 ACS graphics specifications are applied throughout (JACS author guidelines): single column <= 3.33 in, double column <= 7.0 in, depth
 <= 9.167 in, sans-serif lettering >= 7 pt, no rule thinner than 0.5 pt, vector PDF with a 600 dpi PNG beside it, RGB, and every figure
@@ -37,12 +40,12 @@ assigned by the job (categorical / sequential / diverging), validated rather tha
 axes, no rainbow ramps, no hue at a diverging midpoint.
 
 Run:
-    ./run_ext.sh sgrna.paper.figures                        # all eleven
+    ./run_ext.sh sgrna.paper.figures                        # all twelve
     ./run_ext.sh sgrna.paper.figures --fig reach,labels     # some of them, by key
 
 Flags:
     --fig KEYS    which figures to draw: `paper` (the default and the same as `all`, the eleven above), or comma-separated keys of
-                  `FIGS`: hook, reach, signal, accuracy_cost, labels, ceiling, composition, families, columns, models, memory
+                  `FIGS`: hook, reach, signal, accuracy_cost, labels, ceiling, composition, families, screens, columns, models, memory
 
 Reads:   results/ -- ablation_paper_folds_summary.csv, curated_joint.csv, ablation_curated_shape.csv (hook, families);
          flank_scale.csv, flank_reach_retention.csv, flank_window_tune.csv (optional), signal_decile.csv, signal_slope.csv,
@@ -55,7 +58,7 @@ Reads:   results/ -- ablation_paper_folds_summary.csv, curated_joint.csv, ablati
 Writes:  results/figures/<name>.pdf and results/figures/<name>.png (600 dpi) for each figure drawn, and results/figure_manifest.csv
          (one row per figure drawn: name, width and height in inches).
 
-Provides: `PAPER` lists the eleven keys; `FIGS` maps every key to its drawing function, each of which draws, saves and returns its
+Provides: `PAPER` lists the twelve keys; `FIGS` maps every key to its drawing function, each of which draws, saves and returns its
   manifest row; `_style`, `_save`, `_panel`, `_clean`, `_median_ci`, `_ceiling` and the palette are the house style and the shared
   computations, imported by nothing else;
   `main(argv=None)` is the command above.
@@ -307,13 +310,19 @@ def fig_accuracy_cost():
     """Figure 3: Tables 10 and 11 in one picture -- what each predictor scores against what one prediction costs, and what the fitted
     model occupies. Accuracy is the mean over the 15 whole-gene folds of `_fold_scores` with the sd over those folds; cost is the median
     over the repeats of `cost_repeats_inference.csv` at the batch of 100 guides and the single CPU thread the paper's table reports,
-    with a 95% bootstrap interval; size is the fitted model on disk from `model_size.csv`."""
+    with a 95% bootstrap interval; size is the count of fitted numbers from `model_size.csv` -- leaf values for the three tree
+    models, trainable parameters for crisprHAL 2, which is a loose proxy for capacity across two model classes and is labelled
+    as the two different things it counts."""
     _style()
     sc = _fold_scores()
     inf = pd.read_csv(R / "cost_repeats_inference.csv")
-    sz = pd.read_csv(R / "model_size.csv").set_index("model").bytes_file
-    SIZE_NAME = {"FACER default": "FACER default", "FACER tuned": "FACER tuned", "crisprHAL 2": "crisprHAL 2", "BoostMEC": "BoostMEC (released)"}
-    order = [("FACER default", BLUE, "o"), ("FACER tuned", GREEN, "s"), ("crisprHAL 2", ORANGE, "D"), ("BoostMEC", PURPLE, "^")]
+    # Panel (b) counted bytes on disk until 20 December, when the untuned model it was really about left the figure
+    # (section 147). The published model is 10.2 MB against crisprHAL 2's 9.6 MB, so bytes no longer carry a claim; what
+    # survives the removal is the count of numbers a fit produces, which is what the size paragraph argues from.
+    _sz = pd.read_csv(R / "model_size.csv").set_index("model")
+    sz = _sz.leaves.fillna(_sz.parameters)
+    SIZE_NAME = {"FACER tuned": "FACER tuned", "crisprHAL 2": "crisprHAL 2", "BoostMEC": "BoostMEC (released)"}
+    order = [("FACER tuned", GREEN, "s"), ("crisprHAL 2", ORANGE, "D"), ("BoostMEC", PURPLE, "^")]
     fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.88, 2.5), gridspec_kw=dict(width_ratios=[1.45, 1]))
     cost = {}
     for name, colour, marker in order:
@@ -329,20 +338,22 @@ def fig_accuracy_cost():
     ax[0].set_ylabel("Spearman ρ, 15 whole-gene folds")
     ax[0].grid(axis="y", color=GRID, lw=0.5)
     ax[0].set_axisbelow(True)
-    ax[0].set_xlim(cost["FACER default"] / 3.2, cost["crisprHAL 2"] * 3.2)
-    ahead = int((sc["FACER default"] > sc["crisprHAL 2"]).sum())
-    ax[0].text(0.02, 0.06, f"the frozen baseline is {cost['crisprHAL 2'] / cost['FACER default']:.0f}× cheaper per guide than\n"
+    ax[0].set_xlim(cost["FACER tuned"] / 3.2, cost["crisprHAL 2"] * 3.2)
+    ahead = int((sc["FACER tuned"] > sc["crisprHAL 2"]).sum())
+    ax[0].text(0.02, 0.06, f"FACER is {cost['crisprHAL 2'] / cost['FACER tuned']:.0f}× cheaper per guide than\n"
                            f"crisprHAL 2, and ahead of it on {ahead} of the {len(sc['crisprHAL 2'])} folds",
                transform=ax[0].transAxes, fontsize=6.3, color=INK2, va="bottom")
     _panel(ax[0], "a", dx=-0.14)
     x = np.arange(len(order))
-    ax[1].bar(x, [sz[SIZE_NAME[n]] / 1e6 for n, _, _ in order], color=[c for _, c, _ in order], width=0.62, linewidth=0)
+    ax[1].bar(x, [sz[SIZE_NAME[n]] / 1e3 for n, _, _ in order], color=[c for _, c, _ in order], width=0.62, linewidth=0)
     for xi, (name, _, _) in zip(x, order):
-        ax[1].text(xi, sz[SIZE_NAME[name]] / 1e6 * 1.12, f"{sz[SIZE_NAME[name]] / 1e6:.1f}", ha="center", fontsize=6.3)
-    ax[1].set_yscale("log")
+        ax[1].text(xi, sz[SIZE_NAME[name]] / 1e3 * 1.06, f"{sz[SIZE_NAME[name]] / 1e3:.0f}k", ha="center", fontsize=6.3)
     ax[1].set_xticks(x)
     ax[1].set_xticklabels([n.replace("FACER ", "FACER\n") for n, _, _ in order], fontsize=6.2)
-    ax[1].set_ylabel("fitted model on disk (MB, log scale)")
+    ax[1].set_ylim(0, max(sz[SIZE_NAME[n]] for n, _, _ in order) / 1e3 * 1.2)
+    ax[1].set_ylabel("numbers the fit produces (thousands)")
+    ax[1].text(0.5, -0.30, "leaf values for the tree models, trainable parameters for crisprHAL 2",
+               transform=ax[1].transAxes, ha="center", fontsize=5.6, color=INK2)
     ax[1].grid(axis="y", color=GRID, lw=0.5)
     ax[1].set_axisbelow(True)
     _panel(ax[1], "b", dx=-0.22)
@@ -355,7 +366,7 @@ def fig_accuracy_cost():
 
 def fig_labels():
     """Figure 4: how many labelled guides each model needs. Five training sizes on the paper's own whole-gene folds (seed 41, five
-    folds): FACER at the frozen baseline and at the tuned settings (`data_efficiency.csv`) against crisprHAL 2 at its published
+    folds): FACER at its published settings (`data_efficiency.csv`) against crisprHAL 2 at its published
     configuration on the same folds (`sample_complexity.csv`). The dashed line is crisprHAL 2 trained on the whole pool; the marker on
     the tuned curve is where it reaches that score, interpolated between the two sizes that bracket it."""
     _style()
@@ -363,7 +374,6 @@ def fig_labels():
     hal = pd.read_csv(R / "sample_complexity.csv")
     hal = hal[(hal.model == "crisprHAL 2") & (hal.seed == 41)]
     series = [("FACER tuned", de[de.arm == "tuned d099x"], GREEN, "s"),
-              ("FACER, frozen baseline", de[de.arm == "champion"], BLUE, "o"),
               ("crisprHAL 2", hal.rename(columns={"spearman": "rho"}), ORANGE, "D")]
     fig, ax = plt.subplots(figsize=(SINGLE * 1.42, 2.35))
     for label, d, colour, marker in series:
@@ -409,12 +419,16 @@ def fig_labels():
 def _fold_scores():
     """rho per whole-gene fold on the project's standard protocol -- 3 seeds x 5 folds, 15 folds per arm: crisprHAL 2 at its published
     batch (`crisprhal_gene_grouped_3seeds.csv`, seed 41 reproducing the earlier one-seed run to 0.0003), BoostMEC with its released
-    hyperparameters, FACER default and tuned. The one-seed files (`crisprhal_gene_grouped_fcolab_b1024.csv`, `gene_grouped_facer.csv`)
+    hyperparameters, and FACER at both its settings. The one-seed files (`crisprhal_gene_grouped_fcolab_b1024.csv`, `gene_grouped_facer.csv`)
     are kept as the positive control for the three-seed run, not as the figure's source."""
     hal = pd.read_csv(R / "crisprhal_gene_grouped_3seeds.csv")
     hal = hal[hal.model == "crisprHAL 2"].sort_values(["seed", "fold"]).spearman.to_numpy()
     bm = pd.read_csv(R / "boostmec_released.csv").sort_values(["seed", "fold"]).rho.to_numpy()
     sl = pd.read_csv(R / "gene_grouped_facer.csv").sort_values(["seed", "fold"])
+    # The untuned 400-tree configuration every ablation is fitted under is still served here, because `paper_numbers` pins
+    # report claims from these same arrays. No figure draws it any more: it is not a product and the paper does not present
+    # it as one (20 December 2026, section 147). Dropping it here instead broke the audit, which is the right signal -- an
+    # accessor returns what was measured, and which of those a figure draws is the figure's choice.
     return {"crisprHAL 2": hal, "BoostMEC": bm, "FACER default": sl[sl.model == "FACER default"].spearman.to_numpy(),
             "FACER tuned": sl[sl.model == "FACER tuned"].spearman.to_numpy()}
 
@@ -562,6 +576,80 @@ def fig_families():
     return _save(fig, "fig6_families")
 
 
+# ------------------------------------------------------------------ Figure 10: family A across the screens that have tested it
+
+
+def fig_screens():
+    """Figure 10: family A's gain in every screen it has been measured in, drawn as a forest plot.
+
+    `family_a_by_organism.csv` gathers the gain from each screen's stored results rather than refitting anything, so every row
+    is that screen's own protocol, fold design and model -- the thing those results were produced under -- and the second line
+    of each row label says which. Rows are grouped by what the measurement asks: within a screen, held out from itself; and
+    across screens, zero-shot, a model fitted on one organism and nuclease scored on another with no retraining. Where the
+    same measurement exists under several model families only the first is drawn, so a screen is one row and not three.
+
+    The box area is the usual inverse-variance weight, so the eye goes to the rows that resolve the effect best, and the
+    right-hand column carries the estimate, its interval and how many of that screen's own folds or seeds it held in.
+
+    **No pooled estimate is drawn, and that is deliberate.** A diamond would average screens differing in organism, nuclease,
+    library, fold design and model; the spread between them is not sampling error around one quantity, so a pooled centre
+    would be a number with no referent. What the figure supports is the direction -- every row positive, and positive in every
+    fold or seed but one of the 81 -- and the range, which the organism labels explain: largest where the screen is bacterial,
+    smallest in human, as the transfer section argues it should be.
+    """
+    _style()
+    d = pd.read_csv(R / "family_a_by_organism.csv")
+    d = d[~d.duplicated(["organism", "screen", "protocol"])]            # one row per screen, not one per model family
+    zero = d.protocol.str.contains("zero-shot")
+    blocks = [("within a screen, held out from itself", d[~zero]), ("across screens, zero-shot, no retraining", d[zero])]
+
+    rows, heads, pos, k = [], [], [], 0.0
+    for title, blk in blocks:
+        k += 1.35                                                        # room for the heading above the block's first row
+        heads.append((title, k))
+        for _, r in blk.sort_values("gain").iterrows():
+            k += 1.0
+            rows.append(r)
+            pos.append(k)
+    pos = [max(pos) + 1.35 - v for v in pos]                             # first block at the top
+    heads = [(ti, max(pos) + 2.35 - v) for ti, v in heads]
+    se = np.array([(r.gain_hi - r.gain_lo) / 3.92 for r in rows])
+    w = 1 / np.maximum(se, 1e-9) ** 2
+    size = 3.0 + 5.0 * np.sqrt(w / w.max())                              # box area with the weight, as a forest plot sizes it
+
+    fig, ax = plt.subplots(1, 2, figsize=(DOUBLE, 3.05), gridspec_kw=dict(width_ratios=[1.75, 1]))
+    for i, r in enumerate(rows):
+        ax[0].plot([r.gain_lo, r.gain_hi], [pos[i], pos[i]], color=INK2, lw=0.8, solid_capstyle="butt", zorder=2)
+        ax[0].plot([r.gain], [pos[i]], marker="s", ms=size[i], mfc=BLUE, mec=BLUE, ls="none", zorder=3)
+    ax[0].axvline(0, color=INK2, lw=0.6)
+    ax[0].set_yticks(pos)
+    ax[0].set_yticklabels([f"{r.organism}, {r.screen}\n{r.protocol} · {r.model}" for r in rows], fontsize=5.9,
+                          linespacing=1.45)
+    ax[0].set_ylim(min(pos) - 0.85, max(pos) + 1.5)
+    ax[0].set_xlim(-0.012, 0.185)
+    ax[0].set_xlabel("gain in Spearman ρ from family A, in that screen's own protocol (95% interval)")
+    ax[0].grid(axis="x", color=GRID, lw=0.5)
+    ax[0].set_axisbelow(True)
+    for title, yh in heads:
+        ax[0].text(-0.012, yh, title, fontsize=6.1, color=INK2, style="italic", va="center")
+
+    # the text column, outside the data axis as a forest plot puts it
+    ax[1].set_ylim(ax[0].get_ylim())
+    ax[1].set_xlim(0, 1)
+    ax[1].axis("off")
+    for i, r in enumerate(rows):
+        ax[1].text(0.02, pos[i], f"{r.gain:+.3f}", fontsize=6.1, color=INK, va="center")
+        ax[1].text(0.22, pos[i], f"[{r.gain_lo:+.3f}, {r.gain_hi:+.3f}]", fontsize=6.1, color=INK2, va="center")
+        ax[1].text(1.0, pos[i], f"{int(r.n_positive)}/{int(r.n)}", fontsize=6.1, color=INK2, va="center", ha="right")
+    for x, lab, ha in ((0.02, "gain", "left"), (0.22, "[95% interval]", "left"), (1.0, "positive", "right")):
+        ax[1].text(x, max(pos) + 0.62, lab, fontsize=5.9, color=INK2, va="center", ha=ha, style="italic")
+    ax[1].text(1.0, max(pos) + 1.02, "folds or seeds", fontsize=5.9, color=INK2, va="center", ha="right", style="italic")
+    fig.text(0.012, 0.012, "No pooled estimate: these rows differ in organism, nuclease, fold design and model, so the spread "
+                           "between them is not sampling error around one quantity.", fontsize=5.7, color=INK2, va="bottom")
+    fig.tight_layout(rect=(0, 0.045, 1, 1), w_pad=0.4)
+    return _save(fig, "fig10_screens")
+
+
 # ------------------------------------------------------------------ Figure 7: columns against information
 
 
@@ -633,7 +721,7 @@ def fig_models():
     and panel (b) gives the mean of its per-fold difference from crisprHAL 2 at its published settings, with the 95% interval of
     that paired difference and the folds the lead holds in. This is the figure's reason to exist: the table's three tuned arms span
     0.0007 and their intervals overlap almost entirely, so their order in the table is not a ranking, which a column of means
-    cannot show. FACER default and tuned, BoostMEC and crisprHAL 2 are paired fold by fold through `_fold_scores`; the two library
+    cannot show. FACER, BoostMEC and crisprHAL 2 are paired fold by fold through `_fold_scores`; the two library
     arms come from the paired columns of `lgb_vs_xgb.csv`, which carries no per-fold scores."""
     _style()
     sc = _fold_scores()
@@ -641,7 +729,7 @@ def fig_models():
     hal = sc["crisprHAL 2"]
     # paper's labels; `key` is the row in _fold_scores, or the row of lgb_vs_xgb.csv when there are no per-fold scores
     MODELS = [("CatBoost (tuned)", "cat167x", False), ("LightGBM (tuned)", "lgb045x", False),
-              ("Tuned FACER", "FACER tuned", True), ("Untuned FACER", "FACER default", True),
+              ("Tuned FACER", "FACER tuned", True),
               ("crisprHAL 2 (retrained)", "crisprHAL 2", True), ("BoostMEC (retrained)", "BoostMEC", True)]
     mean, lead, half, ahead, n_f = {}, {}, {}, {}, {}
     for label, key, paired in MODELS:
@@ -661,10 +749,10 @@ def fig_models():
             n = int(lx.loc[key, "n_paired_vs_crisprhal"])
             half[label] = float(stats.t.ppf(0.975, n - 1) * float(lx.loc[key, "lead_sd_vs_crisprhal"]) / np.sqrt(n))
     # the two sources must agree where they overlap, or the panels are drawn from different runs
-    for label, key in (("Tuned FACER", "FACER tuned"), ("Untuned FACER", "FACER default")):
+    for label, key in (("Tuned FACER", "FACER tuned"),):
         assert abs(mean[label] - float(lx.loc[key, "mean"])) < 5e-4, f"{label}: _fold_scores and lgb_vs_xgb.csv disagree"
     labels = [m[0] for m in MODELS]
-    ours = {"CatBoost (tuned)", "LightGBM (tuned)", "Tuned FACER", "Untuned FACER"}
+    ours = {"CatBoost (tuned)", "LightGBM (tuned)", "Tuned FACER"}
     fig, ax = plt.subplots(1, 2, figsize=(DOUBLE * 0.96, 2.95), gridspec_kw=dict(width_ratios=[1, 1.08]))
     y = np.arange(len(labels))[::-1]
     _, _, _, rep_rho, ceil = _ceiling()
@@ -755,9 +843,7 @@ def fig_memory(ax=None):
         "CatBoost (tuned)":                ("#009E73", "-",  1.0),
         "LightGBM (tuned)":                ("#56B4E9", "-",  1.0),
         "FACER tuned":                     ("#0072B2", "-",  1.2),
-        "FACER default":                   ("#000000", "-",  1.7),
         "FACER tuned, var2000 selector":   ("#0072B2", "--", 1.0),
-        "FACER default, var2000 selector": ("#000000", "--", 1.0),
     }
     order = [c for c in STYLE if c in set(d["config"])]
     lab = {c: c.replace(", var2000 selector", ", pre-filter") for c in order}
@@ -810,8 +896,19 @@ def fig_hook():
     objections -- is the signal local, were the windows chosen after a sweep -- that a reader only has once they believe there
     is an effect. Neither panel states the result. This one does, from panels that were already drawn and sat sixth and third:
     (a) the family ablation of `ablation_paper_folds_summary.csv`, which says genomic context is the largest of eleven
-    families, and (b) accuracy against the cost of one prediction, which says what a model built on it costs. Both numbers in
-    the annotations are computed here, not quoted.
+    families, and (b) accuracy against what it costs to train the model, which says what a model built on it costs. Both numbers
+    in the annotations are computed here, not quoted.
+
+    Panel (b) read the cost of one *prediction* until 20 December. Two reasons it now reads training instead. Figure 3 already
+    plots accuracy against prediction cost, so the opening figure was spending its second panel on a picture the paper makes
+    again later; and the prediction axis runs 0.09 ms to 1.4 ms, a range nobody waits through, so the panel was asking a reader
+    to care about a difference they cannot feel. Training is the cost a reader does feel: 13 seconds against 17 minutes on the
+    same laptop and the same 26,853 training guides (`cost_repeats_fit.csv`, median of the repeats with a 95% bootstrap
+    interval). It is wall-clock with each model's own threading, which is what a reader waits; CPU-seconds are in Table 10 and
+    are not comparable across these tools, since XGBoost's threads spin while they wait. BoostMEC is plotted at the cost of its
+    procedure, 29.2 s, which includes the ten-fold cross-validation that fixes its tree count, because FACER's figure likewise
+    includes the column ranking that precedes its fit; its final fit alone is 13.2 s. The four were timed in three sessions
+    rather than one, which is the same basis as Table 10's row.
     """
     _style()
     d = pd.read_csv(R / "ablation_paper_folds_summary.csv").set_index("family")
@@ -840,11 +937,14 @@ def fig_hook():
     _panel(ax[0], "a", dx=-0.44)
 
     sc = _fold_scores()
-    inf = pd.read_csv(R / "cost_repeats_inference.csv")
-    order = [("FACER default", BLUE, "o"), ("FACER tuned", GREEN, "s"), ("crisprHAL 2", ORANGE, "D"), ("BoostMEC", PURPLE, "^")]
+    fit = pd.read_csv(R / "cost_repeats_fit.csv")
+    # BoostMEC's procedure, not its last fit: the row that includes the cross-validation fixing its tree count, to match
+    # FACER's rows, which include the column ranking that precedes the fit.
+    FITROW = {"FACER tuned": "FACER tuned", "crisprHAL 2": "crisprHAL 2", "BoostMEC": "BoostMEC, with its tree count"}
+    order = [("FACER tuned", GREEN, "s"), ("crisprHAL 2", ORANGE, "D"), ("BoostMEC", PURPLE, "^")]
     cost = {}
     for name, colour, marker in order:
-        med, lo, hi = _median_ci(inf[(inf.model == name) & (inf.batch == 100)].ms_per_guide.to_numpy())
+        med, lo, hi = _median_ci(fit[fit.model == FITROW[name]].wall_seconds.to_numpy())
         cost[name] = med
         v, e = float(sc[name].mean()), float(sc[name].std(ddof=1))
         ax[1].errorbar([med], [v], xerr=[[med - lo], [hi - med]], yerr=[[e], [e]], color=colour, marker=marker,
@@ -853,15 +953,16 @@ def fig_hook():
         ax[1].annotate(name, (med, v), textcoords="offset points", xytext=(dx, -0.5), fontsize=6.0, color=colour,
                        va="center", ha=ha)
     ax[1].set_xscale("log")
-    ax[1].set_xlim(cost["FACER default"] / 4.0, cost["crisprHAL 2"] * 4.0)
-    ax[1].set_xlabel("cost of one prediction (ms per guide)", fontsize=6.6)
+    ax[1].set_xlim(cost["FACER tuned"] / 2.6, cost["crisprHAL 2"] * 2.6)
+    ax[1].set_xlabel("wall-clock to train on 26,853 guides, one laptop (s)", fontsize=6.6)
     ax[1].set_ylabel("Spearman ρ, 15 whole-gene folds")
     ax[1].grid(axis="y", color=GRID, lw=0.5)
     ax[1].set_axisbelow(True)
     # the whole published-to-tuned distance, against which family A's own gain is stated
     span = float(sc["FACER tuned"].mean() - sc["crisprHAL 2"].mean())
-    ax[1].text(0.02, 0.02, f"+{span:.3f} from crisprHAL 2 to tuned;\nfamily A alone is {gA / span:.1f}× that",
-               transform=ax[1].transAxes, fontsize=6.0, color=INK2, va="bottom", ha="left", linespacing=1.3)
+    # bottom right: the only corner none of the four points reaches, BoostMEC having taken the bottom left
+    ax[1].text(0.98, 0.02, f"+{span:.3f} from crisprHAL 2 to tuned,\nfor {cost['crisprHAL 2'] / cost['FACER tuned']:.0f}× less training;\nfamily A alone is {gA / span:.1f}× that gain",
+               transform=ax[1].transAxes, fontsize=6.0, color=INK2, va="bottom", ha="right", linespacing=1.3)
     _panel(ax[1], "b", dx=-0.26)
     fig.tight_layout(w_pad=1.3)
     return _save(fig, "fig_hook")
@@ -869,23 +970,24 @@ def fig_hook():
 
 # ---------------------------------------------------------------- Fig 7: the evaluation pipeline
 
-PAPER = ("hook", "signal", "reach", "accuracy_cost", "labels", "families", "models", "ceiling", "columns",
+PAPER = ("hook", "signal", "reach", "accuracy_cost", "labels", "families", "screens", "models", "ceiling", "columns",
          "composition", "memory")
 FIGS = {"hook": fig_hook, "reach": fig_reach, "signal": fig_signal, "accuracy_cost": fig_accuracy_cost,
         "labels": fig_labels, "families": fig_families, "columns": fig_columns, "models": fig_models,
-        "memory": fig_memory, "ceiling": fig_ceiling, "composition": fig_composition}
+        "memory": fig_memory, "ceiling": fig_ceiling, "composition": fig_composition,
+        "screens": fig_screens}
 
 # The arc the figure review of 18 December 2026 settled. The file names are this module's stable identifiers and carry the
 # numbering the figures had before that review, not the one the arc implies: renumbering the files would silently break the
 # Doc's captions and `PROGRESS_REPORT.md`, so the numbers are fixed when the manuscript is assembled, from this order.
 ARC = (("hook", "hook"), ("signal", "mechanism"), ("reach", "evidence"), ("accuracy_cost", "evidence"),
        ("labels", "application"))
-SUPPLEMENT = ("families", "models", "ceiling", "columns", "composition", "memory")
+SUPPLEMENT = ("families", "screens", "models", "ceiling", "columns", "composition", "memory")
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Draw the paper's figures from the stored result files.")
-    ap.add_argument("--fig", default="paper", help="paper (default, all eleven), or comma-separated keys of FIGS")
+    ap.add_argument("--fig", default="paper", help="paper (default, all twelve), or comma-separated keys of FIGS")
     a = ap.parse_args(argv)
     want = list(PAPER) if a.fig in ("paper", "all") else [k.strip() for k in a.fig.split(",") if k.strip()]
     bad = [k for k in want if k not in FIGS]

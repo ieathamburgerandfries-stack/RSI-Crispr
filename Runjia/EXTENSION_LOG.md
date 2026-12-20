@@ -6133,3 +6133,70 @@ blanket redraw rewrites every file with bounding-box drift and no change of cont
 corrected in `CODE_MAP.md` came back at 42.3 twice: that line is **generated** from `compare/boostmec.py`'s docstring, so the
 previous commit's guess that a parallel session had overwritten it was wrong -- regenerating the page restored it from the
 module. It is fixed at the source now.
+
+## 146. A forest plot of the screens, and the opening figure moves to training cost (20 December)
+
+**`fig10_screens`.** Family A's gain in every screen it has been measured in, as a forest plot: seven rows, one per screen
+and protocol, grouped into the five measured within a screen and the two measured zero-shot across screens. Each row is that
+screen's own fold design, model and protocol, which the row's second line names, because `family_a_by_organism.csv` gathers
+stored results rather than refitting anything. Box area is the inverse-variance weight; the text column carries the estimate,
+its interval and how many of that screen's own folds or seeds the gain held in. Where the same transfer exists under three
+model families only the first is drawn, so a screen is one row and not three. Every row is positive, **80 of the 81 folds and
+seeds** are positive, and the range runs from **+0.018** in human to **+0.161** in the curated *E. coli* cohort.
+
+**No pooled estimate, and the figure says why on its face.** The rows differ in organism, nuclease, library, fold design and
+model, so the spread between them is not sampling error around one quantity and a pooled centre would be a number with no
+referent. A forest plot's diamond means exactly that pooled estimate -- the convention section 145 removed from figure 6 for
+misusing it -- so drawing one here would repeat the error with the idiom's own mark. What the figure supports is the
+direction and the range, and the organism labels carry the explanation the transfer section argues.
+
+**`fig_hook` panel (b) now reads training cost, not prediction cost.** Two reasons. Figure 3 already plots accuracy against
+prediction cost, so the opening figure was spending its second panel on a picture the paper makes again later. And the
+prediction axis runs 0.09 ms to 1.4 ms: a range nobody waits through, so the panel asked a reader to care about a difference
+they cannot feel. Training is a cost a reader does feel -- **25 s against 17 minutes** on the same laptop and the same 26,853
+guides, 41× -- and it is the axis on which the claim "a model built on genomic context is cheap" actually bites. Wall-clock
+with each model's own threading, which is what a reader waits; CPU-seconds are not comparable across these tools, XGBoost's
+threads spinning while they wait. BoostMEC is plotted at the cost of its whole procedure, 29.2 s including the ten-fold
+cross-validation that fixes its tree count, to match FACER's figure, which includes the column ranking before its fit; its
+final fit alone is 13.2 s and both are in `cost_repeats_fit.csv`.
+
+## 147. The untuned model and the two withdrawn configurations stop being presented (20 December)
+
+**Instruction: remove the two frozen models everywhere, keeping the published model and the variance pre-filter.** Three
+things went: the untuned 400-tree configuration (`facer_default`, "Untuned FACER"), the 300-tree depth-3 model
+(`facer_light`, shipped 6 December and withdrawn on 7th) and the 2,000-tree model at a higher learning rate. All three are
+behind the published model, and an intermediate configuration that loses to the one that ships is not a result a reader
+needs.
+
+**Where the line was drawn, and why it is not "every occurrence".** `champion` appears 844 times across 73 files because it
+is the configuration **every ablation is fitted under** -- Table 3's +0.1613, the family-A-on-top measurements, the
+sealed-gene analysis and the tuning design all run on it, and `family_a_by_organism.csv` names it as the model in four of
+the seven rows of the new forest plot. Deleting it there would not remove a product from the paper, it would misdescribe how
+the measurements were made. So the removal is of the model **as something presented**: no figure draws it, the cost table
+quotes one model, and the two withdrawn configurations lose their paragraph. It stays where it is the answer to "how was
+this fitted?", and the shipped file and `--model default` flag stay until that is a release decision rather than a
+presentation one.
+
+**Figures.** Five of the twelve drew it: `fig_hook`, `fig3_accuracy_cost`, `fig4_labels`, `fig8_models` and `fig9_memory`.
+Every one of the five also had the published model already measured on the same axis, so each lost a series rather than a
+panel. `_fold_scores` kept serving it: dropping the key there broke the audit, which was the right signal, since
+`paper_numbers` pins report claims from those same arrays -- an accessor returns what was measured, and which of those a
+figure draws is the figure's choice.
+
+**One figure lost its point and had to be repaired, which is the honest cost of this change.** Figure 3's panel (b) counted
+bytes on disk, where the untuned model's 0.68 MB against crisprHAL 2's 9.6 MB was the whole claim. The published model is
+**10.2 MB** against that 9.6 MB, so on disk it is *larger*, and the panel would have said nothing. What survives is the count
+of numbers a fit produces -- **113,540 leaf values against 790,533 trainable parameters, 7.0×**, where the untuned model gave
+125× -- so the panel now counts those and labels the two different things it counts. The report's size paragraph follows it
+down from 125× to 7.0× and from 43× to 2.4× with structure.
+
+**The cost table restates to the published model**, and most ratios shrink: fitting 80× → **41×**, the design path 252× →
+**55×**, scoring 15-25× → **13-21×**, cold start 0.665 s → **0.689 s**. The one that improves is data efficiency: the
+published model reaches ρ 0.70 at 13,880 guides where the untuned one needed 20,000, so "at least 1.3×" becomes **at least
+1.9×**. Peak RAM is the row that cannot be restated: `cost_panel.csv` measures the 300-column pipeline, and the published
+model's peak has not been measured. The row says so rather than reattributing the number, and the claim it carries survives
+either way, since the peak is the 6,517-column feature matrix and not the model.
+
+**Pins.** `[D20]`'s 252× pin and the "under a fourteenth of the design path" pin were the untuned model's; they are now the
+published model's 55× and "over two fifths". `[D15]`'s fit-time ratio reads 41× against `FACER tuned`. `[D22]` gained four
+pins for what the forest plot states on its face. Audit: 5,359 checks, no mismatch, and `paper_numbers_D` 1,025.

@@ -446,9 +446,10 @@ def run(chk):
     for _w, _txt in (("facer_default", "0.0232"), ("facer", "0.0411")):          # the full-block cost the documents quote next to the restricted one
         claim(f"[D20] {_w}: the full 6,517-column block at 100,000 nt, ms per guide", _ed.loc[(_w, 100_000), "full_ms_per_guide"], _txt)
     _hal10k = float(pd.read_csv(OUT / "e2e_crisprhal.csv").set_index("batch").loc[10_000, "ms_per_guide"])
-    # the documents round these to two significant figures (about 250x, 55x), because the restricted cost moves by a percent or two
-    # between runs; the pins below tie the figure to the stored file and the bands are what the prose actually claims.
-    for _w, _txt, _lo, _hi in (("facer_default", "252", 200.0, 300.0), ("facer", "55", 50.0, 60.0)):
+    # the documents round this to two significant figures (about 55x), because the restricted cost moves by a percent or two
+    # between runs; the pin below ties the figure to the stored file and the band is what the prose actually claims. The
+    # untuned model's own ratio was pinned here at 252x until 20 December, when the documents stopped quoting it (section 147).
+    for _w, _txt, _lo, _hi in (("facer", "55", 50.0, 60.0),):
         _ratio = _hal10k / float(_ed.loc[(_w, 100_000), "restricted_ms_per_guide"])
         claim(f"[D20] {_w} over crisprHAL 2 at 100 kb, own columns only", _ratio, _txt)
         claim(f"[D20]   and that ratio is between {_lo:.0f} and {_hi:.0f}", float(_lo < _ratio < _hi), "1")
@@ -457,7 +458,7 @@ def run(chk):
         claim(f"[D20] {_w}: share of the full design path spent predicting", _pt[(_w, "model prediction")], _mod)
         claim(f"[D20] {_w}: share spent on the base featuriser", _pt[(_w, "base featuriser, 6,169 columns")], _base)
     # these shares move two to three points between runs, so the documents state them as bands and the bands are audited too
-    claim("[D20] facer_default: the prediction is under a fourteenth of the design path", float(_pt[("facer_default", "model prediction")] < 0.07), "1")
+    claim("[D20] facer: the prediction is over two fifths of the design path", float(_pt[("facer", "model prediction")] > 0.40), "1")
     claim("[D20] facer_default: the base featuriser is about two thirds of it", float(0.62 < _pt[("facer_default", "base featuriser, 6,169 columns")] < 0.72), "1")
     claim("[D20] facer: the trees are over two fifths of it", float(_pt[("facer", "model prediction")] > 0.40), "1")
     _n1m = float(_ed.loc[("facer_default", 1_000_000), "n_guides"])
@@ -534,6 +535,12 @@ def run(chk):
         claim(f"{_lab}:   upper end", _r.gain_hi, _hi)
         claim(f"{_lab}: folds or seeds where the gain is positive", _r.n_positive, _p)
         claim(f"{_lab}: smallest gain over the folds or seeds", _r.gain_min, _m)
+    # what the forest plot of these rows states on its face (fig10_screens): one row per screen, every one positive
+    _fs = _fo[~_fo.duplicated(["organism", "screen", "protocol"])]
+    claim("[D22] screens drawn, one row per screen and protocol", len(_fs), "7")
+    claim("[D22]   of them positive", float((_fs.gain > 0).sum()), "7")
+    claim("[D22]   folds or seeds behind those rows", _fs.n.sum(), "81")
+    claim("[D22]   of them with a positive gain", _fs.n_positive.sum(), "80")
     # the T4 (colab/cost_gpu.py)
     gp = pd.read_csv(OUT / "cost_gpu.csv")
     gs = gp[gp.unit == "ms/guide"]
@@ -592,8 +599,7 @@ def run(chk):
     claim("[D15]   CPU minutes", hq.cpu_seconds.median() / 60, "160")
     claim("[D15]   cores busy on average", (hq.cpu_seconds / hq.wall_seconds).median(), "9.3")
     wm = lambda m: fit[fit.model == m].wall_seconds.median()
-    claim("[D15] crisprHAL 2 on the laptop over FACER default, fit time", wm("crisprHAL 2") / wm("FACER default"), "80")
-    claim("[D15] crisprHAL 2 on the T4 over FACER default", gfv("crisprHAL 2", "T4").median() / wm("FACER default"), "25")
+    claim("[D15] crisprHAL 2 on the laptop over FACER, fit time", wm("crisprHAL 2") / wm("FACER tuned"), "41")
     claim("[D15] computing the training features, FACER default (26,853 guides, one thread, s)", 26853 * med[("FACER default", 10000)] / 1000, "2.16")
     claim("[D15]   BoostMEC", 26853 * med[("BoostMEC", 10000)] / 1000, "83.5")
     rr = pd.read_csv(OUT / "crisprhal_rerun.csv")

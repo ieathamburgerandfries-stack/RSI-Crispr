@@ -321,7 +321,7 @@ section of `PROGRESS_REPORT.md` that cites them most (or, for a file the report 
 Within a group the order is alphabetical.
 
 * **`results/`** holds every tracked result file in one folder, a file named after the module that writes it, plus three subfolders.
-  `figures/` holds the eleven figures the paper can use, drawn by `sgrna/paper/figures.py`, which draws every figure it defines: a
+  `figures/` holds the twelve figures the paper can use, drawn by `sgrna/paper/figures.py`, which draws every figure it defines: a
   figure whose point the paper does not carry is not kept there and not kept at all.
   `interp_hal_cache/` holds the attribution readings the interpretability comparison loads: `hal_*.npz` can only be made in the
   TensorFlow environment (`sgrna/interpret/hal_readout.py`), `facer_*.npz` are made here, and `interpret/vs_crisprhal_interpret.py`
