@@ -28,7 +28,7 @@
 # a partial run must not replace the whole file. COST_COLD_REPS (default 20, the laptop's count) and COST_COLD_PURGE=0 are the other knobs.
 # This file replaces colab/inference_bench_t4.py, inference_bench_onecore.py, facer_cpu_check.py and crisprhal_inference_bench.py (their medians stay in results/inference_*.csv).
 # ============================================================================
-import json, os, shutil, subprocess, sys, textwrap, time
+import json, os, pathlib, shutil, subprocess, sys, textwrap, time
 from collections import deque
 
 FIT_REPEATS = 3
@@ -37,6 +37,7 @@ COLD_REPS = int(os.environ.get("COST_COLD_REPS", 20))        # fresh interpreter
 COLD_PURGE = os.environ.get("COST_COLD_PURGE", "1") != "0"   # drop the page cache before each child, as `cost.py --purge` does on the laptop
 PHASES_DEFAULT = "inference,fit,coldstart"                   # <- set this to "coldstart" to measure only the cold start (a few minutes instead of 35)
 PHASES = tuple(q for q in os.environ.get("COST_PHASES", PHASES_DEFAULT).split(",") if q)
+DOWNLOAD = os.environ.get("COST_DOWNLOAD", "1") != "0"       # 0: print the csv as a gzip/base64 blob at the end instead of downloading it
 SKIP = os.environ.get("COST_SKIP", "").split(",")            # "hal" or "xgb", as the worker reads it, so the parent's cold start honours the same switch
 SMOKE = os.environ.get("COST_GPU_SMOKE") == "1"      # a few seconds on any machine, to check the file; the numbers it writes mean nothing
 if SMOKE:
@@ -357,7 +358,12 @@ if parts:
         c = cold.groupby(["model", "device", "placement", "what"]).value.agg(["count", "median", "min", "max"])
         print("\ncold start, seconds (one fresh interpreter per repeat; the total is timed from the parent):"); print(c.round(3).to_string())
     print("\nmachine:", json.dumps(meta))
-    if "google.colab" in sys.modules:
+    if DOWNLOAD and "google.colab" in sys.modules:
         from google.colab import files
         files.download(OUT)
+    elif not DOWNLOAD:                                      # COST_DOWNLOAD=0: print the file instead of downloading it, so a reader with no file access can rebuild it
+        import base64, gzip
+        print("\nBEGIN_CSV_GZ_B64")
+        print(base64.b64encode(gzip.compress(pathlib.Path(OUT).read_bytes())).decode())
+        print("END_CSV_GZ_B64")
     print(f"\nwrote {OUT}")
