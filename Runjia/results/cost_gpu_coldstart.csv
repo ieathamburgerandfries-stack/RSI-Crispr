@@ -1,0 +1,241 @@
+model,device,placement,what,batch,rep,value,unit,gpu,session
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,0,6.7797,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,0,2.3454,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,0,1.307,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,0,13.604,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,1,7.0543,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,1,1.8388,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,1,0.6784,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,1,11.093,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,2,6.8484,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,2,1.8196,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,2,0.6976,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,2,10.793,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,3,6.8678,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,3,1.8711,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,3,0.672,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,3,10.865,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,4,6.3462,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,4,2.0075,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,4,0.6641,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,4,10.476,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,5,5.5718,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,5,2.6986,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,5,0.7953,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,5,10.53,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,6,5.7752,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,6,1.9821,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,6,1.3377,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,6,10.686,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,7,5.672,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,7,1.7986,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,7,0.6975,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,7,9.924,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,8,5.7572,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,8,1.8194,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,8,0.6648,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,8,9.686,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,9,6.3589,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,9,1.8394,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,9,0.6617,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,9,10.401,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,10,7.1161,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,10,1.8207,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,10,0.6813,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,10,11.03,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,11,6.7215,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,11,1.7933,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,11,0.7757,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,11,10.711,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,12,6.6456,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,12,1.824,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,12,0.6818,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,12,10.567,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,13,6.1894,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,13,2.3362,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,13,0.6681,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,13,10.663,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,14,5.6587,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,14,2.9679,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,14,1.3563,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,14,11.44,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,15,5.7829,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,15,2.2825,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,15,1.3441,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,15,10.887,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,16,5.7091,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,16,1.8183,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,16,0.8388,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,16,10.034,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,17,5.6607,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,17,1.8988,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,17,0.658,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,17,9.652,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,18,6.0331,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,18,1.8126,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,18,0.6898,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,18,10.059,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: import,1,19,6.9655,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: load,1,19,1.9244,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: first call,1,19,0.6883,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,T4,"fresh interpreter on the card, warm cache",cold start: total,1,19,10.982,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,0,6.6918,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,0,0.3466,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,0,0.5393,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,0,8.734,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,1,6.071,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,1,0.4714,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,1,0.7589,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,1,8.6,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,2,5.7121,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,2,0.348,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,2,0.4893,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,2,7.667,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,3,6.7141,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,3,0.3319,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,3,0.4965,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,3,8.784,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,4,6.7606,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,4,0.3231,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,4,0.4956,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,4,8.718,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,5,5.895,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,5,0.3278,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,5,0.7924,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,5,8.371,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,6,5.6909,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,6,0.3327,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,6,0.4815,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,6,7.656,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,7,6.9258,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,7,0.3262,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,7,0.5073,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,7,8.896,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,8,6.5006,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,8,0.4811,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,8,0.6034,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,8,8.737,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,9,5.7088,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,9,0.3442,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,9,0.4845,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,9,7.681,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,10,6.2918,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,10,0.3571,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,10,0.4937,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,10,8.402,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,11,6.7869,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,11,0.3398,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,11,0.5025,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,11,8.807,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,12,5.9466,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,12,0.4728,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,12,1.3411,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,12,8.955,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,13,5.8731,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,13,0.3419,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,13,0.512,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,13,7.865,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,14,6.6059,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,14,0.3228,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,14,0.4941,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,14,8.603,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,15,6.6559,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,15,0.3485,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,15,0.4676,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,15,8.591,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,16,5.6938,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,16,0.4,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,16,0.7602,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,16,8.226,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,17,5.7119,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,17,0.3551,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,17,0.4866,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,17,7.719,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,18,7.0104,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,18,0.3866,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,18,0.4977,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,18,9.067,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: import,1,19,6.55,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: load,1,19,0.4087,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: first call,1,19,0.4952,s,Tesla T4,2026-12-21 14:45
+crisprHAL 2,CPU of the same VM,"fresh interpreter, GPU hidden, warm cache",cold start: total,1,19,8.605,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,0,1.0253,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,0,0.0853,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,0,0.004,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,0,1.461,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,1,0.9901,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,1,0.0812,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,1,0.0031,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,1,1.411,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,2,1.0151,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,2,0.0755,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,2,0.0027,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,2,1.403,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,3,1.4722,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,3,0.1358,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,3,0.017,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,3,2.056,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,4,1.0193,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,4,0.0757,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,4,0.0026,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,4,1.412,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,5,1.0506,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,5,0.0888,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,5,0.0025,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,5,1.45,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,6,1.0286,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,6,0.0749,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,6,0.0026,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,6,1.44,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,7,1.0386,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,7,0.0765,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,7,0.0026,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,7,1.43,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,8,1.4071,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,8,0.142,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,8,0.0161,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,8,2.029,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,9,1.0384,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,9,0.0801,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,9,0.0029,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,9,1.469,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,10,1.055,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,10,0.0778,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,10,0.0027,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,10,1.459,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,11,1.0442,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,11,0.0769,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,11,0.0027,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,11,1.432,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,12,1.0284,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,12,0.0781,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,12,0.0028,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,12,1.446,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,13,1.483,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,13,0.1419,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,13,0.0161,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,13,2.082,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,14,1.0405,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,14,0.0854,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,14,0.003,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,14,1.451,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,15,1.0282,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,15,0.0757,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,15,0.0029,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,15,1.42,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,16,1.0515,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,16,0.0921,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,16,0.0024,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,16,1.452,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,17,1.0066,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,17,0.0788,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,17,0.0026,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,17,1.391,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,18,1.4957,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,18,0.1485,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,18,0.0202,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,18,2.074,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: import,1,19,1.0835,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: load,1,19,0.0807,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: first call,1,19,0.0026,s,Tesla T4,2026-12-21 14:45
+FACER tuned shape,CPU of the same VM,"fresh interpreter, warm cache",cold start: total,1,19,1.476,s,Tesla T4,2026-12-21 14:45
