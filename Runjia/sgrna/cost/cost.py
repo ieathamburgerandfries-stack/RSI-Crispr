@@ -26,6 +26,7 @@ Run:
     ./run_ext.sh sgrna.cost.cost --what models --threads 0                                      # the same eight models unpinned, on Table 12's own instrument
     ./run_ext.sh sgrna.cost.cost --what coldstart                                               # a fresh interpreter to the first scored guide, per model
     PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost --what coldstart --only "crisprHAL 2"
+    sudo -v && ./run_ext.sh sgrna.cost.cost --what coldstart --reps 20 --purge                     # the page cache dropped before every child: a cold start, not a warm one
 
 Flags:
     --only LABEL;LABEL  `--what models` and `coldstart`: run these cases instead of all of them. Semicolons, not commas, because two of the
@@ -76,7 +77,9 @@ Writes:  cost_cpu_seconds.csv (`cpu`), cost_flops.csv (`flops`), cost_panel.csv 
          configuration, and one per repetition; `memory`), cost_trace.csv (one row per sample: config, threads, rep, t_s, rss_gb, cpu_s, stage), cost_trace_summary.csv
          (one row per configuration and thread setting: wall_s, peak_gb, cpu_s, gb_seconds, cpu_per_wall and the seconds spent in each stage) and cost_trace.png (`trace`),
          cost_coldstart.csv (one row per model and repetition: the three phases, total_s, the artifact and its size; `coldstart`, merged by model so
-         crisprHAL 2's own command does not displace the others), and net_cost.csv (`netcost`), in the package's `OUT` (`EXT_OUT`, as everywhere else; until 18 December this module
+         crisprHAL 2's own command does not displace the others), cost_coldstart_purged.csv (the same columns plus `purged`, written instead when
+         `--purge` drops the page cache before every child: a cold start rather than a warm process, kept apart so neither replaces the other),
+         and net_cost.csv (`netcost`), in the package's `OUT` (`EXT_OUT`, as everywhere else; until 18 December this module
          alone wrote to `config.RESULTS`, so its files landed beside the main tree and had to be copied into the fork by hand);
          data/interim/bench_reduced_X.npy and bench_reduced_meta.json when they do not exist
 """
@@ -106,6 +109,7 @@ OUT_FLOPS = OUT / "cost_flops.csv"
 OUT_MEMORY = OUT / "memory_comparison.csv"
 OUT_NETCOST = OUT / "net_cost.csv"
 OUT_COLDSTART = OUT / "cost_coldstart.csv"
+OUT_COLDSTART_PURGED = OUT / "cost_coldstart_purged.csv"   # `--purge`: a separate file, because _merge_tagged replaces a model's rows
 BOOSTMEC_MODEL = config.EXTERNAL / "BoostMEC" / "repo" / "model" / "model.txt"
 
 PACKAGE_PARENT = Path(__file__).resolve().parents[2]       # the folder that holds `sgrna/`: where the children import the pipeline from
@@ -921,8 +925,53 @@ def _cold_surrogates(names, into: Path) -> dict:
     return out
 
 
-def coldstart(only=None, reps: int = 3) -> pd.DataFrame:
-    """A fresh interpreter to the first scored guide, per model: importing, loading the artifact, and the first call."""
+_PURGE = ("/usr/sbin/purge",) if sys.platform == "darwin" else None
+
+
+def _purge() -> None:
+    """Drop the page cache, so the next child reads its libraries from disk instead of from memory.
+
+    Without this only the first repetition is cold, and only for whatever nothing before it had loaded: the four tree
+    models share numpy, so by the fourth the common pages are already resident, while crisprHAL 2 -- measured under its
+    own interpreter -- is the only case that starts genuinely cold. Over the 20-repetition run of 21 December the first
+    repetition cost +0.010 s (CatBoost), +0.071 s (LightGBM), +0.076 s (BoostMEC), +0.144 s (FACER) and +4.158 s
+    (crisprHAL 2) against its own warm median, and those five figures are not peers. Purging before every child gives
+    all of them the same starting state, which is what makes them comparable.
+
+    Fitting a fresh virtual environment per repetition does not do this: pip writes the libraries, writing populates the
+    page cache, and the import that follows reads them back out of memory. It measures a warm start, by a route whose
+    coldness varies with whatever RAM the install happened to evict.
+
+    `purge` needs root. Prime the timestamp once before the run (`sudo -v`); each call here refreshes it, and at one
+    purge every few seconds the five-minute window never lapses. A failure raises rather than warns, because a silently
+    skipped purge returns warm numbers under a cold label, which is the error this measurement exists to avoid.
+    """
+    if _PURGE is None:
+        raise SystemExit("--purge: implemented for macOS only; on Linux drop the cache with "
+                         "`sync && echo 3 | sudo tee /proc/sys/vm/drop_caches`")
+    if not Path(_PURGE[0]).exists():
+        raise SystemExit(f"--purge: {_PURGE[0]} is not on this machine")
+    try:
+        subprocess.run(["sudo", "-n", *_PURGE], check=True, timeout=180,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    except FileNotFoundError:
+        raise SystemExit("--purge: no `sudo` on this machine, and `purge` needs root")
+    except subprocess.TimeoutExpired:
+        raise SystemExit("--purge: `purge` did not return within 180 s")
+    except subprocess.CalledProcessError as e:
+        detail = e.stderr.decode(errors="replace").strip() if e.stderr else ""
+        raise SystemExit("--purge: `sudo -n purge` failed" + (f": {detail}" if detail else "")
+                         + "\n  Run `sudo -v` first to prime the timestamp, then start this command again.")
+
+
+def coldstart(only=None, reps: int = 3, purge: bool = False) -> pd.DataFrame:
+    """A fresh interpreter to the first scored guide, per model: importing, loading the artifact, and the first call.
+
+    `purge` drops the page cache before every child (see `_purge`), which turns this from a warm-process measurement --
+    a fresh interpreter on a machine that has the libraries in memory -- into a cold one, the state a user meets after
+    booting. The two are different quantities and both are real: the warm figures stay in cost_coldstart.csv and the
+    purged ones are written beside them, because merging would have one replace the other.
+    """
     models_dir = PACKAGE_PARENT / "models"
     hal = config.EXTERNAL / "crisprHAL" / "models" / "WT-SPCAS9.keras"
     cases = [("FACER tuned", "xgb", str(models_dir / "facer.ubj")),
@@ -957,22 +1006,30 @@ def coldstart(only=None, reps: int = 3) -> pd.DataFrame:
                 else:
                     k2, path = surr.get(label, (kind, art))
                     body = _cold_body(label, k2, path)
+                if purge:
+                    _purge()                               # before the clock, so the purge itself is outside the total
+                    time.sleep(1.0)                        # and so is the kernel settling afterwards
                 _t0 = time.perf_counter()                  # from the parent, so interpreter start-up is inside the total:
                 row = _child(body, threads=1)              # the child's own clock starts after `import numpy`, which a user waits for too
                 row["total_s"] = round(time.perf_counter() - _t0, 3)
                 row["in_child_s"] = round(row["wall_s"], 3)
                 row["rep"] = rep_i + 1
+                if purge:
+                    row["purged"] = True                   # provenance per row, so the two files cannot be pooled by accident
                 rows.append(row)
                 print(f"    import {row['t_import_s']:.2f} s, load {row['t_load_s']:.2f} s, "
-                      f"first call {row['t_first_s']:.2f} s, {row['total_s']:.2f} s from a cold interpreter", flush=True)
+                      f"first call {row['t_first_s']:.2f} s, {row['total_s']:.2f} s from a cold interpreter"
+                      + (" on a purged cache" if purge else ""), flush=True)
     finally:
         if tmp is not None:
             shutil.rmtree(tmp, ignore_errors=True)
 
-    df = pd.DataFrame(rows)[["model", "rep", "t_import_s", "t_load_s", "t_first_s", "in_child_s", "total_s",
-                             "artifact_mb", "n_features", "threads", "artifact"]]
-    df = _merge_tagged(df, OUT_COLDSTART, key="model")
-    df.to_csv(OUT_COLDSTART, index=False)
+    cols = ["model", "rep", "t_import_s", "t_load_s", "t_first_s", "in_child_s", "total_s",
+            "artifact_mb", "n_features", "threads", "artifact"]
+    out_path = OUT_COLDSTART_PURGED if purge else OUT_COLDSTART
+    df = pd.DataFrame(rows)[cols + (["purged"] if purge else [])]
+    df = _merge_tagged(df, out_path, key="model")
+    df.to_csv(out_path, index=False)
     med = (df.groupby("model", sort=False)[["t_import_s", "t_load_s", "t_first_s", "in_child_s", "total_s"]].median().round(3)
              .join(df.groupby("model", sort=False)[["artifact_mb"]].first()).reset_index())
     return med
@@ -1082,6 +1139,11 @@ def main(argv=None) -> int:
     ap.add_argument("--only", default=None, help="`--what models`: semicolon-separated case labels to run instead of all of them "
                                                  "(semicolons, because two of the labels contain a comma)")
     ap.add_argument("--reps", type=int, default=3)
+    ap.add_argument("--purge", action="store_true",
+                    help="`--what coldstart`: drop the page cache before every child, so each repetition starts "
+                         "genuinely cold rather than only the first (macOS; prime root once with `sudo -v` before "
+                         "the run). Writes cost_coldstart_purged.csv and leaves cost_coldstart.csv, the "
+                         "warm-process figures, untouched")
     ap.add_argument("--interval", type=float, default=0.05,
                     help="seconds between samples, --what trace")
     ap.add_argument("--no-plot", action="store_true",
@@ -1121,7 +1183,7 @@ def main(argv=None) -> int:
     if args.what == "coldstart":
         only = {w.strip() for w in args.only.split(";")} if args.only else None
         print("=== a fresh interpreter to the first scored guide, one thread, each model in its own process ===")
-        print(coldstart(only=only, reps=args.reps).to_string(index=False))
+        print(coldstart(only=only, reps=args.reps, purge=args.purge).to_string(index=False))
     if args.what == "netcost":
         print("=== dense net cost, all columns vs reduced ===")
         print(netcost().to_string(index=False))

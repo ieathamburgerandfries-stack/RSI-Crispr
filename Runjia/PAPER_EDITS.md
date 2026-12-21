@@ -734,3 +734,98 @@ search cohort under the WT screen's labels"), and if the TevSaCas9 screen is tak
 appears on two screens rather than one. Neither change touches Table S11.
 
 **Why it is marked rather than fixed:** it is a sentence, not a cell.
+
+### 45. Table 12's storage column and its cold-start column describe different artifacts (21 December)
+
+**What is wrong.** The storage column prints **10.23 MB** for FACER tuned, which is `model_size.csv`'s `FACER tuned`
+(10.229 MB). The cold-start column is measured by loading `models/facer.ubj`, which is **10.455 MB**. These are not the
+same file, and they differ by 0.226 MB. One row of the table therefore prices the startup of one artifact and the disk
+footprint of another, with no note that they differ.
+
+**Why it matters.** The two columns are read together -- the discussion sentence already pairs them ("its model file is 6%
+larger") -- so a reader takes them to be the same model. It also leaves open which artifact is the published one: the
+paper's claim about storage is a claim about what a user downloads.
+
+**What it can be changed to.** Establish which artifact is shipped, then make both columns name it. If `facer.ubj` is the
+release, the storage cell becomes 10.46 MB and the discussion's 6% becomes 8.5% against crisprHAL 2's 9.63 MB. If
+`model_size.csv`'s 10.229 MB is the release, the cold start should be measured by loading *that* file. Not fixable from
+here without knowing which is shipped -- it is a question about the release, not about a number.
+
+### Entry 46 -- the Discussion generalises the library result past the cohort it was measured on (one ♄, 21 December)
+
+<!-- quoted:begin -->
+> The comparable performance of alternative gradient boosting implementations suggests that the effectiveness of FACER's
+> feature representation is not restricted to XGBoost.
+<!-- quoted:end -->
+
+**On the folds of Table 11 the sentence is right** -- 0.7236, 0.7237 and 0.7243 for the three tuned arms, intervals
+overlapping -- and nothing in this entry touches that table. The objection is to the generalisation, which §150 measured on
+five further protocols.
+
+* **For LightGBM it holds everywhere it was measured.** Six protocols, every interval against the shipped fit spanning or
+  near zero: +0.0006 on our own folds, -0.0017 on the full eSpCas9 split, -0.0007 on the TevSaCas9 screen.
+* **For CatBoost it holds on this cohort and fails off it.** 0.0026 [0.0010, 0.0043] behind on crisprHAL's eSpCas9 split
+  and 0.0104 [0.0085, 0.0122] behind on the *C. rodentium* TevSaCas9 screen with family A -- the two screens no library's
+  search was ever scored against -- while the one protocol where it leads, at +0.0015, is the fold set its own search was
+  scored on. "Not restricted to XGBoost" is a claim about transfer, and for CatBoost the transfer is where it breaks.
+* **The conclusion drawn from it does not need it.** The next sentence -- prioritising feature representation over
+  architecture -- has a stronger instance in the same experiments: family A is worth +0.0700 on a screen in a different
+  nuclease, which is an order above every library gap here.
+
+**Suggested:** name the two libraries separately ("LightGBM reproduces FACER's accuracy on every protocol tested; CatBoost
+does so on the development cohort and falls behind on both screens no search was scored against"), or restrict the sentence
+to Table 11's folds. Either keeps the paragraph's conclusion.
+
+**Why it is marked rather than fixed:** it is a sentence, not a cell.
+
+### Entry 47 -- Table 12's GPU cold start can stop being a quotation (21 December, a cell, not a sentence)
+
+<!-- quoted:begin -->
+> crisprHAL 2 (GPU) | 1.0670 [0.9351, 1.2229] | 326.2 [322.4, 336.9] | 9.63 | 9.9
+<!-- quoted:end -->
+
+The 9.9 was one repetition pasted from a Colab session of 8 November, from a script that no longer exists; every other
+cold-start cell in the table is now a median over 20 repetitions. It has been measured on the same protocol
+(`results/cost_gpu_coldstart.csv`, section 152, Tesla T4, 20 repetitions): the median is **10.675** s, range
+[9.652, 13.604]. The published figure sits inside that range, below the median, so the cell is not wrong -- it is a single
+draw where its neighbours are medians.
+
+**Suggested:** the cell becomes `10.675 [9.652, 13.604]`, and the appendix provenance line names
+`cost_gpu_coldstart.csv` beside `cost_coldstart_purged.csv`. One caveat belongs with it: Colab's sandbox refuses the page
+cache drop, so the GPU row is a warm-cache measurement while the laptop column is purged. Against the laptop's **warm**
+rows the comparison is like for like.
+
+**And a finding the table could carry.** On the same VM with nothing else changed, hiding the card gives **8.601**
+[7.656, 9.067] s, so the T4 *costs* 2.073 s of cold start -- 1.508 s of it creating the CUDA context and placing the
+weights -- rather than saving any. If the paper quotes a GPU anywhere as the remedy for crisprHAL 2's cost, this is the
+measured counterexample for the startup half of it.
+
+**The cell is done** (21 December, the user: "yes, update the cell"). Table 12's GPU row now reads
+`10.675 [9.652, 13.604]`, and no prose in either live tab cites the old 9.9, so nothing else moved. The ♄ on the row below
+it belongs to BoostMEC's own cell, not to this row.
+
+**What is still outstanding, and why it was not done from here:**
+
+* **The caption does not say the GPU row is warm.** Colab refuses the page-cache drop, so that one cell is a warm-cache
+  median while the other four are purged. One clause in the note would carry it.
+* **The counterexample is not in the paper at all.** Hiding the card on the same VM gives 8.601 [7.656, 9.067], so the T4
+  costs 2.073 s of startup rather than saving any.
+
+### 46. Table 12's GPU cold start is a warm-cache figure from another machine (21 December)
+
+**What is wrong.** The cell prints **9.9 s**, one Colab T4 measurement, in a column whose other cells are now purged-cold
+medians of 20 repeats on the laptop. The 21 December rerun (`cost_gpu_coldstart.csv`, n = 20 per case) confirms the
+problem rather than fixing it: every row is labelled `warm cache`, because Colab does not permit dropping the page cache,
+so there is no cold GPU figure and cannot be one from that platform. The numbers also confound device with machine --
+within the VM crisprHAL 2's startup is 5.9x FACER's, against 2.67x on the laptop, for the same software.
+
+**What it can be changed to.** Two defensible options, and the cell cannot stay as it is under either.
+  1. **En dash in the cell**, with the finding moved to the cost appendix, where it is stronger than the cell ever was:
+     on the same VM, same interpreter, 20 repeats each, crisprHAL 2 starts in **8.602 s [7.656, 9.067]** with the card
+     hidden and **10.674 s [9.652, 13.604]** on the T4 -- the card makes startup **2.07 s slower**, CUDA and cuDNN
+     initialisation costing more than the device saves (load phase 1.855 s on the card against 0.347 s hidden).
+  2. **Keep a number but split the column**, marking the GPU row warm-cache and another machine. This costs the column
+     its one convention and invites the reader to compare 10.674 against 3.048, which would be wrong.
+
+Option 1 is recommended: the comparison that survives scrutiny is the within-VM one, and it is a result in its own right
+-- the GPU does not help cold start, it hurts it.

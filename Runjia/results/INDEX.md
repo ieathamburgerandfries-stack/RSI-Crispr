@@ -290,7 +290,8 @@ Within a group the order is alphabetical.
 | `ceiling_parametric.csv` | 7.0 | audited | `cohorts/ceiling`, `paper/paper_numbers_B` | replicate_agreement_r, k_replicates, reliability_of_label, ceiling, field_ceiling_quoted_as_r, understated_by, share_of_ceiling_at_rho_0p70 … |
 | `clean_vs_hal.csv` | 1.0 | audited | `compare/vs_crisprhal`, `paper/paper_numbers`, `paper/paper_numbers_A`, `paper/paper_numbers_C` | vs, arm, n, n_genes, rho, crisprhal, diff … |
 | `complexity.json` | 1.6 | cited | `cost/model_size`, `paper/paper_numbers`, `paper/paper_numbers_A`, `paper/paper_numbers_C`, `paper/report_checks_R6` |  |
-| `cost_coldstart.csv` | 2.6 | cited | `cost/cost`, `paper/report_checks_R6` | model, rep, t_import_s, t_load_s, t_first_s, in_child_s, total_s … |
+| `cost_coldstart.csv` | 2.6 | receipt | `cost/cost` | model, rep, t_import_s, t_load_s, t_first_s, in_child_s, total_s … |
+| `cost_coldstart_purged.csv` | 2.7 | cited | `cost/cost`, `paper/report_checks_R6` | model, rep, t_import_s, t_load_s, t_first_s, in_child_s, total_s, purged … |
 | `cost_cpu_seconds.csv` | 0.4 | cited | `cost/cost` | config, columns, rho, cpu_s, wall_s, peak_gb, reps … |
 | `cost_crisprhal.csv` | 0.4 | audited | `cost/latency`, `paper/paper_numbers_C`, `paper/report_checks_R6` | model, batch, latency_ms, per_guide_ms, n_members, total_trees |
 | `cost_facer.csv` | 1.3 | audited | `cost/latency`, `paper/paper_marks`, `paper/paper_numbers_C`, `paper/report_checks_R6`, `paper/report_checks_R7` | model, batch, latency_ms, per_guide_ms, n_members, total_trees |

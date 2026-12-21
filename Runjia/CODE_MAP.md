@@ -452,7 +452,7 @@ What each model costs to train and to run, measured rather than estimated.
 
 | module | lines | what it does | reported in | writes |
 |---|---:|---|---|---|
-| `cost` | 1133 | What one training fold costs in floating-point operations and CPU-seconds, for FACER, a cut-down FACER, crisprHAL 2 and a dense network on the reduced columns. | Part 5 | `cost_coldstart.csv`, `cost_cpu_seconds.csv` +7 |
+| `cost` | 1194 | What one training fold costs in floating-point operations and CPU-seconds, for FACER, a cut-down FACER, crisprHAL 2 and a dense network on the reduced columns. | Part 5 | `cost_coldstart.csv`, `cost_coldstart_purged.csv` +8 |
 | `cost_repeats` | 403 | Cost with its spread: every timing repeated, every repeat kept, so a ratio comes with a distribution and not a bare range. | Part 5 | `cost_repeats_featurisers.csv`, `cost_repeats_fit.csv` +2 |
 | `latency` | 611 | Scoring latency of FACER against crisprHAL 2, on one thread, in the three forms it has been measured: the model alone (0.002 ms per guide for FACER's unsearched configuration against 1.32 ms for crisprHAL 2 at a batch of 100) … | Part 5 | `cost_crisprhal.csv`, `cost_facer.csv` +9 |
 | `model_size` | 265 | FACER stores 113,540 leaf values against 790,533 parameters for crisprHAL 2, but its file is the larger of the two on disk. | Part 5 | `complexity.json`, `model_size.csv` |
