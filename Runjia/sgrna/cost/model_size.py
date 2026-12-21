@@ -11,7 +11,7 @@ XGBoost's binary one and Keras' zip can be compared on the bytes that carry info
     OMP_NUM_THREADS=2 ./run_ext.sh sgrna.cost.model_size                    # FACER, main environment
     OMP_NUM_THREADS=2 ./run_ext.sh sgrna.cost.model_size facer --prefilter 2000   # the two FACER models on the variance pre-filter's columns
     .venv-crisprhal/bin/python -m sgrna.cost.model_size hal               # crisprHAL 2, TensorFlow environment
-    ./run_ext.sh sgrna.cost.model_size complexity                          # the default model fitted on the whole cohort: how much of it is used
+    ./run_ext.sh sgrna.cost.model_size complexity                          # the unsearched configuration fitted on the whole cohort: how much of it is used
 
 ------------------------------------------------------------------------------------------------------------------------------
 complexity
@@ -45,7 +45,7 @@ Run:
     (the part is the first command-line word, `sys.argv[1]`; there are no `--` flags; with no word it runs `facer`, with `facer`, `hal` or `complexity` that part, and with any other word, `--help` included, it prints this header and runs nothing)
     OMP_NUM_THREADS=2 ./run_ext.sh sgrna.cost.model_size                                  # `facer`, the default
     PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.model_size hal       # crisprHAL 2, TensorFlow interpreter (as `cost_chain.sh` runs it)
-    ./run_ext.sh sgrna.cost.model_size complexity                                         # the default model on the whole cohort
+    ./run_ext.sh sgrna.cost.model_size complexity                                         # the unsearched configuration on the whole cohort
 
 Flags: `--prefilter N` (`facer` only, see below); otherwise none -- the first command-line word selects the part:
     facer              (default) FACER's default (`champion`) and tuned (`d099x`) models fitted on the training part of the first fold of a five-fold split

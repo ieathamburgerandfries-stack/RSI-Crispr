@@ -69,7 +69,7 @@ Environment: none is read. Every child process is started with OMP_NUM_THREADS, 
 
 Reads:   for `cpu`, `memory` and `netcost`: data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv and v_column_mapping.json (the curated
          matrix with family A, through `compare.headtohead._assemble`); for `memory` also data/interim/bench_reduced_X.npy and bench_reduced_meta.json (the stored
-         reduced matrix, made by the first "stored reduced" child if absent); for `coldstart`: models/facer_default.ubj and models/facer.ubj,
+         reduced matrix, made by the first "stored reduced" child if absent); for `coldstart`: models/facer.ubj,
          external_data/BoostMEC/repo/model/model.txt and rules.rds, external_data/crisprHAL/models/WT-SPCAS9.keras, and results/tune_configs.json,
          tune_stage2.csv and mix_finalists.csv (through `latency._registry`, for the two stand-in models' width and tree count)
 Writes:  cost_cpu_seconds.csv (`cpu`), cost_flops.csv (`flops`), cost_panel.csv (`panel`), memory_comparison.csv and memory_comparison_runs.csv (one row per
@@ -925,8 +925,7 @@ def coldstart(only=None, reps: int = 3) -> pd.DataFrame:
     """A fresh interpreter to the first scored guide, per model: importing, loading the artifact, and the first call."""
     models_dir = PACKAGE_PARENT / "models"
     hal = config.EXTERNAL / "crisprHAL" / "models" / "WT-SPCAS9.keras"
-    cases = [("FACER default", "xgb", str(models_dir / "facer_default.ubj")),
-             ("FACER tuned", "xgb", str(models_dir / "facer.ubj")),
+    cases = [("FACER tuned", "xgb", str(models_dir / "facer.ubj")),
              ("BoostMEC", "boostmec", None),
              ("LightGBM (tuned)", "lgb", None),
              ("CatBoost (tuned)", "cat", None),

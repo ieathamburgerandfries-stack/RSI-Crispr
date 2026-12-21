@@ -1,7 +1,7 @@
 """The flank signal is a bulk GC effect over a few hundred bases: two GC columns reach +0.106 at 200 nt on each side, while purine and amino fractions add nothing.
 
 Three questions about the largest finding, all asked under one protocol (gene-grouped five-fold CV over the 33,567 curated guides, whole genes in
-a fold and guides outside genes grouped by 100 kb block, the default model with nothing searched, selection inside each training fold):
+a fold and guides outside genes grouped by 100 kb block, the unsearched configuration, selection inside each training fold):
 
   displacement   Family A is read from DNA at a different position: each guide is given the family A row of the guide whose protospacer lies
                  `shift` bp away along the chromosome (circular), so the window sizes, the column distributions and the smoothness are unchanged and

@@ -3,7 +3,7 @@
 The earlier cost tables quote medians of very few repeats (three at 10,000 guides, one for crisprHAL 2), so a statement such as '13x to 21x faster' gave a range
 that mixes the effect of batch size with measurement noise and cannot be read as an interval. Here each configuration is timed many times on an otherwise idle
 machine, one host thread, and the raw timings are written out (`cost_repeats_inference.csv`, one row per repeat) for a violin plot; ratios are formed per
-repeat pair and summarised by their median and 95% range. Fit times are repeated the same way (`cost_repeats_fit.csv`): FACER's default model (300 columns
+repeat pair and summarised by their median and 95% range. Fit times are repeated the same way (`cost_repeats_fit.csv`): FACER's unsearched configuration (300 columns
 selected from 6,517 by a 300-tree XGBoost, then 400 trees) and the tuned model (4,000 trees, depth 5) on one training fold, process CPU-seconds and wall seconds,
 each repeated; crisprHAL 2's published configuration is fitted three times on the same training fold (`hal_fit`, about 17 minutes of wall-clock each). The T4 fits of
 the width experiment (`crisprhal_wide_window_folds.csv`) are stored results, not repeated here; BoostMEC is timed by `compare/boostmec.py` (parts `inference` and `fit`) into the same two files.
@@ -38,10 +38,10 @@ Flags: `--prefilter N` (`fit` only, see below); otherwise none -- the first comm
     model's rows -- the way BoostMEC and crisprHAL 2 entered these files from their own commands):
     inference           FACER default (configuration `champion`), FACER tuned (`d099x`) and, from 13 December, the two other libraries at their 200-draw
                         finalists (`lgb045x`, `cat167x`, the configurations appendix D.1 scores), as `latency.real_models` builds them -- **the real fitted models**:
-                        FACER from `models/facer_default.ubj` and `models/facer.ubj` as shipped, the other two libraries fitted here on the same 33,567 curated
+                        FACER tuned from `models/facer.ubj` as shipped, the other three fitted here on the same 33,567 curated
                         guides and the same 450 columns (section 144; until 19 December these were surrogates fitted on 3,000 rows of Gaussian noise): the featurisers `base_fast.matrix_fast` and `a_flank_fast.build_matrix` on the first b curated guides, then the model;
                         batches b = 1, 100 and 10,000 with 300, 60 and 15 repeats
-    featurisers         the FACER default model scored through the original featurisers (`featurise.matrix`, `features.a_flank.build`) and through the array
+    featurisers         the FACER unsearched configuration scored through the original featurisers (`featurise.matrix`, `features.a_flank.build`) and through the array
                         ones, alternating repeat by repeat (100, 20 and 3 repeats at batches 1, 100 and 10,000); stops with an AssertionError if the two paths do not give the
                         same scores (atol 1e-5)
     hal                 crisprHAL 2 (the shipped WT-SPCAS9 Keras model) on the **real 378-nt contexts of the first b curated guides**, in the curated order, so
@@ -68,7 +68,7 @@ Imported by: compare.boostmec, which uses `INF`, `SESSION`, `load1()` (the one-m
     to the machine file) and `save_fit(rows)` (write fit timings, keeping the rows of the other models).
 
 Reads:   data/interim/curated_guide_index.csv, qct_lookup_tables.json and v_column_mapping.json (`inference`, `featurisers`, and the index also for `hal`);
-         models/facer.json, facer.ubj, facer_default.json and facer_default.ubj, the shipped models `inference` times (`latency.real_models`);
+         models/facer.json and facer.ubj, the shipped model's `inference` times (`latency.real_models`);
          data/interim/expanded_X.npy and features/a_flank_curated.csv again for the two libraries it fits;
          external_data/crisprHAL/data/WT-SpCas9_training_data.csv and WT-SpCas9_testing_data.csv for the real contexts of `hal`; results/tune_configs.json,
          tune_stage2.csv and mix_finalists.csv (the models of `inference`, `fit`); data/interim/expanded_X.npy, expanded_meta.json and
@@ -179,7 +179,7 @@ def inference():
 
 
 def featurisers():
-    """The same FACER default model scored through the original per-guide featurisers and through the array-based ones, alternating in one session.
+    """The same FACER unsearched configuration scored through the original per-guide featurisers and through the array-based ones, alternating in one session.
 
     Both paths give identical columns (`controls/equiv_check.py`), so this isolates what the array rewrite is worth: raw sequence to score, one thread,
     `featurise.matrix` + `features.a_flank.build` against `base_fast.matrix_fast` + `a_flank_fast.build_matrix`, then the same column selection, imputation and

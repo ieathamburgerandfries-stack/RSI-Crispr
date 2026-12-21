@@ -10,7 +10,7 @@ same build, so this also checks, for each shipped model, that its base and flank
 every route to a score -- `predict_features` on the full block, `predict` from a context table, `predict_at_sites` from genome
 coordinates -- returns the same numbers.
 
-Of the columns a model keeps, those no tree splits on are not built either: `facer_default` has 20 of 300, `facer` none of 450. The
+Of the columns the model keeps, those no tree splits on are not built either, of which `facer` has none of its 450. The
 positive control for that is here too -- random values (sd 1,000) written into those slots must leave every one of the 600 scores exactly
 where it was.
 
@@ -23,7 +23,7 @@ Flags: none. The command takes no arguments (`--help` prints the first line of t
     guides chosen with seed 0, loads the published model for the column comparison, and both shipped models for the restricted-featuriser checks.
 
 Reads:   data/reference/NC_000913.2.fasta; data/interim/expanded_X.npy, expanded_meta.json, features/a_flank_curated.csv and curated_guide_index.csv (the stored
-         columns and flanks); models/facer.json and .ubj, models/facer_default.json and .ubj, and models/resources/ (the shipped models and lookup tables)
+         columns and flanks); models/facer.json and .ubj and models/resources/ (the shipped model and its lookup tables)
 Writes:  results/design_check.csv (item and value: how many of the 600 protospacers, PAMs and flanks match, how many columns compared, the largest difference in
          a column and in a prediction, how many guides are listed at distance 0 by their own cut site, the Spearman rho of the prediction against the measured
          score, and per shipped model the largest difference between the restricted and the full build of its base and flank columns and between the three
@@ -51,9 +51,8 @@ def _restricted_checks(ctx, genome, sub) -> list:
     left0 = sub["left"].to_numpy(np.int64) - 1
     sign = np.where(sub["strand"].to_numpy() == "+", 1, -1)
     rows = []
-    for which in ("default", "facer"):
-        f = D.Facer(which)
-        lab = "facer" if which == "facer" else f"facer_{which}"            # the published model's file has no suffix, so neither does its row
+    for lab in ("facer",):
+        f = D.Facer()
         full = f.features(ctx)
         used = f.features_used(ctx)
         ref = np.array(full[:, f.index], dtype=np.float32)
@@ -90,7 +89,7 @@ def main() -> int:
     sub = idx.iloc[pick]
     ctx = pd.DataFrame([D.site_context(g, int(l) - 1, s) for l, s in zip(sub["left"], sub["strand"])])
     same = {k: int((ctx[k].to_numpy() == sub[k].astype(str).to_numpy()).sum()) for k in ("protospacer", "pam", "upstream", "downstream")}
-    sl = D.Facer("facer")
+    sl = D.Facer()
     F = sl.features(ctx)
     S = np.hstack([X[pick], A[pick]])
     nan_same = bool((np.isnan(F) == np.isnan(S)).all())

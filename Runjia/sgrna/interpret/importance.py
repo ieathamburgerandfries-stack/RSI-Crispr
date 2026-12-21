@@ -339,10 +339,11 @@ Flags:
     --positions N [N ...]   positions: which protospacer positions `ablate` removes, 1-based (default every position 1 to 20). `substitute` always sweeps all 20,
                      since the other 19 are its control
     --depths N [N ...]   positions: the max_depth values `ablate` fits at (default 4 8). A null at one capacity is not a null, so the default runs two
-    --settings NAME  positions: whose hyperparameters the fits use, facer_default (depth 4, 400 trees, 300 columns; the frozen baseline) or facer (depth 5, 4,000
-                     trees, 450 columns; the published model, about ten times the cost). Default facer_default. Transcribed in FACER_SETTINGS from models/facer*.json
-    --shipped        positions: also sweep the two shipped artifacts themselves, unrefitted, over all 33,567 guides. Those are their training rows, so the sweep
-                     says what the design tool's models do and nothing about generalisation. Writes results/importance_positions_shipped.csv
+    --settings NAME  positions: whose hyperparameters the fits use, facer_default (depth 4, 400 trees, 300 columns; the unsearched configuration every ablation
+                     is fitted under) or facer (depth 5, 4,000 trees, 450 columns; the published model, about ten times the cost). Default facer_default.
+                     Transcribed in FACER_SETTINGS from the configurations themselves; `facer_default` is a configuration here, not a file (section 149)
+    --shipped        positions: also sweep the shipped artifact itself, unrefitted, over all 33,567 guides. Those are its training rows, so the sweep
+                     says what the design tool's model does and nothing about generalisation. Writes results/importance_positions_shipped.csv
     --random-controls   positions: `ablate` adds, for each position it tests, an arm that drops the same number of columns drawn uniformly from all 6,517. Without
                      it the positional losses have nothing to be read against, because a position at the edge of the protospacer owns 355 columns and one in the
                      middle up to 1,287
@@ -1752,17 +1753,15 @@ def positions_shipped(subsample=0):
     from ..design.design_guide import Facer
     X, y, names, codes = _pos_cohort(verbose=True)
     rows = []
-    # `design_guide.model_path` spells the published model "facer" and anything else "facer_<which>",
-    # so the frozen baseline is asked for as "default", not by its file name
-    for which in ("facer", "default"):
-        f = Facer(which)
+    for which in ("facer",):                     # one model ships (section 149), so the sweep has one arm
+        f = Facer()
         sel = np.arange(len(X)) if not subsample else np.arange(min(subsample, len(X)))
         Xm = np.array(X[np.ix_(sel, f.index)], dtype=np.float32)
         predict = lambda A, f=f: f.model.predict(f._impute(A.copy()))
         print(f"  {which}: {len(f.index)} columns, {len(sel)} guides", flush=True)
         srows, ranges = _pos_sweep(predict, Xm, codes[sel], f.plans[0], float(y.std()))
         for r in srows:
-            rows.append(dict(model="facer" if which == "facer" else "facer_default",
+            rows.append(dict(model=which,
                              n_guides=len(sel), trained_on_these_rows=True,
                              mean_range_sd=ranges[r["position"]], **r))
     out = pd.DataFrame(rows)

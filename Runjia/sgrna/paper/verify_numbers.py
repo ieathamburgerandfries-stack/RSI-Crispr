@@ -25,7 +25,7 @@ Flags: none.
 
 Reads:   every file under results/ that a check names; the documents `PROGRESS_REPORT.md`, `results/RESULTS.md`, `CODE_MAP.md`, `PAPER_EDITS.md`, `results/INDEX.md`;
          whether `<project root>/RSI-Crispr` (the shared repository, a teammate's files) exists, for the notice above;
-         `models/facer.json` and `models/facer_default.json` (the shipped models' settings, through `report_checks_R6`); the source of every module (for the static scans);
+         `models/facer.json` (the shipped model's settings, through `report_checks_R6`); the source of every module (for the static scans);
          `sgrna/build/{qct_lookup_tables,v_column_mapping}.json` against `data/interim/`'s copies (the shipped tables `run_bootstrap.sh` uses, checked for drift where data/interim/ exists).
 Writes:  nothing under results/ (the import sweep is run with `write=False`, so the stored `import_check.json` receipt is not touched).
 """

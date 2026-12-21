@@ -336,7 +336,7 @@ def shape_audit(verbose: bool = True) -> pd.DataFrame:
 
 # ------------------------------------------------------------------------------------------------ the paper's own folds
 # Design `paper_folds`: the family ablation on exactly the folds of the paper's other numbers (`harness/folds.fold_ids` over all 33,567 guides, every gene whole,
-# the 3,364 guides outside genes in 100 kb blocks, seeds 41 to 43, so 15 folds) with the default model, so a delta here sits beside the flank gain of +0.161 without a change of protocol.
+# the 3,364 guides outside genes in 100 kb blocks, seeds 41 to 43, so 15 folds) with the unsearched configuration, so a delta here sits beside the flank gain of +0.161 without a change of protocol.
 # Every arm sees the same five folds per seed. Arms: the 20-mer with the same 300-column selection every family arm gets (the like-for-like baseline); the 20-mer plus one family; and the two halves of
 # `d_mechanics` (its 22 columns that are functions of the protospacer, its 8 that read the flanking DNA: `.flank.` in the column name). `flank_scale.csv` already holds two arms on these folds and they are
 # read, not rerun: the 20-mer with no selection (the paper's 0.547) and the 20-mer + family A. Each gain is reported against both baselines. Results: `ablation_paper_folds.csv` (per fold) and

@@ -408,7 +408,7 @@ rows of the stored file, every statistic, largest absolute difference 0.
 
 **Faithfulness by drop-and-refit is uninformative on the full matrix.** Dropping the top *k* columns removes almost no information because near-duplicates remain to carry it: refitting XGBoost and LightGBM without their 20 top SHAP columns, or without their largest one to five correlation clusters (3 to 12 columns), costs ≈0 on the full 6,580-column matrix (three random folds; `faithfulness_top20_full.csv`, `faithfulness_groups.csv`). On the 775-column reduced set (364 mono- and dinucleotide indicators, the 63 hand-named columns and family A's 348) the same probe does not read ≈0. Equalising the *share of attributed importance* removed, rather than the number of columns, makes the comparison about what each representation loses: at a matched share (the top 20 columns hold 34.6% of SHAP on the full matrix and 37.5% on the reduced set) the full matrix loses 0.002 (changes of +0.002 to −0.005 over the six model-fold fits) and the reduced set loses **0.015** (−0.011 to −0.020 over its six; +0.001 for 20 random columns), several times the damage for the same share of the explanation removed, while both concentrate importance almost identically (44 and 37 columns for half of it; `faithfulness_groups_reduced.csv`, `faithfulness_shap_share.csv`).
 
-**The drop-and-refit null does not survive a change of granularity: remove a protospacer *position* and the cost is 93 times a count-matched control** (12 Dec; `importance_positions_ablate.csv`, `_profile.csv`, `_substitute.csv`, `_compare.csv`, `_audit.csv`; curated cohort, three seeds x five folds, `facer_default`, baseline ρ 0.7085 at depth 4 and 0.7097 at depth 8). Everything above removes columns or correlation clusters, and both leave correlates behind. A protospacer position is the same move with nothing left over: the base at a position is spelled by one monomer indicator, one dimer, one trimer and one tetramer window and the quantum descriptors of each -- 355 columns for position 20, 1,287 for a middle position -- and the audit confirms that no column outside that set is a function of it, that the 6,169 columns which are a pure function of the 20-mer rebuild bit for bit (maximum difference **0.0**), and that of the 348 family-A columns exactly four read the protospacer, all of them only at position 1. Dropping position 20, re-selecting 300 columns inside what remains and refitting costs **0.1120** [0.1105, 0.1134] at depth 4 and **0.1190** [0.1171, 0.1210] at depth 8, in 15 of 15 folds; dropping 355 columns drawn at random costs **0.0012** and **0.0009** and is not reliably worse than keeping them (it beats the baseline in 3 and 6 of 15 folds). The paired excess is **+0.1108** [+0.1095, +0.1121] and **+0.1181** [+0.1164, +0.1199], i.e. **93x** and **133x** the matched control, with position 18 at 58x and 84x, position 14 at 6x and 10x and position 4 at 2x and 4x. Forcing the base instead of dropping the columns ranks the positions the same way (ρ 0.905 at depth 4, 0.916 at depth 8; depth 4 against depth 8, 0.994): the mean spread of the prediction over the four forced bases is **0.7916 SD** at position 20, widest of the 20 in 15 of 15 folds and 0.1606 clear of position 18 at its narrowest margin, falling to 0.0413 at position 7. A four-class model reading the dropped base off the survivors gets position 20 right 36.2% of the time against a 30.7% majority rate, **+5.5 points, the smallest residual of all 20 positions**, so the removal is close to clean and cleanest where it costs most. *What this does and does not change:* per-column importance remains a statement about the selector, and this is not a repair of it -- the claim is narrower and stronger, that the dependence on the quantity those columns encode is real and large, which no column-level or cluster-level drop on this matrix could establish. *Limits:* a model perturbed, not an enzyme; the cohort has no two guides differing at a single position, so the substitution extrapolates; and the shipped artifacts were swept over their own training rows (position 20: 0.7926 for `facer_default`, 0.0011 from its held-out refits, and 0.8535 for `facer`, which was not refitted held-out).
+**The drop-and-refit null does not survive a change of granularity: remove a protospacer *position* and the cost is 93 times a count-matched control** (12 Dec; `importance_positions_ablate.csv`, `_profile.csv`, `_substitute.csv`, `_compare.csv`, `_audit.csv`; curated cohort, three seeds x five folds, `facer_default`, baseline ρ 0.7085 at depth 4 and 0.7097 at depth 8). Everything above removes columns or correlation clusters, and both leave correlates behind. A protospacer position is the same move with nothing left over: the base at a position is spelled by one monomer indicator, one dimer, one trimer and one tetramer window and the quantum descriptors of each -- 355 columns for position 20, 1,287 for a middle position -- and the audit confirms that no column outside that set is a function of it, that the 6,169 columns which are a pure function of the 20-mer rebuild bit for bit (maximum difference **0.0**), and that of the 348 family-A columns exactly four read the protospacer, all of them only at position 1. Dropping position 20, re-selecting 300 columns inside what remains and refitting costs **0.1120** [0.1105, 0.1134] at depth 4 and **0.1190** [0.1171, 0.1210] at depth 8, in 15 of 15 folds; dropping 355 columns drawn at random costs **0.0012** and **0.0009** and is not reliably worse than keeping them (it beats the baseline in 3 and 6 of 15 folds). The paired excess is **+0.1108** [+0.1095, +0.1121] and **+0.1181** [+0.1164, +0.1199], i.e. **93x** and **133x** the matched control, with position 18 at 58x and 84x, position 14 at 6x and 10x and position 4 at 2x and 4x. Forcing the base instead of dropping the columns ranks the positions the same way (ρ 0.905 at depth 4, 0.916 at depth 8; depth 4 against depth 8, 0.994): the mean spread of the prediction over the four forced bases is **0.7916 SD** at position 20, widest of the 20 in 15 of 15 folds and 0.1606 clear of position 18 at its narrowest margin, falling to 0.0413 at position 7. A four-class model reading the dropped base off the survivors gets position 20 right 36.2% of the time against a 30.7% majority rate, **+5.5 points, the smallest residual of all 20 positions**, so the removal is close to clean and cleanest where it costs most. *What this does and does not change:* per-column importance remains a statement about the selector, and this is not a repair of it -- the claim is narrower and stronger, that the dependence on the quantity those columns encode is real and large, which no column-level or cluster-level drop on this matrix could establish. *Limits:* a model perturbed, not an enzyme; the cohort has no two guides differing at a single position, so the substitution extrapolates; and the shipped artifact was swept over its own training rows (position 20: 0.8535, and it was not refitted held-out).
 
 **Which columns SHAP actually ranks highest, and the same biology under two sets of names** (11 Dec; `faithfulness_shap_columns.csv` and its `_reduced` counterpart, three random folds x XGBoost and LightGBM. The cluster files named only each cluster's first column, so the ranking was being computed and discarded; `--top-columns` now stores it). On the **full 6,580 columns** the head is duplex energetics at the PAM-proximal end: `p20basepair.Hbond.energyraw` (**4.95%** of all SHAP, rank 1 in all six fold-model runs), `p19dimer.Hbond.energyraw` (2.87%, rank 2 in all six), `p19dimer.HLgap.eVEraw` (2.22%), the guide's CC count and GC fraction (2.14% each), and `p18basepair.Hbond.energyraw` (2.07%) -- top six **16.4%**. On the **775-column reduced set**, where the quantum descriptors are gone by construction, the head is the same positions as raw base identities: T at position 20 (`V80`, **4.28%**, rank 1 in all six), G at 18 (`V73`, 3.29%), A at 20 (`V78`, 2.99%), then GC fraction (2.92%), CC (2.43%) and GG (1.83%) -- top six **17.7%**. Only **11 of 20** names are shared, and that figure understates the agreement: the first column of each list is a function of the single base at position 20, since every positional column is determined by the bases its name points at (checked, 88/88). Both lists then carry the same two flank columns, `eng.flank.qct.dimer.Hbondenergy.d8` and `eng.flank.seq.d1.G`. Independent of the gain reading, this puts position 20 first by a second method -- the same end that holds 63% of the champion's split gain. Only the very head is invariant: position 20 is rank 1 in all six runs of **both** representations, and `p19dimer.Hbond.energyraw` is rank 2 in all six of the full one, but third place already moves -- ranks 3 to 8 on the full matrix, 2 to 4 on the reduced -- so only the first one or two columns and the shares are read, not an ordering.
 
@@ -1659,26 +1659,81 @@ the conclusion rests on both.
   stays an XGBoost fit on evidence rather than on inheritance. These intervals are paired against the shipped fit
   because `_rows` was given a reference arm on 10 December; before that the file held only each arm's interval against
   crisprHAL 2 and the reversal could be stated only as a point estimate.
-* **And the separation shows on one protocol of four, the one whose labels nothing was optimised against** (11 December,
-  `vs_crisprhal_wt.csv` and `vs_crisprhal_folds.csv`, the same two finalists added with `--arm`). On crisprHAL 2's
-  WT-SpCas9 split the shipped fit reaches 0.7172, LightGBM **0.7166** and CatBoost **0.7177**; on our own five folds,
-  0.7256 against **0.7263** and **0.7271**. On both, CatBoost is nominally *ahead* of the shipped fit, as it is by
-  +0.0007 on the CONFIRM genes, and only on the eSpCas9 split is it behind. Neither condition computes a paired interval
-  against the shipped fit -- `_rows` is given a reference arm only for `espcas9` -- so these four figures are point
-  estimates and no reversal is claimed to be resolved. What they add is the negative control the paragraph above needed:
-  the libraries separate where the labels were never optimised against and nowhere else. Both files also had their blend
-  row re-baselined, the stored value having been written before the current blend definition and not reproducible under
-  it; every other arm reproduced to the last bit, twice (§98).
+* **Those two protocols have paired intervals now, and the within-cohort reversal does not survive one** (21 December,
+  `vs_crisprhal_wt.csv` and `vs_crisprhal_folds.csv`, re-run with a reference arm; §150). `_rows` had been given one for
+  `espcas9` alone, which left two of the six comparisons as point estimates for the sake of a missing argument; `wt` and
+  `folds` now pass the same reference, and every arm of both files reproduced its stored ρ. On crisprHAL 2's WT-SpCas9
+  split (6,737 test guides) the shipped fit reaches 0.7172, LightGBM **0.7166** and CatBoost **0.7177**, which paired on
+  the same guides is **−0.0006** [−0.0030, +0.0017] and **+0.0005** [−0.0025, +0.0035]: both contain zero, so what looked
+  like CatBoost leading within the cohort is nothing. Pooled out of fold over all 33,567 guides of our own five folds,
+  0.7256 against **0.7263** and **0.7271**, it is **+0.0006** [−0.0004, +0.0016] for LightGBM and **+0.0015** [+0.0002,
+  +0.0028] for CatBoost — the one interval in CatBoost's favour that excludes zero anywhere in this project, and it is on
+  the protocol its own 200 draws were scored against. The ensembles go the same way: the average of five and the mixed
+  ensemble beat the single shipped fit by **+0.0021** [+0.0003, +0.0040] and **+0.0040** [+0.0018, +0.0062] on the WT
+  split and by **+0.0024** [+0.0016, +0.0032] and **+0.0039** [+0.0029, +0.0048] on our folds, where on the eSpCas9 split
+  they are level with it (−0.0002 [−0.0012, +0.0006] and −0.0008 [−0.0019, +0.0002]). Every arm that is ahead of the
+  shipped fit under a protocol whose labels some search has seen is level with it or behind on the one whose labels no
+  search has seen. Both files also had their blend row re-baselined, the stored value having been written before the
+  current blend definition and not reproducible under it; every other arm reproduced to the last bit, twice (§98).
 * **A fifth protocol, the first that changes organism as well as nuclease, puts CatBoost on the same side as three of the other four** (20 December,
-  `rodentium_tuned_transfer.csv`, `sgrna.compare.rodentium_tuned`). The three finalists were refitted on the whole WT-SpCas9 screen and scored zero-shot on
-  all 25,210 guides of the *C. rodentium* TevSpCas9 screen, which shares one protospacer with the training side, three seeds each. On the base + family A
+  `rodentium_tuned_transfer.csv`, `sgrna.compare.rodentium_tuned`). The three finalists, and each one's own library at its unsearched settings, were refitted on the whole
+  WT-SpCas9 screen and scored zero-shot on all 25,210 guides of the *C. rodentium* TevSpCas9 screen, which shares one protospacer with the training side, three seeds each. On the base + family A
   arm the shipped fit reaches 0.7143, LightGBM's finalist 0.7136 and CatBoost's 0.7160; paired per seed against the shipped fit, that is **+0.0017 [−0.0020,
-  +0.0053]** for CatBoost, ahead in 3 of 3 seeds, and **−0.0007 [−0.0030, +0.0015]** for LightGBM, ahead in none. So CatBoost is nominally ahead of the shipped fit on every
-  protocol here except the eSpCas9 split, and behind on that one alone, which leaves that split's standing as the only one whose labels no draw of any search has seen, and
-  leaves the shipped library resting on it. This protocol cannot resolve the three either: its interval is taken over three seeds rather than over guides, it
-  contains zero, and the arm is a transfer rather than a fit on the screen it is scored on. What it does settle is the question it was run for — whether the
-  tuned settings were fitted to the E. coli screen rather than to the biology — since family A's increment survives the move at **+0.0791**, **+0.0763** and
-  **+0.0779** for the three against the untuned LightGBM's **+0.0719**, the control arm reproducing the stored transfer to four decimals.
+  +0.0053]** for CatBoost, ahead in 3 of 3 seeds, and **−0.0007 [−0.0030, +0.0015]** for LightGBM, ahead in none. **Over guides instead of over seeds it is smaller and no
+  clearer** (21 December, `library_transfer_boot.csv`, `sgrna.compare.library_evidence --part rodentium`): averaging each arm's three seeds of predictions and resampling the
+  25,210 guides gives 0.7177 for the shipped fit, 0.7187 for CatBoost and 0.7171 for LightGBM, i.e. **+0.0011** [−0.0001, +0.0023] and **−0.0006** [−0.0014, +0.0002], both
+  containing zero, the first by 0.0001. Averaging the three seeds is worth about +0.003 to every arm and takes a third off the gap, so the +0.0017 is the estimator as much as
+  the screen; the nine fits under it reproduce `rodentium_tuned_transfer.csv` to six decimals. This screen therefore does not conflict with the eSpCas9 split -- it fails to
+  resolve what that split resolves -- and CatBoost is nominally ahead of the shipped fit on every protocol here except the eSpCas9 split. What this protocol does settle is the question it was run for — whether the
+  searches were fitted to the E. coli screen rather than to the biology. Measured against its own library's unsearched arm, every search carries over: **+0.0157**
+  [+0.0084, +0.0231] for the shipped XGBoost fit, **+0.0156** [+0.0140, +0.0172] for LightGBM and **+0.0352** [+0.0324, +0.0379] for CatBoost, each ahead in 3 of 3
+  seeds with every interval clear of zero. The XGBoost figure is the one to read, because the same search bought **+0.0162** on the E. coli folds: 97% of the tuning
+  gain survives a change of organism and nuclease, which is what would have collapsed had the 202 draws been fitting this screen's idiosyncrasies. CatBoost's larger
+  figure is its unsearched arm starting 0.0175 lower, not a better search — the three tuned arms finish within 0.0024 of each other where their unsearched arms span 0.0178, so
+  tuning collapses the gap between libraries sevenfold on a screen no search ever saw. Family A's increment survives the move too, at **+0.0791**, **+0.0763** and
+  **+0.0779** against the untuned LightGBM's **+0.0719**, that control arm reproducing the stored transfer to four decimals.
+* **The split the choice rested on is 57% guides the search cohort already held, and the finding now rests on a sixth
+  protocol instead** (21 December, `library_scopes_espcas9.csv`, `library_transfer_boot.csv`,
+  `sgrna.compare.library_evidence`; §150). Two things were missing from the paragraphs above: whether the eSpCas9
+  result is a creature of the 6,778 of 11,898 test guides that are in the WT-SpCas9 cohort under its own labels, and
+  whether a screen nothing has ever been optimised against agrees with it. Both are now measured. Scoring the same six
+  arms, from one fit each, on four row sets of that split:
+
+  | row set | guides | shipped ρ | crisprHAL 2 ρ | LightGBM − shipped | CatBoost − shipped |
+  |---|---|---|---|---|---|
+  | all | 11,898 | 0.8107 | 0.7821 | **−0.0017** [−0.0028, −0.0006] | **−0.0026** [−0.0043, −0.0010] |
+  | in the WT cohort | 6,778 | 0.8176 | 0.7911 | **−0.0021** [−0.0036, −0.0007] | **−0.0028** [−0.0049, −0.0006] |
+  | absent from it | 5,120 | 0.8016 | 0.7699 | −0.0009 [−0.0025, +0.0007] | −0.0023 [−0.0047, +0.0002] |
+  | absent, and over 100 nt from every cohort guide | 1,754 | 0.8110 | 0.7813 | −0.0004 [−0.0032, +0.0024] | −0.0008 [−0.0048, +0.0032] |
+
+  On the guides the cohort does not contain, **CatBoost's point estimate barely moves (−0.0026 to −0.0023) and the
+  interval opens past zero**, which is what halving the sample does: its width goes from 0.00324 to 0.00487, against the
+  0.00495 that √(11,898/5,120) predicts. LightGBM's point estimate halves as well as the interval widening. So the restriction does not overturn the
+  ordering and cannot confirm it either, and reading it as "the gap evaporates" would be reading sample size. A stricter
+  restriction is not available on these two screens: the cohort tiles the genome too densely for one. Of the 25,922
+  eSpCas9 guides outside it, 9,108 are more than 100 nt from every cohort guide, 4,103 more than 200, 734 more than 500
+  and **85** more than 1,000 -- family A's own window -- so at that separation the row set is about 17 guides. The 1,754
+  in the table are the most that can be asked for, and even there the interval is 2.5 times the full split's, which is
+  the 2.6 that the row count alone predicts.
+* **A sixth protocol settles what the fifth could not: crisprHAL's TevSaCas9 screen, a different nuclease, a different
+  PAM and a different spacer length, which no search of any library has seen** (21 December, same files). Their
+  *C. rodentium* TevSaCas9 set is 20,250 unique guides at an I-TevI/SaCas9 fusion: a 21-nt spacer and an NNGRR(N) PAM,
+  where every screen used here is 20 nt and NGG, so the loader had to be taught the layout and the 20-mer is taken from
+  the PAM-proximal end, which is where the position-specific columns are indexed from. Fitted on the whole WT-SpCas9
+  screen and scored zero-shot on all 20,250, the published representation alone reaches **ρ 0.1246** and family A takes
+  it to **0.1948** -- a gain of **+0.0700**, against +0.0695 and +0.0612 for the other two libraries -- so the screen
+  carries signal and the flank block is most of what crosses a nuclease boundary, where the protospacer chemistry
+  largely does not. On that arm LightGBM is level with the shipped fit at **−0.0007** [−0.0019, +0.0006] and **CatBoost
+  is behind by −0.0104** [−0.0122, −0.0085], ten times any difference measured anywhere else here and the clearest
+  separation in the whole comparison; on the base arm alone the three are level (−0.0006 and −0.0013, both spanning
+  zero), so what CatBoost handles worse is the flank block out of distribution. Read across all six protocols -- our own
+  folds, crisprHAL's two splits, the CONFIRM genes and the two *C. rodentium* screens -- **four of the twelve intervals
+  exclude zero**. Three of them are CatBoost's: two against it, on the two screens whose labels no search has been scored
+  against, and one in its favour, on the folds its own search was scored on. The fourth is LightGBM's −0.0017 on the full
+  eSpCas9 split, the only protocol on which it is outside the noise at all. *Limits:* this is a transfer, not a fit on the screen it is scored on, at a nuclease whose PAM the
+  featuriser does not model, and the three libraries are given one 300-column selection rather than each its own budget,
+  so the comparison is of libraries at a fixed representation. ρ 0.19 is also a weak transfer in absolute terms -- the
+  screen separates the three but says little about how well any of them would predict TevSaCas9 cutting.
 * **No protocol leaks across its own train/test boundary (checked 11 December).** crisprHAL's eSpCas9 split shares **0**
   protospacers between train and test, the WT split shares **0**, and so do all five of our folds, whose 33,567 cohort
   rows are 33,567 distinct protospacers. The overlap that does exist is between the *search* cohort and the eSpCas9 test

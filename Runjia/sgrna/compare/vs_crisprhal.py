@@ -305,6 +305,11 @@ def hal_split(split):
 
 
 # ------------------------------------------------------------------ the three conditions
+# The arm every other arm's paired interval is measured against, in all three of the conditions that build arms. `espcas9`
+# alone had one until 21 December, which left two of the six comparisons as point estimates (section 150).
+REF_ARM = "tuned XGBoost (d099x)"
+
+
 def espcas9(families, specs):
     Xtr, ytr, Xte, yte, order, hal = hal_split("espcas9")
     preds, secs = train_predict(specs, Xtr, ytr, Xte)
@@ -313,7 +318,7 @@ def espcas9(families, specs):
     assert np.allclose(y, both["y"].to_numpy(), atol=1e-9), "label alignment with crisprHAL's predictions failed"
     arms = arms_from({k: v[pos] for k, v in preds.items()}, families)
     return _rows("espcas9", y, arms, both["pred"].to_numpy(), "crisprHAL 2 (shipped ESPCAS9)", secs, len(ytr), families,
-                 ref="tuned XGBoost (d099x)")
+                 ref=REF_ARM)
 
 
 def wt(families, specs):
@@ -322,7 +327,7 @@ def wt(families, specs):
     keep = order.isin(hal.index) & ~order.duplicated()
     pos = np.where(keep)[0]; ph = hal.loc[order[pos], "pred"].to_numpy(); yy = yte[pos]
     arms = arms_from({k: v[pos] for k, v in preds.items()}, families)
-    return _rows("wt", yy, arms, ph, "crisprHAL 2 (shipped WT-SPCAS9)", secs, len(ytr), families)
+    return _rows("wt", yy, arms, ph, "crisprHAL 2 (shipped WT-SPCAS9)", secs, len(ytr), families, ref=REF_ARM)
 
 
 def folds(families, specs, seed=41):
@@ -348,7 +353,7 @@ def folds(families, specs, seed=41):
         h = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
         assert np.allclose(y[order], h["y"].to_numpy(), atol=1e-9), "fold alignment failed"
         ph = np.empty(len(y)); ph[order] = h["pred"].to_numpy()
-        rows += _rows(f"folds vs crisprHAL 2 ({kind} config)", y, arms, ph, f"crisprHAL 2 ({kind})", {k: v / 5 for k, v in secs_all.items()}, int(0.8 * len(y)), families)
+        rows += _rows(f"folds vs crisprHAL 2 ({kind} config)", y, arms, ph, f"crisprHAL 2 ({kind})", {k: v / 5 for k, v in secs_all.items()}, int(0.8 * len(y)), families, ref=REF_ARM)
     return rows
 
 

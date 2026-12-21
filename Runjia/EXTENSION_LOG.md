@@ -6267,3 +6267,139 @@ it; nothing was reworded from this side.
 
 **Housekeeping.** Two sections were numbered 145; the harness fix of 19 December is now 144a, which is where it belongs,
 and the three references to "section 145" all meant the other one.
+
+## 149. The unsearched configuration stops being a file (21 December; the user: "yes, remove the shipped default model and the flag")
+
+**What went.** `models/facer_default.json` (14,222 bytes) and `models/facer_default.ubj` (683,106 bytes), and with them `--model` on
+both tools that had it: `design.design_guide` (which chose which artefact scored the candidate guides) and `design.train_model`
+(which chose which to fit). `models/` now holds one model, as two files. `design_guide.model_path` lost its `which` argument and
+`Facer` its constructor argument; `check_design`, `cost.latency`'s two design parts and `interpret.importance --shipped` lost the
+loop over the pair. Nothing is left that can ask for an artefact that is not there.
+
+**What stayed, and the line between them.** `champion` is still a *configuration*: it is what every ablation in this folder is
+fitted under, what `interpret.importance --settings facer_default` fits, and what `cost.cost_repeats` times under the label "FACER
+default". The change is where that configuration comes from. `latency.real_models` loads a shipped artefact for any name in
+`SHIPPED`, which is now `d099x` alone, so `champion` falls through to the branch that fits a configuration on the real curated
+guides -- the same branch, protocol and seed as `lgb045x` and `cat167x`. The cost rows that name it therefore keep their meaning as
+*a configuration's cost* and lose their meaning as *a shipped file's cost*; since 20 December (section 148) no document quotes
+them, so nothing downstream had to move.
+
+**What the audit had to be told.** Four groups of pins read the artefact and now read the configuration instead:
+
+| pin | read | now |
+|---|---|---|
+| `paper_marks` entry [1] | `models/facer_default.json`'s `settings` | `results/tune_configs.json`'s `champion`, byte for byte the same ten settings |
+| `report_checks_R6` | the artefact's trees, depth, rate, columns, its 683,106 bytes and its sha256 | the configuration in `tune_configs.json` and `tune_stage2.csv`, plus a check that neither it nor the withdrawn cost cut is a file and that `models/` holds exactly two `facer*` files |
+| `report_checks_R3` | the shipped sweep at position 20 for both artefacts (0.7926 and 0.8535) | the published model's 0.8535 only; the stored file keeps the other column, unaudited, as the record of what was measured while it shipped |
+| `paper_numbers_D` [D20] | the design path for both models | the published model only |
+
+**Two things yesterday's sweep missed, found by this one.** `results/RESULTS.md`'s cost-with-spread row still quoted the
+unsearched model as the cost reference (crisprHAL 2 at 24.8, 18.1 and 15.1 times *it*, and a 14-second fit beside the tuned
+model's 25); it now quotes the shipped model on the same measurements, 21.6, 14.8 and 12.6 times and 25.3 s against 17.3 min. And
+`paper_numbers_D` still computed two feature-matrix footprints in gigabytes (2.95 and 0.14 at 1 Mb) that section 148 had removed
+from every document; the pin is now the count those footprints were derived from, the 113,201 NGG sites in 1 Mb of genome. The
+lesson is the one already in the memory file: a sweep over the five documents is not a sweep over the pins, and the phrase that
+hides a claim is rarely the phrase that was searched for -- here "the default model", which names no file and so matched nothing.
+
+**The design-path row, restated.** With one model the comparison it used to make is gone: the saving from not building the
+columns no tree splits on was 20 columns of 300 for the unsearched model and none of 450 for the published one, so for what ships
+it is nil, and the row now says so. What survives is the saving that does apply -- 450 columns built instead of 6,517, 0.0221 ms
+per guide at 100 kb against 0.0411, and the model's own prediction at 44% of that path against the base featuriser's 37%.
+
+**Open.** `cost_repeats`' `featurisers` part still measures the unsearched configuration (it is the cheaper model and the part is
+about featurisers, not models), and `interpret.importance`'s `--settings` still spells that configuration `facer_default`, after
+a file that no longer exists. Both are names in code that no document reads; renaming them would touch stored result files that
+nothing else needs to change.
+
+## 150. The library choice, measured six ways (21 December; the user: "also, run these experiments", with a ranked list of four)
+
+**What was asked, in the order it was ranked.** (1) The eSpCas9 comparison restricted to the guides absent from the search
+cohort -- "the decisive missing experiment", since XGBoost's case is one screen where 57% of the test guides are in that
+cohort under WT labels. (2) Paired intervals between the libraries on the WT split and on our own folds, which were point
+estimates "for a missing argument". (3) A guide-level bootstrap on the *C. rodentium* transfer, so its +0.0017 is on the
+same footing as eSpCas9's. (4) A third never-optimised-against screen to break a 1-1 tie, with crisprHAL's TevSaCas9
+*C. rodentium* data named as the candidate. All four are done, in `sgrna/compare/library_evidence.py` (parts `unseen`,
+`rodentium`, `tevsa`) and, for (2), in two lines of `compare.vs_crisprhal`.
+
+**(2) was two arguments.** `_rows` takes `ref=`, the arm every other arm's paired interval is measured against, and
+`espcas9` was the only condition passing it; `wt` and `folds` now pass the same `REF_ARM`. Re-running both reproduced
+every stored ρ and added the columns. The answer is that neither protocol separates the libraries, and the within-cohort
+reversal was noise: on crisprHAL 2's WT split, LightGBM **−0.0006** [−0.0030, +0.0017] and CatBoost **+0.0005** [−0.0025,
++0.0035]; pooled out of fold over all 33,567 guides of our own folds, **+0.0006** [−0.0004, +0.0016] and **+0.0015**
+[+0.0002, +0.0028]. The second of those is the only interval anywhere in this project that resolves in CatBoost's favour,
+and it is on the protocol its own 200 draws were scored against. The ensembles move the same way: ahead of the single
+shipped fit by +0.0021 and +0.0040 on the WT split and +0.0024 and +0.0039 on our folds, level with it on eSpCas9.
+
+**(1) answers less than it looks, and the reason is arithmetic.** One fit per arm, scored on four row sets of the same
+split, so the rows are the only thing that changes:
+
+| row set | guides | shipped ρ | LightGBM − shipped | CatBoost − shipped |
+|---|---|---|---|---|
+| all | 11,898 | 0.8107 | **−0.0017** [−0.0028, −0.0006] | **−0.0026** [−0.0043, −0.0010] |
+| in the WT cohort | 6,778 | 0.8176 | **−0.0021** [−0.0036, −0.0007] | **−0.0028** [−0.0049, −0.0006] |
+| absent from it | 5,120 | 0.8016 | −0.0009 [−0.0025, +0.0007] | −0.0023 [−0.0047, +0.0002] |
+| absent, and over 100 nt from every cohort guide | 1,754 | 0.8110 | −0.0004 [−0.0032, +0.0024] | −0.0008 [−0.0048, +0.0032] |
+
+CatBoost's point estimate moves from −0.0026 to −0.0023 and its interval from 0.00324 wide to 0.00487, which is 0.99 of
+what √(11,898/5,120) predicts: **the restriction loses resolution, it does not change the answer**. Calling that an
+evaporating gap would be reading the sample size. LightGBM's estimate does halve, so for it the shared guides carry about
+half the measured difference. The fourth row set was meant to remove the shared *neighbourhood* as well as the shared
+guide, and it shows why that cannot be done properly here: of the 25,922 eSpCas9 guides outside the cohort, 9,108 are
+more than 100 nt from every cohort guide, 4,103 more than 200, 734 more than 500 and **85** more than 1,000 -- family A's
+own window. The cohort tiles the genome. At 1 kb the row set is about 17 guides; at 100 nt it is 1,754 and the interval is
+already 2.5 times the full split's.
+
+**(3) shrinks the number it was meant to test.** Averaging each arm's three seeds of predictions and resampling the 25,210
+*C. rodentium* TevSpCas9 guides gives CatBoost **+0.0011** [−0.0001, +0.0023] and LightGBM **−0.0006** [−0.0014, +0.0002]
+against the shipped fit. The first misses zero by 0.0001 and the second contains it, so the answer to "if +0.0017 excludes
+zero the two screens genuinely conflict" is that it does not: this screen fails to resolve what eSpCas9 resolves rather
+than contradicting it. Two thirds of the shrinkage is the estimator, not the resampling -- averaging the three seeds is
+worth about +0.003 to every arm and takes the gap from +0.0017 to +0.0011. The nine fits under it reproduce
+`rodentium_tuned_transfer.csv` to six decimals, which is the control that the reconstruction here builds the same models.
+
+**(4) breaks the tie, against CatBoost.** crisprHAL's TevSaCas9 set is 20,251 guides of *C. rodentium* at an I-TevI/SaCas9
+fusion, and it needed a loader change: `transfer.load_dataset` finds the protospacer by scanning for a consistent NGG PAM,
+and this screen is a 21-nt spacer with an **NNGRR(N)** PAM in 29 nt of context (1 / 21 / 6 / 2). `NON_NGG` now carries the
+layout, and the 20-mer is taken from the PAM-proximal end of the 21, so position 20 means the same base in every screen and
+what is dropped is the one PAM-distal base. The registration was checked against the genome before anything was fitted: for
+400 sampled guides the 20-mer located in NC_013716.1 every time and the three genomic bases after it matched the context's
+own every time; 20,250 of 20,253 unique guides locate, and their 1 kb flanks come from the genome, which puts the downstream
+flank 3 nt late because the loader passes a 3-nt PAM. Fitted on the whole WT-SpCas9 screen and scored zero-shot:
+
+| arm | shipped ρ | LightGBM − shipped | CatBoost − shipped |
+|---|---|---|---|
+| base (the published representation alone) | 0.1246 | −0.0006 [−0.0020, +0.0007] | −0.0013 [−0.0032, +0.0006] |
+| base + family A | **0.1948** | −0.0007 [−0.0019, +0.0006] | **−0.0104** [−0.0122, −0.0085] |
+
+Family A is worth **+0.0700** on this screen (+0.0695 and +0.0612 for the other two libraries), which is the capacity check
+the tie-break needed: the screen carries signal, and most of what crosses a nuclease boundary is the flank block rather than
+the protospacer chemistry. CatBoost is behind by ten times any difference measured anywhere else in this comparison, and only
+in the arm that has family A, so what it handles worse is the flank block out of distribution.
+
+**What the six protocols say together.** Counting our own folds, crisprHAL's two splits, the CONFIRM genes and the two
+*C. rodentium* screens, twelve intervals and **four exclude zero**. Three are CatBoost's: two against it, on the two screens
+whose labels no search has been scored against, and one in its favour, on the folds its own search was scored on. The fourth is
+LightGBM's −0.0017 on the full eSpCas9 split, the only protocol on which it is outside the noise at all. So the shipped library's standing does not rest on the shared 57% --
+an independent screen agrees with that split -- but it does rest on screens rather than on our own folds, where the ordering
+reverses. The honest statement is the conditional one: **at a fixed representation and an equal search budget, which GBDT
+library leads is a function of whose labels the protocol uses.**
+
+**What it costs to say this.** 24 arm-scope rows from one set of six fits (about 5 minutes), 12 bootstrap intervals at 4,000
+resamples each on the eSpCas9 split, two conditions of `vs_crisprhal` re-run (about 50 minutes, almost all of it bootstraps
+over 33,567 rows), 9 fits for TevSpCas9 and 18 for TevSaCas9 with its 20,250 x 6,517 matrix built first. Every refit was
+checked against the file it reproduces before its new rows were read: eSpCas9 to five decimals, *C. rodentium* to six.
+
+**Limits.** All three libraries are given one 300-column selection by the same ranker, which is what `compare.transfer` does
+and what the stored *C. rodentium* rows used, so this compares libraries at a fixed representation rather than each at its own
+budget (450, 300, 450). Both transfers are zero-shot, not fits on the screen they are scored on, and the TevSaCas9 one is at a
+nuclease whose PAM the featuriser does not model and reaches only ρ 0.19 -- enough to separate the three arms, not enough to
+say any of them predicts TevSaCas9 cutting well. The 57/43 split is by guide identity; the neighbourhood version cannot be
+measured on these screens at any separation that leaves rows.
+
+**The paper.** Appendix D.5's Table S11 paragraph says the libraries' "only clear resolution is with the unseen crisprHAL 2
+eSpCas9 split". Two things in that sentence are now unsupported: the split is 57% guides the search cohort holds, so "unseen"
+overstates it, and on the part that is unseen neither interval excludes zero. The sentence is marked ♄ and is entry 45 of
+`PAPER_EDITS.md`; the numbers in the table itself are right and are left alone. Counted from a full read after the edit, the
+report tab is **36,199** characters and the appendix **34,299**, with ten ♄ between them and no 🜸: between yesterday's read
+and this one the authors rewrote every 🜸 passage away, including the figure list of entry 31, and corrected Appendix G's
+Table 11 provenance row (entry 26), so the two marks that came off and the one added here leave the total where it was.

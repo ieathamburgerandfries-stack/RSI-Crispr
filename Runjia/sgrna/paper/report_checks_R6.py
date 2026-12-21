@@ -29,7 +29,7 @@ Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv,
          the main project's results/ (`sgrna.common.MAIN_RESULTS`, files the fork does not track): folds_ladder_base_full+a_flank.csv, tuning_trials12.csv
          data/interim/transfer_WT-SpCas9/meta.json; external_data/crisprHAL/data/{WT-SpCas9_training,WT-SpCas9_testing,eSpCas9_testing}_data.csv; tune_cheap_tuned_lr.csv, tune_cheap_tuned_sealed.csv, tune_cheap_tuned_cost.csv, tune_cheap_tuned_confirm.csv, tune_configs.json,
          gene_grouped_facer.csv; the source
-         text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s); models/facer_default.json and models/facer.json and .ubj (the shipped models' settings and
+         text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s); models/facer.json and .ubj (the shipped model's settings and
          size, against the searches that chose them)
 Writes:  nothing
 
@@ -448,19 +448,17 @@ def run(chk):
     chk(P + "  depth", float(_sealed.loc["300/d3/lr0.12/300", "max_depth"]), 3, 0)
     chk(P + "  learning rate", float(_sealed.loc["300/d3/lr0.12/300", "learning_rate"]), 0.12, 4)
     chk(P + "  columns", float(_sealed.loc["300/d3/lr0.12/300", "n_columns"]), 300, 0)
-    _ship = json.loads((_models / ("facer" + "_default.json")).read_text())["settings"]
-    chk(P + "the shipped default model: trees", float(_ship["n_estimators"]), 400, 0)
-    chk(P + "  depth", float(_ship["max_depth"]), 4, 0)
-    chk(P + "  learning rate", float(_ship["learning_rate"]), 0.05, 4)
-    chk(P + "  columns", float(_ship["nf"]), 300, 0)
-    chk(P + "  every setting is the frozen baseline's, in tune_configs.json",
-        int(all(_ship[_k] == _v for _k, _v in _champ_cfg.items() if _k != "n_estimators")), 1, 0)
-    chk(P + "  the file, bytes", float((_models / ("facer" + "_default.ubj")).stat().st_size), 683_106, 0)
-    chk(P + "  and the refit reproduces the artefact of 6 December byte for byte (sha256)",
-        int(__import__("hashlib").sha256((_models / ("facer" + "_default.ubj")).read_bytes()).hexdigest()
-            == "189840dc86e6ee398e2560b731d61a3718fc229f390bfa0c741d8b62b337e194"), 1, 0)
-    chk(P + "  and the cost cut is no longer a file in models/",
-        int(not (_models / ("facer" + "_light.ubj")).exists() and not (_models / ("facer" + "_light.json")).exists()), 1, 0)
+    # The unsearched configuration shipped as `facer_default.*` from 7 to 21 December (sections 71 and 149); its settings were
+    # byte for byte `champion` below, and the 683,106-byte artefact's sha256 was 189840dc86e6...b337e194. Nothing in models/
+    # is that configuration now, and nothing there is the withdrawn cost cut either.
+    _k_ch = pd.read_csv(OUT / "tune_stage2.csv").groupby(["draw", "k"]).rho.mean().reset_index().sort_values("rho", ascending=False).drop_duplicates("draw").set_index("draw")
+    chk(P + "the unsearched configuration's trees, as tune_stage2.csv selects them", float(_k_ch.loc["champion", "k"]), 400, 0)
+    chk(P + "  depth", float(_champ_cfg["max_depth"]), 4, 0)
+    chk(P + "  learning rate", float(_champ_cfg["learning_rate"]), 0.05, 4)
+    chk(P + "  columns", float(_champ_cfg["nf"]), 300, 0)
+    chk(P + "  and neither it nor the cost cut is a file in models/",
+        int(not any((_models / f"facer_{_t}{_e}").exists() for _t in ("default", "light") for _e in (".ubj", ".json"))), 1, 0)
+    chk(P + "  which holds the one model, as two files", float(len([_f for _f in _models.glob("facer*") if _f.is_file()])), 2, 0)
 
     # step 4 (section 68): a learning rate costs nothing to score, so a cheaper tuned model buys the same accuracy with fewer trees -- measured, then not deployed (section 69)
     _lr = pd.read_csv(OUT / "tune_cheap_tuned_lr.csv")

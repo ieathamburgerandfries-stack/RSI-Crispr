@@ -1,4 +1,4 @@
-"""Scoring latency of FACER against crisprHAL 2, on one thread, in the three forms it has been measured: the model alone (0.002 ms per guide for FACER's default model against 1.32 ms for crisprHAL 2 at a batch of 100), end to end with featurisation, and over a stretch of chromosome the way a design tool scores it.
+"""Scoring latency of FACER against crisprHAL 2, on one thread, in the three forms it has been measured: the model alone (0.002 ms per guide for FACER's unsearched configuration against 1.32 ms for crisprHAL 2 at a batch of 100), end to end with featurisation, and over a stretch of chromosome the way a design tool scores it.
 
 The repeated, quiet-session timings that the report quotes are `cost_repeats`; these parts are the single-pass benchmarks that came before it, kept because their result files are audited. Training cost is the wrong clock for a
 guide-design tool (a user fits once and then scores every candidate guide for every target), and these parts measure the clock that matters. Models are fitted on random data of the real width and tree count, so
@@ -244,7 +244,7 @@ def _make_models(sets):
     return {lab: [_surrogate(n, sel, cfgs, fin, rng, scatter=True)[0] for n in names] for lab, names in sets.items()}
 
 
-SHIPPED = {"champion": "facer_default", "d099x": "facer"}   # the two configurations that ship as fitted models, in `Runjia/models/`
+SHIPPED = {"d099x": "facer"}                                # the configuration that ships as a fitted model, in `Runjia/models/`
 
 
 def _curated_matrix():
@@ -273,10 +273,11 @@ def real_models(sets, verbose: bool = True):
     the trees that ship. Against crisprHAL 2, whose timing has always used the real shipped weights, that made the two halves of the
     comparison different kinds of object (section 144). This builds the real thing on both sides.
 
-    The two FACER configurations are loaded from `models/facer_default.ubj` and `models/facer.ubj` -- the artefacts `design.design_guide`
-    scores with, fitted on all 33,567 curated guides. The other libraries ship no artefact, so their finalist configuration is fitted here on
-    the same guides and the same selected columns (both are nf 450, which is the tuned FACER's own column set, so the three differ only in
-    library and tree count), seed 41, with `tuning.mix_ecoli.fit_predict`'s parameters line for line. Fitting costs about a minute and is
+The published model is loaded from `models/facer.ubj` -- the artefact `design.design_guide` scores with, fitted on all
+    33,567 curated guides. Every other configuration ships no artefact, so it is fitted here on the same guides and the same selected columns
+    (`d099x`, `lgb045x` and `cat167x` are all nf 450, the tuned FACER's own column set, so those three differ only in library and tree count),
+    seed 41, with `tuning.mix_ecoli.fit_predict`'s parameters line for line. Until 21 December the unsearched `champion` was loaded from
+    `models/facer_default.ubj` as well; that artefact no longer ships (section 149), so it is fitted here like the rest. Fitting costs about a minute and is
     deterministic. The scorer is the deployed one for every model: the stored column positions and medians, not drawn ones.
     """
     import json as _json
@@ -382,12 +383,12 @@ def locus_side(sets, widths=(1_000, 100_000, 1_000_000), start=1_000_000):
 
 
 def design_side(widths=(1_000, 100_000, 1_000_000), start=1_000_000):
-    """The two shipped models over a stretch of chromosome, by both routes: the full 6,517-column block, and only their own columns.
+    """The shipped model over a stretch of chromosome, by both routes: the full 6,517-column block, and only its own columns.
 
     `locus_side` times models fitted on random data with a random column set, which is right for the model's own clock but understates
     what restricting the featuriser is worth: a random 300 of 6,517 touches almost every k-mer unit and summary series, where a fitted
-    model's columns are concentrated. This part loads `models/facer_default` and `models/facer` and runs their real column sets through
-    `Facer.predict_at_sites` (only their own columns) and through `Facer.predict_features` on the full block (the route the design path
+    model's columns are concentrated. This part loads `models/facer` and runs its real column set through
+    `Facer.predict_at_sites` (only its own columns) and through `Facer.predict_features` on the full block (the route the design path
     took before), asserting that the two give identical scores before timing either.
     """
     from sgrna.build import featurise, qct
@@ -399,8 +400,8 @@ def design_side(widths=(1_000, 100_000, 1_000_000), start=1_000_000):
     tables, vm = qct.load_tables(), featurise.load_v_mapping()
     codes = FL.genome_codes()
     rows = []
-    for which in ("default", "facer"):
-        f, lab = Facer(which), {"default": "facer_default", "facer": "facer"}[which]
+    for lab in ("facer",):
+        f = Facer()
         for width in widths:
             l0, sg = FL.ngg_sites(codes, start, start + width)
             plus = sg > 0
@@ -439,8 +440,8 @@ def design_parts(width=100_000, start=1_000_000):
     plus = sg > 0
     n = len(l0)
     rows = []
-    for which in ("default", "facer"):
-        f, mlab = Facer(which), {"default": "facer_default", "facer": "facer"}[which]
+    for mlab in ("facer",):
+        f = Facer()
         pc = FL.protospacer_codes(codes, l0, plus)
         Mb, _ = BF.matrix_fast(None, vm, tables, codes=pc)
         Ma, _ = FL.build_matrix(l0, sg, codes, tables)

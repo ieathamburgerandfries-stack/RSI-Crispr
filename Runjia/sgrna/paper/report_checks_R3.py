@@ -595,13 +595,13 @@ def _positions(chk, RES):
     chk(P + "... of them V indicators", g("V indicators (340 possible"), 338, 0)
     chk(P + "... of them quantum descriptors", g("quantum descriptors"), 17, 0)
 
-    # importance_positions_shipped.csv: the two shipped artifacts swept over their own training rows.
+    # importance_positions_shipped.csv: the shipped artifact swept over its own training rows. The unsearched model's column
+    # of this sweep left the documents on 21 December with the artefact it was measured on (section 149); the stored file
+    # keeps it, unaudited, as the record of what was measured while it shipped.
     sh = pd.read_csv(RES / "importance_positions_shipped.csv")
     sw = sh.pivot_table(index="position", columns="model", values="mean_range_sd")
-    chk(P + "positions: shipped facer_default at position 20 (own training rows)", float(sw.loc[20, "facer_default"]), 0.7926, 4)
-    chk(P + "... its distance from the held-out refits", float(abs(sw.loc[20, "facer_default"] - rng[20])), 0.0011, 4)
-    chk(P + "positions: shipped facer at position 20", float(sw.loc[20, "facer"]), 0.8535, 4)
-    chk(P + "positions: both artifacts rank position 20 first", float((sw.idxmax() == 20).all()), 1, 0)
+    chk(P + "positions: shipped facer at position 20 (own training rows)", float(sw.loc[20, "facer"]), 0.8535, 4)
+    chk(P + "positions: it ranks position 20 first", float(sw["facer"].idxmax() == 20), 1, 0)
 
     # the cohort holds no two guides differing at a single position, so the substitution extrapolates
     from .hooks import load_curated_index

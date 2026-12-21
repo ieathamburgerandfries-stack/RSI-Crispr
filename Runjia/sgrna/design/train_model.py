@@ -1,35 +1,32 @@
-"""Fit the two shipped FACER models on all 33,567 curated guides and save them with everything needed to score a new guide.
+"""Fit the shipped FACER model on all 33,567 curated guides and save it with everything needed to score a new guide.
 
 A model is the column selection (the top `nf` of the 6,517 base + flank columns by a throw-away boosted-tree ranking), the medians that fill missing values, and the
 boosted trees (XGBoost), at seed 41. **`facer` is the published model, with nothing moved: the tuned configuration `d099x` (450 columns, 4,000 trees, depth 5,
-learning rate 0.0127), so the file a user downloads is the model the report measures, fitted on every curated guide instead of out of fold.** `facer_default` is
-the **unsearched configuration** (`champion`: depth 4, 400 trees, lr 0.05, 300 columns), the settings this work froze on 11 October, which is cheaper to score
-and behind the published model by +0.0143 [+0.0111, +0.0174] rho on the 1,204 sealed genes. The cost-cut configuration `facer_light` (300 trees at depth 3, lr 0.12) shipped here between
-6 and 7 December and was dropped: it bought 1.51 times the throughput of the baseline for too little to keep a third file for, and its measurements are kept in the
-cost section of `PROGRESS_REPORT.md` and `EXTENSION_LOG.md` section 71. Each model's settings are read back out of the search that chose them, so a shipped file
-cannot drift from its own justification. They are written to `Runjia/models/` as `facer.ubj` and `facer_default.ubj` (the trees) with `facer.json` and
-`facer_default.json` beside them (columns, medians, provenance).
+learning rate 0.0127), so the file a user downloads is the model the report measures, fitted on every curated guide instead of out of fold.** Two other
+configurations shipped here and were dropped: the cost cut `facer_light` (300 trees at depth 3, lr 0.12) between 6 and 7 December, for buying 1.51 times the
+throughput for too little to keep a third file for (`EXTENSION_LOG.md` section 71), and the unsearched configuration `champion` (depth 4, 400 trees, lr 0.05,
+300 columns) on 21 December, for being an intermediate nothing downstream of this folder had a use for (section 149). Both are still *configurations*: every
+ablation is fitted under `champion`, and `cost.cost_repeats` still times it, fitting it here as it fits the other libraries. The settings are read back out of
+the search that chose them, so a shipped file cannot drift from its own justification. The model is written to `Runjia/models/` as `facer.ubj` (the trees) with
+`facer.json` beside it (columns, medians, provenance).
 
     python -m sgrna.design.train_model                 # both
-    python -m sgrna.design.train_model --model facer
+    python -m sgrna.design.train_model
 
 Run:
-    ./run_ext.sh sgrna.design.train_model [--model facer|default|both] [--threads 8]     # refits and overwrites the files in `Runjia/models/`
+    ./run_ext.sh sgrna.design.train_model [--threads 8]      # refits and overwrites the two files in `Runjia/models/`
 
 Flags:
-    --model {facer,default,both}   which shipped model to fit: `facer` (the tuned configuration d099x), `default` (the unsearched configuration, configuration
-                        `champion`) or both, in that order (default both)
     --threads N         threads of the final XGBoost fit (`n_jobs`; default 8); the column ranking uses its own settings
 
 Imported by: no module (`design_guide` reads the files it writes).
 
-Provides: `train(which, threads=8, verbose=True)` fits one model (`which` is "facer" or "default") and returns the path of its `.ubj` file; `settings(which)`
-    the configuration it fits; constants SEED (41), NAMES (shipped name to configuration in `tune_configs.json`) and PAPER (the accuracy quoted in the metadata).
+Provides: `train(threads=8, verbose=True)` fits the model and returns the path of its `.ubj` file; `settings()` the configuration it fits; constants SEED (41),
+    NAME (the configuration's name in `tune_configs.json`) and PAPER (the accuracy quoted in the metadata).
 
 Reads:   data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (the 33,567 curated guides with family A); results/tune_configs.json
          and tune_stage2.csv (both configurations and their tree counts)
-Writes:  models/facer.ubj and facer.json, models/facer_default.ubj and facer_default.json (under `Runjia/`; the trees, and the selected columns,
-         medians, label quantiles and provenance)
+Writes:  models/facer.ubj and facer.json (under `Runjia/`; the trees, and the selected columns, medians, label quantiles and provenance)
 """
 from __future__ import annotations
 
@@ -43,29 +40,27 @@ import numpy as np
 from .design_guide import MODELS, model_path
 
 SEED = 41
-NAMES = {"facer": "d099x", "default": "champion"}      # shipped name -> the configuration's name in `results/tune_configs.json`
-PAPER = {"facer": "rho 0.7215 on the 1,204 genes no setting was chosen on (the headline figure); 0.7314 (sd 0.0065) in five-fold CV holding whole genes out, 15 folds, where its settings were chosen",
-         "default": "rho 0.7073 on the same 1,204 genes; 0.7074 (sd 0.0088) in five-fold CV holding whole genes out, 15 folds (nothing is searched for this model, so the two agree)"}
+NAME = "d099x"                                         # the configuration's name in `results/tune_configs.json`
+PAPER = "rho 0.7215 on the 1,204 genes no setting was chosen on (the headline figure); 0.7314 (sd 0.0065) in five-fold CV holding whole genes out, 15 folds, where its settings were chosen"
 
 
-def settings(which: str) -> dict:
-    """The settings of a shipped model, read from the search that chose them: the stage-2 row of `d099x` for the published model, of `champion` for the default."""
+def settings() -> dict:
+    """The shipped model's settings, read from the search that chose them: the stage-2 row of `d099x`."""
     from ..common import OUT
     from ..tuning import tune_ecoli as T
 
     cfgs = json.loads((OUT / "tune_configs.json").read_text())
-    name = NAMES[which]
-    return dict(cfgs[name], n_estimators=int(T.selected().loc[name, "k"]))
+    return dict(cfgs[NAME], n_estimators=int(T.selected().loc[NAME, "k"]))
 
 
-def train(which: str, threads: int = 8, verbose: bool = True) -> Path:
+def train(threads: int = 8, verbose: bool = True) -> Path:
     import xgboost as xgb
 
     from ..harness.curated import load_base, load_block
     from ..harness.run_ablation import _impute, top_columns
     from ..tuning import tune_ecoli as T
 
-    cfg = settings(which)
+    cfg = settings()
     X, y, names, protos = load_base()
     A, an = load_block("a_flank", protos)
     XA = np.hstack([X, A])
@@ -77,24 +72,22 @@ def train(which: str, threads: int = 8, verbose: bool = True) -> Path:
     med = np.nanmedian(XA[:, top], axis=0)
     med = np.where(np.isnan(med), 0.0, med)
     MODELS.mkdir(exist_ok=True)
-    model.save_model(str(model_path(which, ".ubj")))
-    meta = dict(model=which, settings=cfg, seed=SEED, n_train=int(len(y)), n_columns_offered=int(XA.shape[1]), columns=[allnames[i] for i in top], column_index=[int(i) for i in top],
+    model.save_model(str(model_path(".ubj")))
+    meta = dict(model="facer", settings=cfg, seed=SEED, n_train=int(len(y)), n_columns_offered=int(XA.shape[1]), columns=[allnames[i] for i in top], column_index=[int(i) for i in top],
                 medians=[float(m) for m in med], label="cut.score: depletion of cells carrying the guide, higher = more cutting", label_quantiles={str(q): float(np.quantile(y, q / 100)) for q in (10, 25, 50, 75, 90)},
                 trained_on="the 33,567 curated guides of the E. coli SpCas9 screen (Guo et al. 2018, curated by Browne et al. 2026), base columns + 348 flank columns",
-                accuracy_in_the_paper=PAPER[which])
-    model_path(which, ".json").write_text(json.dumps(meta))
+                accuracy_in_the_paper=PAPER)
+    model_path(".json").write_text(json.dumps(meta))
     if verbose:
-        print(f"  {which}: {len(top)} columns, {cfg['n_estimators']} trees, {time.time() - t0:.0f} s -> {model_path(which, '.ubj')}")
-    return model_path(which, ".ubj")
+        print(f"  facer: {len(top)} columns, {cfg['n_estimators']} trees, {time.time() - t0:.0f} s -> {model_path('.ubj')}")
+    return model_path(".ubj")
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--model", choices=("facer", "default", "both"), default="both")
     ap.add_argument("--threads", type=int, default=8)
     a = ap.parse_args(argv)
-    for w in (("facer", "default") if a.model == "both" else (a.model,)):
-        train(w, a.threads)
+    train(a.threads)
     return 0
 
 

@@ -7,7 +7,7 @@ This folder holds the pipeline, the shipped models, every result file the pipeli
 ```
 Runjia/
 ├── sgrna/        the pipeline, by function: build, features, harness, tuning, cohorts, controls, interpret, compare, cost, design, paper
-├── models/       the shipped model `facer`, the unsearched `facer_default` the ablations are fitted under, and the lookup tables they need
+├── models/       the shipped model `facer` and the lookup tables it needs
 ├── results/      every tracked result file, in one flat folder
 ├── colab/        the GPU runs that had to happen on Colab
 └── run_ext.sh, run_audit.sh      run any module with the environment it needs; the audit
@@ -175,8 +175,8 @@ Reads crisprHAL's curated guides, locates each on the genome with 1,000 nt of fl
 ./run_ext.sh sgrna.design.train_model                     # about a minute: the published model, then the default
 ```
 
-Selects the top columns (450 for the published model, 300 for the default) by a throw-away boosted-tree ranking, fits XGBoost on all 33,567 guides (`facer`: 4,000 trees, depth 5, learning rate 0.0127, the tuned configuration `d099x` with nothing moved; `facer_default`: 400 trees, depth 4, learning rate 0.05, the unsearched `champion` the ablations use, with nothing moved; seed 41) and writes `models/facer.{ubj,json}` and `models/facer_default.{ubj,json}`. Each model's settings are read back out of the search that chose them, so neither file can drift from its own justification.
-The four files come out **byte for byte** the ones in the repository, so the shipped models are exactly what this step makes. `--model facer|default` fits one.
+Selects the model's top 450 columns by a throw-away boosted-tree ranking, fits XGBoost on all 33,567 guides (4,000 trees, depth 5, learning rate 0.0127, the tuned configuration `d099x` with nothing moved, seed 41) and writes `models/facer.{ubj,json}`. The settings are read back out of the search that chose them, so the file cannot drift from its own justification.
+Both files come out **byte for byte** the ones in the repository, so the shipped model is exactly what this step makes.
 
 ### 1.7 Check the design tool against the training data
 

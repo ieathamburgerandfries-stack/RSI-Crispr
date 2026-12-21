@@ -337,6 +337,77 @@ def run(chk):
     chk(P + "the ten other families add this beyond family A (all eleven minus family A, curated, random-row)",
         float(cj.loc["all_eleven", "d_spearman"] - ac.loc["a_flank", "d_spearman"]), 0.039, 3)
 
+    # ----- the library comparison, six protocols with a reference arm on every one (section 150) -----------------------
+    # Each arm is paired against the shipped fit on the same rows. The four row sets of the eSpCas9 split come from one
+    # fit per arm, so they differ only in which rows are read; `all` reproduces vs_crisprhal_espcas9.csv to five decimals,
+    # which `library_evidence --part unseen` checks and prints on every run.
+    sc = pd.read_csv(OUT / "library_scopes_espcas9.csv").set_index(["scope", "arm"])
+    for _scope, _n, _xgb, _hal, _lgb, _lgb_lo, _lgb_hi, _cat, _cat_lo, _cat_hi in (
+            ("all", 11_898, 0.8107, 0.7821, -0.0017, -0.0028, -0.0006, -0.0026, -0.0043, -0.0010),
+            ("in the WT cohort", 6_778, 0.8176, 0.7911, -0.0021, -0.0036, -0.0007, -0.0028, -0.0049, -0.0006),
+            ("absent from it", 5_120, 0.8016, 0.7699, -0.0009, -0.0025, +0.0007, -0.0023, -0.0047, +0.0002),
+            ("absent, and over 100 nt away", 1_754, 0.8110, 0.7813, -0.0004, -0.0032, +0.0024, -0.0008, -0.0048, +0.0032)):
+        chk(P + f"eSpCas9 split, {_scope}: guides", float(sc.loc[(_scope, "tuned XGBoost (d099x)"), "n_test"]), _n, 0)
+        chk(P + "  the shipped fit", float(sc.loc[(_scope, "tuned XGBoost (d099x)"), "rho"]), _xgb, 4)
+        chk(P + "  crisprHAL 2 on the same rows", float(sc.loc[(_scope, "tuned XGBoost (d099x)"), "crisprhal"]), _hal, 4)
+        for _arm, _d, _lo, _hi in (("LightGBM (lgb045x)", _lgb, _lgb_lo, _lgb_hi), ("CatBoost (cat167x)", _cat, _cat_lo, _cat_hi)):
+            chk(P + f"  {_arm} against it", float(sc.loc[(_scope, _arm), "d_vs_ref"]), _d, 4)
+            chk(P + "    lower bound", float(sc.loc[(_scope, _arm), "ref_lo"]), _lo, 4)
+            chk(P + "    upper bound", float(sc.loc[(_scope, _arm), "ref_hi"]), _hi, 4)
+    # the restriction widens the interval by what the row count predicts, which is why it resolves less rather than differently
+    _w = lambda _s, _a: float(sc.loc[(_s, _a), "ref_hi"] - sc.loc[(_s, _a), "ref_lo"])
+    chk(P + "eSpCas9 split, CatBoost's interval width on all 11,898", _w("all", "CatBoost (cat167x)"), 0.00324, 5)
+    chk(P + "  on the 5,120 the cohort does not hold", _w("absent from it", "CatBoost (cat167x)"), 0.00487, 5)
+    chk(P + "  which is this much of what the row count alone predicts",
+        _w("absent from it", "CatBoost (cat167x)") / (_w("all", "CatBoost (cat167x)") * (11_898 / 5_120) ** 0.5), 0.99, 2)
+    chk(P + "  and on the 1,754 also 100 nt clear of the cohort, times the full split's", _w("absent, and over 100 nt away", "CatBoost (cat167x)") / _w("all", "CatBoost (cat167x)"), 2.5, 1)
+    # the cohort tiles the genome, so no wider separation leaves a row set: the counts the report gives for that
+    _em = json.loads((config.INTERIM / "transfer_eSpCas9" / "meta.json").read_text())
+    _wm = json.loads((config.INTERIM / "transfer_WT-SpCas9" / "meta.json").read_text())
+    _el = np.asarray(_em["left"], float); _wl = np.sort(np.asarray(_wm["left"], float))
+    _j = np.clip(np.searchsorted(_wl, _el), 1, len(_wl) - 1)
+    _near = np.minimum(np.abs(_el - _wl[_j - 1]), np.abs(_el - _wl[_j]))
+    _out = ~np.isin(np.asarray(_em["protospacers"]), np.asarray(_wm["protospacers"]))
+    chk(P + "eSpCas9 guides the WT cohort does not hold", float(_out.sum()), 25_922, 0)
+    for _d, _n in ((100, 9_108), (200, 4_103), (500, 734), (1_000, 85)):
+        chk(P + f"  of those, over {_d} nt from every cohort guide", float((_out & (_near > _d)).sum()), _n, 0)
+
+    # the other two conditions of the same comparison, which had no reference arm before 21 December
+    for _f, _cond, _xgb, _lgb, _lgb_lo, _lgb_hi, _cat, _cat_lo, _cat_hi, _a5, _a5lo, _a5hi, _mx, _mxlo, _mxhi in (
+            ("vs_crisprhal_wt.csv", "wt", 0.7172, -0.0006, -0.0030, +0.0017, +0.0005, -0.0025, +0.0035, +0.0021, +0.0003, +0.0040, +0.0040, +0.0018, +0.0062),
+            ("vs_crisprhal_folds.csv", "folds vs crisprHAL 2 (tuned config)", 0.7256, +0.0006, -0.0004, +0.0016, +0.0015, +0.0002, +0.0028, +0.0024, +0.0016, +0.0032, +0.0039, +0.0029, +0.0048)):
+        _t = pd.read_csv(OUT / _f)
+        _t = _t[_t.condition == _cond].set_index("arm")
+        chk(P + f"{_cond}: the shipped fit", float(_t.loc["tuned XGBoost (d099x)", "rho"]), _xgb, 4)
+        for _arm, _d, _lo, _hi in (("LightGBM (lgb045x)", _lgb, _lgb_lo, _lgb_hi), ("CatBoost (cat167x)", _cat, _cat_lo, _cat_hi),
+                                   ("XGBoost average of 5", _a5, _a5lo, _a5hi), ("mixed ensemble", _mx, _mxlo, _mxhi)):
+            chk(P + f"  {_arm} against it", float(_t.loc[_arm, "d_vs_ref"]), _d, 4)
+            chk(P + "    lower bound", float(_t.loc[_arm, "ref_lo"]), _lo, 4)
+            chk(P + "    upper bound", float(_t.loc[_arm, "ref_hi"]), _hi, 4)
+
+    # the two zero-shot screens, resampled over guides
+    tb = pd.read_csv(OUT / "library_transfer_boot.csv").set_index(["target", "arm", "model"])
+    for _tgt, _arm, _n, _xgb, _lgb, _lgb_lo, _lgb_hi, _cat, _cat_lo, _cat_hi in (
+            ("TevSpCas9", "base+a_flank", 25_210, 0.7177, -0.0006, -0.0014, +0.0002, +0.0011, -0.0001, +0.0023),
+            ("TevSaCas9", "base+a_flank", 20_250, 0.1948, -0.0007, -0.0019, +0.0006, -0.0104, -0.0122, -0.0085),
+            ("TevSaCas9", "base", 20_250, 0.1246, -0.0006, -0.0020, +0.0007, -0.0013, -0.0032, +0.0006)):
+        chk(P + f"{_tgt} zero-shot, {_arm}: guides", float(tb.loc[(_tgt, _arm, "d099x"), "n_test"]), _n, 0)
+        chk(P + "  the shipped fit, three seeds of predictions averaged", float(tb.loc[(_tgt, _arm, "d099x"), "rho_seed_averaged"]), _xgb, 4)
+        for _m, _d, _lo, _hi in (("lgb045x", _lgb, _lgb_lo, _lgb_hi), ("cat167x", _cat, _cat_lo, _cat_hi)):
+            chk(P + f"  {_m} against it", float(tb.loc[(_tgt, _arm, _m), "d_vs_ref"]), _d, 4)
+            chk(P + "    lower bound", float(tb.loc[(_tgt, _arm, _m), "lo"]), _lo, 4)
+            chk(P + "    upper bound", float(tb.loc[(_tgt, _arm, _m), "hi"]), _hi, 4)
+    chk(P + "TevSpCas9: averaging the three seeds is worth this to the shipped fit",
+        float(tb.loc[("TevSpCas9", "base+a_flank", "d099x"), "rho_seed_averaged"] - tb.loc[("TevSpCas9", "base+a_flank", "d099x"), "rho_mean_over_seeds"]), 0.003, 3)
+    chk(P + "  and the per-seed mean is the stored transfer's figure", float(tb.loc[("TevSpCas9", "base+a_flank", "d099x"), "rho_mean_over_seeds"]), 0.7143, 4)
+    tf = pd.read_csv(OUT / "library_transfer_folds.csv")
+    _g = tf[tf.target == "TevSaCas9"].pivot_table(index=["model", "seed"], columns="arm", values="spearman")
+    _gain = (_g["base+a_flank"] - _g["base"]).groupby(level="model").mean()
+    for _m, _v in (("d099x", 0.0700), ("lgb045x", 0.0695), ("cat167x", 0.0612)):
+        chk(P + f"TevSaCas9: family A's gain for {_m}", float(_gain[_m]), _v, 4)
+    chk(P + "  the screen's three seeds and two arms are all stored", float(len(tf[tf.target == "TevSaCas9"])), 18, 0)
+
+
 
 # ---------------------------------------------------------------------------------------------------------------------------
 if __name__ == "__main__":

@@ -65,7 +65,7 @@ Reads:   results/ (the fork's): ablation_main.csv, ablation_paper_folds_summary.
          human_shape_ablation_twin.csv, kingdom_transfer_boot.csv, lgb_vs_xgb.csv, lgb_vs_xgb_confirm.csv, mix_cat_stage1.csv,
          mix_lgb_stage1.csv, shift_null.csv, transfer.csv, transfer_esp_unseen_guides.csv, transfer_model.csv, tune_stage1.csv
          Also hypotheses_h2_curve.csv, hypotheses_followup_concentration.csv and signal_decile.csv for the decile reconciliation,
-         models/facer_default.json for which configuration the frozen baseline is, and data/interim/features/i_shape.csv, where the
+         results/tune_configs.json for which configuration the unsearched arm is, and data/interim/features/i_shape.csv, where the
          features have been built: entry 23 counts its columns as well as deriving them.
 Writes:  nothing.
 """
@@ -99,12 +99,12 @@ def run(chk) -> None:
     chk(P + "[1]   and behind every arm of its parts window and partition", float(fs[fs.part.isin(("window", "partition"))].seeds.min()), 3, 0)
     chk(P + "[1] Table 4 (genomic offsets): seeds behind the reach ladder", float(fs.loc["family A window shifted 1", "seeds"]), 3, 0)
     # Which configuration the "Untuned FACER" row of Tables 11 and 12 is: the frozen baseline that ships as
-    # `models/facer_default.json`, not XGBoost's own defaults. Five of the library's ten settings differ (depth, learning
+    # configuration `champion`, not XGBoost's own defaults. Five of the library's ten settings differ (depth, learning
     # rate, trees, subsample and colsample), and the 300-column budget beside them is not a library setting at all.
-    _fd = json.loads((OUT.parent / "models" / "facer_default.json").read_text())["settings"]
+    _fd = json.loads((OUT / "tune_configs.json").read_text())["champion"]      # byte for byte what `models/facer_default.json` held until 21 December
     _lib = dict(max_depth=6, learning_rate=0.3, n_estimators=100, subsample=1.0, colsample_bytree=1.0,
                 min_child_weight=1, reg_lambda=1.0, reg_alpha=0.0, gamma=0.0, max_bin=256)
-    chk(P + "[1] facer_default settings that differ from XGBoost's library defaults",
+    chk(P + "[1] the unsearched configuration's settings that differ from XGBoost's library defaults",
         float(sum(_fd[k] != v for k, v in _lib.items())), 5, 0)
     chk(P + "[1]   and the settings the library would have agreed on", float(sum(_fd[k] == v for k, v in _lib.items())), 5, 0)
     for _k, _v in (("n_estimators", 400), ("max_depth", 4), ("learning_rate", 0.05), ("nf", 300)):

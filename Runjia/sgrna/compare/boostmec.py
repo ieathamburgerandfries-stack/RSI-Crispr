@@ -1,4 +1,4 @@
-"""BoostMEC, the closest published design to FACER, scores a guide in 3.07 ms at a batch of 100 on one thread (42.5 times FACER's default model) and, retrained on the E. coli cohort as its authors trained it, reaches rho 0.620 with its released hyperparameters and 0.623 after its own search, 0.087 below FACER's default model with the released ones.
+"""BoostMEC, the closest published design to FACER, scores a guide in 3.07 ms at a batch of 100 on one thread (42.5 times FACER's unsearched configuration) and, retrained on the E. coli cohort as its authors trained it, reaches rho 0.620 with its released hyperparameters and 0.623 after its own search, 0.087 below FACER's default model with the released ones.
 
 BoostMEC (Zarate et al., 2022, BMC Bioinformatics 23:446) is LightGBM on 149 engineered sequence features, chosen for interpretability; it reports no run time, memory or model size. Its repository
 (github.com/oazarate/BoostMEC, commit cdf190c, cloned to `external_data/BoostMEC/repo`; nothing in it is executed here, only read) holds the released model (`model/model.txt`) and `model/rules.rds`, the

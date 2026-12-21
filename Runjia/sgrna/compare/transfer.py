@@ -109,6 +109,13 @@ RESULTS_PATH = config.RESULTS / "transfer.csv"
 PROTO_LEN = 20
 PAM_LEN = 3
 
+# Datasets whose PAM is not NGG, so the scan below cannot find the layout. crisprHAL's TevSaCas9 set is *C. rodentium*
+# at an I-TevI/SaCas9 fusion: a 21-nt spacer and an NNGRR(N) PAM in 29 nt of context (1 nt / 21 / 6 / 2 nt), where
+# SpCas9's sets are 20 nt + NGG. The 20-mer the featuriser needs is taken from the PAM-proximal end of the spacer, so
+# position 20 is the PAM-proximal base in both and every position-specific column means the same thing; what is
+# dropped is the one PAM-distal base of the 21. `motif` is read off the PAM: offset within it -> allowed bases.
+NON_NGG = {"TevSaCas9": dict(spacer=21, pam_len=6, motif={2: "G", 3: "AG", 4: "AG"})}
+
 # Minimum flank we insist on before calling a dataset usable here. Family A's
 # windows run to 1 kb but degrade gracefully; below ~100 nt there is nothing
 # for the long-range half to measure.
@@ -139,17 +146,23 @@ def load_dataset(name: str, genome_fasta=None, verbose: bool = True) -> pd.DataF
     # and still scores 1.000, so this is written out explicitly: the criterion
     # must return 189 for WT-SpCas9, which `crisprhal_runs --run rerun` independently
     # hard-codes.
-    best_off, best_frac = None, -1.0
-    for off in range(0, length - PROTO_LEN - PAM_LEN):
-        frac = float((d["context"].str[off + PROTO_LEN + 1:off + PROTO_LEN + 3] == "GG").mean())
+    spec = NON_NGG.get(name)
+    pam_len = spec["pam_len"] if spec else PAM_LEN
+    best_pam, best_frac = None, -1.0
+    for start in range(PROTO_LEN, length - pam_len + 1):
+        if spec:
+            frac = float(np.mean([d["context"].str[start + i].isin(list(b)).mean() for i, b in spec["motif"].items()]))
+        else:
+            frac = float((d["context"].str[start + 1:start + 3] == "GG").mean())
         if frac > best_frac:
-            best_off, best_frac = off, frac
+            best_pam, best_frac = start, frac
     if best_frac < 0.99:
         raise ValueError(
-            f"{name}: no offset gives a consistent NGG PAM (best {best_frac:.3f} "
-            f"at {best_off}); this dataset may use a different PAM")
+            f"{name}: no offset gives a consistent {'PAM motif' if spec else 'NGG PAM'} (best {best_frac:.3f} "
+            f"at {best_pam}); this dataset may use a different PAM")
+    best_off = best_pam - PROTO_LEN                      # the 20-mer ends where the PAM begins, in every dataset
 
-    up, down = best_off, length - best_off - PROTO_LEN - PAM_LEN
+    up, down = best_off, length - best_pam - pam_len
     short = min(up, down) < MIN_FLANK
     if short and genome_fasta is None:
         raise ValueError(
@@ -169,9 +182,9 @@ def load_dataset(name: str, genome_fasta=None, verbose: bool = True) -> pd.DataF
     if short:
         d = _flanks_from_genome(d, genome_fasta, verbose=verbose)
     else:
-        d["pam"] = d["context"].str[best_off + PROTO_LEN:best_off + PROTO_LEN + PAM_LEN]
+        d["pam"] = d["context"].str[best_pam:best_pam + PAM_LEN]
         d["upstream"] = d["context"].str[:best_off]
-        d["downstream"] = d["context"].str[best_off + PROTO_LEN + PAM_LEN:]
+        d["downstream"] = d["context"].str[best_pam + pam_len:]
 
     # One score per guide: duplicated protospacers are the same target measured
     # twice, so average rather than letting a fold boundary split them.
@@ -189,7 +202,7 @@ def load_dataset(name: str, genome_fasta=None, verbose: bool = True) -> pd.DataF
 
     if verbose:
         print(f"  {name}: {len(d):,} unique guides, {length} nt context "
-              f"({up} up / {down} down), PAM at offset {best_off + PROTO_LEN}")
+              f"({up} up / {down} down), {pam_len} nt PAM at offset {best_pam}")
     return d.reset_index(drop=True)
 
 
