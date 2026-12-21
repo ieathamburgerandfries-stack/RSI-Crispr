@@ -10,7 +10,8 @@ columns added to the columns that read only the 20-mer ("base"): the held-out Sp
                        together, 5 x 3 (the matrix has no gene identifier)
 
 and two zero-shot transfers between organisms (train on one screen, score the other, no refitting), which are sequence-disjoint: E. coli SpCas9 -> C. rodentium TevSpCas9 and
-back (`transfer_model.csv`, LightGBM, 3 seeds). The sizes of the gains are not comparable across rows (different enzymes, assays, models and fold designs); the sign is. Mouse and
+back (`transfer_model.csv`, LightGBM, 3 seeds), and the first of those two directions again under each of the three tuned configurations
+(`rodentium_tuned_transfer.csv`, 3 seeds), which is where to look for whether the tuning was fitted to the E. coli screen rather than to the biology. The sizes of the gains are not comparable across rows (different enzymes, assays, models and fold designs); the sign is. Mouse and
 zebrafish tables, and the dCas9 screens, are not here: the first have a 77 nt window and no genome position to read 1 kb of flank from, the second measure another quantity.
 
 Written to `results/family_a_by_organism.csv`.
@@ -26,9 +27,10 @@ Flags: none. The bare command reads the four stored result files below, builds t
 
 Reads:   results/ablation_paper_folds_summary.csv (E. coli SpCas9, row `a_flank`), results/transfer.csv (eSpCas9 with cv `arc5`, TevSpCas9 with cv `bin10k`),
          results/human_shape_ablation_twin.csv (arms `h_base` and `h_base+A`, the per-fold rho), results/transfer_model.csv (the two zero-shot directions,
-         `base` and `base+a_flank` arms); all four are read from the fork's results/, whereas `sgrna.compare.transfer` writes transfer.csv and
+         `base` and `base+a_flank` arms), results/rodentium_tuned_transfer.csv (the same zero-shot direction under the three tuned
+         configurations, `sgrna.compare.rodentium_tuned`); all five are read from the fork's results/, whereas `sgrna.compare.transfer` writes transfer.csv and
          transfer_model.csv to the main project's results/
-Writes:  results/family_a_by_organism.csv (six rows)
+Writes:  results/family_a_by_organism.csv (ten rows)
 """
 from __future__ import annotations
 
@@ -91,6 +93,13 @@ def main() -> int:
     for src, dst, org, name in (("WT-SpCas9", "TevSpCas9", "C. rodentium", "E. coli SpCas9 -> C. rodentium TevSpCas9"), ("TevSpCas9", "WT-SpCas9", "E. coli", "C. rodentium TevSpCas9 -> E. coli SpCas9")):
         g = m[(m.source == src) & (m.target == dst) & m.arm.isin(["base", "base+a_flank"])].pivot_table(index="seed", columns="arm", values="spearman")
         rows.append(_row(org, name, int(m[(m.source == src) & (m.target == dst)].n_test.iloc[0]), "zero-shot transfer, sequence-disjoint", "LightGBM", "seeds", g["base"].to_numpy(), g["base+a_flank"].to_numpy()))
+    # the same transfer under the three tuned configurations (sgrna.compare.rodentium_tuned, which refits; these rows are read, not
+    # re-fitted). Its untuned LightGBM control arm is left out here because row 6 above already carries it, from transfer_model.csv.
+    rt = pd.read_csv(RESULTS / "rodentium_tuned_transfer.csv")
+    for mdl, label in (("d099x", "XGBoost (tuned, shipped)"), ("lgb045x", "LightGBM (tuned)"), ("cat167x", "CatBoost (tuned)")):
+        g = rt[(rt.model == mdl) & rt.arm.isin(["base", "base+a_flank"])].pivot_table(index="seed", columns="arm", values="spearman")
+        rows.append(_row("C. rodentium", "E. coli SpCas9 -> C. rodentium TevSpCas9", int(rt[rt.model == mdl].n_test.iloc[0]),
+                         "zero-shot transfer, sequence-disjoint", label, "seeds", g["base"].to_numpy(), g["base+a_flank"].to_numpy()))
     out = pd.DataFrame(rows)
     out.to_csv(OUT / "family_a_by_organism.csv", index=False)
     print(out.drop(columns=["protocol", "model"]).round(4).to_string(index=False))
