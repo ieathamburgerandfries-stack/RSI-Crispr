@@ -14,22 +14,37 @@
 #      either case (0.08 ms per guide on the laptop, `cost_repeats_inference.csv`), so the card can only ever speed up the part that costs least.
 #   3. fits: crisprHAL 2's published configuration (48 epochs, batch 1,024, 26,853 guides: the training part of FACER's cost fold) on the T4, and the two XGBoost shapes
 #      on the T4 and on this machine's CPU threads.
+#   4. cold start: a fresh interpreter to the first scored guide, the same three phases the laptop measures in `sgrna/cost/cost.py --what coldstart` -- importing the
+#      library, loading the released artifact, and the first prediction -- timed from the parent, so interpreter start-up is inside the total. crisprHAL 2 is measured
+#      twice on the same VM, once with the card visible and once with CUDA_VISIBLE_DEVICES emptied, because a T4 figure next to a laptop figure confounds the device with
+#      the machine; the FACER-shaped stand-in on the same VM is the third reference. The child asserts that TensorFlow can see a GPU in the card's case and cannot in the
+#      control's, so a driver that fell back to the CPU cannot be reported as the card. The page cache is dropped before every child where /proc allows it (Colab does),
+#      and whether that succeeded is written into the row's placement, never pooled with a warm one.
 # Scoring cost of a tree ensemble depends on the number of trees and their depth and not on the values, and so does the cost of a fixed number of epochs of a network, so
 # random inputs are a fair stand-in for timing and say nothing about accuracy.
 #
 # AFTER IT RUNS: the cell downloads cost_gpu.csv (one row per repeat). Save it as results/cost_gpu.csv in the project; the cost figure and the audit read it.
+# PARTS: PHASES_DEFAULT = "coldstart" below (or COST_PHASES=coldstart) runs only the cold start, a few minutes, and downloads cost_gpu_coldstart.csv instead, because
+# a partial run must not replace the whole file. COST_COLD_REPS (default 20, the laptop's count) and COST_COLD_PURGE=0 are the other knobs.
 # This file replaces colab/inference_bench_t4.py, inference_bench_onecore.py, facer_cpu_check.py and crisprhal_inference_bench.py (their medians stay in results/inference_*.csv).
 # ============================================================================
-import json, os, subprocess, sys, textwrap, time
+import json, os, shutil, subprocess, sys, textwrap, time
 from collections import deque
 
 FIT_REPEATS = 3
 REPS = {1: 200, 100: 60, 10000: 30}                  # repeats per batch size
+COLD_REPS = int(os.environ.get("COST_COLD_REPS", 20))        # fresh interpreters per cold-start case; 20 is what the laptop run of 21 December used
+COLD_PURGE = os.environ.get("COST_COLD_PURGE", "1") != "0"   # drop the page cache before each child, as `cost.py --purge` does on the laptop
+PHASES_DEFAULT = "inference,fit,coldstart"                   # <- set this to "coldstart" to measure only the cold start (a few minutes instead of 35)
+PHASES = tuple(q for q in os.environ.get("COST_PHASES", PHASES_DEFAULT).split(",") if q)
+SKIP = os.environ.get("COST_SKIP", "").split(",")            # "hal" or "xgb", as the worker reads it, so the parent's cold start honours the same switch
 SMOKE = os.environ.get("COST_GPU_SMOKE") == "1"      # a few seconds on any machine, to check the file; the numbers it writes mean nothing
 if SMOKE:
-    REPS, FIT_REPEATS = {1: 2, 100: 2, 10000: 2}, 0
+    REPS, FIT_REPEATS, COLD_REPS = {1: 2, 100: 2, 10000: 2}, 0, 2
 HAL_DIR = os.environ.get("HAL_DIR", "/content/crisprHAL")
 OUT = os.environ.get("COST_OUT", "/content/cost_gpu.csv")
+if set(PHASES) != {"inference", "fit", "coldstart"}:              # a partial run gets its own name: merging would have it replace the full file
+    OUT = OUT.replace(".csv", "_" + "_".join(PHASES) + ".csv")
 
 if not os.path.isdir(HAL_DIR):
     subprocess.run(["git", "clone", "-q", "https://github.com/tbrowne5/crisprHAL.git", HAL_DIR], check=True)
@@ -174,10 +189,141 @@ WORKER = textwrap.dedent('''
 ''')
 
 open("_cost_worker.py", "w").write(WORKER)
+
+# ---------------------------------------------------------------------------------------------------------------- the cold start: one fresh interpreter per repetition
+# The child is `sgrna/cost/cost.py`'s `_COLD_HAL` and `_COLD["xgb"]` bodies, phase for phase, so the two machines' rows mean the same thing: numpy is imported before the
+# clock (the parent's total covers it, as a user waits for it too), then the library, then the released artifact, then one prediction on a single zero row.
+COLD_CHILD = textwrap.dedent('''
+    import json, os, sys, time
+    os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
+    kind, art, hal = os.environ["COLD_KIND"], os.environ["COLD_ART"], os.environ["HAL_DIR"]
+    want_gpu = os.environ["COLD_WANT_GPU"] == "1"
+    import numpy as np
+    if kind == "hal":
+        _t = time.time()
+        sys.path.insert(0, hal)                      # the released file's custom objects resolve out of crisprHAL's own repository
+        import tensorflow as tf
+        import keras
+        tf.config.threading.set_intra_op_parallelism_threads(1)
+        tf.config.threading.set_inter_op_parallelism_threads(1)
+        t_import = time.time() - _t
+        seen = [d.name for d in tf.config.list_physical_devices("GPU")]
+        if want_gpu and not seen:
+            raise SystemExit("COLD: TensorFlow sees no GPU, and this case is the card's -- a CPU number must not be filed as the card's")
+        if not want_gpu and seen:
+            raise SystemExit("COLD: TensorFlow still sees " + str(seen) + ", and this case is the CPU control")
+        _t = time.time()
+        model = keras.models.load_model(art, compile=False)
+        t_load = time.time() - _t
+        shape = (1,) + tuple(int(d) for d in model.input_shape[1:])
+        X = np.zeros(shape, dtype=np.float32)
+        _t = time.time()
+        pred = float(np.ravel(model.predict(X, verbose=0))[0])
+        t_first = time.time() - _t
+        nf = int(np.prod(shape[1:]))
+        dev = ",".join(seen) or "cpu"
+    else:
+        _t = time.time()
+        import xgboost as xgb
+        t_import = time.time() - _t
+        _t = time.time()
+        m = xgb.Booster(); m.load_model(art)
+        t_load = time.time() - _t
+        nf = int(m.num_features())
+        X = np.zeros((1, nf), dtype=np.float32)
+        _t = time.time()
+        pred = float(np.ravel(m.predict(xgb.DMatrix(X)))[0])
+        t_first = time.time() - _t
+        dev = "cpu"
+    assert np.isfinite(pred), "the first prediction is not finite"
+    print("COLD" + json.dumps(dict(t_import_s=round(t_import, 4), t_load_s=round(t_load, 4), t_first_s=round(t_first, 4),
+                                   n_features=nf, artifact_mb=round(os.path.getsize(art) / 1e6, 3), device_seen=dev)))
+''')
+
+
+def _drop_caches():
+    """Drop the page cache, so the next child reads its libraries from disk. True if it worked; the caller records which."""
+    try:
+        subprocess.run(["sync"], check=True, timeout=60)
+        with open("/proc/sys/vm/drop_caches", "w") as f:    # Colab runs as root; a laptop without /proc or without root returns False
+            f.write("3\n")
+        return True
+    except Exception:
+        return False
+
+
+def cold_phase(out):
+    """crisprHAL 2 from a fresh interpreter, on the card and with the card hidden, plus a FACER-shaped stand-in on the same VM."""
+    import csv as _csv
+    open("_cold_child.py", "w").write(COLD_CHILD)
+    gpu_name = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], capture_output=True, text=True).stdout.strip() \
+        if shutil.which("nvidia-smi") else ""
+    card = (gpu_name.splitlines() or [""])[0].replace("Tesla ", "").strip() or ""
+    hal_art = os.path.join(HAL_DIR, "models", "WT-SPCAS9.keras")
+    cases = []
+    if "hal" not in SKIP:
+        if card:
+            cases.append(("crisprHAL 2", "hal", hal_art, True, card, "fresh interpreter on the card"))
+        else:
+            print("  no card: the GPU case is skipped, and only the CPU control runs", flush=True)
+        cases.append(("crisprHAL 2", "hal", hal_art, False, "CPU of the same VM", "fresh interpreter, GPU hidden"))
+    if "xgb" not in SKIP:
+        try:
+            import xgboost as _xgb                                  # a stand-in of the shipped shape, as `_cold_surrogates` builds LightGBM's and CatBoost's
+            import numpy as _np
+            _rng = _np.random.default_rng(41)
+            _X = _rng.normal(size=(2000, 450)).astype(_np.float32); _w = _rng.normal(size=450)
+            _y = (_X @ _w + _rng.normal(size=2000)).astype(_np.float32)
+            _m = _xgb.XGBRegressor(n_estimators=4000, learning_rate=0.05, max_depth=5, subsample=0.8, colsample_bytree=0.8,
+                                   tree_method="hist", random_state=41, device="cpu", n_jobs=os.cpu_count())
+            _m.fit(_X, _y)
+            _art = os.path.join(os.path.dirname(out) or ".", "facer_tuned_shape.ubj")
+            _m.get_booster().save_model(_art)
+            print(f"  FACER tuned stand-in: 4,000 trees on 450 columns, {os.path.getsize(_art) / 1e6:.2f} MB", flush=True)
+            cases.append(("FACER tuned shape", "xgb", _art, False, "CPU of the same VM", "fresh interpreter"))
+        except Exception as e:
+            print(f"  no xgboost on this machine, so the FACER stand-in is skipped ({type(e).__name__})", flush=True)
+
+    rows = []
+    for model, kind, art, want_gpu, device, place in cases:
+        print(f"  {model} [{place}] ...", flush=True)
+        for rep in range(COLD_REPS):
+            purged = _drop_caches() if COLD_PURGE else False
+            if COLD_PURGE:
+                time.sleep(1.0)                                     # the purge and the kernel settling afterwards stay outside the clock
+            env = {**os.environ, "COLD_KIND": kind, "COLD_ART": art, "HAL_DIR": HAL_DIR,
+                   "COLD_WANT_GPU": "1" if want_gpu else "0", "TF_CPP_MIN_LOG_LEVEL": "3"}
+            if not want_gpu:
+                env["CUDA_VISIBLE_DEVICES"] = ""
+            t0 = time.perf_counter()
+            r = subprocess.run([sys.executable, "_cold_child.py"], env=env, text=True, capture_output=True)
+            total = time.perf_counter() - t0
+            line = next((q for q in r.stdout.splitlines() if q.startswith("COLD")), None)
+            if r.returncode != 0 or line is None:
+                print("    FAILED:", (r.stdout + r.stderr).strip()[-600:], flush=True)
+                continue
+            got = json.loads(line[4:])
+            tag = place + (", purged cache" if purged else ", warm cache")
+            for what, value in (("import", got["t_import_s"]), ("load", got["t_load_s"]),
+                                ("first call", got["t_first_s"]), ("total", round(total, 3))):
+                rows.append(dict(model=model, device=device, placement=tag, what="cold start: " + what,
+                                 batch=1, rep=rep, value=value, unit="s"))
+            print(f"    import {got['t_import_s']:.2f} s, load {got['t_load_s']:.2f} s, first call {got['t_first_s']:.2f} s, "
+                  f"{total:.2f} s from a cold interpreter" + ("" if purged else " on a warm cache"), flush=True)
+    with open(out, "w", newline="") as f:
+        w = _csv.DictWriter(f, fieldnames=["model", "device", "placement", "what", "batch", "rep", "value", "unit"])
+        w.writeheader(); w.writerows(rows)
+    return {"gpu": gpu_name, "cpu_count": os.cpu_count(), "cold_reps": COLD_REPS, "purge_asked": COLD_PURGE}
+
+
 meta, parts = {}, []
-for phase in ("inference", "fit"):
+for phase in PHASES:
     print(f"phase: {phase} ...", flush=True)
     out = f"cost_gpu_{phase}.csv"
+    if phase == "coldstart":
+        meta[phase] = cold_phase(out)
+        parts.append(out)
+        continue
     env = {**os.environ, "COST_PHASE": phase, "HAL_DIR": HAL_DIR, "COST_OUT": out, "COST_REPS": json.dumps(REPS), "COST_FIT": str(FIT_REPEATS), "TF_CPP_MIN_LOG_LEVEL": "3"}
     p = subprocess.Popen([sys.executable, "_cost_worker.py"], env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     tail = deque(maxlen=40)
@@ -198,10 +344,18 @@ if parts:
     d["session"] = time.strftime("%Y-%m-%d %H:%M")
     d.to_csv(OUT, index=False)
     json.dump(meta, open(OUT.replace(".csv", "_machine.json"), "w"), indent=1)
-    g = d[d.unit == "ms/guide"].groupby(["model", "device", "placement", "batch"]).value.agg(["count", "median", lambda x: x.quantile(0.025), lambda x: x.quantile(0.975)])
-    g.columns = ["repeats", "median", "q025", "q975"]
-    print("\nms per guide (every repeat is in the csv):"); print(g.round(4).to_string())
-    f = d[d.unit == "s"].groupby(["model", "device"]).value.agg(["count", "median", "min", "max"]); print("\nfit seconds:"); print(f.round(1).to_string())
+    per_guide = d[d.unit == "ms/guide"]
+    if len(per_guide):
+        g = per_guide.groupby(["model", "device", "placement", "batch"]).value.agg(["count", "median", lambda x: x.quantile(0.025), lambda x: x.quantile(0.975)])
+        g.columns = ["repeats", "median", "q025", "q975"]
+        print("\nms per guide (every repeat is in the csv):"); print(g.round(4).to_string())
+    fit = d[(d.unit == "s") & (d.what == "fit")]
+    if len(fit):
+        f = fit.groupby(["model", "device"]).value.agg(["count", "median", "min", "max"]); print("\nfit seconds:"); print(f.round(1).to_string())
+    cold = d[d.what.str.startswith("cold start")]
+    if len(cold):
+        c = cold.groupby(["model", "device", "placement", "what"]).value.agg(["count", "median", "min", "max"])
+        print("\ncold start, seconds (one fresh interpreter per repeat; the total is timed from the parent):"); print(c.round(3).to_string())
     print("\nmachine:", json.dumps(meta))
     if "google.colab" in sys.modules:
         from google.colab import files
