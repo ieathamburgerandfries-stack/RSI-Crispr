@@ -6998,3 +6998,40 @@ tables in the report and 23 in the appendix, and the marks reconcile -- "8 marks
 the 10 ♄ the tab holds, and the appendix holds 2.
 
 Audit: 5,427 checks, 0 mismatches. The derivative check is clean for the first time since those entries were written.
+
+## 163. Two rows that answer the question the appendix now asks, and the last text from this side leaves the paper (22 December; the user: "add cost_gpu.csv to D.2's File line. insert into S12 the other ablations for the high-gain families on top of A")
+
+**D.2's `File:` line now names `cost_gpu.csv`**, which entry 54d asked for. Both cells it sources were recomputed before the
+line was changed rather than after: section 162.
+
+**Table S12 gains the two joint arms that were measured and never shown.** `curated_joint.csv` holds six arms and the appendix
+showed four of them; the two it did not show are exactly the high-gain families on top of A:
+
+| row | ncols | ρ | Δρ [95% CI] |
+|---|---|---|---|
+| Baseline + A + I | 6,669 | 0.7092 | +0.1647 [+0.1614, +0.1680] |
+| Baseline + A + K | 6,543 | 0.7327 | +0.1882 [+0.1850, +0.1913] |
+
+Both means reproduce `curated_joint.csv` to six decimals. The intervals are paired t on the per-fold Δρ against the baseline of
+the same protocol, `folds_curabl_baseline.csv` (mean ρ 0.544540, the 0.5445 the E.3 table prints), 25 folds, t(0.975, 24) =
+2.063899; 25 of 25 folds positive for both.
+
+**They answer the sentence the authors had just written into E.2.** That paragraph says DNA shape "adds almost nothing once
+Family A is present", and until now nothing in the appendix let a reader check it. On this protocol Family A alone gains
+**+0.1638** (`ablation_curated.csv`), so **I adds +0.0009 on top of A and K adds +0.0243** -- the shape claim holds with room to
+spare, and supercoiling's does not reduce to A. The same arithmetic falls out of the file's own bookkeeping: `sum_of_singles`
+minus `d_spearman` gives an overlap of 0.118633 for A+I against I's own 0.119507, and 0.114759 for A+K against K's 0.139100.
+
+**The two rows are on a different protocol from the five above them, and the `File:` line now says so.** S12's E, F, G, I and K
+come from `ablation_paper_folds_summary.csv` -- whole-gene folds, 3 seeds, baseline ρ 0.5461 -- and the joint arms are
+random-row folds, 5 seeds, baseline 0.5445. There is no whole-gene measurement of A+I or A+K anywhere, so the choice was these
+numbers with their protocol stated or no rows at all. **Family A's own row was deliberately not added**: it would have put a
+second figure for A's gain beside Table 3's, which is the defect this log has spent the day removing, so A's +0.1638 sits in the
+provenance line where it can be read but not mistaken for a table row.
+
+**And the last 🜸 left the document.** The report tab carried two, both on sentences written from this side about exactly these
+two families -- "Two families not shown here produced larger apparent gains than any family in Table 3" and "Neither is retained
+as a finding". Between this evening's two reads the authors rewrote both in their own voice and moved the content into E.2; the
+report's only remaining "supercoiling" is a bibliography title. The Doc now carries **twelve ♄ and no 🜸** -- ten in the report
+tab, two in the appendix -- and **no text written from this side survives anywhere in it**, which was the point of the marker.
+`PAPER_EDITS.md`'s outstanding list said fourteen marks and now says twelve.

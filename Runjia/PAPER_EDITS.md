@@ -42,8 +42,10 @@ comments and is exempt from both rules: a number the paper got wrong can satisfy
 
 *Rebuilt 22 December, after the Table 12 rewrite. The earlier version of this list was written on 21 December and most
 of it has since been resolved; it is replaced rather than appended to. This list is grounded in what is actually still
-wrong in the Doc: the **fourteen marks** it now carries (twelve in the report -- ten ♄ and two 🜸 -- and two in the
-appendix), plus the items that are wrong but unmarked because they are structural rather than prose.*
+wrong in the Doc: the **twelve marks** it now carries (ten ♄ in the report and two in the appendix), plus the items that
+are wrong but unmarked because they are structural rather than prose. The two 🜸 of the earlier count came off on
+22 December: the authors rewrote both sentences in their own voice and moved the content to Appendix E.2, so **no text
+written from this side remains anywhere in the live document** (EXTENSION_LOG.md section 163).*
 
 ### Wrong as printed, and not marked -- fix these first
 
@@ -56,8 +58,6 @@ appendix), plus the items that are wrong but unmarked because they are structura
   before every cold-start repetition; n = 60 inference, 5 training (3 for the GPU fit), 20 cold start; and that
   BoostMEC's row was timed in its own session of 24 November while every other model was timed on 19 and 22 December.
   (Entries 29, 53)
-* **The GPU row's two measured cells cite no source.** 1.0650 ms and 328.6 s come from `cost_gpu.csv`, which is named
-  nowhere in either tab. -> add it to D.2's `File:` line. (Entry 54d)
 
 ### Framing -- claims the evidence does not carry (all marked)
 
@@ -1016,9 +1016,11 @@ substitution is one word.
 **54d. The GPU row's two measured cells have no stated source.** Appendix G names
 `cost_repeats_inference.csv`, `cost_repeats_fit.csv`, `model_size.csv` and `cost_coldstart_purged.csv` for Table 12, and
 D.2 names `cost_gpu_coldstart.csv`. But the GPU row's 1.0650 ms and 328.6 s come from **`cost_gpu.csv`**, which is named
-nowhere in either tab. **Suggested:** add it to D.2's `File:` line beside `cost_gpu_coldstart.csv`. Also note the GPU fit
-rests on n = 3 against n = 5 for every other training cell, and dates from 1 December rather than the 19/22 December
-sessions.
+nowhere in either tab. **Done, 22 December, on instruction:** `cost_gpu.csv` is now on D.2's `File:` line beside
+`cost_gpu_coldstart.csv`, and both cells were recomputed from it first -- 1.0650 ms is the mean of `score`, T4,
+`raw contexts on host`, batch 100, n = 60, and 328.6 s the mean of `fit`, T4, `synthetic contexts`, n = 3
+(EXTENSION_LOG.md section 162). **Still for the authors:** the GPU fit rests on n = 3 against n = 5 for every other
+training cell, and dates from 1 December rather than the 19/22 December sessions.
 
 **54e. Numbering gaps, in the appendix only.** The supplementary tables run **S2-S10 and S12-S24: S1 and S11 are
 absent**, and one appendix table has no caption at all -- the descriptor table in A.3, which is almost certainly the
