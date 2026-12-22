@@ -366,12 +366,13 @@ computational costs" -- and that comparison no longer has its other half in the 
 
 **Suggested:** restate the four for one model. The wording is the authors'.
 
-**Updated 22 December, after the parity re-run.** The third sentence now reads *"the frozen FACER achieved 41 times faster
-model fitting"*, and that ratio has moved to **41.524** -- crisprHAL 2's fit was re-timed at 5 repeats instead of 3 and its
-median rose from 1,037.257 s to 1,049.593 s, 1.2%. It rounds to 42. The figure has already been 81, then 80, then 41, the last
-when the comparison moved to the shipped model, so whether a 1.2% shift earns a fourth change is the authors'; this side has not
-made one. The sentence's other figure is unaffected: "13 to 21 times faster end-to-end inference" is measured on
-`e2e_crisprhal.csv` and `e2e_facer.csv`, which the re-run did not touch. EXTENSION_LOG.md section 159.
+**Settled, 22 December.** Both of the third sentence's cost figures were re-measured and then changed by the authors: the fit
+ratio to **42** and the inference span to **13 to 19**. Both are correct for the table they are read from, because Table 12 now
+reports mean [95% CI] -- the fit cells are 1,063.5 s and 25.27 s, which divide to 42.09, and the span across batches is 12.55 to
+18.99. The project's own documents report medians instead and so carry 41.5x; the two conventions are deliberate and are
+described in EXTENSION_LOG.md sections 155 (equal repeats) and 161. Nothing here is outstanding: the figure has now been 81,
+then 80, then 41, then 42, and only the first two were ever wrong for their own convention. The remaining three sentences of
+this entry are untouched by the re-run.
 
 ## Table 9 -- the Family A rows now carry intervals
 
@@ -924,3 +925,98 @@ in a separate, clearly-marked block of `report_checks_R6` (23 checks, 0 mismatch
 convention it guards and that it is the block to delete if the table ever moves back. **The column headers still read
 "Inference time per guide (ms)" and the rest; they do not say the cells are means with a 95% interval.** That is a
 caption or header sentence for the authors, and until it exists a reader cannot tell what the brackets are.
+
+### 53. The mean is Table 12's convention, and three things follow from that (22 December)
+
+**Settled** (the user, after the case for each was argued): the three measured columns carry **mean with a 95% Student-t
+interval**, cold start included, so the table holds one convention.
+
+**Why the mean rather than the median, in one line.** A cost table is read additively -- scoring N guides costs N x mean,
+and the break-even figures in this file are additive reasoning -- so the mean is the statistic that supports the
+arithmetic a reader will do with it. The usual objection, contamination, is empirically absent in every cell the table
+prints: removing the single worst observation moves no printed mean by more than 0.64%, and for every cell the mean and
+median agree to within 1.4% (the published ratios to 0.08% at batch 100). Nothing in the paper turns on the choice.
+
+**Three consequences, in descending order of how much they matter.**
+
+1. **The column headers do not say the cells are means, or what the brackets are.** This is now the most load-bearing
+   omission in the table. With medians a reader who assumed the wrong statistic would be harmlessly wrong; with means,
+   a reader who assumes a median will misread the tail. The header or caption needs to say: mean with a 95%
+   confidence interval; the page cache dropped before every cold-start repetition; n = 60 for inference, 5 for training
+   (3 for the GPU fit), 20 for cold start; and that BoostMEC's row was timed in its own session of 24 November, Docker
+   having been down, while every other model was timed on 19 and 22 December. **A sentence for the authors.**
+
+2. **The batch-1 figures stay on the median, and should not be tidied to match.** That is where contamination actually
+   bites: CatBoost at batch 1 has skew +17.19, a largest observation 19 times the median, and a mean that moves 5.65%
+   when one observation is removed -- its t-interval is +-11.13%, which is meaningless for a measurement whose true
+   spread is a fraction of a percent. `RESULTS.md` already quotes these as medians. Propagating the mean there for
+   consistency's sake would be the one place the choice does damage.
+
+3. **The training interval rests on five points and no statistic repairs that.** At n = 5 neither a t-interval on the
+   mean nor a bootstrap interval on the median has trustworthy coverage on skewed data; the bootstrap median interval
+   for crisprHAL 2 comes out [1041.0, 1111.8], asymmetric and coarse because the median of five resampled points takes
+   only a handful of values. The fix is more fits, not another estimator. Until there are more, n should be stated
+   beside the column and the interval read as indicative. Two more crisprHAL 2 fits are about 35 minutes.
+
+**Where the conventions sit side by side, deliberately.** `report_checks_R6`'s older pins, `paper_numbers_D`'s `[D15]`
+block and `RESULTS.md` are all on medians, which is correct for documenting the files; Table 12's own cells are pinned
+in a separate marked block of `report_checks_R6` (23 checks, 0 mismatches). Both are kept and labelled. If the table is
+ever moved back to medians, that block is what goes, not the ones above it.
+
+### 54. Read of 22 December: both tabs after the Table 12 rewrite
+
+Checked mechanically first: **no superseded number survives in either tab** -- no 4.231, 0.689, 1.3772, 1037.3, 10.23,
+"6% larger", "41 times", "13 to 21", or a bare 9.9. Report 4,691 words and 12 tables (1-12, contiguous), appendix 3,902
+words and 23 tables, 8 marks and 2 pending rewrites in the report, 2 marks in the appendix. Two things that looked like
+missing symbols are not: the report's `coefficient ()` and the appendix's `9224+24=152` and similar hold **rendered
+equation objects** (14 in the report, 72 in the appendix), so the glyphs are present in the document and only absent
+from a text extraction. Not defects; recorded so the next reader does not re-raise them.
+
+**54a. The note under Table 12 describes a row the table no longer has.** It reads "FACER is observed to have a
+significantly faster fitting and inference than crisprHAL 2 under tested conditions, while **the frozen baseline** also
+occupied a smaller storage size." That is true of FACER *default*, whose artifact is 0.68 MB against crisprHAL 2's
+9.63 MB -- but Table 12 has no default row, and the only FACER storage cell in it reads 10.45 MB, which is *larger*.
+Read against the table as printed, the sentence is false, and it contradicts the Discussion's "its model file is 8.5%
+larger" three paragraphs later. **Suggested:** drop the storage clause, or say the tuned model's file is larger while
+the unsearched one was smaller and name where that figure now lives. Marked, not fixed: it is a sentence. The word
+"significantly" is also doing statistical work the paper does not support with a test.
+
+**54b. The same substitution is in the Discussion.** "♄ Despite extended genomic input, **the frozen FACER** achieved
+42 times faster model fitting and 13 to 19 times faster end-to-end inference ... while its model file is 8.5% larger
+(10.45 MB...)." All three figures are the **tuned** model's -- 1063.5 / 25.3 = 42, and 10.45 MB is `facer.ubj`. Against
+the unsearched model the fitting ratio would be 82x and the file would be smaller. So the subject names one model and
+every number describes another. **Suggested:** "tuned FACER". Marked, not fixed.
+
+**54c. Appendix D.2 states the wrong statistic for the whole column.** "Inference time is the median of 60 timed repeats
+at the same batch of 100." Table 12 prints the **mean** with a 95% interval as of 22 December. The repeat count is right
+now and was not before -- crisprHAL 2 had 40 until the re-run of 22 December. **Suggested:** "the mean of 60 timed
+repeats, with a 95% confidence interval". This is the only place in either tab that states the convention at all, which
+makes it the highest-value sentence to correct. Marked rather than fixed because it is a sentence, though the
+substitution is one word.
+
+**54d. The GPU row's two measured cells have no stated source.** Appendix G names
+`cost_repeats_inference.csv`, `cost_repeats_fit.csv`, `model_size.csv` and `cost_coldstart_purged.csv` for Table 12, and
+D.2 names `cost_gpu_coldstart.csv`. But the GPU row's 1.0650 ms and 328.6 s come from **`cost_gpu.csv`**, which is named
+nowhere in either tab. **Suggested:** add it to D.2's `File:` line beside `cost_gpu_coldstart.csv`. Also note the GPU fit
+rests on n = 3 against n = 5 for every other training cell, and dates from 1 December rather than the 19/22 December
+sessions.
+
+**54e. Numbering gaps, in the appendix only.** The supplementary tables run **S2-S10 and S12-S24: S1 and S11 are
+absent**, and one appendix table has no caption at all -- the descriptor table in A.3, which is almost certainly the
+orphaned S1. Separately, **section A has no A.1 and section E has no E.1**, while Appendix G cites "(D.1, E.1)" and the
+main text says of the other families that "the rest are detailed in Appendix E", pointing at a section whose first
+subsection does not exist. (Appendix C is absent by intent, its content having moved into B.) **Not renumbered from
+this side:** the S-tables were already renumbered once this week and another session is editing the same tabs, so a
+second pass risks a collision; and giving the uncaptioned table a caption is writing a sentence. **Suggested:** caption
+the A.3 table as S1, close the S11 gap, and either restore A.1 and E.1 or repoint the two references.
+
+**54f. Nine headings run into the text that follows them**, with no break: F.4, F.5.1, F.5.2, F.5.3, F.6.1, F.6.2,
+F.6.3, G and H -- "H: FiguresFig. 1: Illustration of workflow...", "G: Source files for the main tablesTable 1, the
+reconstruction counts...". Formatting, not content, and trivially fixable, but it reads as unfinished.
+
+**54g. Still open from earlier reads.** Table 7 no longer has a "performance retained (%)" column, yet two sentences
+still speak of it -- "A high percentage of predictive performance was retained across bacterial systems" and "retaining
+85.0% [84.7, 85.2] of the locally trained correlation". The 85.0% is at least recomputable from the columns that remain
+(0.6664 / 0.7843 = 84.97%), so the number is sound; the first sentence has nothing in the table to point at. And
+Table 12's caption remains the bare "Comparisons of computational efficiency of sgRNA activity predictors", which is
+entry 53's first condition and now the most load-bearing omission in the paper.
