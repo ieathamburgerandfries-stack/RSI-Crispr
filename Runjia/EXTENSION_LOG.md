@@ -6698,3 +6698,20 @@ model here has ever read these four columns. The finding is about the published 
 never seen, and nothing here says whether that one carries the same defect; it would be a guess either way. Nor does
 this touch their result: how much four of 6,232 columns moved their model cannot be read off the released file, and no
 ablation of ours has isolated them.
+
+## 154. The storage cell becomes the download, and crisprHAL 2 stops being measured less (22 December)
+
+**Storage.** Table 12's FACER cell is now **10.45 MB**, the released `models/facer.ubj`, and the discussion's "6% larger"
+is "8.5%". The cell and the cold-start column now describe one object; before, storage was the fold-fitted model and cold
+start loaded the release. `model_size.csv` keeps its 10.23 MB, which is correct for a fit on 26,853 guides, and
+`report_checks_R7` keeps pinning it; `report_checks_R6` gains three pins on the released artifact. 10,454,987 bytes is
+10.454987 MB, so it prints 10.45, not 10.46 -- an error caught by computing the pin rather than asserting it.
+
+**Repeats.** `hal()` hardcoded `{1: 200, 100: 40, 10_000: 8}`, two thirds of the `REPS` every other model uses, and
+`hal_fit` fitted 3 times against 5 elsewhere. Not a stale run: the sessions are 20:03 and 20:05 on 19 December. It matters
+because the observed range grows with the count -- resampling FACER tuned at batch 100 gives mean widths of 0.0049 ms at
+8 draws against 0.0079 at 60 -- so the model with fewer repeats looks steadier than it is. `hal()` now uses `REPS` and
+`hal_fit` defaults to 5. The inference re-run costs under two minutes; the fits about 87.
+
+**Deferred to that re-run:** Table 12's inference and training brackets move from interpolated percentiles to mean with a
+95% interval, the convention the user chose. Entries 47 and 48.

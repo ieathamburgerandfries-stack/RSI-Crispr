@@ -182,6 +182,17 @@ def run(chk):
     for _m, _w, _mb in (("LightGBM (lgb045x)", 21.4, 5.78), ("CatBoost (cat167x)", 19.4, 1.45)):
         chk(P + f"Table 12, {_m}: wall-clock to fit a fold, s", float(_rf[_m]), _w, 1)
         chk(P + f"Table 12, {_m}: stored model, MB", float(_sz[_m]) / 1e6, _mb, 2)
+    # Table 12's FACER storage cell is the RELEASED artifact from 22 December, not the fold-fitted model that
+    # model_size.csv records. The two are the same configuration on different amounts of data -- 26,853 guides there
+    # against 33,567 in facer.json -- so both are right for what they are, and the fold figure (10.23 MB) stays pinned in
+    # report_checks_R7 against that file. What the paper's storage claim is about is the download, and the cold-start
+    # column loads that same file, so the row now describes one object rather than two.
+    _shipped = (Path(__file__).resolve().parents[2] / "models" / "facer.ubj").stat().st_size
+    chk(P + "Table 12, FACER tuned: the released artifact, MB", _shipped / 1e6, 10.45, 2)
+    chk(P + "  which the discussion calls larger than crisprHAL 2's by, %",
+        100 * (_shipped / float(_sz["crisprHAL 2"]) - 1), 8.5, 1)
+    chk(P + "  and is larger than the fold-fitted model it replaced, by MB",
+        (_shipped - float(_sz["FACER tuned"])) / 1e6, 0.226, 3)
     # Two measures Table 12 does not carry, both asked for on 18 December (section 129).
     #
     # (a) Memory, on the table's own instrument. The stored trace pins four threads; the table's training column does not pin
