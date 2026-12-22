@@ -1,19 +1,20 @@
-"""Work out what the 5,888 `V####` columns are, so new guides can be featurised.
+"""Work out what the 5,887 `V####` columns are, so new guides can be featurised.
 
 The problem
 -----------
 `qct.py` recovers the quantum tensors as exact k-mer lookup tables, which means
 those 316 columns can be regenerated for any sequence. But they are only 5% of
-the published matrix. The other 5,888 columns are named `V10.x`, `V1076.y`,
+the published matrix. The other 5,887 columns are named `V10.x`, `V1076.y`,
 `V3878` and so on -- opaque labels with no documentation -- and without them a
 guide that is not already in the matrix cannot be scored by a model trained on
 it. That caps the project at 13,880 rows forever.
 
 The observation
 ---------------
-Every V column is binary, and 80 + 304 + 1152 + 4352 = 5,888 is exactly the
-number of (position, k-mer) indicator variables you get from one-hot encoding
-a 20 nt sequence at monomer, dimer, trimer and tetramer resolution. That is
+Every V column is binary, and 80 + 304 + 1152 + 4352 = 5,888 is one more than
+the 5,887 of them: exactly the number of (position, k-mer) indicator variables
+you get from one-hot encoding a 20 nt sequence at monomer, dimer, trimer and
+tetramer resolution, with a single candidate absent from the matrix. That is
 suspiciously precise. So each V column is probably the indicator "position i
 holds k-mer s", and since the protospacers are now decoded, every one of those
 indicators can be constructed and matched against the real columns.
