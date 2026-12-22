@@ -6752,3 +6752,34 @@ Giving those rows an interval means re-running someone else's experiment, which 
 
 `scratchpad/audit_ci.py` recomputes all 35 intervals from the fold files: 45 checks, 0 mismatches (E.2 is checked
 twice, against the stored summary and against a paired t rebuilt from its own folds).
+
+## 158. One scheduling stall is 6% of a mean, and a derivative check caught it (22 December; the user: "also fix the derivative check failure from their entry")
+
+The parallel session's PAPER_EDITS entry 52 noted, while counting repeats for a change of convention in Table 12, that
+CatBoost at batch 1 carries a single measurement far above the rest. Quoting those two numbers in PAPER_EDITS is what
+broke `verify_numbers.py`'s derivative check, which requires every number in a derivative document to resolve to one of
+the four sources. **Checked against the file rather than taken on trust, the observation is exact**, so this section is
+the source it resolves to.
+
+`cost_repeats_inference.csv`, CatBoost (cat167x) at batch 1, as the file stands on 22 December with 300 repeats:
+
+| | ms per guide |
+|---|---:|
+| median | **0.8385** |
+| largest observation | **16.0808** |
+| second largest | 1.1091 |
+| mean, all 300 | 0.8986 |
+| mean, dropping the largest | 0.8479 |
+
+The gap between the largest and the second largest is what makes this a stall rather than a tail: 16.0808 is **19.2
+times the median** while the largest of the other 299 is 1.32 times it. One observation in 300 lifts the mean by **6.0%**,
+which is larger than the distance between CatBoost and LightGBM at this batch (medians 0.8385 and 0.7606), so a mean
+would reorder two models on the strength of one scheduling hiccup.
+
+It does not touch Table 12, which prices batch 100. It matters because the fix proposed in that entry is to replace the
+table's interpolated percentiles with a mean and a 95% interval: at batch 100 that is sound, at batch 1 a mean would
+carry the stall. A median, or a mean with the outlier stated, is the safer convention wherever batch 1 is quoted --
+`results/RESULTS.md`'s batch-1 ratios being the place to check.
+
+*Limit.* These are the repeats as they stand today. That entry's own re-run is in flight and will rewrite this file, so
+the values are a record of what was there when the check failed, not a claim about what the file will hold tomorrow.

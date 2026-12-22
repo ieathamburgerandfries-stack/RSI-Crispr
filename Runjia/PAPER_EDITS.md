@@ -857,6 +857,18 @@ our side -- below the three-seed standard. Adding intervals there means re-runni
 values retained, which is a few minutes of compute for E.1 but also a risk worth stating: those runs write the files
 that the report quotes and `report_checks_R1` pins, so a re-run can move numbers that are already in print.
 
+**Updated 22 December** (the user: "re-run E.1 with per-fold output. calculate all of the CI's whenever they are
+necessary"). The paragraph above is superseded: **E.1, E.3, E.4 and E.5 now carry intervals too**, and no experiment
+was re-run to get them. The harness had checkpointed every fold, so the spread was already on disk; section 157 has the
+sources, the conventions and the audit. E.4's intervals are on ρ rather than Δρ, because that table has no Δρ column.
+What remains without intervals is F.1, F.5.3 and F.6.1, which have no fold file on this machine.
+
+**Still for the authors:** each of these tables now has a `[95% CI]` column header and no sentence saying what the
+interval is. E.1, E.3 and E.5 are a paired t over the folds of that comparison; E.4 is a t over the folds of that one
+arm. Those sentences are prose and are not written from this side.
+
+
+
 ### 51. crisprHAL 2 was measured fewer times than every other model, by design (22 December)
 
 **What is wrong.** `cost_repeats.hal()` hardcoded its own repeat counts, `{1: 200, 100: 40, 10_000: 8}` -- exactly two
@@ -886,13 +898,3 @@ lands**, because the underlying repeats change. A separate thing surfaced while 
 measurement of 16.0808 ms against a median of 0.8385, twenty times the median and almost certainly a scheduling stall. It
 does not touch Table 12, which prices batch 100, but it will dominate any mean at batch 1 and it affects the batch-1
 ratios in `RESULTS.md`.
-
-**Updated 22 December** (the user: "re-run E.1 with per-fold output. calculate all of the CI's whenever they are
-necessary"). The paragraph above is superseded: **E.1, E.3, E.4 and E.5 now carry intervals too**, and no experiment
-was re-run to get them. The harness had checkpointed every fold, so the spread was already on disk; section 157 has the
-sources, the conventions and the audit. E.4's intervals are on ρ rather than Δρ, because that table has no Δρ column.
-What remains without intervals is F.1, F.5.3 and F.6.1, which have no fold file on this machine.
-
-**Still for the authors:** each of these tables now has a `[95% CI]` column header and no sentence saying what the
-interval is. E.1, E.3 and E.5 are a paired t over the folds of that comparison; E.4 is a t over the folds of that one
-arm. Those sentences are prose and are not written from this side.
