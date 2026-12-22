@@ -832,3 +832,29 @@ within-VM comparison -- the card costing 2.073 s rather than saving any -- is th
 appendix rather than in this column. **One consequence to tidy with that move:** Appendix G's provenance line for
 Table 12 now names `cost_gpu_coldstart.csv`, added before the cell was blanked, and no cell of Table 12 comes from that
 file any more. It should follow the number to wherever the within-VM result is written up.
+
+**Provenance settled, 22 December** (the user: "move the provenance line to the cost appendix"). `cost_gpu_coldstart.csv`
+is off Appendix G's Table 12 line and on **D.2's `File:` line**, beside `gene_grouped_vs_crisprhal.csv`,
+`crisprhal_rerun.csv` and `vs_crisprhal_wt.csv` -- the section that already says the GPU measurements were taken on
+Tesla T4s through Colab. Nothing in entry 49 is outstanding now except the within-VM counterexample, which is a sentence
+for the authors: the card costs 2.073 s of startup rather than saving any.
+
+### Entry 50 -- intervals in the appendix E and F tables (22 December, the user: "add in CI's to the tables of appendices E and F")
+
+**Done: E.2.** All eleven Δρ cells now carry a 95% interval and the column header reads `Δρ [95% CI]`. The values come
+from `results/ablation_paper_folds_summary.csv` and were checked twice: against the stored `gain_same_selection_lo/hi`,
+and by recomputing the paired t over each family's own 15 fold differences from `results/ablation_paper_folds.csv`
+(ten families agree to under 5e-5; `a_flank`'s arm is not in the fold file, so its interval rests on the summary, which
+is also what PROGRESS_REPORT.md quotes). Each interval was matched to its row by the Δρ value, not by position.
+
+**For the authors:** the section does not yet say *what kind* of interval these are. The report's wording is "the
+interval is the paired t over that family's own 15 folds" -- one sentence in E.2, written by a human, would make the
+column mean something. Not added from this side.
+
+**Not done, and not a formatting job.** E.1, E.3, E.4, E.5 and every table in F quote point estimates whose spread was
+never stored. `ablation_main.csv` (E.1) and `curated_joint.csv` (E.3) keep only a mean and a fold sd, with no per-fold
+file, so no paired interval on Δρ can be formed from what exists; E.4 and E.5 have no fold-level file at all; and F's
+numbers are the human-boundary results, whose files live in the teammate's folder, with only five folds at one seed on
+our side -- below the three-seed standard. Adding intervals there means re-running those experiments with the fold
+values retained, which is a few minutes of compute for E.1 but also a risk worth stating: those runs write the files
+that the report quotes and `report_checks_R1` pins, so a re-run can move numbers that are already in print.

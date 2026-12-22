@@ -6521,8 +6521,10 @@ quote it: a cloud vCPU, which is where cold start is actually paid, would make F
 **Carried into the paper** (the user: "yes, update the cell"). Table 12's GPU cold-start cell was 9.9 and now reads
 10.674 [9.652, 13.604]. It is the only place either live tab states that figure -- the tabs were searched for the old value
 and for every form of "cold start" before the edit -- so no prose went stale with it. Appendix G's provenance line for Table 12 was extended in the same
-pass, on the user's say-so, from four files to five: it now ends "model_size.csv, cost_coldstart_purged.csv and
-cost_gpu_coldstart.csv", so the cell and its source are listed together. Two things remain, and are entry 47 of
+pass, on the user's say-so, from four files to five -- and then, once the cell became an em dash, the fifth name was
+**moved on 22 December to appendix D.2's own `File:` line**, the section that states the GPU measurements were taken on
+Colab T4s. Appendix G's Table 12 line is back to its four files, and the measurement is cited where it is described
+rather than against a table that no longer shows it. Two things remain, and are entry 47 of
 `PAPER_EDITS.md`: the caption does not say that this one cell is warm-cache while the other four are purged, and the
 counterexample -- the card costing 2.073 s rather than saving any -- is in no part of the paper. Both are sentences.
 
@@ -6652,3 +6654,47 @@ are" and repeated 5,888 as the column count. The matrix holds **5,887** V column
 `CODE_MAP.md`'s prose, `PROGRESS_REPORT.md`, `results/RESULTS.md`, and `report_checks_R1` pins it -- so this was one
 file's docstring against the rest of the project. Fixed there; `CODE_MAP.md`'s generated row still quotes the old first
 line and will correct itself the next time the map is regenerated, which is the other session's file today.
+
+## 156. Four columns of the published matrix are corrupted by a digit that did not fit (22 December; the user: "chase it and write it up")
+
+Section 155 left a loose end. Checking the claim about the electron decode, the 29 named descriptors turned out to
+divide three ways: 17 regenerate exactly from the 20-mer (the 16 dinucleotide counts and `sgRNA.gcsgRNA.raw`, every
+decodable row, no tolerance), 8 need more than the guide (folding, melting temperature, the four PAM indicators, the two
+distances), and **4 -- the mononucleotide counts `AsgRNA.raw`, `CsgRNA.raw`, `GsgRNA.raw`, `TsgRNA.raw` -- disagreed
+with the sequence on hundreds of rows for no reason I could state**. That is now stated.
+
+**It is not our decode.** The published mononucleotide counts can be derived from the published *dinucleotide* counts
+without using our sequences at all: the count of base b in positions 1-19 is the sum of the sixteen columns beginning
+with b. Done that way the mono columns disagree with their own file on **exactly the rows they disagree with us on**,
+cell for cell -- 232 for A, 486 for C, 705 for G, 664 for T. The matrix contradicts itself, and our reading of it is
+not involved. Every row has the full 6,234 fields, so nothing is a parsing artefact either.
+
+**The rule, and it is exact.** The four counts were written in the order **A, C, T, G** -- not the alphabetical order
+their column names are stored in -- into fields one character wide. A count of ten or more does not fit. Its second
+digit spills into the next field and pushes the rest along, and the fourth value falls off the end:
+
+| | A | C | T | G |
+|---|---|---|---|---|
+| true counts of `CACACCAGAATCATCAATAA` | 10 | 6 | 3 | 1 |
+| written as characters | `1` | `0` | `6` | `3` | (the `1` of G is lost) |
+| so the file reads | A = 1 | C = 0 | T = 6 | G = 3 | |
+
+**This reproduces all 795 affected rows, with no exceptions**, and the next best write order (C, A, T, G) reproduces
+321. The affected set is exactly `{rows where some base occurs 10 or more times}` -- 795 of 13,879 decodable rows,
+5.73% -- which is why the corruption was invisible to a spot check: 94% of the file is correct, and the four columns
+sum to 20 on every correct row and to between 3 and 11 on every corrupted one.
+
+**Who it hits is not random.** A base reaches ten occurrences in a 20-mer only when the guide is compositionally
+lopsided, so the damage falls on exactly the guides a composition feature is there to describe. The overflowing base is
+C in 264 rows, A in 232, T in 220 and G in 79. The affected guides are slightly AT-richer (mean GC 49.6% against 51.1%)
+and **measurably less active: median `cut.score` 25.55 against 27.47, a difference of -1.92 [-3.41, -0.58]** over 2,000
+bootstrap resamples at seed 41. A corrupted feature that correlates with the label is worse than a noisy one.
+
+**It costs this project nothing**, which is worth saying plainly rather than implying a narrow escape. All 29 named
+descriptors were excluded long before this was found -- the base set is 316 QCT + 5,853 indicators = 6,169 -- so no
+model here has ever read these four columns. The finding is about the published input, not about our pipeline.
+
+*Limits.* This is the **released** 13,880-row file. Noshay et al.'s iRF was trained on 40,468 sgRNAs, a matrix we have
+never seen, and nothing here says whether that one carries the same defect; it would be a guess either way. Nor does
+this touch their result: how much four of 6,232 columns moved their model cannot be read off the released file, and no
+ablation of ours has isolated them.
