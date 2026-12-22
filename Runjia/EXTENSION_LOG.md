@@ -6552,8 +6552,18 @@ purged, it is 2.67x. Same software, a ratio differing more than two-fold, becaus
 far more than the laptop does. A column holding both measures the machine. Entry 46 of `PAPER_EDITS.md`; the cell is
 unchanged pending that decision.
 
-**Still not done:** `FACER default` has never been measured purged, so the pre-filter row's load rate rests on an upper
-bound taken from the parent rather than a measured marginal rate (section 151). And `model_size.csv` records
-10,229,364 bytes for FACER tuned while the shipped `models/facer.ubj` is 10,454,987 -- working tree and committed blob are
-byte-identical, so the artifact is not stale; the size file describes a different build, and its `sha256` and `commit`
-columns for that row are empty, so there is nothing to check it against. Entry 45.
+**The cell is now an em dash.** Nobody would choose a card to pay a cold start: the GPU helps training (326.2 s against
+1037.3 s) and nothing else in this table, and the measurement shows it makes startup worse. Pricing it was pricing a
+configuration no user would adopt. The within-VM result goes to the cost appendix, where it answers the objection that a
+GPU would close the startup gap -- it widens it.
+
+**`FACER default` no longer needs measuring.** The report carries tuned FACER alone now, so there is no second FACER row
+whose cold start would need a marginal load rate; the upper bound in section 151, 200x inside the noise, is enough.
+
+**The size file, not the artifact, is what is stale.** `models/facer.ubj` and `model_size.csv`'s `FACER tuned` row agree
+on 4,000 trees and 450 columns -- base (102) + family A (348), so the release is tuned FACER + family A -- and disagree on
+every quantity that depends on the fit: 229,716 nodes against 223,080, 116,858 leaves against 113,540, 10,454,987 bytes
+against 10,229,364. Identical counts would have meant one fit saved twice; different counts mean the size file measured a
+model that was never released, and its `sha256` and `commit` fields for that row are empty, so that fit cannot be
+identified. Regenerating those rows from the released artifact moves Table 12's storage cell to 10.46 MB and the
+discussion's "6% larger" to 8.5%. Entry 45.

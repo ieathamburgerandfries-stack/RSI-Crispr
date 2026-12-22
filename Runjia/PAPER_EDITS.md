@@ -746,10 +746,26 @@ footprint of another, with no note that they differ.
 larger") -- so a reader takes them to be the same model. It also leaves open which artifact is the published one: the
 paper's claim about storage is a claim about what a user downloads.
 
-**What it can be changed to.** Establish which artifact is shipped, then make both columns name it. If `facer.ubj` is the
-release, the storage cell becomes 10.46 MB and the discussion's 6% becomes 8.5% against crisprHAL 2's 9.63 MB. If
-`model_size.csv`'s 10.229 MB is the release, the cold start should be measured by loading *that* file. Not fixable from
-here without knowing which is shipped -- it is a question about the release, not about a number.
+**Resolved on 21 December: they are two different fits, not one file saved twice.** The shipped `models/facer.ubj` and
+`model_size.csv`'s `FACER tuned` row agree on 4,000 trees and 450 columns -- which is base (102) + family A (348), so the
+shipped model is tuned FACER + family A as expected -- but they disagree on everything that depends on the fit itself:
+
+| | shipped `facer.ubj` | `model_size.csv` |
+|---|---|---|
+| nodes | 229,716 | 223,080 |
+| leaves | 116,858 | 113,540 |
+| inner nodes | 112,858 | 109,540 |
+| bytes | 10,454,987 | 10,229,364 |
+
+Identical counts would have meant one fit saved by two XGBoost versions. Different counts mean `model_size.csv` measured a
+model that is not the one released, and that row's `sha256` and `commit` fields are empty, so the fit it describes can no
+longer be identified. The working tree and the committed blob of `facer.ubj` are byte-identical, so the artifact is not
+stale; the size file is.
+
+**What it can be changed to.** Regenerate `model_size.csv`'s FACER rows from the released artifact, then Table 12's
+storage cell becomes **10.46 MB** and the discussion sentence's "6% larger" becomes **8.5%** against crisprHAL 2's
+9.63 MB. Until that regeneration the storage column and the cold-start column of that row describe different models, and
+the paper's storage claim is a claim about a file nobody can produce.
 
 ### Entry 46 -- the Discussion generalises the library result past the cohort it was measured on (one ♄, 21 December)
 
@@ -827,5 +843,7 @@ within the VM crisprHAL 2's startup is 5.9x FACER's, against 2.67x on the laptop
   2. **Keep a number but split the column**, marking the GPU row warm-cache and another machine. This costs the column
      its one convention and invites the reader to compare 10.674 against 3.048, which would be wrong.
 
-Option 1 is recommended: the comparison that survives scrutiny is the within-VM one, and it is a result in its own right
--- the GPU does not help cold start, it hurts it.
+**Done (21 December): option 1.** The cell is an em dash. Nobody would choose a GPU to pay a cold start -- the card helps
+only training (326.2 s against 1037.3 s) and the measurement shows it makes startup 2.07 s *worse* -- so the cell was
+pricing a configuration no user would adopt. The within-VM finding belongs in the cost appendix, where it forecloses the
+obvious objection that a card would close the startup gap. It widens it.
