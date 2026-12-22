@@ -368,7 +368,7 @@ computational costs" -- and that comparison no longer has its other half in the 
 
 **Settled, 22 December.** Both of the third sentence's cost figures were re-measured and then changed by the authors: the fit
 ratio to **42** and the inference span to **13 to 19**. Both are correct for the table they are read from, because Table 12 now
-reports mean [95% CI] -- the fit cells are 1,063.5 s and 25.27 s, which divide to 42.09, and the span across batches is 12.55 to
+reports mean [95% CI] -- the fit cells are 1,063.5 s and 25.27 s, which divide to 42.087, and the span across batches is 12.55 to
 18.99. The project's own documents report medians instead and so carry 41.5x; the two conventions are deliberate and are
 described in EXTENSION_LOG.md sections 155 (equal repeats) and 161. Nothing here is outstanding: the figure has now been 81,
 then 80, then 41, then 42, and only the first two were ever wrong for their own convention. The remaining three sentences of

@@ -767,12 +767,11 @@ def run(chk) -> None:
         chk(P + f"[66]   and the rho column is the baseline plus that gain", _b66 + _g, _rho, 4)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # [65] The Conclusion's efficiency sentence. Its fitting figure is NOT pinned here. Six pins carrying the ratio against the
-    # frozen model -- 80.2x, 80.1x, the 1037.3 / 12.9 arithmetic of Table 12's old cell, and the three figures that argued 80
-    # against 81 -- were retired on 22 December (section 160). The sentence moved to 41.5x against the shipped model on
-    # 20 December, and `report_checks_R6` pins that against the same file; the frozen-model ratio is 81.19 and the paper does
-    # not quote it, so re-pointing these at it would have asserted a figure the paper does not carry. The frozen model's own
-    # fit, 12.9 s, stays pinned in `paper_numbers_D`'s D.15 block.
+    # [65] The Conclusion's efficiency sentence. Its fitting figure is NOT pinned here: the sentence moved to the shipped model
+    # on 20 December, and `report_checks_R6` pins that ratio against `cost_repeats_fit.csv`. Six pins that carried the ratio
+    # against the frozen model were retired on 22 December -- the paper does not quote that ratio, so there was nothing for
+    # them to be pinned against; see EXTENSION_LOG.md section 160 for the figures they held. The frozen model's own fit stays
+    # pinned in `paper_numbers_D`'s D.15 block.
     _e65h = pd.read_csv(OUT / "e2e_crisprhal.csv").set_index("batch").ms_per_guide
     _e65f = pd.read_csv(OUT / "e2e_facer.csv").query("model == 'original champion'").set_index("batch").ms_per_guide
     chk(P + "[65] inference: the sentence says 19x, end to end at a batch of 100 (unchanged)", float(_e65h[100] / _e65f[100]), 19.0, 1)

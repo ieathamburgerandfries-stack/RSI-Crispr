@@ -6784,7 +6784,7 @@ carry the stall. A median, or a mean with the outlier stated, is the safer conve
 *Limit.* These are the repeats as they stand today. That entry's own re-run is in flight and will rewrite this file, so
 the values are a record of what was there when the check failed, not a claim about what the file will hold tomorrow.
 
-## 159. The parity re-run lands, and the number it was watched for is the one that did not move (22 December; the user: "update entry 28 and both pins when it lands")
+## 159. The parity re-run lands, and I read one claim as safe that was not (22 December; the user: "update entry 28 and both pins when it lands")
 
 The re-run section 154 deferred finished at **16:39**: `hal` at 15:07 and `hal_fit` at 15:10, each one session, each writing
 over crisprHAL 2's old rows rather than appending -- every crisprHAL 2 row in `cost_repeats_inference.csv` now carries the single
@@ -6814,10 +6814,12 @@ entry 28's "2.2 times the CNN" is **2.3**, and the two pins that carry it and th
 **18.6**. The remaining twenty-nine are section 154's own deferred work -- Table 12's cells and brackets, entries 51 and 52 --
 and are left to it rather than raced.
 
-**The number the re-run was watched for is the one that did not move.** It was authorised to settle whether the Conclusion's
-inference claim had gone stale. It had not, and could not have: the sentence's "13 to 21 times" and the 19x that preceded it are
-pinned to `e2e_crisprhal.csv` and `e2e_facer.csv`, a separate end-to-end instrument last written on 20 November and 1 December
-and untouched by this campaign. `cost_repeats_inference.csv` is a second reading of the same quantity, and at batch 100 it now
+**The number the re-run was watched for moved after all, and the reasoning here was wrong** (corrected in section 161, the
+same evening). What this section claimed is that the Conclusion's inference claim could not have gone stale because the `[65]`
+pin behind it reads `e2e_crisprhal.csv` and `e2e_facer.csv`, an instrument last written on 20 November and 1 December and
+untouched by this campaign. The pin does read those files, but the sentence does not: its figures are Table 12's, and Table 12
+is measured on `cost_repeats`. The band moved to **13 to 19** the same day. Which file a pin happens to read is not evidence
+about where a sentence got its number. `cost_repeats_inference.csv` is a second reading of the same quantity, and at batch 100 it now
 gives 18.564 where the e2e files give 19.020, the repeats reading 2.4% below the e2e one -- a disagreement between two
 instruments measuring one thing, which is worth more than either number alone and is why the pin that carries it is kept.
 
@@ -6860,3 +6862,82 @@ comment naming the convention it guards and saying it is the block to remove if 
 **Still for the authors.** The column headers do not say the cells are means with a 95% interval, so a reader cannot
 tell what the brackets are; and BoostMEC remains the one model timed in its own session, 24 November, Docker having
 been down. Entries 51 and 52 of `PAPER_EDITS.md`.
+
+## 160. Every superseded crisprHAL 2 number is replaced, and six pins are retired rather than re-pointed (22 December; the user: "retire them. whenever a new number comes up and is better than an old number, remove all traces of the old one and put in the new")
+
+Section 159 left twenty-nine mismatches standing on the grounds that they were another session's deferred work. That was the
+wrong call: a better measurement had arrived and the old one was still being quoted in six places. The rule now is that a number
+superseded by a better measurement is replaced everywhere it is quoted, in the same pass that establishes the new one.
+
+**Six pins retired, not re-pointed.** The `[65]` block carried the fit ratio against the frozen model -- **80.2x**, **80.1x**,
+the arithmetic `1037.3 / 12.9` on Table 12's old cell, and three figures that existed only to argue 80 against 81. The paper
+stopped quoting that ratio on 20 December, when the sentence moved to the shipped model, so there was nothing for them to be
+pinned *against*; re-pointing them at 81.19 would have asserted a figure the paper does not carry. The frozen model's own fit,
+12.9 s, is still pinned in D.15, so nothing measured was lost. The audit went from 5,407 checks to 5,401.
+
+**Twenty-three numbers replaced.** In `paper_numbers_D`'s D.15 block: crisprHAL 2's repeats 200/40/8 to **300/60/15**, its
+batch-1 median 15.7 to **14.0** ms/guide and batch-100 1.38 to **1.34** (batch 10,000 still prints 1.22), the ratio against the
+frozen model 25.0 [24.9, 25.1] to **22.2 [22.2, 22.3]** at batch 1 and 19.1 [19.0, 19.1] to **18.6 [18.5, 18.7]** at 100, the
+fits 3 to **5**, their median 1,037 s to **1,050** and 9,617 CPU-seconds to **9,838**, the fit in minutes 17.3 to **17.5** and
+its shortest 17.0 to **17.4**, 160 CPU minutes to **164**, 9.3 cores busy to **9.4**, and the fit ratio 41 to **41.5**. In
+`report_checks_R6`: the same 1,050 s, 41.5x and 17.5 min, the unpinned trace over the table's own fit 1.23 to **1.21** and its
+wall-clock 1.71 to **1.69**, cold start over scoring the table's 100 guides 22x to **23x**, the guides at which startup equals
+scoring 2,495 to **2,502**, and crisprHAL 2 over FACER at batch 100 14.8x to **14.4x**. In `PROGRESS_REPORT.md`: the fit ratio
+in Finding 7 and in two sentences of Part 5, and Table 12's own row, 1,037 s and 41x to **1,050 s** and **41.5x**. In
+`results/RESULTS.md`: 21.6/14.8/12.6 to **19.3/14.4/12.6**, 1.38 to **1.34**, 17.3 min to **17.5**, 41x to **41.5x**, 22x to
+**23x**, 2,495 to **2,502**, and the superseded-claims row's pointer at the live figure.
+
+**41.5 here, 42 in the paper, and both are right** (section 161). The project's own documents report medians, where the fit
+ratio is 1,049.593 / 25.277 = **41.524**, and rounding that to 42 would contradict the 25.3 s and 17.5 min printed beside it.
+Table 12 moved to means the same evening, where the same two fits are 1,063.5 s and 25.27 s and the ratio is **42.087**. One
+measurement, two conventions, two defensible integers: the figure is a function of which statistic the table reports, not of the
+data, which is worth more than either number alone.
+
+**One load average was replaced and its description with it.** D.15's "load while scoring those fifteen, highest" went 2.42 to
+**2.54**, because the highest now comes from a different day: the December pair was `inference` and `hal` chained in one session
+on 19 December, and crisprHAL 2's half is now 22 December. The assertion that there are two December sessions still holds and
+would have passed in silence, so the comment claiming they are chained was corrected -- the two are two days and nineteen hours
+apart, which is a weaker guarantee than the one the comment stated.
+
+**The four unlisted result files were mine, not another session's.** `cost_gpu_coldstart.csv` (section 152) and the three
+`library_*` files of the library-choice tests were tracked but absent from `results/INDEX.md`, and I had put them down to the
+parallel session without checking; `git log` names my own commits. Regenerating the index with `code_map` listed them and also
+refreshed the generated row for `decode_v_columns`, which still described **5,888** `V####` columns after that count was
+corrected to 5,887 this morning -- a stale number that survived because the row is generated and the generator had not been run.
+
+**The audit is green: 5,424 checks, 0 mismatches, exit 0**, the first clean run of the day.
+
+## 161. One measurement, two conventions, two right answers -- and a third collision in the same clone (22 December)
+
+The parallel session committed `67ec098` at **20:12**, eleven minutes after the sweep of section 160 reached the working tree,
+and that commit carries both sessions' work: its own move of Table 12 to mean [95% CI] **and** every file section 160 had edited
+but not yet committed. This is the third collision in this clone today and the first in that direction. It was not a clobber --
+its message names the repinning it found and says it deliberately did not convert those pins underneath, pinning Table 12's own
+cells in a separate block instead. Cooperative, and still the reason to commit a sweep in the same breath as making it.
+
+**Both of us changed the same figure to different values, and both are right.** The fit ratio is **41.524** on medians
+(1,049.593 s against 25.277) and **42.087** on means (1,063.5 against 25.27). Section 160 put 41.5 through
+`PROGRESS_REPORT.md`, `RESULTS.md` and the D.15 and R6 pins, which report medians; section 155 put 42 in the paper, whose table
+now reports means. The inference span behaves the same way: 12.56 to 19.26 on medians, 12.55 to 18.99 on means, and both print
+as *13 to 19*. So the integer in the Conclusion is a function of which statistic the table reports, not of the measurement, and
+the two documents disagree on purpose. What is **not** right is a document that reports medians quoting a mean-derived integer,
+or the reverse, which is what would have happened had either sweep been applied across both.
+
+**My reasoning in section 159 was wrong and is corrected there.** I argued the Conclusion's "13 to 21 times" could not have gone
+stale because the `[65]` pin behind it reads the `e2e_*` files, which this campaign never touched. The pin does read those
+files; the sentence does not. Its figures are Table 12's, and Table 12 is measured on `cost_repeats`, so the band moved the same
+day. **Which file a pin reads is evidence about the pin, not about where a sentence got its number** -- the same mistake in kind
+as a claim about where a number lives being unaudited until that place is read, and the Doc read that would have caught it is
+the one I did not do for that sentence.
+
+**And the green run is not mine alone.** The audit went 5,407 checks to 5,401 when six pins were retired and then to **5,424**,
+and I had put the 23 back down to regenerating the results index. They are the other session's Table 12 block, already in the
+working tree when the audit ran. The clean run -- 5,424 checks, 0 mismatches -- is jointly owned.
+
+**Four section numbers in this file are now used twice.** `143`, `152`, `154` and `155` each head two sections -- 166 headings,
+162 distinct -- and the file is no longer in order: 155, 156, 154, 157, 158, 159, 155, 160, 161. Section 153 is titled "a
+correction to section 152", which now resolves to either of two sections, and references elsewhere to "section 143", "section
+154" and "section 155" are ambiguous in the same way. The audit does not catch this: it checks the numbers inside sections, not
+the numbering of the sections themselves, which is a gap worth closing with one more check. Renumbering touches the other
+session's headings and every cross-reference in five documents, so it is left for a decision rather than done here. I found
+three of the four and had to be corrected by counting, which is the argument for the check.
