@@ -6837,3 +6837,26 @@ ratio the paper no longer quotes should still be pinned at all.
 **Section 158 is unaffected.** Its CatBoost figures come from the `2026-12-19 20:03` session, which this re-run did not touch;
 re-read after the landing they are unchanged to four decimals -- median 0.8385, largest 16.0808, second largest 1.1091, 19.18x
 against 1.32x, and LightGBM's 0.7606. The limit that section stated has been discharged.
+
+## 155. Equal repeats, and Table 12 moves to mean with a 95% interval (22 December)
+
+**The re-run.** `cost_repeats.hal()` now uses the shared `REPS` and `hal_fit` defaults to 5, so every model in
+`cost_repeats_inference.csv` has 300, 60 and 15 repeats at batches of 1, 100 and 10,000, and crisprHAL 2 has five fits
+rather than three. Two figures moved: scoring at batch 100 from 1.3772 to **1.3525** mean (1.3414 median) and the fit
+from 1037.3 to **1063.5** mean (1049.6 median). Both parts replace that model's rows rather than appending, so all five
+fits come from one session (15:07, 22 December) instead of mixing November and December state.
+
+**The convention.** On the user's instruction Table 12's three measured columns now carry **mean [95% CI]**, Student-t
+at each cell's own repeat count, cold start included so that the table holds one convention and not two. The
+discussion's "41 times faster model fitting" becomes 42, and "13 to 21 times faster end-to-end inference" becomes 13 to
+19: the span across batches has narrowed from 12.6-21.6 to 12.6-19.0, because crisprHAL 2's batch-1 figure fell.
+
+**Where the two conventions now sit side by side.** `report_checks_R6`'s existing pins, `paper_numbers_D`'s `[D15]`
+block and `RESULTS.md` are all on medians, which is right for documenting the files, and another session had already
+repinned them against this same re-run (41.5x, 17.5 min, 1050 s, 2502 guides). Converting those underneath it would
+have thrashed, so Table 12's own cells are pinned in a separate marked block instead -- 23 checks, 0 mismatches, with a
+comment naming the convention it guards and saying it is the block to remove if the table reverts.
+
+**Still for the authors.** The column headers do not say the cells are means with a 95% interval, so a reader cannot
+tell what the brackets are; and BoostMEC remains the one model timed in its own session, 24 November, Docker having
+been down. Entries 51 and 52 of `PAPER_EDITS.md`.

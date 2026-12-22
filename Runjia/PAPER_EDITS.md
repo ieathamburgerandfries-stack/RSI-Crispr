@@ -893,6 +893,13 @@ costs under two minutes of compute (1.6 s, 2.8 s and 85 s of extra repeats); the
 parts replace that model's rows rather than appending, so the counts come out clean. **Awaiting the re-run** -- until it
 lands, Table 12's inference and training cells are still the 19 November / 19 December numbers.
 
+**Done (22 December).** The re-run landed: all six models at 300/60/15 at every batch, crisprHAL 2 timed 15:07 on
+22 December, and `hal_fit` at 5. Two figures moved: inference at batch 100 from 1.3772 to **1.3525** mean (1.3414
+median) and the fit from 1037.3 to **1063.5** mean (1049.6 median). The discussion's "41 times faster model fitting"
+is now 42 and its "13 to 21 times faster end-to-end inference" is 13 to 19, the span across batches having narrowed
+from 12.6-21.6 to 12.6-19.0. BoostMEC is the one model still timed in its own session (24 November, Docker being
+down), which is recorded in `RESULTS.md` rather than hidden.
+
 ### 52. Table 12's inference and training brackets are interpolated percentiles (22 December)
 
 **What is wrong.** They print values that never occurred: FACER tuned's inference cell reads [0.0917, 0.0983] where the
@@ -905,3 +912,15 @@ lands**, because the underlying repeats change. A separate thing surfaced while 
 measurement of 16.0808 ms against a median of 0.8385, twenty times the median and almost certainly a scheduling stall. It
 does not touch Table 12, which prices batch 100, but it will dominate any mean at batch 1 and it affects the batch-1
 ratios in `RESULTS.md`.
+
+**Done (22 December): mean with 95% CI** (the user, choosing it over the observed range). All three measured columns
+carry it, cold start included, so the table holds one convention rather than two. The intervals are Student-t on the
+mean at each cell's own repeat count.
+
+**One thing this leaves open, and it is a coordination problem rather than a defect.** `report_checks_R6`,
+`paper_numbers_D` and `RESULTS.md` are all maintained on **medians** -- correctly, since they document the files --
+while the table now prints means. Rather than convert another session's pins underneath it, Table 12's cells are pinned
+in a separate, clearly-marked block of `report_checks_R6` (23 checks, 0 mismatches) that says in its own comment which
+convention it guards and that it is the block to delete if the table ever moves back. **The column headers still read
+"Inference time per guide (ms)" and the rest; they do not say the cells are means with a 95% interval.** That is a
+caption or header sentence for the authors, and until it exists a reader cannot tell what the brackets are.

@@ -170,13 +170,13 @@ def run(chk):
         1.0 if re.search(r"10000\.0,\s*1266\.0", txt) else 0.0, 1, 0)
     cp = pd.read_csv(RES / "cost_panel.csv").set_index("model")
     chk(P + "crisprHAL 2 CPU-s per wall-second implied by the two literals", 10000.0 / 1266.0, 7.9, 1)
-    # wall-clock to fit: the quiet session of 24 Nov, which is where the lead's 41x comes from (cost_panel.csv's own run gives 91.7x
+    # wall-clock to fit: quiet sessions, FACER's of 18 Dec and crisprHAL 2's of 22 Dec, which is where the lead's 41.5x comes from (cost_panel.csv's own run gives 91.7x
     # for the 300-column pipeline, which is not the shipped model's fit)
     _rf = pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").wall_seconds.median()
     chk(P + "quiet-session wall-clock to fit a fold, FACER tuned, s", float(_rf["FACER tuned"]), 25.3, 1)
-    chk(P + "quiet-session wall-clock to fit a fold, crisprHAL 2, s", float(_rf["crisprHAL 2"]), 1037, 0)
-    chk(P + "  the ratio quoted in the lead and the table", float(_rf["crisprHAL 2"]) / float(_rf["FACER tuned"]), 41, 0)
-    chk(P + "  and in minutes, as the lead gives crisprHAL 2's fit", float(_rf["crisprHAL 2"]) / 60, 17.3, 1)
+    chk(P + "quiet-session wall-clock to fit a fold, crisprHAL 2, s", float(_rf["crisprHAL 2"]), 1050, 0)
+    chk(P + "  the ratio quoted in the lead and the table", float(_rf["crisprHAL 2"]) / float(_rf["FACER tuned"]), 41.5, 1)
+    chk(P + "  and in minutes, as the lead gives crisprHAL 2's fit", float(_rf["crisprHAL 2"]) / 60, 17.5, 1)
     # Table 12's two added rows (13 December session; the inference column is pinned as [D15] in paper_numbers_D).
     _sz = pd.read_csv(RES / "model_size.csv").set_index("model").bytes_file
     for _m, _w, _mb in (("LightGBM (lgb045x)", 21.4, 5.78), ("CatBoost (cat167x)", 19.4, 1.45)):
@@ -204,11 +204,11 @@ def run(chk):
     _fitcpu = pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").cpu_seconds.median()
     for _tk, _fk, _r in (("FACER default", "FACER default", 0.93), ("FACER tuned", "FACER tuned", 0.97),
                          ("LightGBM (tuned)", "LightGBM (lgb045x)", 0.99), ("CatBoost (tuned)", "CatBoost (cat167x)", 0.96),
-                         ("BoostMEC", "BoostMEC, final fit", 0.99), ("crisprHAL 2", "crisprHAL 2", 1.23)):
+                         ("BoostMEC", "BoostMEC, final fit", 0.99), ("crisprHAL 2", "crisprHAL 2", 1.21)):
         chk(P + f"unpinned trace over the table's own fit, CPU-seconds, {_tk}",
             float(_t0.loc[_tk, "cpu_s"]) / float(_fitcpu[_fk]), _r, 2)
     chk(P + "  crisprHAL 2 is the one arm whose wall-clock the trace does not reproduce",
-        float(_t0.loc["crisprHAL 2", "wall_s"]) / float(pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").wall_seconds.median()["crisprHAL 2"]), 1.71, 2)
+        float(_t0.loc["crisprHAL 2", "wall_s"]) / float(pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").wall_seconds.median()["crisprHAL 2"]), 1.69, 2)
     # where a fold's time goes, which is the part of this trace the ledger still quotes
     _st = pd.read_csv(RES / "cost_trace_summary.csv").set_index("config")
     chk(P + "one fold of the 300-column pipeline, wall-clock, s", float(_st.loc["all columns + XGBoost selector (current)", "wall_s"]), 15.6, 1)
@@ -234,13 +234,43 @@ def run(chk):
     # the quantity this measures against the one Table 12 prices: at the table's batch, starting up costs more than scoring
     _infm = pd.read_csv(RES / "cost_repeats_inference.csv")
     _ms100 = lambda m: float(_infm[(_infm.model == m) & (_infm.batch == 100)].ms_per_guide.median())
-    for _m, _im, _r in (("FACER tuned", "FACER tuned", 123), ("crisprHAL 2", "crisprHAL 2", 22), ("BoostMEC", "BoostMEC", 4.8)):
+    for _m, _im, _r in (("FACER tuned", "FACER tuned", 123), ("crisprHAL 2", "crisprHAL 2", 23), ("BoostMEC", "BoostMEC", 4.8)):
         chk(P + f"cold start over scoring the table's 100 guides, {_m}",
             float(_cs.loc[_m, "total_s"]) / (_ms100(_im) * 100 / 1000), _r, 1 if _m == "BoostMEC" else 0)
     _ms10k = lambda m: float(_infm[(_infm.model == m) & (_infm.batch == 10000)].ms_per_guide.median())
     chk(P + "guides at which crisprHAL 2's startup equals its own scoring",
-        float(_cs.loc["crisprHAL 2", "total_s"]) * 1000 / _ms10k("crisprHAL 2"), 2495, 0)
+        float(_cs.loc["crisprHAL 2", "total_s"]) * 1000 / _ms10k("crisprHAL 2"), 2502, 0)
     chk(P + "  the same for FACER", float(_cs.loc["FACER tuned", "total_s"]) * 1000 / _ms10k("FACER tuned"), 11787, 0)
+
+    # ------------------------------------------------------------------------------------------------------------
+    # Table 12's own cells, 22 December. On the user's instruction the table's three measured columns carry **mean
+    # [95% CI]**, so what it prints is the mean; every pin above this line is a median, which is the lead's figure and
+    # a different quantity. Both are kept deliberately: the medians document the files, these document the table. If
+    # the table is ever moved back to medians, this block is what has to go, not the ones above.
+    # crisprHAL 2 was re-timed on 22 December to the same 300/60/15 repeats as every other model; `cost_repeats.hal()`
+    # had used two thirds of each, which made its observed spread narrower than the others' for no reason but having
+    # been measured less (resampling FACER tuned at batch 100: mean width 0.0049 ms at 8 draws against 0.0079 at 60).
+    _t12i = pd.read_csv(RES / "cost_repeats_inference.csv")
+    _t12f = pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").wall_seconds.mean()
+    _t12c = pd.read_csv(RES / "cost_coldstart_purged.csv").groupby("model", sort=False).total_s.mean()
+    for _m, _cell in (("FACER tuned", 0.0935), ("LightGBM (lgb045x)", 0.1237), ("CatBoost (cat167x)", 0.0761),
+                      ("crisprHAL 2", 1.3525), ("BoostMEC", 3.0720)):
+        _r = _t12i[(_t12i.model == _m) & (_t12i.batch == 100)].ms_per_guide
+        chk(P + f"Table 12 cell, {_m}: ms per guide at 100 (mean)", float(_r.mean()), _cell, 4)
+        chk(P + f"  {_m} on the column's own repeat count", float(len(_r)), 60, 0)
+    for _m, _cell in (("FACER tuned", 25.3), ("LightGBM (lgb045x)", 21.5), ("CatBoost (cat167x)", 19.3),
+                      ("crisprHAL 2", 1063.5), ("BoostMEC, final fit", 13.2), ("FACER tuned, var2000 selector", 17.5)):
+        chk(P + f"Table 12 cell, {_m}: seconds to fit a fold (mean)", float(_t12f[_m]), _cell, 1)
+    for _m, _cell in (("FACER tuned", 1.146), ("LightGBM (tuned)", 1.096), ("CatBoost (tuned)", 0.528),
+                      ("crisprHAL 2", 3.070), ("BoostMEC", 1.456)):
+        chk(P + f"Table 12 cell, {_m}: cold start, s (mean)", float(_t12c[_m]), _cell, 3)
+    # and the two ratios the discussion states, on the same convention as the cells
+    chk(P + "Table 12: crisprHAL 2 fits in N times FACER tuned's wall-clock",
+        float(_t12f["crisprHAL 2"]) / float(_t12f["FACER tuned"]), 42, 0)
+    chk(P + "  and scores a guide in N times as long at a batch of 100",
+        float(_t12i[(_t12i.model == "crisprHAL 2") & (_t12i.batch == 100)].ms_per_guide.mean())
+        / float(_t12i[(_t12i.model == "FACER tuned") & (_t12i.batch == 100)].ms_per_guide.mean()), 14.5, 1)
+    # ------------------------------------------------------------------------------------------------------------
     _szb = pd.read_csv(RES / "model_size.csv").set_index("model").bytes_file
     # Table 12 carries this column from 21 December, so the five measured cells are the paper's own numbers (pinned above
     # by value). The pre-filter row repeats its parent's figure, which is the convention that row already uses for
@@ -287,7 +317,7 @@ def run(chk):
     _inf = pd.read_csv(RES / "cost_repeats_inference.csv")
     _ms = lambda m, b: float(_inf[(_inf.model == m) & (_inf.batch == b)].ms_per_guide.median())
     chk(P + "quiet chain, per guide at a batch of 100, FACER, ms", _ms("FACER tuned", 100), 0.0928, 4)
-    chk(P + "  crisprHAL 2 over it", _ms("crisprHAL 2", 100) / _ms("FACER tuned", 100), 14.8, 1)
+    chk(P + "  crisprHAL 2 over it", _ms("crisprHAL 2", 100) / _ms("FACER tuned", 100), 14.4, 1)
     chk(P + "  BoostMEC over it, the ratio the lead gives", _ms("BoostMEC", 100) / _ms("FACER tuned", 100), 33.1, 1)
     # the GPU session: one fit of each shape on the same VM, which is the comparison the lead makes
     _gp = pd.read_csv(RES / "cost_gpu.csv")
