@@ -370,7 +370,7 @@ computational costs" -- and that comparison no longer has its other half in the 
 ratio to **42** and the inference span to **13 to 19**. Both are correct for the table they are read from, because Table 12 now
 reports mean [95% CI] -- the fit cells are 1,063.5 s and 25.27 s, which divide to 42.087, and the span across batches is 12.55 to
 18.99. The project's own documents report medians instead and so carry 41.5x; the two conventions are deliberate and are
-described in EXTENSION_LOG.md sections 155 (equal repeats) and 161. Nothing here is outstanding: the figure has now been 81,
+described in EXTENSION_LOG.md sections 159a (equal repeats) and 161. Nothing here is outstanding: the figure has now been 81,
 then 80, then 41, then 42, and only the first two were ever wrong for their own convention. The remaining three sentences of
 this entry are untouched by the re-run.
 
@@ -786,7 +786,7 @@ fold.
 ### Entry 48 -- the Discussion generalises the library result past the cohort it was measured on (one ♄, 21 December)
 
 *Written on 21 December as entry 46 and lost when this file was overwritten from a stale copy on 22 December; restored
-here under a free number, because the other session's section 152 already refers to an entry 46 of its own.*
+here under a free number, because the other session's section 152a already refers to an entry 46 of its own.*
 
 <!-- quoted:begin -->
 > The comparable performance of alternative gradient boosting implementations suggests that the effectiveness of FACER's
@@ -819,7 +819,7 @@ Table 12 now names `cost_gpu_coldstart.csv` beside `cost_coldstart_purged.csv`.
 
 **Two things are still open.**
 
-* **Whether the cell should hold a number at all.** The other session's section 152 argues it should be an em dash:
+* **Whether the cell should hold a number at all.** The other session's section 152a argues it should be an em dash:
   Colab refuses the page-cache drop, so this one cell is a warm-cache median in a column whose other four cells are
   purged, and a GPU is a configuration nobody adopts to pay a cold start. The counter-argument is that the row exists and
   a reader will otherwise assume the GPU figure is unknown rather than measured. **This is the authors' call and the two
@@ -981,11 +981,36 @@ larger" three paragraphs later. **Suggested:** drop the storage clause, or say t
 the unsearched one was smaller and name where that figure now lives. Marked, not fixed: it is a sentence. The word
 "significantly" is also doing statistical work the paper does not support with a test.
 
+**Done (22 December)** (the user: "delete all references to the frozen baseline, or update them to compare against the
+published facer model instead"). The storage clause is **deleted**; updating it would only have restated what the
+Discussion already says correctly three paragraphs later. The sentence now ends "...than crisprHAL 2 under tested
+conditions." **"significantly" is untouched and still unsupported** -- no test is reported anywhere for it, and it is a
+word the authors should either drop or back.
+
 **54b. The same substitution is in the Discussion.** "♄ Despite extended genomic input, **the frozen FACER** achieved
 42 times faster model fitting and 13 to 19 times faster end-to-end inference ... while its model file is 8.5% larger
 (10.45 MB...)." All three figures are the **tuned** model's -- 1063.5 / 25.3 = 42, and 10.45 MB is `facer.ubj`. Against
 the unsearched model the fitting ratio would be 82x and the file would be smaller. So the subject names one model and
 every number describes another. **Suggested:** "tuned FACER". Marked, not fixed.
+
+**Done (22 December): "the tuned FACER".** One word, and the sentence's three figures now match their subject.
+
+**And one more reference the earlier read missed.** The Table 11 paragraph said "Both the default and tuned FACER
+outperformed crisprHAL 2 and BoostMEC across all 15 validation folds (rho 0.7074 +- 0.0088 and 0.7236 +- 0.0079 ...)",
+citing a model Table 11 no longer lists and a figure that appears in no table of the main text. It now reads "Tuned
+FACER outperformed ... (rho 0.7236 +- 0.0079 ...)", which is exactly Table 11's own row. The edit is subtractive -- the
+default arm removed, the authors' own words kept -- so it carries no marker.
+
+**Deliberately left, with reasons.**
+  * **"tuning improved Spearman's rho from 0.7073 to 0.7215"** (CONFIRM genes) keeps the unsearched figure, because a
+    before-and-after of tuning is meaningless without it. This is not a comparison *against* a baseline arm; it is the
+    measurement of what tuning bought. Already carries a mark.
+  * **The 0.7074 in Tables 3 and 4 stays.** It is the ablation rho for baseline + Family A, which happens to equal the
+    default model's score because they are the same configuration -- Methodology fixes that configuration for every
+    feature-family investigation, which is the right design: you do not re-tune per ablation. Removing it would delete
+    the ablation result, not a stale reference.
+  * **Appendix:** no occurrence of "frozen" and no occurrence of 0.7074 anywhere in it; its one "default" is
+    D.1's `node_size` default, unrelated.
 
 **54c. Appendix D.2 states the wrong statistic for the whole column.** "Inference time is the median of 60 timed repeats
 at the same batch of 100." Table 12 prints the **mean** with a 95% interval as of 22 December. The repeat count is right
