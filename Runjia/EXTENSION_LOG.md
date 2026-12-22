@@ -6958,3 +6958,43 @@ ever repeated.
 ascending order, and missing numbers in the range -- `(number, suffix)` ordered so that 144 < 144a < 145. Both failure
 directions were shown rather than assumed: renaming `156a` back to `155` fails the first two, and renumbering `158` to `1580`
 fails the ordering and reports 1,419 missing numbers. 167 headings, 167 distinct, ascending, integers 0 to 161 with no gaps.
+
+## 162. The other session's seven unresolved numbers, recomputed (22 December; the user: "fix their 7 unresolved numbers too")
+
+The derivative check requires every number in `PAPER_EDITS.md` to appear in a document that states where it comes from.
+Entries 53 and 54 left seven that did not. Six were right and are recorded here with their derivations; the seventh pair
+could not be reproduced by any method and was replaced.
+
+**The three figures for the batch-1 tail** come from `cost_repeats_inference.csv`, CatBoost (cat167x) at a batch of one,
+300 repeats, and all three check out:
+
+* **skew +17.19.** This is the *uncorrected* third-moment estimator. The bias-corrected one -- what `pandas.Series.skew()`
+  returns by default, and `scipy.stats.skew(bias=False)` -- is **17.2736**. Both describe the same tail; a reader who
+  recomputes with pandas gets the second and would think the first wrong, so the estimator is named here.
+* **the mean moves 5.65% when one observation is removed.** Exactly **5.6503%**, as a fall from the mean of all 300
+  (0.898643) to the mean of 299 (0.847867). Section 158 states **6.0%** for the same stall -- 5.9887% exactly -- because
+  it measures the rise from 299 to 300 instead. Neither is wrong and neither should be "corrected" into the other: it is
+  the same arithmetic over two bases, like the 41.5 and 42 of section 161.
+* **a t-interval of ±11.13%.** t(0.975, 299) = 1.967930 and sd = 0.880270, so the half-width is **0.100015 ms**, which is
+  **±11.1295%** of the mean. The entry's point stands: an interval of that width on a quantity whose true spread is a
+  fraction of a percent is an artifact of one stalled repetition, not a measurement.
+
+**The GPU row's two cells, 1.0650 ms and 328.6 s, are in `cost_gpu.csv` and entry 54d is right that nothing names it.**
+The first is the mean of `score`, T4, `raw contexts on host`, batch 100, n = 60 (median 1.0670 -- the figure the row
+carried before Table 12 moved to means). The second is the mean of `fit`, T4, `synthetic contexts`, **n = 3** (median
+326.2343), which confirms the entry's note that the GPU fit rests on three repeats against five everywhere else.
+
+**84.97% is arithmetic and reproduces**: 0.6664 / 0.7843 = **84.9675%**, so Table 7's "85.0%" is sound even though the
+column it described is gone.
+
+**The two word counts could not be reproduced and have been replaced with counts that state their method.** Entry 54 read
+"Report 4,691 words ... appendix 3,902 words". Five extractions of the live tabs were tried -- every token, tokens outside
+tables only, tokens containing a letter, the same two without digits -- and none gives both figures; they fall between the
+prose-only and full-text counts, and the two tabs do not move together under any one rule. What the entry now says is
+**5,092 words in the report and 4,791 in the appendix**, every whitespace-separated token of the tab including table
+cells, with the prose-only pair (4,537 and 3,736) recorded beside it. A word count without a stated method is not a
+number anyone can check, which is why this one sat unresolved. **Everything else in that read reproduces exactly:** 12
+tables in the report and 23 in the appendix, and the marks reconcile -- "8 marks and 2 pending rewrites" in the report is
+the 10 ♄ the tab holds, and the appendix holds 2.
+
+Audit: 5,427 checks, 0 mismatches. The derivative check is clean for the first time since those entries were written.
