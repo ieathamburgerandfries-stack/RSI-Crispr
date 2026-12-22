@@ -6567,3 +6567,20 @@ against 10,229,364. Identical counts would have meant one fit saved twice; diffe
 model that was never released, and its `sha256` and `commit` fields for that row are empty, so that fit cannot be
 identified. Regenerating those rows from the released artifact moves Table 12's storage cell to 10.46 MB and the
 discussion's "6% larger" to 8.5%. Entry 45.
+
+## 153. The size file was not stale after all: a correction to section 152 (22 December)
+
+Section 152 and commit `9d56b17` say `model_size.csv` "measured a model that was never released". **That is wrong**, and
+the check that would have caught it was reading `model_size.py`'s own docstring before trusting a byte comparison.
+
+It refits FACER "on the training part of the first fold of a five-fold split with seed 41", and records `n_train = 26853`
+-- exactly 0.8000 of the 33,567 curated guides. The shipped `models/facer.ubj` carries `n_train = 33567` in `facer.json`.
+The two are the same configuration fitted on different amounts of data, so 223,080 nodes against 229,716 and 10,229,364
+bytes against 10,454,987 are what they should be, not a discrepancy. A re-run with the same seed reproduces the row byte
+for byte; regenerating it would have changed nothing. The empty `sha256` and `commit` fields are untidy and were not the
+cause.
+
+**What survives is narrower.** Table 12's FACER row mixes conventions: the storage cell is the fold-fitted model while the
+cold-start cell loads the release. A reader takes a storage column to mean the download, which is 10.46 MB. Entry 45 of
+`PAPER_EDITS.md` sets out the two coherent ways to resolve that and recommends moving storage to the release; the cell is
+unchanged pending that decision, and the qualitative claim is unaffected either way.

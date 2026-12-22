@@ -746,104 +746,33 @@ footprint of another, with no note that they differ.
 larger") -- so a reader takes them to be the same model. It also leaves open which artifact is the published one: the
 paper's claim about storage is a claim about what a user downloads.
 
-**Resolved on 21 December: they are two different fits, not one file saved twice.** The shipped `models/facer.ubj` and
-`model_size.csv`'s `FACER tuned` row agree on 4,000 trees and 450 columns -- which is base (102) + family A (348), so the
-shipped model is tuned FACER + family A as expected -- but they disagree on everything that depends on the fit itself:
+**Corrected on 22 December: the size file is not stale, and the first diagnosis here was wrong.** `model_size.py` refits
+FACER "on the training part of the first fold of a five-fold split with seed 41" -- its own docstring -- and records
+`n_train = 26853`, which is exactly 0.8000 of the cohort. The shipped `models/facer.ubj` carries `n_train = 33567` in its
+sidecar `facer.json`: the whole curated cohort, base columns + 348 flank columns. So the two objects are
 
-| | shipped `facer.ubj` | `model_size.csv` |
-|---|---|---|
-| nodes | 229,716 | 223,080 |
-| leaves | 116,858 | 113,540 |
-| inner nodes | 112,858 | 109,540 |
-| bytes | 10,454,987 | 10,229,364 |
+| | n_train | nodes | bytes |
+|---|---|---|---|
+| `model_size.csv`, FACER tuned | 26,853 (one fold) | 223,080 | 10,229,364 |
+| shipped `facer.ubj` | 33,567 (whole cohort) | 229,716 | 10,454,987 |
 
-Identical counts would have meant one fit saved by two XGBoost versions. Different counts mean `model_size.csv` measured a
-model that is not the one released, and that row's `sha256` and `commit` fields are empty, so the fit it describes can no
-longer be identified. The working tree and the committed blob of `facer.ubj` are byte-identical, so the artifact is not
-stale; the size file is.
+the same configuration on different amounts of data, which is why the node counts differ and differ in the direction they
+should. Nothing needs regenerating: a re-run with seed 41 reproduces 10,229,364 exactly. The `sha256` and `commit` fields
+being empty is untidy but not the cause.
 
-**What it can be changed to.** Regenerate `model_size.csv`'s FACER rows from the released artifact, then Table 12's
-storage cell becomes **10.46 MB** and the discussion sentence's "6% larger" becomes **8.5%** against crisprHAL 2's
-9.63 MB. Until that regeneration the storage column and the cold-start column of that row describe different models, and
-the paper's storage claim is a claim about a file nobody can produce.
+**The real defect is narrower, and it is a mixed convention inside one row.** Table 12's storage cell for FACER tuned is
+the fold-fitted model (10.23 MB) while its cold-start cell is measured by loading the *released* model (10.455 MB). A
+reader takes "Model storage size" to mean the file they download, which is 10.46 MB, not 10.23.
 
-### Entry 46 -- the Discussion generalises the library result past the cohort it was measured on (one ♄, 21 December)
+**What it can be changed to -- a choice, not a fix.**
+  1. **Storage becomes 10.46 MB**, so storage and cold start both describe the release, and the discussion's "6% larger"
+     becomes 8.5% against crisprHAL 2's 9.63 MB. Training time stays a fold, which is consistent: that column prices a
+     process, the other two describe an artifact. Cost: the pre-filter row's 10.59 MB is also a fold figure, so the
+     like-for-like pre-filter comparison (10.229 -> 10.595, +0.366 MB) would have to be read in the appendix rather than
+     off the table, where 10.46 against 10.59 understates it.
+  2. **Storage stays 10.23 MB**, the whole table stays a fold-based comparison, the pre-filter pair keeps its meaning,
+     and the caption states that the storage column is the fold-fitted model while cold start loads the release.
 
-<!-- quoted:begin -->
-> The comparable performance of alternative gradient boosting implementations suggests that the effectiveness of FACER's
-> feature representation is not restricted to XGBoost.
-<!-- quoted:end -->
-
-**On the folds of Table 11 the sentence is right** -- 0.7236, 0.7237 and 0.7243 for the three tuned arms, intervals
-overlapping -- and nothing in this entry touches that table. The objection is to the generalisation, which §150 measured on
-five further protocols.
-
-* **For LightGBM it holds everywhere it was measured.** Six protocols, every interval against the shipped fit spanning or
-  near zero: +0.0006 on our own folds, -0.0017 on the full eSpCas9 split, -0.0007 on the TevSaCas9 screen.
-* **For CatBoost it holds on this cohort and fails off it.** 0.0026 [0.0010, 0.0043] behind on crisprHAL's eSpCas9 split
-  and 0.0104 [0.0085, 0.0122] behind on the *C. rodentium* TevSaCas9 screen with family A -- the two screens no library's
-  search was ever scored against -- while the one protocol where it leads, at +0.0015, is the fold set its own search was
-  scored on. "Not restricted to XGBoost" is a claim about transfer, and for CatBoost the transfer is where it breaks.
-* **The conclusion drawn from it does not need it.** The next sentence -- prioritising feature representation over
-  architecture -- has a stronger instance in the same experiments: family A is worth +0.0700 on a screen in a different
-  nuclease, which is an order above every library gap here.
-
-**Suggested:** name the two libraries separately ("LightGBM reproduces FACER's accuracy on every protocol tested; CatBoost
-does so on the development cohort and falls behind on both screens no search was scored against"), or restrict the sentence
-to Table 11's folds. Either keeps the paragraph's conclusion.
-
-**Why it is marked rather than fixed:** it is a sentence, not a cell.
-
-### Entry 47 -- Table 12's GPU cold start can stop being a quotation (21 December, a cell, not a sentence)
-
-<!-- quoted:begin -->
-> crisprHAL 2 (GPU) | 1.0670 [0.9351, 1.2229] | 326.2 [322.4, 336.9] | 9.63 | 9.9
-<!-- quoted:end -->
-
-The 9.9 was one repetition pasted from a Colab session of 8 November, from a script that no longer exists; every other
-cold-start cell in the table is now a median over 20 repetitions. It has been measured on the same protocol
-(`results/cost_gpu_coldstart.csv`, section 152, Tesla T4, 20 repetitions): the median is **10.675** s, range
-[9.652, 13.604]. The published figure sits inside that range, below the median, so the cell is not wrong -- it is a single
-draw where its neighbours are medians.
-
-**Suggested:** the cell becomes `10.675 [9.652, 13.604]`, and the appendix provenance line names
-`cost_gpu_coldstart.csv` beside `cost_coldstart_purged.csv`. One caveat belongs with it: Colab's sandbox refuses the page
-cache drop, so the GPU row is a warm-cache measurement while the laptop column is purged. Against the laptop's **warm**
-rows the comparison is like for like.
-
-**And a finding the table could carry.** On the same VM with nothing else changed, hiding the card gives **8.601**
-[7.656, 9.067] s, so the T4 *costs* 2.073 s of cold start -- 1.508 s of it creating the CUDA context and placing the
-weights -- rather than saving any. If the paper quotes a GPU anywhere as the remedy for crisprHAL 2's cost, this is the
-measured counterexample for the startup half of it.
-
-**The cell is done** (21 December, the user: "yes, update the cell"). Table 12's GPU row now reads
-`10.675 [9.652, 13.604]`, and no prose in either live tab cites the old 9.9, so nothing else moved. The ♄ on the row below
-it belongs to BoostMEC's own cell, not to this row.
-
-**What is still outstanding, and why it was not done from here:**
-
-* **The caption does not say the GPU row is warm.** Colab refuses the page-cache drop, so that one cell is a warm-cache
-  median while the other four are purged. One clause in the note would carry it.
-* **The counterexample is not in the paper at all.** Hiding the card on the same VM gives 8.601 [7.656, 9.067], so the T4
-  costs 2.073 s of startup rather than saving any.
-
-### 46. Table 12's GPU cold start is a warm-cache figure from another machine (21 December)
-
-**What is wrong.** The cell prints **9.9 s**, one Colab T4 measurement, in a column whose other cells are now purged-cold
-medians of 20 repeats on the laptop. The 21 December rerun (`cost_gpu_coldstart.csv`, n = 20 per case) confirms the
-problem rather than fixing it: every row is labelled `warm cache`, because Colab does not permit dropping the page cache,
-so there is no cold GPU figure and cannot be one from that platform. The numbers also confound device with machine --
-within the VM crisprHAL 2's startup is 5.9x FACER's, against 2.67x on the laptop, for the same software.
-
-**What it can be changed to.** Two defensible options, and the cell cannot stay as it is under either.
-  1. **En dash in the cell**, with the finding moved to the cost appendix, where it is stronger than the cell ever was:
-     on the same VM, same interpreter, 20 repeats each, crisprHAL 2 starts in **8.602 s [7.656, 9.067]** with the card
-     hidden and **10.674 s [9.652, 13.604]** on the T4 -- the card makes startup **2.07 s slower**, CUDA and cuDNN
-     initialisation costing more than the device saves (load phase 1.855 s on the card against 0.347 s hidden).
-  2. **Keep a number but split the column**, marking the GPU row warm-cache and another machine. This costs the column
-     its one convention and invites the reader to compare 10.674 against 3.048, which would be wrong.
-
-**Done (21 December): option 1.** The cell is an em dash. Nobody would choose a GPU to pay a cold start -- the card helps
-only training (326.2 s against 1037.3 s) and the measurement shows it makes startup 2.07 s *worse* -- so the cell was
-pricing a configuration no user would adopt. The within-VM finding belongs in the cost appendix, where it forecloses the
-obvious objection that a card would close the startup gap. It widens it.
+Option 1 is recommended: a storage column that does not state the download size is the likelier thing for a reader to be
+misled by, and the pre-filter comparison is an appendix argument already. Either way the qualitative claim is unchanged --
+FACER's file is slightly larger than crisprHAL 2's.
