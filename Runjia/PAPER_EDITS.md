@@ -270,7 +270,7 @@ BoostMEC should be dropped from the paper altogether. It stays, for reasons reco
 marked instead. **Every cell in it is a correct quotation of its file. That is the trouble:** the three are measurements of three
 different things, and nothing in the caption says so, so read across the row BoostMEC trains in half the time the table
 gives FACER and is therefore cheap. It is not. At the batch the table is measured at it is the slowest of the five to predict,
-2.2 times the CNN and 33 times FACER, and the largest of the five on disk.
+2.3 times the CNN and 33 times FACER, and the largest of the five on disk.
 
 **The cells do not describe one model.** The size is the *released* artifact -- 1,582 trees fitted on the authors' own 23,902
 guides (`model_size.csv`, row `BoostMEC (released)`). The training time is a refit on this paper's 26,853 training guides, which
@@ -365,6 +365,13 @@ because they were the 400-tree model's.
 computational costs" -- and that comparison no longer has its other half in the paper.
 
 **Suggested:** restate the four for one model. The wording is the authors'.
+
+**Updated 22 December, after the parity re-run.** The third sentence now reads *"the frozen FACER achieved 41 times faster
+model fitting"*, and that ratio has moved to **41.524** -- crisprHAL 2's fit was re-timed at 5 repeats instead of 3 and its
+median rose from 1,037.257 s to 1,049.593 s, 1.2%. It rounds to 42. The figure has already been 81, then 80, then 41, the last
+when the comparison moved to the shipped model, so whether a 1.2% shift earns a fourth change is the authors'; this side has not
+made one. The sentence's other figure is unaffected: "13 to 21 times faster end-to-end inference" is measured on
+`e2e_crisprhal.csv` and `e2e_facer.csv`, which the re-run did not touch. EXTENSION_LOG.md section 159.
 
 ## Table 9 -- the Family A rows now carry intervals
 

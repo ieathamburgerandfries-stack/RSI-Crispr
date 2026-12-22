@@ -305,7 +305,7 @@ def run(chk) -> None:
     _FIVE_SZ = ("FACER tuned", "LightGBM (lgb045x)", "CatBoost (cat167x)", "crisprHAL 2", "BoostMEC (released)")
     chk(P + "[28] BoostMEC is the slowest of the five to predict at the table's batch of 100 (1 = yes)",
         float(max(_FIVE_INF, key=lambda m: _ms(m, 100)) == "BoostMEC"), 1, 0)
-    chk(P + "[28]   times crisprHAL 2", _ms("BoostMEC", 100) / _ms("crisprHAL 2", 100), 2.2, 1)
+    chk(P + "[28]   times crisprHAL 2", _ms("BoostMEC", 100) / _ms("crisprHAL 2", 100), 2.3, 1)
     chk(P + "[28]   times FACER", _ms("BoostMEC", 100) / _ms("FACER tuned", 100), 33, 0)
     chk(P + "[28] BoostMEC is the largest of the five on disk (1 = yes)",
         float(max(_FIVE_SZ, key=lambda m: float(_sz28.loc[m, "bytes_file"])) == "BoostMEC (released)"), 1, 0)
@@ -782,7 +782,7 @@ def run(chk) -> None:
     _e65f = pd.read_csv(OUT / "e2e_facer.csv").query("model == 'original champion'").set_index("batch").ms_per_guide
     chk(P + "[65] inference: the sentence says 19x, end to end at a batch of 100 (unchanged)", float(_e65h[100] / _e65f[100]), 19.0, 1)
     _i65 = pd.read_csv(OUT / "cost_repeats_inference.csv").groupby(["model", "batch"]).ms_per_guide.median()
-    chk(P + "[65]   and the repeats file, which prints as 19 too", float(_i65[("crisprHAL 2", 100)] / _i65[("FACER default", 100)]), 19.1, 1)
+    chk(P + "[65]   and the repeats file, which prints as 19 too", float(_i65[("crisprHAL 2", 100)] / _i65[("FACER default", 100)]), 18.6, 1)
     _s65 = pd.read_csv(OUT / "model_size.csv").set_index("model").bytes_file
     chk(P + "[65] storage: the sentence says about 93% less, and the files give %",
         100 * (1 - float(_s65["FACER default"]) / float(_s65["crisprHAL 2"])), 92.92, 2)

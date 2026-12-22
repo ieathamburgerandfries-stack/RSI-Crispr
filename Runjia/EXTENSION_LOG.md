@@ -6783,3 +6783,57 @@ carry the stall. A median, or a mean with the outlier stated, is the safer conve
 
 *Limit.* These are the repeats as they stand today. That entry's own re-run is in flight and will rewrite this file, so
 the values are a record of what was there when the check failed, not a claim about what the file will hold tomorrow.
+
+## 159. The parity re-run lands, and the number it was watched for is the one that did not move (22 December; the user: "update entry 28 and both pins when it lands")
+
+The re-run section 154 deferred finished at **16:39**: `hal` at 15:07 and `hal_fit` at 15:10, each one session, each writing
+over crisprHAL 2's old rows rather than appending -- every crisprHAL 2 row in `cost_repeats_inference.csv` now carries the single
+stamp `2026-12-22 15:07`, which is what makes the medians below a measurement and not a mixture. Repeats went **200/40/8 to
+300/60/15** at batches of 1, 100 and 10,000, and the fits **3 to 5**. No other model moved: BoostMEC's batch-100 median is
+bit-identical at 3.072026 ms, and the only other change in either file is a float round-trip in FACER default's last digit.
+
+**What moved.** crisprHAL 2 got faster to score and slower to fit:
+
+| | before (200/40/8, 3 fits) | after (300/60/15, 5 fits) |
+|---|---|---|
+| inference, batch 1, ms/guide | 15.7446 | **14.0144** (-11.0%) |
+| inference, batch 100 | 1.3772 | **1.3414** (-2.6%) |
+| inference, batch 10,000 | 1.2216 | **1.2181** (-0.3%) |
+| fit, median wall seconds | 1,037.257 | **1,049.593** (+1.2%) |
+| fit, median minutes | 17.288 | **17.493** |
+| fit, median CPU minutes | 160.28 | **163.96** |
+
+and the ratios the paper and the ledger quote follow: BoostMEC over crisprHAL 2 at batch 100 **2.231 to 2.290**, crisprHAL 2 over
+the frozen model **24.99 to 22.24** at batch 1, **19.06 to 18.564** at 100 and **15.20 to 15.16** at 10,000, and the fit ratio
+**41.036 to 41.524** against the shipped model and **80.232 to 81.187** against the frozen one.
+
+**The audit reads 5,407 checks and 34 mismatches, and 33 of them are this one model.** Five in `paper_marks`, twenty in
+`paper_numbers_D`'s D.15 block, eight in `report_checks_R6`; the thirty-fourth is `results/INDEX.md`, four tracked files the
+index does not list, which belongs to the session that added them. Three were closed here, which is the whole of what was asked:
+entry 28's "2.2 times the CNN" is **2.3**, and the two pins that carry it and the Conclusion's inference ratio now read 2.3 and
+**18.6**. The remaining twenty-nine are section 154's own deferred work -- Table 12's cells and brackets, entries 51 and 52 --
+and are left to it rather than raced.
+
+**The number the re-run was watched for is the one that did not move.** It was authorised to settle whether the Conclusion's
+inference claim had gone stale. It had not, and could not have: the sentence's "13 to 21 times" and the 19x that preceded it are
+pinned to `e2e_crisprhal.csv` and `e2e_facer.csv`, a separate end-to-end instrument last written on 20 November and 1 December
+and untouched by this campaign. `cost_repeats_inference.csv` is a second reading of the same quantity, and at batch 100 it now
+gives 18.564 where the e2e files give 19.020, the repeats reading 2.4% below the e2e one -- a disagreement between two
+instruments measuring one thing, which is worth more than either number alone and is why the pin that carries it is kept.
+
+**What did move in the paper is the fitting figure, and it moved by half a unit at a rounding boundary.** The Conclusion reads
+*"the frozen FACER achieved 41 times faster model fitting"*; that ratio is now **41.524**, which rounds to 42. The sentence has
+already been 81, then 80, then 41 -- the first two on this side's reading of a three-fit median, the third when the comparison
+moved to the shipped model -- so a fourth change on a 1.2% shift in the numerator is the authors' to make or decline, and the
+exact value is recorded here rather than rounded into the entry. Table 12's crisprHAL 2 row carries the same shift in two cells,
+**1.3772 [1.3733, 1.3863]** and **1037.3 [1021.6, 1039.2]**, both of which section 154 is already rewriting to mean and interval.
+
+**Three pins in the `[65]` block are now orphaned rather than stale.** They read the fit ratio against the frozen model -- 80.2,
+80.1 and 12.81 -- and their comment says they are pinned "against the live sentence". That stopped being true on 20 December,
+when the sentence moved to 41x against the shipped model, which `report_checks_R6` pins instead. Re-pointing them at 81.19 would
+assert the paper says 81x when it says 41x, so they are left failing and flagged: what they need is a decision about whether a
+ratio the paper no longer quotes should still be pinned at all.
+
+**Section 158 is unaffected.** Its CatBoost figures come from the `2026-12-19 20:03` session, which this re-run did not touch;
+re-read after the landing they are unchanged to four decimals -- median 0.8385, largest 16.0808, second largest 1.1091, 19.18x
+against 1.32x, and LightGBM's 0.7606. The limit that section stated has been discharged.
