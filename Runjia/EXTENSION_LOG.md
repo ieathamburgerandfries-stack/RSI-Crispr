@@ -6495,8 +6495,8 @@ in the browser yourself"). Medians with the observed range:
 
 | case | total | import | load | first call |
 | --- | --- | --- | --- | --- |
-| crisprHAL 2 on the T4 | **10.675** [9.652, 13.604] | 6.268 | 1.855 | 0.689 |
-| crisprHAL 2, same VM, card hidden | **8.601** [7.656, 9.067] | 6.396 | 0.347 | 0.497 |
+| crisprHAL 2 on the T4 | **10.674** [9.652, 13.604] | 6.268 | 1.855 | 0.689 |
+| crisprHAL 2, same VM, card hidden | **8.602** [7.656, 9.067] | 6.396 | 0.347 | 0.497 |
 | FACER-shaped stand-in, same VM | **1.450** [1.391, 2.082] | 1.040 | 0.080 | 0.003 |
 
 **The card makes the cold start worse.** On one machine, with nothing else changed, having the T4 visible costs
@@ -6505,7 +6505,7 @@ the first call, and -0.128 s in the import, which is the same work either way. A
 first guide is scored; it lengthens it by a quarter, and only pays once enough guides follow.
 
 **The published 9.9 s is not wrong, it is one draw.** It lies inside the measured range but below the median, and the
-median is 10.675. Table 12's GPU cell can now read like its neighbours.
+median is 10.674. Table 12's GPU cell can now read like its neighbours.
 
 **The purge did not run here, and the rows say so.** Colab's sandbox refuses `/proc/sys/vm/drop_caches`, so every row is
 labelled `warm cache` and none can be pooled with the laptop's purged column. The comparison that is legitimate is against
@@ -6519,7 +6519,7 @@ is punished hardest by a slow machine. **The laptop number is therefore the cons
 quote it: a cloud vCPU, which is where cold start is actually paid, would make FACER's advantage look twice as large.
 
 **Carried into the paper** (the user: "yes, update the cell"). Table 12's GPU cold-start cell was 9.9 and now reads
-10.675 [9.652, 13.604]. It is the only place either live tab states that figure -- the tabs were searched for the old value
+10.674 [9.652, 13.604]. It is the only place either live tab states that figure -- the tabs were searched for the old value
 and for every form of "cold start" before the edit -- so no prose went stale with it. Appendix G's provenance line for Table 12 was extended in the same
 pass, on the user's say-so, from four files to five: it now ends "model_size.csv, cost_coldstart_purged.csv and
 cost_gpu_coldstart.csv", so the cell and its source are listed together. Two things remain, and are entry 47 of
@@ -6584,3 +6584,71 @@ cause.
 cold-start cell loads the release. A reader takes a storage column to mean the download, which is 10.46 MB. Entry 45 of
 `PAPER_EDITS.md` sets out the two coherent ways to resolve that and recommends moving storage to the release; the cell is
 unchanged pending that decision, and the qualitative claim is unaffected either way.
+
+## 154. Two sessions, one clone: what collided and what it cost (22 December; the user: "mark the caption about the warm GPU cell")
+
+Three corrections and one unresolved disagreement, all from the same cause -- this session and a parallel one editing the
+same files and the same live document.
+
+**The em dash was deliberate, not a stray keystroke.** Section 152 above says the GPU cold-start cell was found reading
+"—675 [9.652, 13.604]" and infers a later keystroke in the live document. **That inference is wrong.** The other
+session's own section 152 states "The cell is now an em dash" and argues the cell should hold no number: a warm-cache
+median does not belong in a column whose other cells are purged. What was seen was that edit applied incompletely -- "10."
+replaced by an em dash, "675 [9.652, 13.604]" left behind. The diff was read correctly; the motive was guessed, and the
+guess was wrong. **A diff shows what changed, never why.**
+
+**The cell has now been edited in opposite directions by the two sessions.** This one set it to the measured median on the
+user's instruction; the other blanked it on its own argument. It currently holds **10.674 [9.652, 13.604]**. Which is
+right is the authors' call, and entry 49 of `PAPER_EDITS.md` states both cases rather than settling it.
+
+**The median is a tie, and three roundings of it disagree.** The 20 T4 totals have central observations 10.663 and 10.686,
+so the median is exactly 10.6745. `f"{m:.3f}"` renders that 10.675, while `round(m, 3)` and pandas' `.round(3)` both give
+10.674. This section and the Doc cell said 10.675 and now say **10.674**, which is what the run's own printed summary
+shows and therefore what a reader re-running it sees; the other session's section already said 10.674, so the two agree
+again. The same tie sits under the card-hidden total, 8.6015, now written **8.602**. The card's cost, 2.073 s, is the
+difference of the two exact medians and is unaffected. Commit `88bfbd1`'s message still says 10.675 and cannot be
+rewritten; this paragraph is the correction.
+
+**The audit could not have caught it**, which is the part worth keeping. `chk` compares `round(got, dp) == round(want, dp)`,
+so a value sitting on a rounding boundary passes against either neighbour: 10.675 and 10.674 both round to the same thing
+under that test. **A tolerance test hides exactly the disagreement it is meant to find when the quantity is a tie.** Where
+a figure is a median of an even sample, pin the two central observations as well, or quote one digit fewer.
+
+**`PAPER_EDITS.md` lost two entries to a stale-copy overwrite.** Entries 46 and 47, written here on 21 December, were gone
+by the next read: the other session rewrote the file from a copy that predated them. They are restored as **48** and
+**49**, under free numbers because that session's section 152 already refers to an entry 46 of its own. Nothing was lost
+permanently -- both were still in this session -- but nothing in the file said they had ever existed. **Append-only
+writing protects your own additions and does nothing about someone else rewriting the whole file.**
+
+**Both sections are numbered 152.** This one and the other session's, written independently about the same measurement;
+its section 153 corrects its own 152. Renumbering someone else's section is not this session's call, and renumbering this
+one would break the entries that cite it, so they stand as a pair, and this section is 154.
+
+## 155. The electron trick and the quantum tables are two different mechanisms, checked against the matrix (22 December; the user asked whether a claim is true)
+
+The claim put to this session: *"'Look at no. of electrons' only decodes the 20-mer. The 316 QCT columns come from
+k-mer lookup tables."* **Both halves are true**, and both were re-checked against `data/interim/qct_columns.csv` rather
+than against the docstrings that assert them.
+
+**The decode.** The 20 `p{i}monomer.No.electronsraw` columns take exactly four values over all 13,880 rows -- 42, 48, 50,
+56, the valence-electron counts of C, T, A and G -- so each position inverts to a base and the output is the 20-mer,
+nothing else. 13,879 of the 13,880 rows decode completely; one has a missing monomer value and is flagged rather than
+guessed. The reason it works is that this column is **injective over the four bases**, and most are not: `basepair.
+No.electronsraw` is 98.0 for all four, `basepair.Hbond.energyraw` takes two values. Of the five units only the two
+monomer descriptors separate all four bases, so the electron column is not a general key, it is the one that happens to
+invert.
+
+**The tables.** The 316 columns are 5 molecular units x their descriptors x their positions:
+basepair 3 x 20 = 60, monomer 2 x 20 = 40, dimer 4 x 19 = 76, trimer 4 x 18 = 72, tetramer 4 x 17 = 68. Each descriptor
+is one lookup keyed by the k-mer at that position -- 4, 16, 64 or 256 keys -- which is 1,364 stored values in
+`qct_lookup_tables.json`. **Regenerating all 316 columns from those tables for the 13,879 decoded guides reproduces the
+published matrix in every cell**: 188 columns bit-for-bit and the other 128 to within 5e-7, which is the tables' own
+6-decimal storage against the matrix's 8. So the two mechanisms are disjoint: the electron columns give the sequence,
+the tables give the descriptors, and the electron columns are themselves 20 of the 316.
+
+**An off-by-one found on the way, and corrected.** `decode_v_columns.py` opened "Work out what the 5,888 `V####` columns
+are" and repeated 5,888 as the column count. The matrix holds **5,887** V columns; 5,888 is the one-hot candidate space
+(80 + 304 + 1152 + 4352), one of which never appears. Every other document already said 5,887 -- `README.md`,
+`CODE_MAP.md`'s prose, `PROGRESS_REPORT.md`, `results/RESULTS.md`, and `report_checks_R1` pins it -- so this was one
+file's docstring against the rest of the project. Fixed there; `CODE_MAP.md`'s generated row still quotes the old first
+line and will correct itself the next time the map is regenerated, which is the other session's file today.
