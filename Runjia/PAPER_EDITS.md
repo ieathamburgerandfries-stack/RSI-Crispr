@@ -40,96 +40,89 @@ comments and is exempt from both rules: a number the paper got wrong can satisfy
 
 ## Everything outstanding, in one list
 
-Consolidated 21 December from every entry below, after a full read of both tabs against the stored files. Each line is the
-defect, why it is wrong, and what it can become. Detail, evidence and file names are in the entry named at the end of each.
-**On this read the paper's arithmetic is sound**: Tables 3, 4, 11, 12 and S14 were checked cell by cell against the files
-Appendix G names and every figure resolves. What is left is framing, omission and provenance -- with one exception, the first
-bullet under *Numbers*.
+*Rebuilt 22 December, after the Table 12 rewrite. The earlier version of this list was written on 21 December and most
+of it has since been resolved; it is replaced rather than appended to. This list is grounded in what is actually still
+wrong in the Doc: the **fourteen marks** it now carries (twelve in the report -- ten ♄ and two 🜸 -- and two in the
+appendix), plus the items that are wrong but unmarked because they are structural rather than prose.*
 
-### Blocking -- a reader is sent somewhere that is not there, or told something the paper disproves
+### Wrong as printed, and not marked -- fix these first
 
-* **Appendix C is gone, and the Methodology still points at it.** The appendix runs A, B, D, E, F, G, H and its tables skip S3
-  and S10, which were C's; the Methodology sends readers for datasets to "Appendix B", which is *Other feature families*.
-  → Restore C and repoint the sentence, or renumber S4-S26 and rehome the dataset citations. (Entry 32)
-* **Four sentences cite a table row that was deleted.** The untuned arm left Table 11 and Table 12, and with it the basis for
-  "80 times faster model fitting", "19 times faster end-to-end inference" and "93% less model storage". For the model that
-  ships, fitting is **41x**, scoring **13x to 21x**, and storage is **larger** than crisprHAL 2's -- 10.23 MB against 9.63, a
-  cell on the same page. → Restate all four for one model. (Entries 30, 40)
-* **The appendix's first line points at a repository that holds none of the cited files.** Every `File:` and `Codes used:`
-  line resolves into a tree that is not in it. → Give the shared repository, and say which repository holds code and which
-  holds results. (Entry 19)
-* **LIMITATIONS does not say that no untouched data remains.** The confirmation genes have been scored for tuning, for the
-  three-library comparison and for BoostMEC, so no partition of this cohort is still unseen. → A fourth paragraph. It is the
-  limitation a referee raises first, and the paper is stronger for naming it. (Entry 41)
+* **Appendix D.2 states the wrong statistic for a whole column.** "Inference time is the median of 60 timed repeats at
+  the same batch of 100." Table 12 prints the **mean** with a 95% interval as of 22 December. This is the only place in
+  either tab that states the convention at all, so it is the single highest-value sentence in the paper to correct.
+  -> "the mean of 60 timed repeats, with a 95% confidence interval". (Entry 54c)
+* **Table 12's caption says nothing about how anything was measured.** It reads only "Comparisons of computational
+  efficiency of sgRNA activity predictors." -> it needs: mean with a 95% confidence interval; the page cache dropped
+  before every cold-start repetition; n = 60 inference, 5 training (3 for the GPU fit), 20 cold start; and that
+  BoostMEC's row was timed in its own session of 24 November while every other model was timed on 19 and 22 December.
+  (Entries 29, 53)
+* **The GPU row's two measured cells cite no source.** 1.0650 ms and 328.6 s come from `cost_gpu.csv`, which is named
+  nowhere in either tab. -> add it to D.2's `File:` line. (Entry 54d)
 
-### Numbers and provenance
+### Framing -- claims the evidence does not carry (all marked)
 
-* **Table 5's GC row takes its window from one sweep and its gain from another.** 200 nt is the best arm of the single-seed
-  sweep (+0.1063); +0.1062 and its interval are the 250 nt arm's ten-fold repeat. → Pick the arm: 200 nt at +0.1063 with its
-  own spread, or 250 nt at +0.1062 with the interval already printed. (Entry 44)
-* **Table 3 and Table 4 give the same arm two increments.** +0.1612 is measured against the baseline under the same column
-  selection, +0.1608 against the baseline with no selection -- two columns of one file, both correct, neither labelled.
-  → One clause naming the baseline each table uses. (Entry 33)
-* **Table 9's first row is a different fit from the other three,** with a different column budget and 931 more human guides;
-  read down the column it turns a rescue-from-negative into a rescue-from-zero. → Say which budget the row was fitted at, or
-  refit it from the file the other rows use. (Entry 27)
-* **Appendix G names two files for Table 11, whose rows come from three.** → Add `lgb_vs_xgb.csv`. (Entry 26)
-* **crisprHAL 2's reproduction is quoted a digit short.** "rho 0.694 against their published 0.695" reads as a gap of 0.001;
-  the figure is **0.6945** and the reproduction is exact. → Quote four places. (unmarked, long-standing)
-* **Appendix D.5 had an unclosed interval.** → **Fixed 21 December**, the only purely numerical defect this read found.
+* **"a significantly faster fitting and inference"** (note under Table 12). No test is reported anywhere for
+  "significantly". -> drop the word, or support it. (Entry 54a)
+* **"The transfer experiments demonstrated a relatively high retention of predictive performance"** and **"A high
+  percentage of predictive performance was retained across bacterial systems"**. Table 7 no longer has a
+  "performance retained (%)" column, so neither sentence has anything in the table to point at. The companion figure,
+  "retaining 85.0% [84.7, 85.2]", is at least recomputable from the columns that remain (0.6664 / 0.7843 = 84.97%), and
+  that sentence is **unmarked**. -> name the two correlations, or restore a retained column. (Entries 42, 54g)
+* **"The three tuned gradient-boosting implementations achieved comparable predictive performances"** (Table 11
+  paragraph) and **"The comparable performance of alternative gradient boosting implementations suggests that the
+  effectiveness of FACER's feature representation is not restricted to XGBoost"** (Discussion) and **"Under the same
+  protocol, tuning two other GBDT models yields similar accuracy to XGBoost"** (D.5). True on Table 11's folds; the
+  generalisation past that cohort is what fails -- CatBoost is 0.0026 [0.0010, 0.0043] behind on eSpCas9 and 0.0104
+  [0.0085, 0.0122] behind on TevSaCas9. -> name the two libraries separately, or restrict to Table 11's folds.
+  (Entry 48)
+* **"tuning improved Spearman's rho from 0.7073 to 0.7215"**. Kept deliberately -- a before-and-after of tuning needs
+  its untuned figure -- but the mark stands because the sentence does not say which arm 0.7073 is. (Entry 30)
+* **"The tuned configuration of FACER allowed for even greater predictive performance at the expense of additional
+  computational costs"** and **"Despite extended genomic input, the tuned FACER achieved 42 times faster model
+  fitting..."**. Both now name the right model and carry the right figures; the marks remain because they are the
+  authors' sentences to approve, not because a number is wrong. (Entries 30, 54b)
 
-### Framing -- claims the evidence does not carry
+### Structure -- wrong, unmarked, and not fixable from this side without a collision
 
-* **Table 11's caption does not say three of its five rows were tuned on its own folds.** BoostMEC and crisprHAL 2 were not.
-  The premium is in the next sentence (0.7236 against 0.7215) but never joined to the table. → One caption clause. (Entry 38)
-* **Table 7's "performance retained (%)" is a quotient of two Spearman rho,** which is not on a ratio scale, and its interval
-  is tighter than either component's. → Keep the two rho and the paired difference; drop the quotient. (Entry 42)
-* **The Discussion claims Family A transfers "relatively better" than the guide-derived baseline,** comparing three rows with
-  no interval against one that has one. → Make the comparison unresolved, or keep only the conclusion. (Entry 11)
-* **Table 12 prices three different things across the BoostMEC row** -- a released artifact's size, a refit's training time,
-  and an end-to-end inference -- and the training cell is the smaller of two figures in its own file. → A caption clause
-  saying which model each column describes and that training is fit-only. (Entry 28)
-* **Table 12's cold-start column has no instrument sentence,** and featurisation is outside it, so its seconds and the
-  inference column's milliseconds must not be added. → One clause. (Entry 29)
-* **Table 12 states single runs as measurements** at a batch neither model ships with. → Give the repeat count and spread
-  where they exist, and say the rest are single runs. (Entry 39)
+* **Supplementary tables run S2-S10 and S12-S24: S1 and S11 do not exist**, and the descriptor table in A.3 has no
+  caption at all, almost certainly the orphaned S1. -> caption that table S1 and close the S11 gap. Not done here: the
+  S-tables were renumbered once this week and another session is editing the same tabs. (Entry 54e)
+* **Sections A.1 and E.1 do not exist**, while Appendix G cites "(D.1, E.1)" and the main text sends readers to
+  Appendix E for "the rest" of the families. -> restore them or repoint the references. (Entry 54e)
+* **Nine headings run straight into the text that follows** -- F.4, F.5.1, F.5.2, F.5.3, F.6.1, F.6.2, F.6.3, G and H:
+  "H: FiguresFig. 1: Illustration of workflow...". Formatting only. (Entry 54f)
 
 ### Omission -- measured, and not shown
 
-* **Table 3 leaves out the four largest family gains after A** (E +0.0651, G +0.0455, I +0.1174, K +0.1363) without stating a
-  criterion. → Say the families shown are those whose gain is not explained by another family or a technical confound, so the
-  selection reads as a result. (Entry 34)
-* **Family K's +0.1363 and family I's +0.1174 appear in S14 unqualified.** K is mostly read density, not torsion; I collapses
-  on top of A. Both caveats exist, neither sits with its number. → Footnote both rows. (Entry 35)
-* **Table S15 has no Baseline + A row,** so none of its joint arms can be read as an increment over A, and its baseline is not
-  S14's. → Run the arm and add the row, or re-caption to claim only increments over the baseline. (Entry 36)
-* **The strictest human protocol is in neither tab.** Three are reported (+0.0475, +0.0226, +0.0441); locus-grouped folds give
-  **+0.0182** and are the only human protocol where a fold goes negative. → Add it to Table 8, or say why it is excluded.
-  (Entry 37)
-* **Table S13 lists six families where S14 lists eleven,** and a reader cannot tell "not run" from "left out". → One clause.
-  (unmarked)
+* **The within-VM GPU result is in no part of the paper.** On one VM, 20 repeats each, crisprHAL 2 starts in 8.602 s
+  [7.656, 9.067] with the card hidden and 10.674 s [9.652, 13.604] on the T4 -- the card *costs* 2.07 s of startup. It
+  answers the obvious objection that a GPU would close the startup gap. -> one sentence in the cost appendix.
+  (Entries 46, 49)
+* **The strictest human protocol** (locus-grouped, +0.0182, 14 of 15 folds positive) is in no table. (Entry 37)
+* **Table 3 omits the four largest family gains after A** (E +0.0651, G +0.0455, I +0.1174, K +0.1363) and does not say
+  it is a selection; the two largest are now named in the two 🜸 sentences after it, which are written from this side
+  and need rewriting in the authors' voice. (Entries 34, 35)
+* **LIMITATIONS does not say that no untouched data remains.** The caveat exists, but in Results. (Entry 41)
 
 ### Housekeeping
 
-* **Table 10 calls a different build FACER** -- the published matrix plus Family A, where FACER is defined as the curated
-  6,169 plus 348. → Rename the row. (Entry 43)
-* **Appendix B.1 and B.4 carry the same NC_000913.2 paragraph twice.** → Delete one. (Entry 43)
-* **A point estimate quoted past its interval:** "Delta = 0.00003 [-0.0029, +0.0030]". → Four decimals. (Entry 43)
-* **The report cites no figure.** Appendix H lists one; the project builds eleven. → Cite them, or cut the list. (Entry 43)
-* **Appendix G ends on "the Jacky folders",** which no outside reader can resolve. → Name the path in the repository.
-* **`a_flank_fast.pyw`** is a one-character slip for `.py`, the only one of 26 named code files that does not resolve.
-* **Three captions sit below their tables** (S1, S11, S12) where twenty-three sit above.
-* **Appendix F.2 and F.5.3 name no file**, and their numbers are in none in the fork.
+* **The ♄ on Table 12's BoostMEC row label** and **the ♄ on the repository line of the appendix** are both still there.
+  (Entries 19, 28)
+* **The ♄ on Table 9's -0.010 [-0.026, +0.007] cell.** (Entry 27)
+* **Figures are not inserted**, deferred by the user until the text is final.
+* **The training interval rests on n = 5** and no estimator repairs that; two more crisprHAL 2 fits are about 35
+  minutes. (Entry 53)
 
-### Stale in this file, as of 21 December
+### Not defects -- recorded so they are not raised again
 
-* **Entry 31 is closed.** Appendix H now holds one line; the five-plus-six figure list is gone and the Doc carries **no 🜸**
-  at all -- every passage written from this side has been rewritten by the authors.
-* **Table 12's pre-filter cells are no longer em-dashes.** Inference and storage are filled, 0.0928 and 10.59, and both check
-  out against `model_size.csv`.
-* **The marker count is ten ♄, not six** -- eight in the report tab, two in the appendix.
+* The report's `coefficient ()` and the appendix's `9224+24=152` and similar are **rendered equation objects** (14 in
+  the report, 72 in the appendix), not dropped glyphs.
+* The `0.7074` in Tables 3 and 4 is the ablation rho for baseline + Family A, which equals the unsearched model's score
+  because Methodology fixes that configuration for every ablation. Not a stale reference.
+* `model_size.csv`'s 10.23 MB is a fit on 26,853 guides and is correct for what it is; Table 12's 10.45 MB is the
+  released artifact on 33,567. Both are right, and both are pinned. (Entry 45)
 
-## What is still marked in the Doc: six ♄
+## What is still marked in the Doc (the entries below were written when there were six ♄; there are now fourteen marks, listed above)
 
 ### Entry 11 -- Discussion: a cross-kingdom comparison the data cannot resolve
 
@@ -966,8 +959,9 @@ ever moved back to medians, that block is what goes, not the ones above it.
 ### 54. Read of 22 December: both tabs after the Table 12 rewrite
 
 Checked mechanically first: **no superseded number survives in either tab** -- no 4.231, 0.689, 1.3772, 1037.3, 10.23,
-"6% larger", "41 times", "13 to 21", or a bare 9.9. Report 4,691 words and 12 tables (1-12, contiguous), appendix 3,902
-words and 23 tables, 8 marks and 2 pending rewrites in the report, 2 marks in the appendix. Two things that looked like
+"6% larger", "41 times", "13 to 21", or a bare 9.9. Report 5,092 words and 12 tables (1-12, contiguous), appendix 4,791
+words and 23 tables, 8 marks and 2 pending rewrites in the report, 2 marks in the appendix. The counts are every
+whitespace-separated token of the tab, table cells included; prose alone is 4,537 and 3,736 (EXTENSION_LOG.md section 162). Two things that looked like
 missing symbols are not: the report's `coefficient ()` and the appendix's `9224+24=152` and similar hold **rendered
 equation objects** (14 in the report, 72 in the appendix), so the glyphs are present in the document and only absent
 from a text extraction. Not defects; recorded so the next reader does not re-raise them.
