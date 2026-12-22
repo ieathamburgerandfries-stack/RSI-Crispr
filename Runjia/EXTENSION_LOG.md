@@ -6714,4 +6714,4 @@ because the observed range grows with the count -- resampling FACER tuned at bat
 `hal_fit` defaults to 5. The inference re-run costs under two minutes; the fits about 87.
 
 **Deferred to that re-run:** Table 12's inference and training brackets move from interpolated percentiles to mean with a
-95% interval, the convention the user chose. Entries 47 and 48.
+95% interval, the convention the user chose. Entries 51 and 52.

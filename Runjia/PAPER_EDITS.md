@@ -775,7 +775,89 @@ its 10.23 MB pin against `model_size.csv`, which is still right for the fold-fit
 nearly threefold. The caption should say that storage and cold start describe the release while training time prices one
 fold.
 
-### 47. crisprHAL 2 was measured fewer times than every other model, by design (22 December)
+### Entry 48 -- the Discussion generalises the library result past the cohort it was measured on (one ♄, 21 December)
+
+*Written on 21 December as entry 46 and lost when this file was overwritten from a stale copy on 22 December; restored
+here under a free number, because the other session's section 152 already refers to an entry 46 of its own.*
+
+<!-- quoted:begin -->
+> The comparable performance of alternative gradient boosting implementations suggests that the effectiveness of FACER's
+> feature representation is not restricted to XGBoost.
+<!-- quoted:end -->
+
+**On the folds of Table 11 the sentence is right** -- 0.7236, 0.7237 and 0.7243 for the three tuned arms, intervals
+overlapping -- and nothing here touches that table. The objection is to the generalisation.
+
+* **For LightGBM it holds everywhere it was measured**: +0.0006 on our own folds, -0.0017 on the full eSpCas9 split,
+  -0.0007 on the TevSaCas9 screen.
+* **For CatBoost it holds on this cohort and fails off it**: 0.0026 [0.0010, 0.0043] behind on eSpCas9 and 0.0104
+  [0.0085, 0.0122] behind on TevSaCas9 with family A -- the two screens no search was scored against -- while the one
+  protocol where it leads, at +0.0015, is the fold set its own search was scored on.
+* **The conclusion drawn from it does not need it**: family A is worth +0.0700 on a screen in a different nuclease, an
+  order above every library gap here.
+
+**Suggested:** name the two libraries separately, or restrict the sentence to Table 11's folds.
+
+**Why it is marked rather than fixed:** it is a sentence, not a cell.
+
+### Entry 49 -- Table 12's GPU cold start: measured, and now contested (22 December)
+
+*Written on 21 December as entry 47 and lost in the same overwrite.*
+
+The cell held 9.9, one repetition from a Colab session of 8 November whose script no longer exists. It has been measured
+on the same protocol as the rest of the column (`results/cost_gpu_coldstart.csv`, 20 repetitions): **10.674**
+[9.652, 13.604]. **Done since:** the cell was set to that on the user's instruction, and Appendix G's provenance line for
+Table 12 now names `cost_gpu_coldstart.csv` beside `cost_coldstart_purged.csv`.
+
+**Two things are still open.**
+
+* **Whether the cell should hold a number at all.** The other session's section 152 argues it should be an em dash:
+  Colab refuses the page-cache drop, so this one cell is a warm-cache median in a column whose other four cells are
+  purged, and a GPU is a configuration nobody adopts to pay a cold start. The counter-argument is that the row exists and
+  a reader will otherwise assume the GPU figure is unknown rather than measured. **This is the authors' call and the two
+  sessions have edited the cell in opposite directions; it currently holds the number.**
+* **The counterexample is in no part of the paper.** Hiding the card on the same VM gives 8.602 [7.656, 9.067], so the T4
+  *costs* 2.073 s of startup rather than saving any. If a GPU is offered anywhere as the remedy for crisprHAL 2's cost,
+  this is the measured answer for the startup half of it.
+
+**Marked:** the note under Table 12 carries two ♄ since 22 December, one per defective sentence -- the first for the
+conditions sentence, which says nothing about the cold-start column or about this cell being warm while the others are
+purged, and the second before the frozen-baseline sentence, which previously shared the paragraph-leading mark.
+
+**Settled, 22 December** (the user: "i think it is a good enough argument that people don't do coldstart on gpu"). The
+cell is an **em dash**. The measured median stays in `results/cost_gpu_coldstart.csv` and in the extension log, and the
+within-VM comparison -- the card costing 2.073 s rather than saving any -- is the part worth placing, in the cost
+appendix rather than in this column. **One consequence to tidy with that move:** Appendix G's provenance line for
+Table 12 now names `cost_gpu_coldstart.csv`, added before the cell was blanked, and no cell of Table 12 comes from that
+file any more. It should follow the number to wherever the within-VM result is written up.
+
+**Provenance settled, 22 December** (the user: "move the provenance line to the cost appendix"). `cost_gpu_coldstart.csv`
+is off Appendix G's Table 12 line and on **D.2's `File:` line**, beside `gene_grouped_vs_crisprhal.csv`,
+`crisprhal_rerun.csv` and `vs_crisprhal_wt.csv` -- the section that already says the GPU measurements were taken on
+Tesla T4s through Colab. Nothing in entry 49 is outstanding now except the within-VM counterexample, which is a sentence
+for the authors: the card costs 2.073 s of startup rather than saving any.
+
+### Entry 50 -- intervals in the appendix E and F tables (22 December, the user: "add in CI's to the tables of appendices E and F")
+
+**Done: E.2.** All eleven Δρ cells now carry a 95% interval and the column header reads `Δρ [95% CI]`. The values come
+from `results/ablation_paper_folds_summary.csv` and were checked twice: against the stored `gain_same_selection_lo/hi`,
+and by recomputing the paired t over each family's own 15 fold differences from `results/ablation_paper_folds.csv`
+(ten families agree to under 5e-5; `a_flank`'s arm is not in the fold file, so its interval rests on the summary, which
+is also what PROGRESS_REPORT.md quotes). Each interval was matched to its row by the Δρ value, not by position.
+
+**For the authors:** the section does not yet say *what kind* of interval these are. The report's wording is "the
+interval is the paired t over that family's own 15 folds" -- one sentence in E.2, written by a human, would make the
+column mean something. Not added from this side.
+
+**Not done, and not a formatting job.** E.1, E.3, E.4, E.5 and every table in F quote point estimates whose spread was
+never stored. `ablation_main.csv` (E.1) and `curated_joint.csv` (E.3) keep only a mean and a fold sd, with no per-fold
+file, so no paired interval on Δρ can be formed from what exists; E.4 and E.5 have no fold-level file at all; and F's
+numbers are the human-boundary results, whose files live in the teammate's folder, with only five folds at one seed on
+our side -- below the three-seed standard. Adding intervals there means re-running those experiments with the fold
+values retained, which is a few minutes of compute for E.1 but also a risk worth stating: those runs write the files
+that the report quotes and `report_checks_R1` pins, so a re-run can move numbers that are already in print.
+
+### 51. crisprHAL 2 was measured fewer times than every other model, by design (22 December)
 
 **What is wrong.** `cost_repeats.hal()` hardcoded its own repeat counts, `{1: 200, 100: 40, 10_000: 8}` -- exactly two
 thirds of the `REPS = {1: 300, 100: 60, 10_000: 15}` every other model uses. The sessions show this was not a stale run:
@@ -792,14 +874,14 @@ costs under two minutes of compute (1.6 s, 2.8 s and 85 s of extra repeats); the
 parts replace that model's rows rather than appending, so the counts come out clean. **Awaiting the re-run** -- until it
 lands, Table 12's inference and training cells are still the 19 November / 19 December numbers.
 
-### 48. Table 12's inference and training brackets are interpolated percentiles (22 December)
+### 52. Table 12's inference and training brackets are interpolated percentiles (22 December)
 
 **What is wrong.** They print values that never occurred: FACER tuned's inference cell reads [0.0917, 0.0983] where the
 observed range over 60 repeats is [0.0915, 0.0994]. For crisprHAL 2's training at n = 3, a 2.5th percentile is close to
 meaningless.
 
 **What it will be changed to.** Mean with a 95% confidence interval, which at n = 60 is well founded and which the
-cold-start column can be converted to as well so the table carries one convention. **Deferred until entry 47's re-run
+cold-start column can be converted to as well so the table carries one convention. **Deferred until entry 51's re-run
 lands**, because the underlying repeats change. A separate thing surfaced while counting: CatBoost at batch 1 has a single
 measurement of 16.0808 ms against a median of 0.8385, twenty times the median and almost certainly a scheduling stall. It
 does not touch Table 12, which prices batch 100, but it will dominate any mean at batch 1 and it affects the batch-1
