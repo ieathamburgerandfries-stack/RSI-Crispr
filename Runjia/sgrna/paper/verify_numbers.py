@@ -1293,6 +1293,20 @@ def main():
     chk("interp: crisprHAL 2 refits on half the rows, test rho, highest", float(ft["crisprHAL 2"][["halfA1", "halfB1", "halfA2", "halfB2"]].max()), 0.671, 3)
     chk("interp: FACER refits on half the rows, test rho, lowest", float(ft["FACER (shipped)"][["halfA1", "halfB1", "halfA2", "halfB2"]].min()), 0.698, 3); chk("interp: FACER refits on half the rows, test rho, highest", float(ft["FACER (shipped)"][["halfA1", "halfB1", "halfA2", "halfB2"]].max()), 0.705, 3)
 
+    print("EXTENSION_LOG.md: the section numbers are unique, ascending and without gaps")
+    # Two sessions appending to one ledger pick the same next number, and nothing noticed until four pairs had
+    # collided (143, 152, 154, 155) and every "section N" reference to them was ambiguous. The convention the file
+    # already used for the 145 collision of 19 December is a letter suffix at the position the section occupies --
+    # 144a sits between 144 and 145 -- so a second section keeps its place instead of being renumbered to the end,
+    # which would have moved every reference in the other documents and in past commit messages. These three checks
+    # are what the audit was missing: it verified the numbers inside sections and never the numbering of the sections.
+    _secs = re.findall(r"^## (\d+)([a-z]*)\.", (_sg.parent / "EXTENSION_LOG.md").read_text(), re.M)
+    _keys = [(int(_n), _x) for _n, _x in _secs]
+    chk("EXTENSION_LOG.md: section numbers used more than once", float(len(_keys) - len(set(_keys))), 0, 0)
+    chk("EXTENSION_LOG.md: sections out of ascending order", float(sum(1 for _a, _b in zip(_keys, _keys[1:]) if not _a < _b)), 0, 0)
+    _ints = {_n for _n, _ in _keys}
+    chk("EXTENSION_LOG.md: missing section numbers in the range", float(sum(1 for _i in range(min(_ints), max(_ints) + 1) if _i not in _ints)), 0, 0)
+
     print("results/: every tracked file is in the generated index, and no two are the same file")
     import hashlib, subprocess
     _tracked = [f for f in subprocess.check_output(["git", "ls-files", "results"], text=True, cwd=_sg.parent).split("\n")

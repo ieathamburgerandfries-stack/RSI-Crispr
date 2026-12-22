@@ -5937,7 +5937,7 @@ Reproduce: 56 of 56, the first full pass that needed no quiet tree. Audit: 5,311
 carrying only this change; the eleven above section 141's 5,300 are from three commits of the parallel session, and this change
 adds none.
 
-## 143. Table 4 recomputed from the file it comes from (19 December)
+## 143a. Table 4 recomputed from the file it comes from (19 December)
 
 **Instruction: recompute Table 4's gain and retained columns from the file.** Section 142 established that the \u03c1 column is the
 reach run's own and reproduces, while the other two subtract Table 3's baseline (0.5461) rather than the reach run's (0.54663).
@@ -6532,12 +6532,11 @@ counterexample -- the card costing 2.073 s rather than saving any -- is in no pa
 its file is 6.04 MB (the run's own line, not a column of the csv) against the released model's 10.455 MB. A full-size artifact would add roughly 0.06 s of load, which
 moves 1.450 to about 1.51 and 5.93x to about 5.7x. Nothing here turns on it.
 
-## 152. The GPU cold start comes back warm, and says the card makes startup worse (21 December)
+## 152a. The GPU cold start comes back warm, and says the card makes startup worse (21 December)
 
-`colab/cost_gpu.py` gained a cold-start phase mirroring `cost.py --purge`: the same three phases, 20 repetitions, the page
-cache dropped before every child where /proc allows it, and crisprHAL 2 measured twice on one VM -- once with the card
-visible, once with `CUDA_VISIBLE_DEVICES` emptied -- so that the device is not confounded with the machine. The child
-asserts TensorFlow can see a GPU in one case and cannot in the other.
+The cold-start phase designed in section 152 above -- three phases, 20 repetitions, the page cache dropped where /proc
+allows it, crisprHAL 2 measured twice on one VM so that the device is not confounded with the machine -- was run on a T4.
+Its design is not restated here.
 
 **Colab refused the purge.** All 240 rows of `cost_gpu_coldstart.csv` are labelled `warm cache`; the container does not
 permit dropping the page cache. So there is no cold GPU figure, and none is obtainable there. These are warm-process
@@ -6570,9 +6569,9 @@ model that was never released, and its `sha256` and `commit` fields for that row
 identified. Regenerating those rows from the released artifact moves Table 12's storage cell to 10.46 MB and the
 discussion's "6% larger" to 8.5%. Entry 45.
 
-## 153. The size file was not stale after all: a correction to section 152 (22 December)
+## 153. The size file was not stale after all: a correction to section 152a (22 December)
 
-Section 152 and commit `9d56b17` say `model_size.csv` "measured a model that was never released". **That is wrong**, and
+Section 152a and commit `9d56b17` say `model_size.csv` "measured a model that was never released". **That is wrong**, and
 the check that would have caught it was reading `model_size.py`'s own docstring before trusting a byte comparison.
 
 It refits FACER "on the training part of the first fold of a five-fold split with seed 41", and records `n_train = 26853`
@@ -6592,9 +6591,9 @@ unchanged pending that decision, and the qualitative claim is unaffected either 
 Three corrections and one unresolved disagreement, all from the same cause -- this session and a parallel one editing the
 same files and the same live document.
 
-**The em dash was deliberate, not a stray keystroke.** Section 152 above says the GPU cold-start cell was found reading
+**The em dash was deliberate, not a stray keystroke.** Section 152a above says the GPU cold-start cell was found reading
 "—675 [9.652, 13.604]" and infers a later keystroke in the live document. **That inference is wrong.** The other
-session's own section 152 states "The cell is now an em dash" and argues the cell should hold no number: a warm-cache
+session's own section 152a states "The cell is now an em dash" and argues the cell should hold no number: a warm-cache
 median does not belong in a column whose other cells are purged. What was seen was that edit applied incompletely -- "10."
 replaced by an em dash, "675 [9.652, 13.604]" left behind. The diff was read correctly; the motive was guessed, and the
 guess was wrong. **A diff shows what changed, never why.**
@@ -6618,7 +6617,7 @@ a figure is a median of an even sample, pin the two central observations as well
 
 **`PAPER_EDITS.md` lost two entries to a stale-copy overwrite.** Entries 46 and 47, written here on 21 December, were gone
 by the next read: the other session rewrote the file from a copy that predated them. They are restored as **48** and
-**49**, under free numbers because that session's section 152 already refers to an entry 46 of its own. Nothing was lost
+**49**, under free numbers because that session's section 152a already refers to an entry 46 of its own. Nothing was lost
 permanently -- both were still in this session -- but nothing in the file said they had ever existed. **Append-only
 writing protects your own additions and does nothing about someone else rewriting the whole file.**
 
@@ -6699,7 +6698,7 @@ never seen, and nothing here says whether that one carries the same defect; it w
 this touch their result: how much four of 6,232 columns moved their model cannot be read off the released file, and no
 ablation of ours has isolated them.
 
-## 154. The storage cell becomes the download, and crisprHAL 2 stops being measured less (22 December)
+## 156a. The storage cell becomes the download, and crisprHAL 2 stops being measured less (22 December)
 
 **Storage.** Table 12's FACER cell is now **10.45 MB**, the released `models/facer.ubj`, and the discussion's "6% larger"
 is "8.5%". The cell and the cold-start column now describe one object; before, storage was the fold-fitted model and cold
@@ -6786,7 +6785,7 @@ the values are a record of what was there when the check failed, not a claim abo
 
 ## 159. The parity re-run lands, and I read one claim as safe that was not (22 December; the user: "update entry 28 and both pins when it lands")
 
-The re-run section 154 deferred finished at **16:39**: `hal` at 15:07 and `hal_fit` at 15:10, each one session, each writing
+The re-run section 156a deferred finished at **16:39**: `hal` at 15:07 and `hal_fit` at 15:10, each one session, each writing
 over crisprHAL 2's old rows rather than appending -- every crisprHAL 2 row in `cost_repeats_inference.csv` now carries the single
 stamp `2026-12-22 15:07`, which is what makes the medians below a measurement and not a mixture. Repeats went **200/40/8 to
 300/60/15** at batches of 1, 100 and 10,000, and the fits **3 to 5**. No other model moved: BoostMEC's batch-100 median is
@@ -6811,7 +6810,7 @@ the frozen model **24.99 to 22.24** at batch 1, **19.06 to 18.564** at 100 and *
 `paper_numbers_D`'s D.15 block, eight in `report_checks_R6`; the thirty-fourth is `results/INDEX.md`, four tracked files the
 index does not list, which belongs to the session that added them. Three were closed here, which is the whole of what was asked:
 entry 28's "2.2 times the CNN" is **2.3**, and the two pins that carry it and the Conclusion's inference ratio now read 2.3 and
-**18.6**. The remaining twenty-nine are section 154's own deferred work -- Table 12's cells and brackets, entries 51 and 52 --
+**18.6**. The remaining twenty-nine are section 156a's own deferred work -- Table 12's cells and brackets, entries 51 and 52 --
 and are left to it rather than raced.
 
 **The number the re-run was watched for moved after all, and the reasoning here was wrong** (corrected in section 161, the
@@ -6828,7 +6827,7 @@ instruments measuring one thing, which is worth more than either number alone an
 already been 81, then 80, then 41 -- the first two on this side's reading of a three-fit median, the third when the comparison
 moved to the shipped model -- so a fourth change on a 1.2% shift in the numerator is the authors' to make or decline, and the
 exact value is recorded here rather than rounded into the entry. Table 12's crisprHAL 2 row carries the same shift in two cells,
-**1.3772 [1.3733, 1.3863]** and **1037.3 [1021.6, 1039.2]**, both of which section 154 is already rewriting to mean and interval.
+**1.3772 [1.3733, 1.3863]** and **1037.3 [1021.6, 1039.2]**, both of which section 156a is already rewriting to mean and interval.
 
 **Three pins in the `[65]` block are now orphaned rather than stale.** They read the fit ratio against the frozen model -- 80.2,
 80.1 and 12.81 -- and their comment says they are pinned "against the live sentence". That stopped being true on 20 December,
@@ -6840,7 +6839,7 @@ ratio the paper no longer quotes should still be pinned at all.
 re-read after the landing they are unchanged to four decimals -- median 0.8385, largest 16.0808, second largest 1.1091, 19.18x
 against 1.32x, and LightGBM's 0.7606. The limit that section stated has been discharged.
 
-## 155. Equal repeats, and Table 12 moves to mean with a 95% interval (22 December)
+## 159a. Equal repeats, and Table 12 moves to mean with a 95% interval (22 December)
 
 **The re-run.** `cost_repeats.hal()` now uses the shared `REPS` and `hal_fit` defaults to 5, so every model in
 `cost_repeats_inference.csv` has 300, 60 and 15 repeats at batches of 1, 100 and 10,000, and crisprHAL 2 has five fits
@@ -6899,7 +6898,7 @@ on 19 December, and crisprHAL 2's half is now 22 December. The assertion that th
 would have passed in silence, so the comment claiming they are chained was corrected -- the two are two days and nineteen hours
 apart, which is a weaker guarantee than the one the comment stated.
 
-**The four unlisted result files were mine, not another session's.** `cost_gpu_coldstart.csv` (section 152) and the three
+**The four unlisted result files were mine, not another session's.** `cost_gpu_coldstart.csv` (section 152a) and the three
 `library_*` files of the library-choice tests were tracked but absent from `results/INDEX.md`, and I had put them down to the
 parallel session without checking; `git log` names my own commits. Regenerating the index with `code_map` listed them and also
 refreshed the generated row for `decode_v_columns`, which still described **5,888** `V####` columns after that count was
@@ -6917,7 +6916,7 @@ cells in a separate block instead. Cooperative, and still the reason to commit a
 
 **Both of us changed the same figure to different values, and both are right.** The fit ratio is **41.524** on medians
 (1,049.593 s against 25.277) and **42.087** on means (1,063.5 against 25.27). Section 160 put 41.5 through
-`PROGRESS_REPORT.md`, `RESULTS.md` and the D.15 and R6 pins, which report medians; section 155 put 42 in the paper, whose table
+`PROGRESS_REPORT.md`, `RESULTS.md` and the D.15 and R6 pins, which report medians; section 159a put 42 in the paper, whose table
 now reports means. The inference span behaves the same way: 12.56 to 19.26 on medians, 12.55 to 18.99 on means, and both print
 as *13 to 19*. So the integer in the Conclusion is a function of which statistic the table reports, not of the measurement, and
 the two documents disagree on purpose. What is **not** right is a document that reports medians quoting a mean-derived integer,
@@ -6934,10 +6933,28 @@ the one I did not do for that sentence.
 and I had put the 23 back down to regenerating the results index. They are the other session's Table 12 block, already in the
 working tree when the audit ran. The clean run -- 5,424 checks, 0 mismatches -- is jointly owned.
 
-**Four section numbers in this file are now used twice.** `143`, `152`, `154` and `155` each head two sections -- 166 headings,
-162 distinct -- and the file is no longer in order: 155, 156, 154, 157, 158, 159, 155, 160, 161. Section 153 is titled "a
-correction to section 152", which now resolves to either of two sections, and references elsewhere to "section 143", "section
-154" and "section 155" are ambiguous in the same way. The audit does not catch this: it checks the numbers inside sections, not
-the numbering of the sections themselves, which is a gap worth closing with one more check. Renumbering touches the other
-session's headings and every cross-reference in five documents, so it is left for a decision rather than done here. I found
-three of the four and had to be corrected by counting, which is the argument for the check.
+**Four section numbers in this file were used twice, and are not any more** (the user: "renumber them and add the check. if
+things repeat just keep 1 copy"). `143`, `152`, `154` and `155` each headed two sections -- 167 headings, 163 distinct -- and
+the file had stopped ascending: 155, 156, 154, 157, 158, 159, 155, 160, 161. I found three of the four by eye and had to be
+corrected by counting, which is the whole argument for a check.
+
+**The fix the file had already chosen.** Section 148's housekeeping note records the same collision on 19 December -- "two
+sections were numbered 145; the harness fix of 19 December is now 144a, which is where it belongs" -- so the convention is a
+letter suffix at the position the section occupies, not a renumber. Each second copy took one: `143a` (Table 4, after 143),
+`152a` (the GPU run, after 152), `156a` (the storage cell, which sits after 156) and `159a` (equal repeats, after 159). Fourteen
+"section N" references were repointed after reading each one to see which of the pair it meant -- ten here, three in
+`PAPER_EDITS.md`, and `paper_marks`'s `[66]` comment -- and six were left bare because they correctly mean the first copy of
+their pair. The alternative, renumbering 143-161 sequentially,
+would have rewritten 83 references across 18 files **and** left every past commit message citing a section wrong, which is the
+one thing that cannot be corrected afterwards.
+
+**One repeat, one copy.** Section 152a opened by restating section 152's design -- three phases, 20 repetitions, the purge, the
+card hidden and visible, the TensorFlow assertion -- point for point. That paragraph now points at section 152 instead and the
+section begins with its result. Nothing else in the four pairs is duplicated: the two 143s are `--reproduce` and Table 4, the
+two 154s a collision post-mortem and the storage cell, the two 155s the electron trick and the repeat count. Only the numbers
+ever repeated.
+
+**And the audit now checks it.** Three checks on `EXTENSION_LOG.md` itself: section numbers used more than once, sections out of
+ascending order, and missing numbers in the range -- `(number, suffix)` ordered so that 144 < 144a < 145. Both failure
+directions were shown rather than assumed: renaming `156a` back to `155` fails the first two, and renumbering `158` to `1580`
+fails the ordering and reports 1,419 missing numbers. 167 headings, 167 distinct, ascending, integers 0 to 161 with no gaps.

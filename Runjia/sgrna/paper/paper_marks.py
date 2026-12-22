@@ -751,7 +751,7 @@ def run(chk) -> None:
         (float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)])) / _mo22, 14.6, 1)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # [66] Table 4, recomputed from its file on 19 December (section 143). It used to subtract Table 3's baseline (0.5461)
+    # [66] Table 4, recomputed from its file on 19 December (section 143a). It used to subtract Table 3's baseline (0.5461)
     # instead of the reach run's own (0.54663, the basis of `aligned_gain_same_folds`), which put every gain 0.00053 high and
     # made the residue at 10 kb 6.7 times what was measured. These check the table as it now stands: every cell is the file's.
     _r66 = pd.read_csv(OUT / "flank_reach_retention.csv")
