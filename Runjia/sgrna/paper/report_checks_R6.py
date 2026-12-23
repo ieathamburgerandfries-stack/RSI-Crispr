@@ -264,6 +264,37 @@ def run(chk):
     for _m, _cell in (("FACER tuned", 1.146), ("LightGBM (tuned)", 1.096), ("CatBoost (tuned)", 0.528),
                       ("crisprHAL 2", 3.070), ("BoostMEC", 1.456)):
         chk(P + f"Table 12 cell, {_m}: cold start, s (mean)", float(_t12c[_m]), _cell, 3)
+    # Every printed interval, not just the means. The var2000 row's training cell read [17.4, 17.7] against a computed
+    # [17.3475, 17.7317] -- 17.3475 rounded twice, through 17.35, to 17.4. Nothing was checking the ends, so nothing caught
+    # it; the means above had all been pinned since the table moved to mean-with-interval (section 167).
+    from scipy.stats import t as _tt
+    def _mci(_v, _dp):
+        _h = float(_tt.ppf(0.975, len(_v) - 1) * _v.std(ddof=1) / np.sqrt(len(_v)))
+        return f"{_v.mean():.{_dp}f} [{_v.mean() - _h:.{_dp}f}, {_v.mean() + _h:.{_dp}f}]"
+    for _m, _cell in (("FACER tuned", "0.0935 [0.0930, 0.0940]"), ("LightGBM (lgb045x)", "0.1237 [0.1232, 0.1242]"),
+                      ("CatBoost (cat167x)", "0.0761 [0.0758, 0.0764]"), ("crisprHAL 2", "1.3525 [1.3350, 1.3700]"),
+                      ("BoostMEC", "3.1422 [3.1255, 3.1589]")):
+        chk(P + f"Table 12 interval, {_m}: inference (1 = as printed)",
+            float(_mci(_t12i[(_t12i.model == _m) & (_t12i.batch == 100)].ms_per_guide, 4) == _cell), 1, 0)
+    _t12fw = pd.read_csv(RES / "cost_repeats_fit.csv")
+    for _m, _cell in (("FACER tuned", "25.3 [24.5, 26.1]"), ("LightGBM (lgb045x)", "21.5 [21.1, 22.0]"),
+                      ("CatBoost (cat167x)", "19.3 [18.8, 19.8]"), ("crisprHAL 2", "1063.5 [1027.2, 1099.9]"),
+                      ("BoostMEC, final fit", "13.0 [12.3, 13.7]"), ("FACER tuned, var2000 selector", "17.5 [17.3, 17.7]")):
+        chk(P + f"Table 12 interval, {_m}: training (1 = as printed)",
+            float(_mci(_t12fw[_t12fw.model == _m].wall_seconds, 1) == _cell), 1, 0)
+    _t12cs = pd.read_csv(RES / "cost_coldstart_purged.csv")
+    for _m, _cell in (("FACER tuned", "1.146 [1.133, 1.159]"), ("LightGBM (tuned)", "1.096 [1.084, 1.109]"),
+                      ("CatBoost (tuned)", "0.528 [0.519, 0.537]"), ("crisprHAL 2", "3.070 [3.032, 3.107]"),
+                      ("BoostMEC", "1.456 [1.439, 1.473]")):
+        chk(P + f"Table 12 interval, {_m}: cold start (1 = as printed)",
+            float(_mci(_t12cs[_t12cs.model == _m].total_s, 3) == _cell), 1, 0)
+    # The pre-filter row has no scoring and no cold-start measurement of its own: those two cells are the parent model's,
+    # and the row is marked for it. Pinned as absences so that a later run that does measure them is noticed.
+    chk(P + "Table 12: the pre-filter row has no inference repeats of its own (1 = none)",
+        float((_t12i.model == "FACER tuned, var2000 selector").sum() == 0), 1, 0)
+    chk(P + "  nor any cold-start repeats (1 = none)",
+        float((_t12cs.model == "FACER tuned, var2000 selector").sum() == 0), 1, 0)
+    # (how much larger that row's own artifact is, and that its load cost is inside the noise, is pinned below.)
     # and the two ratios the discussion states, on the same convention as the cells
     chk(P + "Table 12: crisprHAL 2 fits in N times FACER tuned's wall-clock",
         float(_t12f["crisprHAL 2"]) / float(_t12f["FACER tuned"]), 42, 0)
@@ -299,6 +330,23 @@ def run(chk):
     _csa = _csp.groupby("model", sort=False).artifact_mb.first()
     for _m, _stored, _r in (("LightGBM (tuned)", "LightGBM (lgb045x)", 0.84), ("CatBoost (tuned)", "CatBoost (cat167x)", 1.01)):
         chk(P + f"stand-in artifact over the real one, {_m}", float(_csa[_m]) / (float(_szb[_stored]) / 1e6), _r, 2)
+
+    # Table 10's three rows are not on one support: iRF is five folds of seed 41, the two XGBoost rows are five seeds by
+    # five folds. Paired on the folds all three share, the paper's conclusion holds and gains an interval (section 167).
+    _no = pd.read_csv(RES / "noshay_original.csv")
+    _fmm = pd.read_csv(MAIN / "folds_main.csv")
+    _irf41 = _no[(_no.node_size == 50) & (_no.seed == 41)].set_index("fold").spearman.sort_index()
+    _b41 = _fmm[(_fmm.experiment == "baseline") & (_fmm.seed == 41)].set_index("fold").spearman.sort_index()
+    _a41 = _fmm[(_fmm.experiment == "a_flank") & (_fmm.seed == 41)].set_index("fold").spearman.sort_index()
+    chk(P + "Table 10: folds behind the iRF row", float(len(_irf41)), 5, 0)
+    chk(P + "  against the fold count behind the two XGBoost rows", float(len(_fmm[_fmm.experiment == "baseline"])), 25, 0)
+    for _lab, _v, _m_, _lo, _hi in (("XGBoost over iRF, paired on seed 41", _b41 - _irf41, 0.0470, 0.0322, 0.0618),
+                                    ("family A over the published features", _a41 - _b41, 0.0774, 0.0609, 0.0939),
+                                    ("both together", _a41 - _irf41, 0.1244, 0.1171, 0.1317)):
+        chk(P + f"Table 10, like for like: {_lab}", float(_v.mean()), _m_, 4)
+        chk(P + "  lower end", float(_v.mean() - _tt.ppf(0.975, 4) * _v.std(ddof=1) / np.sqrt(5)), _lo, 4)
+        chk(P + "  upper end", float(_v.mean() + _tt.ppf(0.975, 4) * _v.std(ddof=1) / np.sqrt(5)), _hi, 4)
+        chk(P + "  folds of five that move the right way", float((_v > 0).sum()), 5, 0)
 
     # the forward pass alone is the case a user of the published feature matrix gets, so the tuned model's own ratio is quoted too
     _cf = pd.read_csv(RES / "cost_facer.csv").set_index(["model", "batch"]).per_guide_ms

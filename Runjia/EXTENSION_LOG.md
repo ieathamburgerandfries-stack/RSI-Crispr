@@ -7175,3 +7175,50 @@ from nine and two: the authors cleared most of the marked prose while this re-ti
 appendix, on sentences about the published-matrix ablation of Table S10 -- not written in this session, and the convention
 working as intended, since text from this side is marked for a person to rewrite rather than left to pass as theirs. The
 outstanding list now says six marks and gives the time of the read; a count that is three hours old is not a count.
+
+## 167. The 2.13 kind of error, swept for: one more row of borrowed cells, one table that is not on one support, and an audit that was losing 205 checks without saying so (23 December; the user: "fix the 2.13 kind of error everywhere else too. are there any other examples of rows that have numbers under different protocols?")
+
+Section 166 found entry 28 quoting 2.13 s for "FACER's path" -- its *default* model's rate, standing beside totals built from
+the *tuned* one. That is a different fault from section 164's: not two protocols subtracted, but **one configuration's figure
+under another's name**. Three sweeps, none of which trusts reading:
+
+**Documents.** `scratchpad/variantscan.py` builds value → (variant, quantity) from the cost files and flags any number in the
+five documents that matches sibling variant X while the sentence names Y. **Nothing** -- and the scan would have missed 2.13
+itself, because "FACER's path" names no variant at all, which is the lesson: this fault hides in the *absence* of a qualifier,
+not in a wrong one. So a second scan, `scratchpad/ratioscan.py`, checks every "N times apart / faster / fewer" claim against the
+numbers in its own sentence, which is how 2.13 was caught (2.13 + 25.3 is not 27.9). Twelve flags, eleven of them ratios whose
+support is in the cited file rather than the sentence. The twelfth is already marked: the Discussion's "the frozen FACER
+achieved 42 times faster model fitting", where **all three figures are the tuned model's** -- the same fault, found earlier and
+sitting in the authors' queue.
+
+**Pins.** `scratchpad/labelscan.py` parses every `chk` and `claim`, takes the variant names in the label and in the expression,
+and flags a pin whose label names one variant of a model while its code reads another. Two hits, both correct: "BoostMEC is the
+largest of the five on disk" reads `BoostMEC (released)`, which is the artifact the table shows, and "the row as printed makes
+BoostMEC this many times the faster" reads the printed pair. Clean.
+
+**Rows.** Every cell of Table 12 was recomputed from the file that should produce it. Twenty-three of twenty-eight match
+exactly. The other five are one row: **the variance pre-filter row has no inference and no cold-start measurement of its own**
+(`--prefilter` is a fit-only flag, and neither file holds that configuration), so those two cells are the parent model's, under
+a caption promising means of repeats. The cold-start borrowing is defensible and already quantified -- 0.140 MB more to load,
+costing under a twentieth of the spread -- but the inference borrowing is not: the two models differ by 4.7% in leaves. Entry 56.
+And its training interval read **[17.4, 17.7]** where it computes to [17.3475, 17.7317]: 17.3475 rounded twice, through 17.35.
+Fixed to [17.3, 17.7].
+
+**Then the same question of the other tables.** The appendix's `File:` lines name each table's sources, so tables citing several
+files are the candidates; three do, and two of those are today's own work. Among the report's tables, Table 11 is uniform -- its
+five rows are 15 folds each, which `paper_marks` already pins -- but **Table 10 is not on one support**: its iRF row is five
+folds of seed 41, from Noshay's own driver, while its two XGBoost rows are five seeds by five folds, and the text subtracts
+across them for "+0.045" and "+0.080". All three can be paired on the folds they share, and on that footing the paper's claim
+survives with intervals: the pipeline is worth **+0.0470 [+0.0322, +0.0618]** and Family A **+0.0774 [+0.0609, +0.0939]**, both
+on five of five folds, and the two together **+0.1244 [+0.1171, +0.1317]**. Entry 57. Re-running iRF at three seeds was not
+attempted -- it is the authors' own program under Open MPI, and pairing answers the question without it. The other repair,
+putting the XGBoost rows on seed 41 alone (**0.5289** and 0.6063), would make Table 10 self-consistent and set it against
+Table S10, which quotes the 25-fold values for the same two arms; pairing costs nothing and contradicts nothing.
+
+**And a defect in the audit itself, found by making it.** The first version of the new interval pins referenced two variables
+defined *further down* `report_checks_R6`. It raised `NameError`, and the runner printed nothing: the module stopped at 139
+checks instead of 344, and **the only symptom was a smaller total**. Had the total not been watched, 205 checks would have gone
+quietly missing. That is worth knowing about every number in this project: the audit reports mismatches loudly and absences not
+at all, so the check count is itself a number to read. The run is now 5,466 checks, 0 mismatches, having been 5,434 before the
+32 new pins -- every printed interval of Table 12, ends included, the two absences that make the pre-filter row's cells
+borrowed, and Table 10's paired comparison.

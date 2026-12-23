@@ -42,11 +42,12 @@ comments and is exempt from both rules: a number the paper got wrong can satisfy
 
 *Rebuilt 22 December, after the Table 12 rewrite. The earlier version of this list was written on 21 December and most
 of it has since been resolved; it is replaced rather than appended to. This list is grounded in what is actually still
-wrong in the Doc: the **six marks** it carries at the read of 23 December, 12:45 -- two ♄ in the report (Table 12's BoostMEC row,
-entry 28, and the inference-times caption, entries 29 and 53), one in the appendix, and three 🜸 on appendix prose about the
-published-matrix ablation -- plus the items that are wrong but unmarked because they are structural rather than prose. The ♄ count
-fell from eleven to three between the 11:20 and 12:45 reads while the authors worked; the count here is re-read, never carried
-forward.*
+wrong in the Doc: the **five marks** it carries at the read of 23 December, 12:35 -- four ♄ in the report (Table 10's iRF row and
+Table 12's variance pre-filter row, both new today, entries 56 and 57; Table 12's BoostMEC row, entry 28; and the inference-times caption,
+entries 29 and 53) and one in the appendix -- plus the items that are wrong but unmarked because they are structural rather than
+prose. **No 🜸 remains in either live tab**: the authors have rewritten every passage written from this side, the three on the
+published-matrix ablation included. The ♄ count has moved three times today, eleven to three to five, as marks came off and two
+went on; the count here is re-read, never carried forward.*
 
 ### Wrong as printed, and not marked -- fix these first
 
@@ -99,15 +100,19 @@ forward.*
   (Entries 46, 49)
 * **The strictest human protocol** (locus-grouped, +0.0182, 14 of 15 folds positive) is in no table. (Entry 37)
 * **Table 3 omits the four largest family gains after A** (E +0.0651, G +0.0455, I +0.1174, K +0.1363) and does not say
-  it is a selection; the two largest are now named in the two 🜸 sentences after it, which are written from this side
-  and need rewriting in the authors' voice. (Entries 34, 35)
+  it is a selection; the two largest are named in the two sentences after it, which the authors have since rewritten in
+  their own voice. (Entries 34, 35)
 * **LIMITATIONS does not say that no untouched data remains.** The caveat exists, but in Results. (Entry 41)
 
 ### Housekeeping
 
+* **Two new ♄ went on today, both on a row read across cells that are not peers.** Table 10's iRF row is five folds at
+  one seed (0.4819 at node size 50) against 25 folds over five seeds for the two XGBoost rows beneath it. Table 12's
+  variance pre-filter row repeats FACER (tuned)'s inference and cold-start cells verbatim, no inference or cold-start
+  file carrying a var2000 arm; its training and storage cells are its own. (Entries 56, 57, 58)
 * **The ♄ on Table 12's BoostMEC row label** and **the ♄ on the repository line of the appendix** are both still there.
   (Entries 19, 28)
-* **The ♄ on Table 9's -0.010 [-0.026, +0.007] cell.** (Entry 27)
+* **The ♄ on Table 9's first row came off** (entry 27), and so did every 🜸 in both live tabs.
 * **Fig. 1 is inserted** at the end of Appendix H, as an inline image that a text read of the tab does not
   show. (Entry 54, corrected)
 * **The training interval rests on n = 5** and no estimator repairs that; two more crisprHAL 2 fits are about 35
@@ -1091,3 +1096,71 @@ voice, after which the markers come out.
 **One cosmetic thing that could not be done.** A blank line sits between the Table S10 caption and its table, which the
 other sections do not have. The Docs API refuses to delete a paragraph mark directly before a table, so it wants one
 backspace in the editor.
+
+### 56. Table 12's pre-filter row shows two cells it never measured (one ♄, added 23 December)
+
+<!-- quoted:begin -->
+> Tuned FACER, variance pre-filter | 0.0935 [0.0930, 0.0940] | 17.5 [17.3, 17.7] | 10.59 | 1.146 [1.133, 1.159]
+<!-- quoted:end -->
+
+**Its training cell and its size cell are its own. Its inference and cold-start cells are the parent model's**, copied from
+the `FACER (tuned)` row -- `cost_repeats_inference.csv` and `cost_coldstart_purged.csv` hold no row for this configuration at
+all, because `--prefilter` is a fit-only flag. The caption says "Timing measurements are reported as mean with 95% confidence
+intervals", so those two cells assert repeats that were never run on this model.
+
+**The cold-start cell is the arguable one and it is already quantified.** Its artifact is 0.140 MB larger than the one whose
+cold start was timed, and loading that much more costs less than a twentieth of the run-to-run spread, which `report_checks_R6`
+pins. So the number is defensible; what is missing is anywhere in the paper saying it was borrowed.
+
+**The inference cell has no such argument.** The pre-filter changes which columns the ranker keeps, and the two models are not
+the same object: 118,916 leaves against the parent's 113,540, 4.7% more. Scoring cost need not be identical, and it was not
+measured.
+
+**Suggested:** either "—" in both cells, as the `crisprHAL 2 (GPU)` row already does for cold start, or a caption clause saying
+the two are the parent model's. **Fixed already:** the training interval read [17.4, 17.7] against a computed [17.3475,
+17.7317] -- 17.3475 rounded twice, through 17.35 -- and now reads [17.3, 17.7]. Every interval in the table is pinned as of
+23 December, ends included, not just the means.
+
+### 57. Table 10's three rows are not measured on one support (one ♄, added 23 December)
+
+<!-- quoted:begin -->
+> Iterative random forest (iRF) | Original published features | 0.4819
+> XGBoost | Original published features | 0.5273
+> XGBoost + Family A | Published features augmented with Family A | 0.6068
+<!-- quoted:end -->
+
+**The iRF row is five folds of seed 41; the two XGBoost rows are five seeds by five folds.** Each cell quotes its own file
+correctly -- `noshay_original.csv` has only seed 41, which is what their driver's example runs -- but the column header reads
+"Mean Spearman's ρ" for all three, and the text below subtracts across them: "+0.045" for the pipeline and "+0.080" for
+Family A.
+
+**Paired on the five folds all three share, the conclusion holds and gains intervals** (same matrix, same splits, same seed):
+
+| comparison | paired Δρ [95% CI] | folds |
+|---|---|---|
+| XGBoost over iRF (model class) | **+0.0470** [+0.0322, +0.0618] | 5 of 5 |
+| Family A over the published features | **+0.0774** [+0.0609, +0.0939] | 5 of 5 |
+| both together | **+0.1244** [+0.1171, +0.1317] | 5 of 5 |
+
+So the sentence's ordering is right -- Family A is worth more than the change of pipeline -- and the two intervals barely
+overlap, which is a stronger statement than the two bare differences.
+
+**Suggested:** quote the paired figures, which are like for like and carry intervals, or say in the caption that the iRF row
+is a single seed. Changing the two XGBoost cells to their seed-41 values (0.5289 and 0.6063) would make the table internally
+consistent but would disagree with Table S10, which quotes the 25-fold 0.5273 and 0.6068 for the same arms; that is the worse
+fix. All figures audited in `report_checks_R6`.
+
+
+### 58. One figure in entry 56 compares unlike objects (23 December)
+
+Entry 56 calls the pre-filter's artifact "0.140 MB larger than the one whose cold start was timed" -- 10.59 against
+Table 12's 10.45. Those two are not the same kind of object. **10.45 is the released `models/facer.ubj`, fitted on all
+33,567 guides.** **10.59 is a fold fit on 26,853**, out of `model_size.csv`, as is every other tree-model size cell in
+the table. Like for like the pair is **10.23 against 10.59**, FACER tuned's own fold fit being 10,229,364 bytes, so the
+difference between the two configurations is 0.37 MB and not 0.14.
+
+This does not overturn entry 56. A third of a megabyte more to read still costs far less than the run-to-run spread, so
+the borrowed cold-start cell stays defensible on the same reasoning, with more room to spare than the entry claims. What
+it does touch is the storage column itself: read down that column the pre-filter looks 0.14 MB larger than the full
+model, while the measured difference between comparable fits is nearly three times that, and no released pre-filter
+artifact was ever built. -> say which storage figures are fold fits, or print FACER tuned's fold fit beside its release.
