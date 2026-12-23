@@ -746,8 +746,10 @@ def run(chk) -> None:
     _cf22 = pd.read_csv(OUT / "cost_facer.csv").set_index(["model", "batch"]).per_guide_ms
     chk(P + "[D.5 entry 22] CatBoost over tuned FACER, fit (the sentence says 0.77x)",
         float(_rf22["CatBoost (cat167x)"]) / float(_rf22["FACER tuned"]), 0.77, 2)
-    chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 100 (the sentence says 0.81x since the standardisation, section 144)", 
-        float(_ri22[("CatBoost (cat167x)", 100)]) / float(_ri22[("FACER tuned", 100)]), 0.81, 2)
+    # The Doc states no ratio here: "0.81" occurs nowhere in either tab at the read of 23 December, so the label no longer
+    # quotes a sentence. The pin stays as a relation between two stored cells, re-measured off the minted artefact (section 168).
+    chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 100 (CatBoost over tuned FACER, from the two stored cells)", 
+        float(_ri22[("CatBoost (cat167x)", 100)]) / float(_ri22[("FACER tuned", 100)]), 0.80, 2)
     chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 10,000",
         float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)]), 0.84, 2)
     chk(P + "[D.5 entry 22]   storage, the one ratio the sentence always got right",

@@ -245,9 +245,15 @@ def xgb_params(cfg, seed):
     return p
 
 
-def fit_predict(cfg, X_tr, y_tr, X_te, seed, ks=None):
-    """Fit once; return {k: prediction} for every k in `ks` (or the configured n_estimators if None)."""
+def fit_predict(cfg, X_tr, y_tr, X_te, seed, ks=None, return_model=False):
+    """Fit once; return {k: prediction} for every k in `ks` (or the configured n_estimators if None).
+
+    `return_model` hands back the fitted estimator instead, so that a caller which needs to *save* the model -- the
+    artefacts `cost.mint` writes -- builds it through this function rather than repeating `xgb_params` elsewhere.
+    """
     m = xgb.XGBRegressor(**xgb_params(cfg, seed)).fit(X_tr, _target(y_tr, cfg["target"]))
+    if return_model:
+        return m
     if ks is None:
         return {int(cfg["n_estimators"]): m.predict(X_te)}
     return {k: m.predict(X_te, iteration_range=(0, k)) for k in ks if k <= cfg["n_estimators"]}

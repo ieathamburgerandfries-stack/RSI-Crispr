@@ -7,7 +7,7 @@ are the ones PROGRESS_REPORT.md carries after the citation corrections.
                        reads 'Suppemental Table 2: E.coli iRF feature matrix'): 13,880 data rows, 6,232 feature columns, no guide
                        sequences. The paper's own Table 1 lists 40,468 guides (32,374 train); that number is a literature figure and
                        cannot be recomputed from a file here.
-    iRF program        `results/noshay_original.csv`: Noshay et al.'s own iRF (jailGroup/RangerBasediRF) on five folds of those 13,880 rows (seed 41), at node sizes 5 and 50.
+    iRF program        `results/noshay_original.csv`: Noshay et al.'s own iRF (jailGroup/RangerBasediRF) on 25 folds of those 13,880 rows (seed 41), at node sizes 5 and 50.
     crisprHAL files    `external_data/crisprHAL/data`: the released WT-SpCas9 and eSpCas9 files and the input-length line of its README.
 
     ./run_ext.sh sgrna.paper.report_checks_CIT
@@ -22,7 +22,7 @@ Reads:   data/raw/ecoli_feature_matrix.csv and data/raw/human_feature_matrix.csv
 Writes:  nothing
 
 Provides: `run(chk)` makes the citation-related checks of the report (labels start "report CIT: "): the row and column counts of the two published matrices, the
-  iRF program's five-fold means at both node sizes (Pearson, R2, Spearman), and the row counts and input lengths of crisprHAL 2's released files.
+  iRF program's 25-fold means at both node sizes (Pearson, R2, Spearman), and the row counts and input lengths of crisprHAL 2's released files.
 """
 from __future__ import annotations
 
@@ -59,14 +59,14 @@ def run(chk):
     no = pd.read_csv(RES / "noshay_original.csv")
     n50, n5 = no[no.node_size == 50], no[no.node_size == 5]
     chk(P + "their iRF program: rows scored (n_train + n_test of fold 1)", float(n50.n_train.iloc[0] + n50.n_test.iloc[0]), 13880, 0)
-    chk(P + "their iRF program: folds at node size 5 and at node size 50", float(len(n5) * 100 + len(n50)), 505, 0)
+    chk(P + "their iRF program: folds at node size 5 and at node size 50", float(len(n5) * 100 + len(n50)), 2525, 0)
     chk(P + "their iRF program: every training run exited with code 134 (the abort inside MPI_Finalize) after writing its forest (1 = yes)", float((no.train_exit_code == 134).all()), 1, 0)
-    chk(P + "their iRF program, node size 50: mean Pearson over five folds", float(n50.pearson.mean()), 0.4919, 4)
-    chk(P + "their iRF program, node size 50: mean R2 over five folds", float(n50.r2.mean()), 0.2389, 4)
-    chk(P + "their iRF program, node size 50: mean Spearman over five folds", float(n50.spearman.mean()), 0.4819, 4)
-    chk(P + "their iRF program, node size 5: mean Pearson over five folds", float(n5.pearson.mean()), 0.4847, 4)
-    chk(P + "their iRF program, node size 5: mean R2 over five folds", float(n5.r2.mean()), 0.2310, 4)
-    chk(P + "their iRF program, node size 5: mean Spearman over five folds", float(n5.spearman.mean()), 0.4753, 4)
+    chk(P + "their iRF program, node size 50: mean Pearson over 25 folds", float(n50.pearson.mean()), 0.4924, 4)
+    chk(P + "their iRF program, node size 50: mean R2 over 25 folds", float(n50.r2.mean()), 0.2390, 4)
+    chk(P + "their iRF program, node size 50: mean Spearman over 25 folds", float(n50.spearman.mean()), 0.4814, 4)
+    chk(P + "their iRF program, node size 5: mean Pearson over 25 folds", float(n5.pearson.mean()), 0.4858, 4)
+    chk(P + "their iRF program, node size 5: mean R2 over 25 folds", float(n5.r2.mean()), 0.2318, 4)
+    chk(P + "their iRF program, node size 5: mean Spearman over 25 folds", float(n5.spearman.mean()), 0.4762, 4)
 
     # ------------------------------------------------ crisprHAL: released files and input lengths
     print("report CIT: crisprHAL released files")

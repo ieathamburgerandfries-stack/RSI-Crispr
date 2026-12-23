@@ -7222,3 +7222,91 @@ quietly missing. That is worth knowing about every number in this project: the a
 at all, so the check count is itself a number to read. The run is now 5,466 checks, 0 mismatches, having been 5,434 before the
 32 new pins -- every printed interval of Table 12, ends included, the two absences that make the pre-filter row's cells
 borrowed, and Table 10's paired comparison.
+
+## 168. The audit reports the checks it loses, and the rows that mixed protocols are measured on one standard (23 December; the user: "fix the audit's silent truncation so missing checks get reported. resolve all instances of differing protocols, by fixing a standard (with justification) and using it to measure everything in that row", then "for published models, report as their authors intended, for our own, report according to our own protocol")
+
+**The diagnosis at the end of section 167 was wrong and is withdrawn.** It said a module that raises leaves "the only
+symptom a smaller total". It does not: `run_alone` has no handler, so the traceback goes to stderr, the final count line
+never prints, and the exit code is 1 -- and the static scan of section 22.4 flags an unbound name by itself, so the full
+audit would have caught that slip twice over. What I had actually seen was `2>&1 | tail -4` on a block-buffered stdout,
+which showed the last checks and not the traceback. **A view of the output is not the output.** The real gap is narrower:
+a check that never runs *without* raising -- a false `exists()` guard, an early return, a loop over an empty frame -- is
+silent, which is how 65 checks went missing when the teammates' repository stopped being checked out.
+
+So each sub-audit's contribution is now a pinned number like any other. `_sub(name, call)` records the count before and
+after, reports a raising module by name instead of letting it take the later modules' checks with it, and checks what it
+ran against `_SUB_EXPECTED`. Proven against both failure modes on a copied package, because a safeguard that has never
+been made to fire is a guess: an injected `NameError` gave `AUDIT MODULE FAILED report_numbers` and `computed 1066,
+report 2041`, and an injected early `return` -- nothing raised at all -- gave `computed 1835, report 2041`.
+
+**It then caught a real one the same afternoon.** Re-timing two models emptied the frame behind an appendix passage, and
+`paper_numbers` stopped at an `IndexError` with **833 of its 1,586 checks unrun**. Before this section that would have
+shown up as a total of 4,642 instead of 5,474, with nothing to say which module had gone quiet.
+
+**Table 12's pre-filter row: measured, and the argument for borrowing was wrong.** The row showed its parent's scoring
+figure on the argument that the pre-filter changes which columns are selected and not how many, so the model's shape, and
+its cost, are unchanged. The plumbing to test that had been written on 21 December and never run. At the table's own
+protocol -- one thread, batches 1, 100 and 10,000 at 300, 60 and 15 repeats -- the row's own figures are 0.7204, 0.0916
+and 0.0962 ms per guide against the parent's 0.7407, 0.0935 and 0.0973. The printed intervals do not overlap, and the
+pre-filtered model carries 4.7% *more* leaves while scoring 2.0% faster, so the argument failed in the measurable
+direction.
+
+**Table 10: the standard is the protocol the rest of that matrix already uses.** Its iRF row was five folds of seed 41
+beside two XGBoost rows on five seeds by five folds. Cutting the XGBoost rows down to seed 41 would have weakened two
+stored estimates and set the table against Table S10, so the standard is **their own protocol at seeds 41 to 45**, the
+five seeds `folds_main.csv` and `ablation_main.csv` already carry, and their program was run at the four missing seeds.
+It needed two fixes first: no `--seed` flag existed, and the resume key was `(node size, fold)`, so a second seed would
+have read the first as done and skipped every fold.
+
+| row | printed before | on the standard |
+|---|---|---|
+| Iterative random forest (iRF) | 0.4819 (5 folds, seed 41) | **0.4814** [0.4759, 0.4869] (25 folds) |
+| XGBoost | 0.5273 (25 folds) | 0.5273, unchanged |
+| XGBoost + Family A | 0.6068 (25 folds) | 0.6068, unchanged |
+
+Paired on the 25 folds all three now share: replacing their pipeline with XGBoost is worth **+0.0459 [+0.0411, +0.0507]**,
+Family A **+0.0795 [+0.0742, +0.0848]**, the two together **+0.1254 [+0.1203, +0.1306]**, each on 25 of 25 folds. The
+text's "approximately 0.045" is now 0.046 and its "0.080" is unchanged, and a consistency check falls out that could not
+have held before: Family A's paired gain here is exactly what Table S10's `Baseline + A` row prints, being now the same
+comparison over the same folds. Node size 5, quoted beside it in this file, went the same way: **0.4762** over 25 folds
+against 0.4753 at seed 41, with FACER ahead by 0.1306 and the champion by 0.0511. The five per-seed means at node 50 are
+0.4819, 0.4795, 0.4810, 0.4825 and 0.4820 -- seed 41 was representative, so the old figure was not misleading, only
+unsupported. The reason to measure was never that the number would change; it was that nobody could say it would not.
+
+**`cost/mint.py`: one object per configuration, because a row's cells were answering from three.** `FACER tuned` was the
+released artefact; `lgb045x` and `cat167x` were fitted on all the curated guides for scoring but **sized from a fold fit
+built with four hyperparameters instead of the tuned set**, and their cold start came from a stand-in fitted on Gaussian
+noise; the pre-filter row was a fold fit throughout. One fit each on all 33,567 guides, through
+`mix_ecoli.fit_predict(..., return_model=True)` so the tuned parameters keep one home, saved beside `models/facer.*`:
+LightGBM **6,349,426 bytes** and 61,879 leaves, CatBoost **1,448,168** and 76,800, the pre-filter **10,683,739** and
+120,222. `models/facer.ubj` is untouched at 10,454,987 bytes.
+
+Published models keep their authors' protocol, on the user's rule: crisprHAL 2 and BoostMEC load as released, and
+BoostMEC's refit stays their convergence rule on their own fold. The cost of holding both conventions is that the
+training sets differ -- ours 33,567 guides, BoostMEC's release 23,902 -- and **that runs against us**, more training data
+meaning more nodes to walk. The comparison is conservative, not flattering, which is worth stating in the paper rather
+than leaving for a reader to work out.
+
+**Two things the re-timing taught that the numbers alone would not.** First, a predicted test was wrong: CatBoost's leaf
+count is `trees x 2**depth` by construction, so it reads 76,800 before and after and "if any comes out the same, the mint
+did not take" would have raised a false alarm; the sha256 and the byte count are what show it took. Second, and worse for
+the table, **LightGBM's cell moved from 0.1237 [0.1232, 0.1242] to 0.1165 [0.1161, 0.1168] on a provably identical
+model** -- the refit and the artefact have the same 61,879 leaves and predict identically, and only +0.0012 ms per guide
+of the move is the native `Booster.predict` call path replacing the sklearn wrapper. Two non-overlapping intervals, one
+model. The intervals in that table are within-session repeatability; they are not reproducibility, and the paper should
+not be read as if they were.
+
+**What was deleted rather than kept alive.** Appendix D.15 carried a passage about the 19 December session -- one stalled
+CatBoost repeat of 16.08 ms, a 98% coefficient of variation against a 99th percentile of 1.09, a median moved 0.5% --
+whose rows the re-timing replaced, `inference` keeping one measurement per model by design. Restoring superseded rows to
+keep a claim alive would have put two sessions of one model in one file and made every cell of Table 12 ambiguous, so on
+instruction the claim goes instead: today's figures stand in place of the old ones everywhere. In its place the spread is
+reported for the sessions the table actually quotes -- 6.4% over the configurations of 19 and 22 December at loads 2.10
+to 2.54, and 3.4% over the three minted ones at 1.69 to 2.22.
+
+**Still open, and not measured here.** The purged cold start needs root, so those cells are still the stand-ins and the
+borrowed parent figure. `BoostMEC (retrained)`'s 375 inference rows were taken at load 11.80 to 19.84 -- spoiled by this
+section's own iRF run -- and `inference` will not replace them, that model not being in `SPEC`. And `FACER default`
+cannot currently be timed at all: its artefact stopped shipping in section 149, so it falls to the refit branch, where
+the assertion demands `facer.json`'s 450 columns against its own 300. No full `inference` run had happened since, so
+nothing had hit it.

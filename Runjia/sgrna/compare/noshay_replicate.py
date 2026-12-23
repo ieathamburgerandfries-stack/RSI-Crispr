@@ -35,12 +35,15 @@ Flags:
     --build             compile `external_data/RangerBasediRF/cpp_version/src` with `mpicxx` into `.../build/ranger` (stops with a message if `mpicxx` or the source is missing)
     --run               run their program (`.../build/ranger`, through `mpirun --bind-to none -n 1`) on each fold: write the fold as text files under
                         `data/interim/post_freeze/noshay_original/` (about 25 s per fold), train with `--trees` and `--iterations`, predict the held-out rows, record Pearson,
-                        Spearman, R2, the fit time and the `mtry` of every iteration, and delete the fold's files. A (node size, fold) already in the result file is skipped, whatever
+                        Spearman, R2, the fit time and the `mtry` of every iteration, and delete the fold's files. A (node size, seed, fold) already in the result file is skipped, whatever
                         its other settings, so changing `--trees` or `--iterations` needs a fresh file. Needs the build of `--build`
     --node-size N [N ...]   `--targetpartitionsize` of their program, once per value (default 5, their driver's default; their driver's example uses 50)
     --trees N           trees per forest (default 1000, the paper's value)
     --iterations N      iterations of the reweighted forest (default 10, the paper's value)
     --folds N           number of cross-validation folds (default 5)
+    --seed N            the seed of the shuffled `KFold` (default 41). Their program was run at seed 41 alone until 23 December, which left Table 10's iRF row on
+                        five folds while the XGBoost rows beside it were on twenty-five; seeds 42 to 45 put every row of that table on one support (section 168).
+                        One seed per invocation, and the result file resumes on (node size, seed, fold), so a second seed adds to the first rather than being skipped
     --threads N         threads of their program (`--nthreads`, default 10)
 
 Reads:   data/interim/base_X.npy and base_meta.json (the published E. coli matrix, 13,880 guides, cached from data/raw/ecoli_feature_matrix.csv, which is read
@@ -112,13 +115,13 @@ def run(node_sizes=(5,), seed: int = 41, n_splits: int = 5, n_trees: int = N_TRE
     X, y, names, _, _ = load_dataset([], verbose=verbose)
     prev = pd.read_csv(RESULT) if RESULT.exists() else pd.DataFrame()
     rows = prev.to_dict("records") if len(prev) else []
-    done = {(int(r["node_size"]), int(r["fold"])) for r in rows}
+    done = {(int(r["node_size"]), int(r.get("seed", 41)), int(r["fold"])) for r in rows}
     work = common.INTERIM / "noshay_original"
     for node in node_sizes:
         for fold, (tr, va) in enumerate(KFold(n_splits=n_splits, shuffle=True, random_state=seed).split(X), start=1):
-            if (node, fold) in done:
+            if (node, seed, fold) in done:
                 if verbose:
-                    print(f"    node size {node}, fold {fold}: already done", flush=True)
+                    print(f"    node size {node}, seed {seed}, fold {fold}: already done", flush=True)
                 continue
             d = work / f"node{node}_fold{fold}"
             shutil.rmtree(d, ignore_errors=True)
@@ -185,12 +188,13 @@ def main(argv=None) -> int:
     ap.add_argument("--trees", type=int, default=N_TREES)
     ap.add_argument("--iterations", type=int, default=N_ITERATIONS)
     ap.add_argument("--folds", type=int, default=5)
+    ap.add_argument("--seed", type=int, default=41, help="the KFold seed, one run per invocation; 41 to 45 is the protocol every other arm on this matrix uses")
     ap.add_argument("--threads", type=int, default=10, help="threads of their program")
     a = ap.parse_args(argv)
     if a.build:
         build_ranger()
     if a.run:
-        run(node_sizes=a.node_size, n_splits=a.folds, n_trees=a.trees, n_iter=a.iterations, threads=a.threads)
+        run(node_sizes=a.node_size, seed=a.seed, n_splits=a.folds, n_trees=a.trees, n_iter=a.iterations, threads=a.threads)
     if RESULT.exists() or not a.build:
         summary()
     return 0

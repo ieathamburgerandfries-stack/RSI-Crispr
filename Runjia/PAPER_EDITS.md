@@ -106,10 +106,11 @@ went on; the count here is re-read, never carried forward.*
 
 ### Housekeeping
 
-* **Two new ♄ went on today, both on a row read across cells that are not peers.** Table 10's iRF row is five folds at
-  one seed (0.4819 at node size 50) against 25 folds over five seeds for the two XGBoost rows beneath it. Table 12's
-  variance pre-filter row repeats FACER (tuned)'s inference and cold-start cells verbatim, no inference or cold-start
-  file carrying a var2000 arm; its training and storage cells are its own. (Entries 56, 57, 58)
+* **Done, 23 December (section 168).** Both rows are measured on one standard and the iRF ♄ is withdrawn. Table 10 now
+  runs on Noshay's own protocol at seeds 41 to 45, the support every other arm on that matrix already had, so no stored
+  estimate was weakened. Table 12's pre-filter row has its own scoring cell and its own artefact, fitted on all the
+  curated guides like the rows above it. **One cell is still borrowed** -- the cold start, which needs the page cache
+  dropped and so needs root -- so that row keeps its ♄ until the purged run lands. (Entries 56, 57, 58)
 * **The ♄ on Table 12's BoostMEC row label** and **the ♄ on the repository line of the appendix** are both still there.
   (Entries 19, 28)
 * **The ♄ on Table 9's first row came off** (entry 27), and so did every 🜸 in both live tabs.
@@ -1100,7 +1101,7 @@ backspace in the editor.
 ### 56. Table 12's pre-filter row shows two cells it never measured (one ♄, added 23 December)
 
 <!-- quoted:begin -->
-> Tuned FACER, variance pre-filter | 0.0935 [0.0930, 0.0940] | 17.5 [17.3, 17.7] | 10.59 | 1.146 [1.133, 1.159]
+> Tuned FACER, variance pre-filter | 0.0918 [0.0916, 0.0919] | 17.5 [17.3, 17.7] | 10.68 | 1.146 [1.133, 1.159]
 <!-- quoted:end -->
 
 **Its training cell and its size cell are its own. Its inference and cold-start cells are the parent model's**, copied from
@@ -1124,7 +1125,7 @@ the two are the parent model's. **Fixed already:** the training interval read [1
 ### 57. Table 10's three rows are not measured on one support (one ♄, added 23 December)
 
 <!-- quoted:begin -->
-> Iterative random forest (iRF) | Original published features | 0.4819
+> Iterative random forest (iRF) | Original published features | 0.4814
 > XGBoost | Original published features | 0.5273
 > XGBoost + Family A | Published features augmented with Family A | 0.6068
 <!-- quoted:end -->

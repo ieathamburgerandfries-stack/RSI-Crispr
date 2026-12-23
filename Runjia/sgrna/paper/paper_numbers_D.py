@@ -286,8 +286,8 @@ def run(chk):
            ("FACER tuned", 1): (300, "0.728"), ("FACER tuned", 100): (60, "0.0928"), ("FACER tuned", 10000): (15, "0.0970"),
            ("BoostMEC", 1): (300, "2.97"), ("BoostMEC", 100): (60, "3.14"), ("BoostMEC", 10000): (15, "3.21"),
            ("crisprHAL 2", 1): (300, "14.0"), ("crisprHAL 2", 100): (60, "1.34"), ("crisprHAL 2", 10000): (15, "1.22"),
-           ("LightGBM (lgb045x)", 1): (300, "0.761"), ("LightGBM (lgb045x)", 100): (60, "0.1234"), ("LightGBM (lgb045x)", 10000): (15, "0.1292"),
-           ("CatBoost (cat167x)", 1): (300, "0.839"), ("CatBoost (cat167x)", 100): (60, "0.0757"), ("CatBoost (cat167x)", 10000): (15, "0.0811")}
+           ("LightGBM (lgb045x)", 1): (300, "0.606"), ("LightGBM (lgb045x)", 100): (60, "0.1163"), ("LightGBM (lgb045x)", 10000): (15, "0.1268"),
+           ("CatBoost (cat167x)", 1): (300, "0.808"), ("CatBoost (cat167x)", 100): (60, "0.0746"), ("CatBoost (cat167x)", 10000): (15, "0.0811")}
     for (m, b), (n_, txt) in CPU.items():
         claim(f"[D15] repeats, {m}, batch {b:,}", cnt[(m, b)], str(n_))
         claim(f"[D15] median ms per guide, {m}, batch {b:,} (quiet CPU, one thread)", med[(m, b)], txt)
@@ -302,19 +302,27 @@ def run(chk):
           (100 * _gn.std(ddof=1) / _gn.mean()).max(), "7.2")
     claim("[D15] load average while scoring them, lowest", min(_bm.load1_start.min(), _bm.load1_end.min()), "2.28")
     claim("[D15]   highest", max(_bm.load1_start.max(), _bm.load1_end.max()), "2.53")
+    # The 19 December stall -- one CatBoost repeat of 16.08 ms, a 98% coefficient of variation, a median moved 0.5% -- was
+    # evidence drawn from rows that no longer exist: LightGBM's and CatBoost's cells were re-timed off their minted
+    # artefacts on 23 December (section 168), and `inference` keeps one measurement per model by design. Rather than
+    # restore superseded rows to keep a claim alive, the claim goes: today's figures stand in place of the old ones
+    # everywhere, and the spread the table reports is the spread of the sessions it actually quotes.
     _cvd = 100 * _gd.std(ddof=1) / _gd.mean()
-    _cb1 = _dec[(_dec.model == "CatBoost (cat167x)") & (_dec.batch == 1)].ms_per_guide
-    claim("[D15] largest coefficient of variation over the fifteen configurations of 19 December, %", _cvd.max(), "98")
-    claim("[D15]   it is one stalled repeat of 300, CatBoost at a batch of one, ms", _cb1.max(), "16.08")
-    claim("[D15]   against a 99th percentile of", float(np.percentile(_cb1, 99)), "1.09")
-    claim("[D15]   so the median moved by this much, %", 100 * abs(_cb1.median() / 0.8341 - 1), "0.5")
-    claim("[D15]   largest coefficient of variation of the other fourteen, %",
-          _cvd.drop(("CatBoost (cat167x)", 1)).max(), "6.4")
-    claim("[D15] load average while scoring those fifteen, lowest", min(_dec.load1_start.min(), _dec.load1_end.min()), "1.90")
+    claim("[D15] largest coefficient of variation over the configurations of 19 and 22 December, %", _cvd.max(), "6.4")
+    claim("[D15] load average while scoring them, lowest", min(_dec.load1_start.min(), _dec.load1_end.min()), "2.10")
     claim("[D15]   highest", max(_dec.load1_start.max(), _dec.load1_end.max()), "2.54")
+    _mint = inf[inf.session.str.startswith("2026-12-23 16")]
+    _gm = _mint.groupby(["model", "batch"]).ms_per_guide
+    claim("[D15] largest coefficient of variation over the three minted configurations, 23 December, %",
+          (100 * _gm.std(ddof=1) / _gm.mean()).max(), "3.4")
+    claim("[D15] load average while scoring them, lowest", min(_mint.load1_start.min(), _mint.load1_end.min()), "1.69")
+    claim("[D15]   highest", max(_mint.load1_start.max(), _mint.load1_end.max()), "2.22")
     assert _bm.session.nunique() == 1, "BoostMEC is timed in one session of its own"
     assert _dec.session.nunique() == 2, "the standardised re-timing is `inference` (19 December) and `hal` (22 December)"
-    assert inf.session.nunique() == 3 and inf.session.str.startswith("2026-12").all(), "every model of the table is timed in December, one command each"
+    # Five sessions, not three: BoostMEC was re-timed on its own protocol on 23 December (section 166), its refit measured
+    # the same afternoon, and the three configurations that gained a minted artefact were re-timed off those files
+    # (section 168). One command per group of models, and every one of them in December, is what this still asserts.
+    assert inf.session.nunique() == 5 and inf.session.str.startswith("2026-12").all(), "every model of the table is timed in December, one command each"
 
     def ratio(num, den, b, seed=0, B=4000):
         rng = np.random.default_rng(seed)

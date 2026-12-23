@@ -510,8 +510,8 @@ def run(chk):
     _ms = pd.read_csv(RES / "model_size.csv").set_index("model")
     for _lat_arm, _sz_arm, _ms_per_guide, _mb, _mbgz, _trees in (
             ("tuned XGBoost (d099x)", "FACER tuned", 0.01433, 10.23, 2.71, 4000),
-            ("LightGBM (lgb045x)", "LightGBM (lgb045x)", 0.04847, 5.78, 1.88, 4000),
-            ("CatBoost (cat167x)", "CatBoost (cat167x)", 0.00082, 1.45, 0.73, 2400)):
+            ("LightGBM (lgb045x)", "LightGBM (lgb045x)", 0.04847, 6.35, 2.15, 4000),
+            ("CatBoost (cat167x)", "CatBoost (cat167x)", 0.00082, 1.45, 0.77, 2400)):
         chk(P + f"cost: {_lat_arm}, ms per guide at 10,000", float(_l10[_lat_arm]), _ms_per_guide, 5)
         chk(P + f"cost: ... {_sz_arm} MB on disk", float(_ms.loc[_sz_arm, "bytes_file"]) / 1e6, _mb, 2)
         chk(P + f"cost: ... {_sz_arm} MB gzipped", float(_ms.loc[_sz_arm, "bytes_gzip"]) / 1e6, _mbgz, 2)

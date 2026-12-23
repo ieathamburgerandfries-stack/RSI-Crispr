@@ -127,10 +127,14 @@ def sample(kind: str, i: int) -> dict:
 
 
 # ------------------------------------------------------------------ fitting
-def fit_predict(kind, cfg, X_tr, y_tr, X_te, seed, ks=None):
-    """Return {k: predictions}; k is a tree count for the boosted models and 0 for the rest."""
+def fit_predict(kind, cfg, X_tr, y_tr, X_te, seed, ks=None, return_model=False):
+    """Return {k: predictions}; k is a tree count for the boosted models and 0 for the rest.
+
+    `return_model` returns the fitted estimator instead of predictions, for `cost.mint`, which saves these models as
+    artefacts: the tuned parameters then have one home, and the object that is timed is the object that is sized.
+    """
     if kind == "xgb":
-        return T.fit_predict(cfg, X_tr, y_tr, X_te, seed, ks)
+        return T.fit_predict(cfg, X_tr, y_tr, X_te, seed, ks, return_model=return_model)
     if kind == "lgb":
         import lightgbm as lgb
         m = lgb.LGBMRegressor(n_estimators=int(cfg["n_estimators"]), learning_rate=cfg["learning_rate"], num_leaves=int(cfg["num_leaves"]),
@@ -138,12 +142,16 @@ def fit_predict(kind, cfg, X_tr, y_tr, X_te, seed, ks=None):
                               subsample=cfg["bagging_fraction"], subsample_freq=1, reg_lambda=cfg["lambda_l2"],
                               reg_alpha=cfg["lambda_l1"], max_depth=int(cfg["max_depth"]), random_state=seed, n_jobs=THREADS,
                               verbose=-1).fit(X_tr, y_tr)
+        if return_model:
+            return m
         return {k: m.predict(X_te, num_iteration=k) for k in (ks or (cfg["n_estimators"],)) if k <= cfg["n_estimators"]}
     if kind == "cat":
         from catboost import CatBoostRegressor
         m = CatBoostRegressor(iterations=int(cfg["n_estimators"]), learning_rate=cfg["learning_rate"], depth=int(cfg["depth"]),
                               l2_leaf_reg=cfg["l2_leaf_reg"], rsm=cfg["rsm"], bootstrap_type="Bernoulli", subsample=cfg["subsample"],
                               border_count=int(cfg["border_count"]), thread_count=THREADS, verbose=0, random_seed=seed).fit(X_tr, y_tr)
+        if return_model:
+            return m
         return {k: m.predict(X_te, ntree_end=k) for k in (ks or (cfg["n_estimators"],)) if k <= cfg["n_estimators"]}
     if kind == "et":
         from sklearn.ensemble import ExtraTreesRegressor
