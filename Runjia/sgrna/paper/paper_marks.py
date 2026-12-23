@@ -131,12 +131,19 @@ def run(chk) -> None:
 
     # ------------------------------------------------------------------------------------------------------------------------------
     # Part 2, entry 10 (closed: the sentence now says what was tested): the structural mechanism, measured. Shape beyond family A against measured supercoiling beyond family A.
-    cj = pd.read_csv(OUT / "curated_joint.csv").set_index("arm")
+    # These two were pinned until 23 December as `curated_joint.csv` minus this file's family A rho -- a random-row arm minus a whole-gene baseline, which is
+    # not a quantity. The pin passed because its expected value had been derived from the same subtraction. `paper_folds_on_a` measures the arms directly, on
+    # these folds, against a family A baseline refit through the same code, so the reading below is one protocol throughout and carries a paired interval.
+    oa = pd.read_csv(OUT / "ablation_on_a_paper_folds_summary.csv").set_index("family")
     a_rho = float(ab.loc["a_flank", "rho"])
     chk(P + "[10] curated: family A alone", a_rho, 0.7074, 4)
-    chk(P + "[10] curated: DNA shape (I) on top of family A", float(cj.loc["a_flank+i_shape", "spearman"]) - a_rho, 0.0018, 4)
-    chk(P + "[10] curated: measured supercoiling (K) on top of family A",
-        float(cj.loc["a_flank+d_supercoiling", "spearman"]) - a_rho, 0.0253, 4)
+    chk(P + "[10] curated: the refit family A baseline agrees with it", float(oa["base_a_rho"].iloc[0]), a_rho, 4)
+    for _fam, _lab, _g, _lo, _hi, _pos in (("i_shape", "DNA shape (I)", 0.0001, -0.0014, 0.0016, 9),
+                                           ("d_supercoiling", "measured supercoiling (K)", 0.0238, 0.0224, 0.0251, 15)):
+        chk(P + f"[10] curated: {_lab} on top of family A", float(oa.loc[_fam, "gain_on_a"]), _g, 4)
+        chk(P + f"[10]   its interval, low", float(oa.loc[_fam, "gain_on_a_lo"]), _lo, 4)
+        chk(P + f"[10]   its interval, high", float(oa.loc[_fam, "gain_on_a_hi"]), _hi, 4)
+        chk(P + f"[10]   folds of 15 that move the right way", float(oa.loc[_fam, "folds_positive"]), _pos, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
     # Part 2, entry 9 (closed: the ranking holds, the in-plateau maximum does not): "GC is the most informative descriptor". Since 7 December every window arm has three seeds, so both halves of the

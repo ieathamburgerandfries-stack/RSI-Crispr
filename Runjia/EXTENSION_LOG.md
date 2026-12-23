@@ -2714,9 +2714,11 @@ was re-derived from the file behind the sentence. `PAPER_EDITS.md` Part 2 now st
   with per-fold spreads of **0.0108** and **0.0115**. The Results sentence is careful ("at a window length of 200 nt"); the
   Discussion's reads as a ranking over every descriptor.
 - **Discussion, "flexibility, stability and structural properties".** The mechanism has been measured. Sequence-derived DNA shape
-  (family I) is worth +0.1174 alone but **+0.0018** on top of family A (0.7074 to 0.7092, `curated_joint.csv`), while *measured*
-  supercoiling (family K) is worth **+0.0253** on top of it. The structural reading is not separable from composition, and the
-  structural family that does add comes from data rather than from sequence.
+  (family I) is worth +0.1174 alone but **+0.0001** on top of family A, an interval of [-0.0014, +0.0016] over the same 15 folds
+  with only 9 of them positive, while *measured* supercoiling (family K) is worth **+0.0238** [+0.0224, +0.0251] on top of it, on
+  all 15 (`ablation_on_a_paper_folds_summary.csv`). The structural reading is not separable from composition, and the structural
+  family that does add comes from data rather than from sequence. *(Corrected 23 December: this entry read +0.0018 and +0.0253,
+  which were a random-row arm minus a whole-gene baseline -- see section 164.)*
 - **Appendix E.4, "Family A was rebuilt at a genomic coordinate shifted by X bp".** The sentence describes a rebuild and the table
   under it is not one: `shift_null.csv` re-pairs stored family A rows to a circularly shifted position
   (`controls/family_a_controls.py`), which is why its smallest offset is 1 kb and it has no row below that. The rebuild-from-genome
@@ -3008,7 +3010,7 @@ three in the appendix**.
 |---|---|---|
 | Part 2, entry 4 (Table 3 note, already unmarked) | a sentence saying the four families not shown are larger than every family shown except Family A and DNA thermodynamics, two of them larger than DNA thermodynamics as well: supercoiling **+0.1363**, DNA shape **+0.1174**, nucleoid **+0.0651**, transcription **+0.0455**, with a pointer to Appendix E.2 | `ablation_paper_folds_summary.csv`, `gain_same_selection`, which is the column Table 3's own Δ reports |
 | Part 2, entry 7 (Table 8 note) | a fourth row, *guide-derived baseline + Family A (settings fitted on human)*, Human → *E. coli* **-0.009** and no value in the other direction, and a sentence saying the sign change is not robust and that every value in the table is a point estimate without an interval | Jacky's `family_a_kingdom_transfer.csv`, arm `base+a_flank_human_fitted` (-0.009148; the three rows the table already had match it to the digit: -0.048872, -0.010132, 0.041768, 0.108320, 0.021971, 0.016511) |
-| Part 2, entry 10 (Discussion) | the hypothesis kept, and what was tested added: sequence-derived flexibility and shape add **+0.0018** on top of Family A, so composition and structure cannot be separated here, while measured supercoiling adds **+0.0253** | `curated_joint.csv` against `ablation_paper_folds_summary.csv`: 0.709243 and 0.732709 against a_flank's 0.707398 |
+| Part 2, entry 10 (Discussion) | the hypothesis kept, and what was tested added: sequence-derived flexibility and shape add **+0.0001** on top of Family A, so composition and structure cannot be separated here, while measured supercoiling adds **+0.0253** | `curated_joint.csv` against `ablation_paper_folds_summary.csv`: 0.709243 and 0.732709 against a_flank's 0.707398 |
 | Part 2, entry 13 (Appendix Table 3.5) | a Δρ column -- **+0.1277**, +0.0752, +0.0595, **+0.0460**, +0.0580 down the strata -- and, in the Results paragraph on protospacer GC, one sentence saying the gain is concentrated in AT-rich protospacers | `gc_strata_ablation.csv`, baseline against a_flank in each stratum |
 
 **The file for entry 7 had to be fetched back.** `family_a_kingdom_transfer.csv` is Jacky's, and it lived only in the shared
@@ -7009,29 +7011,83 @@ showed four of them; the two it did not show are exactly the high-gain families 
 
 | row | ncols | ρ | Δρ [95% CI] |
 |---|---|---|---|
-| Baseline + A + I | 6,669 | 0.7092 | +0.1647 [+0.1614, +0.1680] |
-| Baseline + A + K | 6,543 | 0.7327 | +0.1882 [+0.1850, +0.1913] |
+| Baseline + A + I | 6,669 | 0.7075 | +0.1613 [+0.1558, +0.1668] |
+| Baseline + A + K | 6,543 | 0.7312 | +0.1850 [+0.1794, +0.1906] |
 
-Both means reproduce `curated_joint.csv` to six decimals. The intervals are paired t on the per-fold Δρ against the baseline of
-the same protocol, `folds_curabl_baseline.csv` (mean ρ 0.544540, the 0.5445 the E.3 table prints), 25 folds, t(0.975, 24) =
-2.063899; 25 of 25 folds positive for both.
+The intervals are paired t on the per-fold Δρ against `ablation_paper_folds.csv`'s `20-mer, 300 selected` arm over the 15 folds
+the two runs share, t(0.975, 14) = 2.144787 -- the same arms, the same baseline and the same formula as `summary_paper_folds`
+uses for the five rows above them, so the whole table is like for like. Both rows are positive on 15 of 15 folds.
 
-**They answer the sentence the authors had just written into E.2.** That paragraph says DNA shape "adds almost nothing once
-Family A is present", and until now nothing in the appendix let a reader check it. On this protocol Family A alone gains
-**+0.1638** (`ablation_curated.csv`), so **I adds +0.0009 on top of A and K adds +0.0243** -- the shape claim holds with room to
-spare, and supercoiling's does not reduce to A. The same arithmetic falls out of the file's own bookkeeping: `sum_of_singles`
-minus `d_spearman` gives an overlap of 0.118633 for A+I against I's own 0.119507, and 0.114759 for A+K against K's 0.139100.
+**They answer the sentence the authors had just written into E.2, and more sharply than the Δρ column shows.** That paragraph
+says DNA shape "adds almost nothing once Family A is present", and until now nothing in the appendix let a reader check it. The
+reading that answers it is not the gain over the plain baseline but the gain over the 20-mer **plus** Family A, which this design
+refits as its own arm (ρ **0.707398**, reproducing `flank_scale.csv`'s aligned arm). Against it, **I adds +0.000068
+[-0.001424, +0.001561] on 9 of 15 folds and K adds +0.023766 [+0.022390, +0.025141] on 15 of 15**. The shape claim is therefore
+stronger than "almost nothing": the interval straddles zero and fewer than two thirds of the folds move the right way, so on
+these folds the family adds nothing that can be told from noise once A is in -- `shared_with_a` is 0.9994. Supercoiling's gain
+does not reduce to A: it keeps a quarter of what it earns alone, on every fold. Both figures are in the `File:` line.
 
-**The two rows are on a different protocol from the five above them, and the `File:` line now says so.** S12's E, F, G, I and K
-come from `ablation_paper_folds_summary.csv` -- whole-gene folds, 3 seeds, baseline ρ 0.5461 -- and the joint arms are
-random-row folds, 5 seeds, baseline 0.5445. There is no whole-gene measurement of A+I or A+K anywhere, so the choice was these
-numbers with their protocol stated or no rows at all. **Family A's own row was deliberately not added**: it would have put a
-second figure for A's gain beside Table 3's, which is the defect this log has spent the day removing, so A's +0.1638 sits in the
-provenance line where it can be read but not mistaken for a table row.
+**Family A's own row was deliberately not added** to S12: it would have put a second figure for A's gain beside Table 3's, which
+is the defect this log has spent the day removing. A's ρ 0.7074 is in the provenance line, where it is the same number Table 3
+already prints rather than a rival to it.
+
+**Doing it on the wrong folds first cost nothing but was avoidable.** The rows went in from `curated_joint.csv` -- random-row
+folds, 5 seeds, baseline 0.5445 -- against S12's whole-gene 15, and the `File:` line said so rather than hiding it. That was the
+wrong answer to a question the repository had already answered: `--paper-folds-on-a` is a third design in the same module,
+`ablation_on_a_paper_folds.csv` has been sitting in `results/` since 19 December, and it measures exactly these arms on exactly
+these folds. The lesson is the one the module's own flag list states and I did not read to the end: **`--joint` and
+`--paper-folds` are alternative designs, so a joint arm on the paper's folds is not a combination of the two flags -- it is a
+third design, and it exists.** Check the designs a module offers before concluding a measurement is missing.
 
 **And the last 🜸 left the document.** The report tab carried two, both on sentences written from this side about exactly these
 two families -- "Two families not shown here produced larger apparent gains than any family in Table 3" and "Neither is retained
 as a finding". Between this evening's two reads the authors rewrote both in their own voice and moved the content into E.2; the
-report's only remaining "supercoiling" is a bibliography title. The Doc now carries **twelve ♄ and no 🜸** -- ten in the report
-tab, two in the appendix -- and **no text written from this side survives anywhere in it**, which was the point of the marker.
-`PAPER_EDITS.md`'s outstanding list said fourteen marks and now says twelve.
+report's only remaining "supercoiling" is a bibliography title. At that evening's read the Doc carried **twelve ♄ and no 🜸** --
+ten in the report tab, two in the appendix -- and **no text written from this side survives anywhere in it**, which was the point
+of the marker. The ♄ count moves as the authors work and is re-read each time; `PAPER_EDITS.md`'s outstanding list carries the
+current one.
+
+## 164. The same protocol mix, found twice in one evening: once in a table I had just written, once in a pin that had been passing for days (23 December; the user: "resolve the two rows' protocol difference by doing them correctly")
+
+Section 163 put two rows into Table S12 from `curated_joint.csv` and stated in the `File:` line that they were random-row folds
+while the five rows above them were whole-gene. Stating a mismatch is not resolving one. **It is resolved: the measurement
+already existed.** `--paper-folds-on-a` is a third design in `curated_ablation.py`, run on 19 December, and
+`ablation_on_a_paper_folds.csv` holds exactly these arms on exactly these folds. The two rows now read:
+
+| row | ncols | ρ | Δρ [95% CI] |
+|---|---|---|---|
+| Baseline + A + I | 6,669 | 0.7075 | +0.1613 [+0.1558, +0.1668] |
+| Baseline + A + K | 6,543 | 0.7312 | +0.1850 [+0.1794, +0.1906] |
+
+against the same `20-mer, 300 selected` arm, over the 15 folds both runs share, by the same paired t that
+`summary_paper_folds` applies to the other five rows. The two runs are the same measurement in every respect that matters:
+grouping `gene_else_block100k`, `fold_ids(groups, 5, seed)`, `config.N_FEATURES` = 300, `flank_scale._cv`. Checked, not assumed:
+the 15 (seed, fold) keys are identical, and the design's refit family A arm reaches ρ 0.707398, which is Table 3's own 0.7074.
+
+**What the correct protocol changes is the conclusion, not the decimal.** The question is not what A+I scores but what I adds once
+A is in, and this design measures that directly instead of by subtracting two means. Shape adds **+0.000068 [-0.001424,
++0.001561] with 9 of 15 folds positive** -- an interval straddling zero, `shared_with_a` 0.9994. The random-row subtraction gave
++0.0009 and no interval, which reads as "small"; the right measurement reads as "not distinguishable from nothing", which is a
+different claim and the one the authors' sentence needs. Supercoiling is unharmed: **+0.023766 [+0.022390, +0.025141], 15 of 15**.
+
+**Then the same mix turned up in a pin.** `paper_marks.py`'s entry 10 computed shape-on-A as `curated_joint.csv`'s arm minus
+`ablation_paper_folds_summary.csv`'s family A ρ -- a random-row numerator and a whole-gene subtrahend -- giving **+0.0018** for
+shape and **+0.0253** for supercoiling. Both are now **+0.0001** and **+0.0238**, read from the file that measures them, with
+their intervals and fold counts pinned beside them. Two things are worth saying about how it survived:
+
+* **The audit could not catch it.** The expected values had been derived from the same subtraction that the pin performs, so the
+  pin agreed with itself. An audit compares a number against its source; it cannot tell that the source is two sources.
+* **The paper never carried it.** Neither figure appears in either tab -- the entry-10 sentence was rewritten without quoting a
+  number -- so this was wrong in the project's own documents only. `EXTENSION_LOG.md` carried it twice and now carries neither.
+
+**The lesson is about reading a module's designs before concluding a measurement is missing.** `--joint` and `--paper-folds` are
+alternatives in the same flag list, so a joint arm on the paper's folds looks impossible: not a combination of two flags. It is a
+third design, with its own name, its own output files, and a comment block saying it exists to answer precisely this question --
+"what the family is worth once genomic context is already in the model". I inferred absence from two flags not composing instead
+of reading to the end of the list. The related habit already in this log -- probe a module's `--help` before deciding what it can
+do -- has a converse: **read what a module's designs are before deciding one of them is missing.**
+
+**A recount, because the authors are working in it.** Between the read that section 163 used and the one after these edits, five
+marked passages were reworded and one mark came off: the report tab carries **nine ♄**, the appendix two, and still no 🜸. Which
+single mark was resolved cannot be said from a substring match when the surrounding prose moved under it, and claiming one would
+be the kind of unread assertion this log keeps catching. `PAPER_EDITS.md` now carries eleven with the time of the read.

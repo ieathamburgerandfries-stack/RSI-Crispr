@@ -42,8 +42,8 @@ comments and is exempt from both rules: a number the paper got wrong can satisfy
 
 *Rebuilt 22 December, after the Table 12 rewrite. The earlier version of this list was written on 21 December and most
 of it has since been resolved; it is replaced rather than appended to. This list is grounded in what is actually still
-wrong in the Doc: the **twelve marks** it now carries (ten ♄ in the report and two in the appendix), plus the items that
-are wrong but unmarked because they are structural rather than prose. The two 🜸 of the earlier count came off on
+wrong in the Doc: the **eleven marks** it carries at the read of 23 December, 11:20 (nine ♄ in the report and two in the
+appendix), plus the items that are wrong but unmarked because they are structural rather than prose. The two 🜸 of the earlier count came off on
 22 December: the authors rewrote both sentences in their own voice and moved the content to Appendix E.2, so **no text
 written from this side remains anywhere in the live document** (EXTENSION_LOG.md section 163).*
 
