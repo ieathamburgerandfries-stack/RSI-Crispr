@@ -236,13 +236,13 @@ def run(chk):
     # the quantity this measures against the one Table 12 prices: at the table's batch, starting up costs more than scoring
     _infm = pd.read_csv(RES / "cost_repeats_inference.csv")
     _ms100 = lambda m: float(_infm[(_infm.model == m) & (_infm.batch == 100)].ms_per_guide.median())
-    for _m, _im, _r in (("FACER tuned", "FACER tuned", 119), ("crisprHAL 2", "crisprHAL 2", 23), ("BoostMEC", "BoostMEC", 4.6)):
+    for _m, _im, _r in (("FACER tuned", "FACER tuned", 121), ("crisprHAL 2", "crisprHAL 2", 23), ("BoostMEC", "BoostMEC", 4.6)):
         chk(P + f"cold start over scoring the table's 100 guides, {_m}",
             float(_cs.loc[_m, "total_s"]) / (_ms100(_im) * 100 / 1000), _r, 1 if _m == "BoostMEC" else 0)
     _ms10k = lambda m: float(_infm[(_infm.model == m) & (_infm.batch == 10000)].ms_per_guide.median())
     chk(P + "guides at which crisprHAL 2's startup equals its own scoring",
         float(_cs.loc["crisprHAL 2", "total_s"]) * 1000 / _ms10k("crisprHAL 2"), 2502, 0)
-    chk(P + "  the same for FACER", float(_cs.loc["FACER tuned", "total_s"]) * 1000 / _ms10k("FACER tuned"), 11431, 0)
+    chk(P + "  the same for FACER", float(_cs.loc["FACER tuned", "total_s"]) * 1000 / _ms10k("FACER tuned"), 11535, 0)
 
     # ------------------------------------------------------------------------------------------------------------
     # Table 12's own cells, 22 December. On the user's instruction the table's three measured columns carry **mean
@@ -255,7 +255,7 @@ def run(chk):
     _t12i = pd.read_csv(RES / "cost_repeats_inference.csv")
     _t12f = pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").wall_seconds.mean()
     _t12c = pd.read_csv(RES / "cost_coldstart_purged.csv").groupby("model", sort=False).total_s.mean()
-    for _m, _cell in (("FACER tuned", 0.0935), ("LightGBM (lgb045x)", 0.1165), ("CatBoost (cat167x)", 0.0746),
+    for _m, _cell in (("FACER tuned", 0.0917), ("LightGBM (lgb045x)", 0.1218), ("CatBoost (cat167x)", 0.0751),
                       ("crisprHAL 2", 1.3525), ("BoostMEC", 3.1422)):
         _r = _t12i[(_t12i.model == _m) & (_t12i.batch == 100)].ms_per_guide
         chk(P + f"Table 12 cell, {_m}: ms per guide at 100 (mean)", float(_r.mean()), _cell, 4)
@@ -273,9 +273,9 @@ def run(chk):
     def _mci(_v, _dp):
         _h = float(_tt.ppf(0.975, len(_v) - 1) * _v.std(ddof=1) / np.sqrt(len(_v)))
         return f"{_v.mean():.{_dp}f} [{_v.mean() - _h:.{_dp}f}, {_v.mean() + _h:.{_dp}f}]"
-    for _m, _cell in (("FACER tuned", "0.0935 [0.0930, 0.0940]"), ("LightGBM (lgb045x)", "0.1165 [0.1161, 0.1168]"),
-                      ("CatBoost (cat167x)", "0.0746 [0.0745, 0.0747]"), ("crisprHAL 2", "1.3525 [1.3350, 1.3700]"),
-                      ("BoostMEC", "3.1422 [3.1255, 3.1589]"), ("FACER tuned, variance pre-filter", "0.0918 [0.0916, 0.0919]")):
+    for _m, _cell in (("FACER tuned", "0.0917 [0.0915, 0.0920]"), ("LightGBM (lgb045x)", "0.1218 [0.1202, 0.1234]"),
+                      ("CatBoost (cat167x)", "0.0751 [0.0750, 0.0752]"), ("crisprHAL 2", "1.3525 [1.3350, 1.3700]"),
+                      ("BoostMEC", "3.1422 [3.1255, 3.1589]"), ("FACER tuned, variance pre-filter", "0.0920 [0.0919, 0.0921]")):
         chk(P + f"Table 12 interval, {_m}: inference (1 = as printed)",
             float(_mci(_t12i[(_t12i.model == _m) & (_t12i.batch == 100)].ms_per_guide, 4) == _cell), 1, 0)
     _t12fw = pd.read_csv(RES / "cost_repeats_fit.csv")
@@ -295,20 +295,23 @@ def run(chk):
     # The pre-filter row has no scoring and no cold-start measurement of its own: those two cells are the parent model's,
     # and the row is marked for it. Pinned as absences so that a later run that does measure them is noticed.
     # Until 23 December this row borrowed its parent's scoring cell, on the argument that the pre-filter changes which
-    # columns are selected and not how many, so the model's shape -- and its cost -- is the same. The argument was wrong in
-    # a measurable direction: 60 repeats of its own give 0.0916 against the parent's 0.0935, intervals that do not overlap,
-    # and the pre-filtered model carries 4.7% *more* leaves (118,916 against 113,540). Section 168.
+    # columns are selected and not how many, so the model's shape -- and its cost -- is the same. Measured at 16:06 the
+    # row looked 2.0% faster than its parent on intervals that did not overlap, and that reading was wrong: the parent's
+    # figure came from 19 December and the comparison was across sessions. Re-timed in one command at 17:53 the two are
+    # 0.0917 and 0.0920 ms, a difference of -0.0003 on overlapping intervals. **The borrowing argument was right about
+    # the cost and wrong to be asserted**: the models are indistinguishable at this resolution, which nobody could have
+    # known while the cell was a copy. What the row needed was its own measurement, not a different answer (section 168).
     chk(P + "Table 12: the pre-filter row's own scoring repeats", float((_t12i.model == PREFILTER).sum()), 375, 0)
     chk(P + "  at the table's batch, repeats behind the cell", float(((_t12i.model == PREFILTER) & (_t12i.batch == 100)).sum()), 60, 0)
-    chk(P + "  its own figure is below its parent's, ms per guide",
-        float(_t12i[(_t12i.model == "FACER tuned") & (_t12i.batch == 100)].ms_per_guide.mean()
-              - _t12i[(_t12i.model == PREFILTER) & (_t12i.batch == 100)].ms_per_guide.mean()), 0.0017, 4)
+    chk(P + "  its own figure against its parent's, ms per guide, same session",
+        float(_t12i[(_t12i.model == PREFILTER) & (_t12i.batch == 100)].ms_per_guide.mean()
+              - _t12i[(_t12i.model == "FACER tuned") & (_t12i.batch == 100)].ms_per_guide.mean()), 0.0002, 4)
     def _hi_lo(_m):                                   # the interval the cell prints, not the spread of the repeats
         _v = _t12i[(_t12i.model == _m) & (_t12i.batch == 100)].ms_per_guide
         _h = float(_tt.ppf(0.975, len(_v) - 1) * _v.std(ddof=1) / np.sqrt(len(_v)))
         return _v.mean() - _h, _v.mean() + _h
-    chk(P + "  and the two printed intervals do not overlap (1 = they do not)",
-        float(_hi_lo(PREFILTER)[1] < _hi_lo("FACER tuned")[0]), 1, 0)
+    chk(P + "  and the two printed intervals do overlap, timed together (1 = they do)",
+        float(_hi_lo(PREFILTER)[0] <= _hi_lo("FACER tuned")[1] and _hi_lo("FACER tuned")[0] <= _hi_lo(PREFILTER)[1]), 1, 0)
     chk(P + "  leaves it carries against its parent's", float(_szl[PREFILTER_SIZE] - _szl["FACER tuned"]), 6682, 0)
     chk(P + "Table 12: the pre-filter row's own cold-start repeats", float((_t12cs.model == PREFILTER).sum()), 20, 0)
     # Unlike the scoring cell, the borrowed cold-start figure was right in value: its own 20 purged repetitions put it
@@ -322,7 +325,7 @@ def run(chk):
         float(_t12f["crisprHAL 2"]) / float(_t12f["FACER tuned"]), 42, 0)
     chk(P + "  and scores a guide in N times as long at a batch of 100",
         float(_t12i[(_t12i.model == "crisprHAL 2") & (_t12i.batch == 100)].ms_per_guide.mean())
-        / float(_t12i[(_t12i.model == "FACER tuned") & (_t12i.batch == 100)].ms_per_guide.mean()), 14.5, 1)
+        / float(_t12i[(_t12i.model == "FACER tuned") & (_t12i.batch == 100)].ms_per_guide.mean()), 14.7, 1)
     # ------------------------------------------------------------------------------------------------------------
     # Until the purged re-run of 23 December this stretch held two justifications that no longer have anything to
     # justify: why the pre-filter row could show its parent's cold start (it now has its own 20 repetitions), and what
@@ -363,9 +366,9 @@ def run(chk):
     # chain below, measured on the fitted models themselves.
     _inf = pd.read_csv(RES / "cost_repeats_inference.csv")
     _ms = lambda m, b: float(_inf[(_inf.model == m) & (_inf.batch == b)].ms_per_guide.median())
-    chk(P + "quiet chain, per guide at a batch of 100, FACER, ms", _ms("FACER tuned", 100), 0.0928, 4)
-    chk(P + "  crisprHAL 2 over it", _ms("crisprHAL 2", 100) / _ms("FACER tuned", 100), 14.4, 1)
-    chk(P + "  BoostMEC over it, the ratio the lead gives", _ms("BoostMEC", 100) / _ms("FACER tuned", 100), 33.8, 1)
+    chk(P + "quiet chain, per guide at a batch of 100, FACER, ms", _ms("FACER tuned", 100), 0.0918, 4)
+    chk(P + "  crisprHAL 2 over it", _ms("crisprHAL 2", 100) / _ms("FACER tuned", 100), 14.6, 1)
+    chk(P + "  BoostMEC over it, the ratio the lead gives", _ms("BoostMEC", 100) / _ms("FACER tuned", 100), 34.2, 1)
     # the GPU session: one fit of each shape on the same VM, which is the comparison the lead makes
     _gp = pd.read_csv(RES / "cost_gpu.csv")
     _gf = lambda m: float(_gp[(_gp.what == "fit") & (_gp.model == m) & (_gp.device == "T4")].value.median())
@@ -374,7 +377,7 @@ def run(chk):
     chk(P + "  the ratio the lead gives", _gf("crisprHAL 2") / _gf("FACER tuned shape"), 11, 0)
     chk(P + "  and its forward pass on the card over FACER's whole CPU path at 10,000",
         float(_gp[(_gp.what == "forward") & (_gp.placement == "encoded batch on the card") & (_gp.batch == 10000)].value.median())
-        / _ms("FACER tuned", 10000), 0.86, 2)
+        / _ms("FACER tuned", 10000), 0.87, 2)
     icl = pd.read_csv(RES / "inference_colab.csv").dropna(subset=["cold_start_s"])
     chk(P + "cold start, crisprHAL 2 on CPU", float(icl[(icl.model.str.startswith("crisprHAL")) & (icl.device.str.contains("CPU"))].cold_start_s.iloc[0]), 6.0, 1)
     chk(P + "cold start, crisprHAL 2 on the T4", float(icl[(icl.model.str.startswith("crisprHAL")) & (icl.device == "Colab T4")].cold_start_s.iloc[0]), 9.9, 1)

@@ -334,9 +334,15 @@ The published model is loaded from `models/facer.ubj` -- the artefact `design.de
             continue
         kind, _, k, cfg = member_specs([name])[0]
         nf = int(cfg["nf"])
-        meta = _json.loads((RUNJIA / "models" / "facer.json").read_text())        # nf 450 is the tuned model's own selection
-        assert nf == len(meta["column_index"]), f"{name}: nf {nf} is not the stored selection's {len(meta['column_index'])}"
-        cols, med = np.asarray(meta["column_index"]), np.asarray(meta["medians"], dtype=np.float32)
+        # `facer.json`'s `column_index` is the ranking itself, `top_columns(..., 41, 900)` on all 33,567 guides, so a
+        # configuration of width nf takes its first nf -- which is exactly what `model_size.facer` does, ranking once and
+        # slicing per member. Asserting nf == 450 instead made `champion` (nf 300) unfittable the moment its own artefact
+        # stopped shipping in section 149: every full `inference` run since would have died here, and none had been run.
+        # Verified 23 December by recomputing the ranking on those guides: its first 450 are the stored selection exactly.
+        meta = _json.loads((RUNJIA / "models" / "facer.json").read_text())
+        assert nf <= len(meta["column_index"]), f"{name}: nf {nf} exceeds the stored ranking's {len(meta['column_index'])}"
+        cols = np.asarray(meta["column_index"][:nf])
+        med = np.asarray(meta["medians"][:nf], dtype=np.float32)
         B = X[:, cols]
         Xf = np.where(np.isnan(B), med, B)
         t0 = time.perf_counter()
@@ -353,6 +359,16 @@ The published model is loaded from `models/facer.ubj` -- the artefact `design.de
             m = CatBoostRegressor(iterations=int(k), learning_rate=cfg["learning_rate"], depth=int(cfg["depth"]),
                                   l2_leaf_reg=cfg["l2_leaf_reg"], rsm=cfg["rsm"], bootstrap_type="Bernoulli", subsample=cfg["subsample"],
                                   border_count=int(cfg["border_count"]), thread_count=1, verbose=0, random_seed=41).fit(Xf, y)
+            built[name] = _scorer(m, cols, med)
+        elif kind == "xgb":
+            # `champion` is the only xgb configuration without an artefact (section 149 retired `facer_default.ubj`), and
+            # until 23 December there was no branch for it at all -- the kind was always shipped. Built here through
+            # `tune_ecoli.xgb_params`, the one place those parameters live, so the refit is the configuration verbatim.
+            import xgboost as xgb
+
+            from ..tuning import tune_ecoli as T
+            m = xgb.XGBRegressor(**T.xgb_params(dict(cfg, n_estimators=k), 41)).fit(Xf, T._target(y, cfg["target"]))
+            m.set_params(n_jobs=1)
             built[name] = _scorer(m, cols, med)
         else:
             raise ValueError(f"{name}: no shipped model and no real fit for kind {kind!r}")

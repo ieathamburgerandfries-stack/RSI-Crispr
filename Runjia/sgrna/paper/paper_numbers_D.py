@@ -282,47 +282,50 @@ def run(chk):
     inf = pd.read_csv(OUT / "cost_repeats_inference.csv")
     gi = inf.groupby(["model", "batch"]).ms_per_guide
     cnt, med, sd, mean = gi.count(), gi.median(), gi.std(ddof=1), gi.mean()
-    CPU = {("FACER default", 1): (300, "0.630"), ("FACER default", 100): (60, "0.0723"), ("FACER default", 10000): (15, "0.0804"),
-           ("FACER tuned", 1): (300, "0.728"), ("FACER tuned", 100): (60, "0.0928"), ("FACER tuned", 10000): (15, "0.0970"),
+    CPU = {("FACER default", 1): (300, "0.611"), ("FACER default", 100): (60, "0.0704"), ("FACER default", 10000): (15, "0.0794"),
+           ("FACER tuned", 1): (300, "0.724"), ("FACER tuned", 100): (60, "0.0918"), ("FACER tuned", 10000): (15, "0.0961"),
            ("BoostMEC", 1): (300, "2.97"), ("BoostMEC", 100): (60, "3.14"), ("BoostMEC", 10000): (15, "3.21"),
            ("crisprHAL 2", 1): (300, "14.0"), ("crisprHAL 2", 100): (60, "1.34"), ("crisprHAL 2", 10000): (15, "1.22"),
-           ("LightGBM (lgb045x)", 1): (300, "0.606"), ("LightGBM (lgb045x)", 100): (60, "0.1163"), ("LightGBM (lgb045x)", 10000): (15, "0.1268"),
-           ("CatBoost (cat167x)", 1): (300, "0.808"), ("CatBoost (cat167x)", 100): (60, "0.0746"), ("CatBoost (cat167x)", 10000): (15, "0.0811")}
+           ("LightGBM (lgb045x)", 1): (300, "0.634"), ("LightGBM (lgb045x)", 100): (60, "0.1211"), ("LightGBM (lgb045x)", 10000): (15, "0.1297"),
+           ("CatBoost (cat167x)", 1): (300, "0.815"), ("CatBoost (cat167x)", 100): (60, "0.0751"), ("CatBoost (cat167x)", 10000): (15, "0.0818")}
     for (m, b), (n_, txt) in CPU.items():
         claim(f"[D15] repeats, {m}, batch {b:,}", cnt[(m, b)], str(n_))
         claim(f"[D15] median ms per guide, {m}, batch {b:,} (quiet CPU, one thread)", med[(m, b)], txt)
-    # The spread and the load belong to a session, not to the file. Every cell of the table is now timed under one protocol --
-    # the real fitted models and the real guide contexts of section 144 -- in three chained commands: `inference` on
-    # 19 December, `hal` on 22 December and BoostMEC on 23 December, the last because it had been left in a 24 November chain
-    # of its own until then (section 166). Its spread is still summarised separately, a session's spread being its own.
-    _bm, _dec = inf[inf.model == "BoostMEC"], inf[inf.session.str.startswith(("2026-12-19", "2026-12-22"))]
-    _gn = _bm.groupby(["model", "batch"]).ms_per_guide
-    _gd = _dec.groupby(["model", "batch"]).ms_per_guide
-    claim("[D15] largest coefficient of variation over BoostMEC's three cells, 23 December, %",
-          (100 * _gn.std(ddof=1) / _gn.mean()).max(), "7.2")
+    # The spread and the load belong to a session, not to the file. The five tree models are timed together in one
+    # command, so the comparisons the table actually makes between them are not read across sessions: on 23 December the
+    # cost column was found to move more between sessions than within one (LightGBM's interval shifted on a model proved
+    # identical, section 168), which is why they were re-timed in a single chain rather than left in three. crisprHAL 2
+    # keeps `hal`'s own session, and BoostMEC's release and its refit each keep theirs; a session's spread is its own.
+    _bm = inf[inf.model == "BoostMEC"]
+    _main = inf[inf.session == "2026-12-23 17:53"]                   # FACER default and tuned, both libraries, the pre-filter
+    _hal, _rt = inf[inf.model == "crisprHAL 2"], inf[inf.model == "BoostMEC (retrained)"]
+    _cvof = lambda d: (lambda g: 100 * g.std(ddof=1) / g.mean())(d.groupby(["model", "batch"]).ms_per_guide)
+    claim("[D15] largest coefficient of variation over BoostMEC's three cells, %", _cvof(_bm).max(), "7.2")
     claim("[D15] load average while scoring them, lowest", min(_bm.load1_start.min(), _bm.load1_end.min()), "2.28")
     claim("[D15]   highest", max(_bm.load1_start.max(), _bm.load1_end.max()), "2.53")
-    # The 19 December stall -- one CatBoost repeat of 16.08 ms, a 98% coefficient of variation, a median moved 0.5% -- was
-    # evidence drawn from rows that no longer exist: LightGBM's and CatBoost's cells were re-timed off their minted
-    # artefacts on 23 December (section 168), and `inference` keeps one measurement per model by design. Rather than
-    # restore superseded rows to keep a claim alive, the claim goes: today's figures stand in place of the old ones
-    # everywhere, and the spread the table reports is the spread of the sessions it actually quotes.
-    _cvd = 100 * _gd.std(ddof=1) / _gd.mean()
-    claim("[D15] largest coefficient of variation over the configurations of 19 and 22 December, %", _cvd.max(), "6.4")
-    claim("[D15] load average while scoring them, lowest", min(_dec.load1_start.min(), _dec.load1_end.min()), "2.10")
-    claim("[D15]   highest", max(_dec.load1_start.max(), _dec.load1_end.max()), "2.54")
-    _mint = inf[inf.session.str.startswith("2026-12-23 16")]
-    _gm = _mint.groupby(["model", "batch"]).ms_per_guide
-    claim("[D15] largest coefficient of variation over the three minted configurations, 23 December, %",
-          (100 * _gm.std(ddof=1) / _gm.mean()).max(), "3.4")
-    claim("[D15] load average while scoring them, lowest", min(_mint.load1_start.min(), _mint.load1_end.min()), "1.69")
-    claim("[D15]   highest", max(_mint.load1_start.max(), _mint.load1_end.max()), "2.22")
+    # The stall is not a one-off of 19 December: re-timing the five arms together reproduced it in the same place, one
+    # repeat of CatBoost at a batch of one taking 13.38 ms against a 99th percentile of 0.9040. It is the reason this
+    # column reports medians -- the outlier moves the median of those 300 repeats by 0.01% and their mean by 5.1%.
+    _cvm = _cvof(_main)
+    _cb1 = _main[(_main.model == "CatBoost (cat167x)") & (_main.batch == 1)].ms_per_guide
+    claim("[D15] largest coefficient of variation over the fifteen configurations timed together, %", _cvm.max(), "84")
+    claim("[D15]   it is one stalled repeat of 300, CatBoost at a batch of one, ms", _cb1.max(), "13.38")
+    claim("[D15]   against a 99th percentile of", float(np.percentile(_cb1, 99)), "0.904")
+    claim("[D15]   so the median moved by this much, %", 100 * abs(_cb1.median() / _cb1[_cb1 < _cb1.max()].median() - 1), "0.01")
+    claim("[D15]   while the mean moved by, %", 100 * abs(_cb1.mean() / _cb1[_cb1 < _cb1.max()].mean() - 1), "5.1")
+    claim("[D15]   largest coefficient of variation of the other fourteen, %",
+          _cvm.drop(("CatBoost (cat167x)", 1)).max(), "5.0")
+    claim("[D15] load average while scoring those fifteen, lowest", min(_main.load1_start.min(), _main.load1_end.min()), "1.50")
+    claim("[D15]   highest", max(_main.load1_start.max(), _main.load1_end.max()), "2.42")
+    claim("[D15] largest coefficient of variation, crisprHAL 2's own session, %", _cvof(_hal).max(), "5.0")
+    claim("[D15] largest coefficient of variation, BoostMEC's refit, %", _cvof(_rt).max(), "2.0")
+    claim("[D15]   load average while scoring it, lowest", min(_rt.load1_start.min(), _rt.load1_end.min()), "2.08")
     assert _bm.session.nunique() == 1, "BoostMEC is timed in one session of its own"
-    assert _dec.session.nunique() == 2, "the standardised re-timing is `inference` (19 December) and `hal` (22 December)"
+    assert _main.model.nunique() == 5, "the five tree models are timed in one command, not across sessions"
     # Five sessions, not three: BoostMEC was re-timed on its own protocol on 23 December (section 166), its refit measured
     # the same afternoon, and the three configurations that gained a minted artefact were re-timed off those files
     # (section 168). One command per group of models, and every one of them in December, is what this still asserts.
-    assert inf.session.nunique() == 5 and inf.session.str.startswith("2026-12").all(), "every model of the table is timed in December, one command each"
+    assert inf.session.nunique() == 4 and inf.session.str.startswith("2026-12").all(), "every model of the table is timed in December, one command each"
 
     def ratio(num, den, b, seed=0, B=4000):
         rng = np.random.default_rng(seed)
@@ -330,8 +333,8 @@ def run(chk):
         c_ = inf[(inf.model == den) & (inf.batch == b)].ms_per_guide.to_numpy()
         r = [np.median(rng.choice(a_, len(a_))) / np.median(rng.choice(c_, len(c_))) for _ in range(B)]
         return np.median(a_) / np.median(c_), np.percentile(r, 2.5), np.percentile(r, 97.5)
-    for num, den, b, (r_, lo_, hi_) in (("crisprHAL 2", "FACER default", 1, ("22.2", "22.2", "22.3")), ("crisprHAL 2", "FACER default", 100, ("18.6", "18.5", "18.7")),
-                                         ("crisprHAL 2", "FACER default", 10000, ("15.2", "14.9", "15.3")), ("BoostMEC", "FACER default", 100, ("43.4", "43.2", "43.7"))):
+    for num, den, b, (r_, lo_, hi_) in (("crisprHAL 2", "FACER default", 1, ("22.9", "22.9", "23.1")), ("crisprHAL 2", "FACER default", 100, ("19.1", "19.0", "19.2")),
+                                         ("crisprHAL 2", "FACER default", 10000, ("15.3", "15.3", "15.5")), ("BoostMEC", "FACER default", 100, ("44.6", "44.2", "44.9"))):
         e = ratio(num, den, b)
         claim(f"[D15] {num} / {den}, batch {b:,}: ratio of medians", e[0], r_)
         claim("[D15]   lower end of the bootstrap interval", e[1], lo_)
@@ -558,9 +561,9 @@ def run(chk):
     ra = np.random.default_rng(0)
     a_ = gm("crisprHAL 2", "T4", "encoded batch on the card", 10000).to_numpy(); c_ = inf[(inf.model == "FACER default") & (inf.batch == 10000)].ms_per_guide.to_numpy()
     rr_ = [np.median(ra.choice(a_, len(a_))) / np.median(ra.choice(c_, len(c_))) for _ in range(4000)]
-    claim("[D18]   ... times FACER default's whole path on one CPU thread (ratio of medians)", np.median(a_) / np.median(c_), "1.04")
-    claim("[D18]     lower end", np.percentile(rr_, 2.5), "1.02")
-    claim("[D18]     upper end", np.percentile(rr_, 97.5), "1.06")
+    claim("[D18]   ... times FACER default's whole path on one CPU thread (ratio of medians)", np.median(a_) / np.median(c_), "1.05")
+    claim("[D18]     lower end", np.percentile(rr_, 2.5), "1.04")
+    claim("[D18]     upper end", np.percentile(rr_, 97.5), "1.07")
     claim("[D18] best batch size on the card at 10,000 guides", gp[(gp.what == "best batch size") & (gp.placement == "encoded batch on the card") & (gp.batch == 10000)].value.iloc[0], "2048")
     for lab, vals in (("FACER default shape", ("0.00636", "0.00519", "0.000617")), ("FACER tuned shape", ("0.0690", "0.0194", "0.00803"))):
         for (dev, pl), txt in zip((("Colab CPU", "one CPU thread"), ("T4", "matrix on host"), ("T4", "matrix on the card")), vals):
@@ -606,7 +609,7 @@ def run(chk):
     claim("[D15]   cores busy on average", (hq.cpu_seconds / hq.wall_seconds).median(), "9.4")
     wm = lambda m: fit[fit.model == m].wall_seconds.median()
     claim("[D15] crisprHAL 2 on the laptop over FACER, fit time", wm("crisprHAL 2") / wm("FACER tuned"), "41.5")
-    claim("[D15] computing the training features, FACER default (26,853 guides, one thread, s)", 26853 * med[("FACER default", 10000)] / 1000, "2.16")
+    claim("[D15] computing the training features, FACER default (26,853 guides, one thread, s)", 26853 * med[("FACER default", 10000)] / 1000, "2.13")
     claim("[D15]   BoostMEC", 26853 * med[("BoostMEC", 10000)] / 1000, "86.1")
     rr = pd.read_csv(OUT / "crisprhal_rerun.csv")
     hf = rr[(rr.arm == "our_folds") & rr.model.str.startswith("crisprHAL2")].fit_seconds
@@ -631,7 +634,7 @@ def run(chk):
     q = sh[(sh.batch == 10000) & sh.seconds.notna()]
     claim("[D19]   10,000 guides, fastest run", q.seconds.min(), "52.7")
     claim("[D19]   slowest run", q.seconds.max(), "54.5")
-    claim("[D19] ... times FACER default's whole path at 10,000 guides", q.ms_per_guide.median() / med[("FACER default", 10000)], "66.5")
+    claim("[D19] ... times FACER default's whole path at 10,000 guides", q.ms_per_guide.median() / med[("FACER default", 10000)], "67.4")
     claim("[D19] ... times the Python version of BoostMEC's features", q.ms_per_guide.median() / med[("BoostMEC", 10000)], "1.67")
     assert sh[sh.batch == 1].note.astype(str).str.startswith("fails").all(), "a one-guide input must have failed as shipped"
     st = pd.read_csv(OUT / "boostmec_shipped_stages.csv")

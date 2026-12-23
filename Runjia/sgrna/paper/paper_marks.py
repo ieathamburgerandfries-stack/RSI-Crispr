@@ -749,15 +749,15 @@ def run(chk) -> None:
     # The Doc states no ratio here: "0.81" occurs nowhere in either tab at the read of 23 December, so the label no longer
     # quotes a sentence. The pin stays as a relation between two stored cells, re-measured off the minted artefact (section 168).
     chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 100 (CatBoost over tuned FACER, from the two stored cells)", 
-        float(_ri22[("CatBoost (cat167x)", 100)]) / float(_ri22[("FACER tuned", 100)]), 0.80, 2)
+        float(_ri22[("CatBoost (cat167x)", 100)]) / float(_ri22[("FACER tuned", 100)]), 0.82, 2)
     chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 10,000",
-        float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)]), 0.84, 2)
+        float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)]), 0.85, 2)
     chk(P + "[D.5 entry 22]   storage, the one ratio the sentence always got right",
         float(_sz22["CatBoost (cat167x)"]) / float(_sz22["FACER tuned"]), 0.14, 2)
     _mo22 = float(_cf22[("CatBoost (cat167x)", 10000)]) / float(_cf22[("tuned XGBoost (d099x)", 10000)])
     chk(P + "[D.5 entry 22]   model only, batch 10,000: where the sentence's old 0.06x came from", _mo22, 0.057, 3)
     chk(P + "[D.5 entry 22]   the two harnesses disagree by",
-        (float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)])) / _mo22, 14.6, 1)
+        (float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)])) / _mo22, 14.9, 1)
 
     # ------------------------------------------------------------------------------------------------------------------------------
     # [66] Table 4, recomputed from its file on 19 December (section 143a). It used to subtract Table 3's baseline (0.5461)
@@ -785,7 +785,7 @@ def run(chk) -> None:
     _e65f = pd.read_csv(OUT / "e2e_facer.csv").query("model == 'original champion'").set_index("batch").ms_per_guide
     chk(P + "[65] inference: the sentence says 19x, end to end at a batch of 100 (unchanged)", float(_e65h[100] / _e65f[100]), 19.0, 1)
     _i65 = pd.read_csv(OUT / "cost_repeats_inference.csv").groupby(["model", "batch"]).ms_per_guide.median()
-    chk(P + "[65]   and the repeats file, which prints as 19 too", float(_i65[("crisprHAL 2", 100)] / _i65[("FACER default", 100)]), 18.6, 1)
+    chk(P + "[65]   and the repeats file, which prints as 19 too", float(_i65[("crisprHAL 2", 100)] / _i65[("FACER default", 100)]), 19.1, 1)
     _s65 = pd.read_csv(OUT / "model_size.csv").set_index("model").bytes_file
     chk(P + "[65] storage: the sentence says about 93% less, and the files give %",
         100 * (1 - float(_s65["FACER default"]) / float(_s65["crisprHAL 2"])), 92.92, 2)

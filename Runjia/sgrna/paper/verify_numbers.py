@@ -65,7 +65,7 @@ def chk(label, got, claimed, dec):
 # and the only symptom was a smaller total, which nobody notices without yesterday's copy to compare against.
 # Adding or removing a check means updating its count here in the same commit; the mismatch line below says
 # which module and by how many, so the update is a one-line edit and not a hunt.
-_SUB_EXPECTED = {"paper_marks": 388, "paper_numbers": 1586, "report_numbers": 2046, "provenance": 1}
+_SUB_EXPECTED = {"paper_marks": 388, "paper_numbers": 1591, "report_numbers": 2046, "provenance": 1}
 
 
 def _sub(name: str, call) -> None:

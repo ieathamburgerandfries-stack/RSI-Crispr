@@ -7247,9 +7247,12 @@ shown up as a total of 4,642 instead of 5,474, with nothing to say which module 
 figure on the argument that the pre-filter changes which columns are selected and not how many, so the model's shape, and
 its cost, are unchanged. The plumbing to test that had been written on 21 December and never run. At the table's own
 protocol -- one thread, batches 1, 100 and 10,000 at 300, 60 and 15 repeats -- the row's own figures are 0.7204, 0.0916
-and 0.0962 ms per guide against the parent's 0.7407, 0.0935 and 0.0973. The printed intervals do not overlap, and the
-pre-filtered model carries 4.7% *more* leaves while scoring 2.0% faster, so the argument failed in the measurable
-direction.
+and 0.0962 ms per guide against the parent's 0.7407, 0.0935 and 0.0973, and the pre-filtered model carries 4.7% *more*
+leaves. *(Corrected the same evening, section 168c: the sentence that stood here said the printed intervals did not
+overlap and the model scored 2.0% faster, so the borrowing argument "failed in the measurable direction". That reading
+was itself the cross-session artifact this section warns about -- the parent's figure came from 19 December. Timed in
+one command the two are 0.0917 and 0.0920 ms on overlapping intervals: **indistinguishable**. The argument for borrowing
+was right about the cost; it was still wrong to assert, because nothing had measured it.)*
 
 **Table 10: the standard is the protocol the rest of that matrix already uses.** Its iRF row was five folds of seed 41
 beside two XGBoost rows on five seeds by five folds. Cutting the XGBoost rows down to seed 41 would have weakened two
@@ -7350,3 +7353,44 @@ day's own iRF run -- and `inference` cannot replace them, that model not being i
 can. At load 2.24 to 2.44 it scores **3.0465 [3.0412, 3.0519]** ms a guide at a batch of 100 against the contaminated
 **4.9321 [4.7661, 5.0981]**, a 62% overstatement, on 919 trees and 88,570 leaves in 7.61 MB. Every other model's rows
 are bit-identical across that write.
+
+### 168c. The five tree models are timed in one command, and that overturns one of this day's own findings (23 December, evening)
+
+Section 168 found that the cost column moves more between sessions than within one: LightGBM's cell shifted across
+non-overlapping intervals on a model proved identical. The obvious consequence was not drawn at the time -- **if
+between-session variation exceeds the printed interval, then any comparison the table makes between two rows timed in
+different sessions is unsound**, and the file had drifted to six sessions. `inference` now times all five tree models in
+one command, which brings it to four: the five together, crisprHAL 2's own, and BoostMEC's release and refit.
+
+Fixing that needed a defect out of the way first. **`FACER default` could not be timed at all.** Its artefact stopped
+shipping in section 149, so it fell to the refit branch, which asserted `nf == 450` against its own 300 and, below that,
+had no xgb branch to reach -- the kind had always been shipped. Both are fixed: `facer.json`'s `column_index` *is* the
+ranking, `top_columns(..., 41, 900)` over all 33,567 guides, so a configuration of width nf takes its first nf, exactly
+as `model_size.facer` slices one ranking per member. Verified by recomputing that ranking: its first 450 are the stored
+selection exactly. No full `inference` run had happened since section 149, so nothing had hit either fault.
+
+| row | before, across sessions | timed together |
+|---|---|---|
+| FACER default | 0.0726 [0.0722, 0.0729] (19 Dec, retired artefact) | **0.0704 [0.0702, 0.0706]** |
+| FACER tuned | 0.0935 [0.0930, 0.0940] (19 Dec) | **0.0917 [0.0915, 0.0920]** |
+| Tuned LightGBM | 0.1165 [0.1161, 0.1168] (16:06) | **0.1218 [0.1202, 0.1234]** |
+| Tuned CatBoost | 0.0746 [0.0745, 0.0747] (16:06) | **0.0751 [0.0750, 0.0752]** |
+| Tuned FACER, variance pre-filter | 0.0918 [0.0916, 0.0919] (16:06) | **0.0920 [0.0919, 0.0921]** |
+
+**And it overturns a finding from earlier the same day.** Section 168 reported that the pre-filter row, measured at last,
+came out 2.0% faster than its parent on intervals that did not overlap, and concluded that the argument for borrowing
+the cell -- same selection width, same shape, same cost -- had "failed in the measurable direction". That conclusion was
+the cross-session artifact the same section had just warned about: the parent's 0.0935 came from 19 December. Timed in
+one command the pair is 0.0917 and 0.0920, a difference of 0.0002 ms on overlapping intervals. **The borrowing argument
+was right about the cost.** It was still wrong to assert, because nothing had measured it and the two cases are
+indistinguishable only once you look. That is the difference between being right and being justified, and a correction
+that lands on the original author's side is worth recording as plainly as one that does not.
+
+**The stall is not a one-off, which brings back the claim deleted this afternoon.** Appendix D.15's passage about one
+stalled CatBoost repeat was dropped because the 19 December rows behind it were superseded. Re-timing reproduced it in
+the same place: CatBoost at a batch of one, one repeat of 300 at **13.38 ms** against a 99th percentile of **0.9040**.
+It moves the median of those repeats by **0.01%** and their mean by **5.1%**, and it is why that column reports medians.
+The claim is restored with today's figures rather than the old ones -- which is what "use today's in place of the old
+ones everywhere" asks for when the phenomenon, and not merely the number, is what the appendix was describing. The
+largest coefficient of variation over the fifteen configurations is 84% because of it; the largest of the other fourteen
+is 5.0%, at loads 1.50 to 2.42.
