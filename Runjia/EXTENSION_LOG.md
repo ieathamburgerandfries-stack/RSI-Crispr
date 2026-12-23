@@ -7091,3 +7091,87 @@ do -- has a converse: **read what a module's designs are before deciding one of 
 marked passages were reworded and one mark came off: the report tab carries **nine ♄**, the appendix two, and still no 🜸. Which
 single mark was resolved cannot be said from a substring match when the surrounding prose moved under it, and claiming one would
 be the kind of unread assertion this log keeps catching. `PAPER_EDITS.md` now carries eleven with the time of the read.
+
+## 165. Every pin that subtracts across files, checked for the mix of section 164 (23 December; the user: "check the other pins for the same protocol mix")
+
+Section 164's defect was a difference whose two sides came from different protocols. Looking for more of it by reading 5,434
+pins is not feasible, and reading the ones that *look* like ratios is how the first was missed, so the search was made
+mechanical. `scratchpad/mixscan.py` parses each module of `sgrna/paper/`, maps every variable to the file it was read from --
+following `.loc`, subscripts, method chains and plain aliases, repeated to a fixed point -- and reports every subtraction and
+division whose two sides carry different files. It flagged **75 distinct file pairs** across fourteen modules.
+
+Most of those are correct by construction: two arms of one protocol often live in two files, and a difference between them is a
+quantity. So the flags were triaged by the only question that settles it -- **do the two files share support?** For every pair,
+`scratchpad/keycheck.py` compares the `(seed, fold)` key sets, or the timing `session` values:
+
+| verdict | pairs | what it means |
+|---|---|---|
+| identical support | 8 | the same folds in both files; the difference is paired and sound |
+| partial overlap | 5 | one file has more folds than the other -- sound only if the code restricts to the shared ones |
+| no shared key | 2 | the two were measured on different machines or by different commands |
+| no key columns | 60 | summary files; decided by protocol class instead |
+
+**The five partial overlaps are all correctly restricted, checked by reading each.** `folds_ladder_base_full+a_flank.csv` (15
+folds) against `crisprhal_rerun.csv` (5) restricts the ladder with `.query("seed == 41")` and sorts both by fold before
+subtracting; `headtohead.csv` against the same file filters both to seed 41; the two width files meet at `fold == 1` and
+`batch == 1024`; `flank_scale.csv` against `categorical_encoding.csv` was a scanner artefact, both sides of that subtraction
+being `flank_scale`'s own arms with `.dropna()` to align them. The fifth is the interesting one: `crisprhal_wide_window_summary`
+minus `crisprhal_rerun` at batch 256 against 1,024 **is** a cross-protocol difference, and it is the point of the check -- its
+comment says so and names both batches. A labelled protocol difference is a measurement; an unlabelled one is the bug.
+
+**The two with no shared key are both deliberate and both say so**: the T4 forward pass over FACER's CPU path, which carries
+"(different machines)" in its own claim text, and the featurisation-over-fit share, where inference and fit are separate
+commands and can never share a session.
+
+**The 60 summary-file pairs were triaged by protocol class** -- random-row curated, whole-gene curated, published matrix -- by
+checking each pair where the two sides fall in different classes. All of them are the comparison itself rather than a slip:
+`ablation_paper_folds_summary` over `ablation_curated` is "share of the random-row gain kept on the paper's folds";
+`ablation_curated_gene` over `ablation_curated` is the grouping tax; `ablation_curated` minus `why_inflation` is the row-count
+decomposition. Each names both protocols in its own label.
+
+**So entry 10 was the only one of its kind.** That is a better answer than "none found", because the scan can now be re-run: it
+is three lines in a scratch file and it reads the modules, not the numbers, so it stays honest as the pins change.
+
+## 166. BoostMEC's row joins the protocol the rest of the table was already on (23 December; the user: "the boostmec cost row is done under a different protocol--fix that")
+
+Every other model in Table 12 was re-timed on 19 December on real fitted models and real guide contexts (section 144), crisprHAL 2
+again on 22 December at full repeats. BoostMEC's three scoring cells and its two fit rows were still the **24 November** chain's,
+and `paper_numbers_D` said so in a comment and held an assertion to keep it true. Saying so is not fixing it: the row sat in a
+comparison table measured in a different session from everything it is compared against. Re-timed with the same two commands as
+before, on a quiet machine at load 2.28 to 2.53 -- inside the 2.06 to 2.54 of the December scoring sessions:
+
+| | 24 Nov | 23 Dec |
+|---|---|---|
+| ms per guide, batch 1 (median) | 2.9380 | 2.9715 |
+| batch 100 | 3.0720 | 3.1350 |
+| batch 10,000 | 3.1100 | 3.2070 |
+| final fit, wall s (median) | 13.165 | 13.146 |
+| with its ten-fold tree count | 29.204 | 29.343 |
+| trees | 908 | 898 |
+| featurising the 26,853 training guides, s | 83.51 | 86.12 |
+
+Nothing moves far: the largest change is 3.1% at a batch of 10,000. **The point was never that the number would change** -- it was
+that a cell measured in another session cannot carry a comparison, and until it was re-measured nobody could say by how little.
+Every other model's rows are bit-identical in both files (1,875 inference rows and 45 fit rows), the 375 scoring and 10 fit rows
+being replaced in place as `_only` is built to do.
+
+**What moved in the documents.** Scoring is now 3.14 ms at a batch of 100, so **33.8 times FACER tuned** and 43.4 times its default
+(was 33.1 and 42.5); Table 12's cells become 3.1422 [3.1255, 3.1589] and 13.0 [12.3, 13.7]; its size and cold-start cells are
+untouched, both coming from files this run does not write. Entry 28's arithmetic follows: featurising costs 86.1 s on BoostMEC's
+path, fitting from raw sequence is 115.5 s against FACER's 27.9, **4.1 times apart**, and the refit carries 57% of the released
+artifact's trees as before. Twenty-one pins across four modules and the module's own headline sentence were repointed.
+
+**Two things the re-timing exposed.** Its batch-1 spread is now **7.2%**, against 1.7% in November, which is the honest figure for
+300 repeats of a 3 ms measurement on a machine with a browser open and is why the cell quotes an interval. And entry 28's claim
+that featurising costs "2.13 s on FACER's path" was the *default* model's rate standing beside totals built from the *tuned* one;
+it is now the tuned model's 2.6 s throughout, which is the figure its own totals always used.
+
+**Older ledger sections keep their numbers.** Sections 1843, 5277 and 6161 record what was measured when they were written, as
+section 6794 does for the crisprHAL 2 re-timing, which likewise left them alone. A dated reading is not a stale claim; what must
+not survive is a superseded number presented as current, and those live in the five documents, the pins and the Doc.
+
+**A second recount, three hours after the first.** By the 12:45 read the report tab carried **two ♄** and the appendix one, down
+from nine and two: the authors cleared most of the marked prose while this re-timing ran. Three **🜸** have appeared in the
+appendix, on sentences about the published-matrix ablation of Table S10 -- not written in this session, and the convention
+working as intended, since text from this side is marked for a person to rewrite rather than left to pass as theirs. The
+outstanding list now says six marks and gives the time of the read; a count that is three hours old is not a count.

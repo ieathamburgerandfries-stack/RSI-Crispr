@@ -313,31 +313,31 @@ def run(chk) -> None:
     chk(P + "[28] BoostMEC is the slowest of the five to predict at the table's batch of 100 (1 = yes)",
         float(max(_FIVE_INF, key=lambda m: _ms(m, 100)) == "BoostMEC"), 1, 0)
     chk(P + "[28]   times crisprHAL 2", _ms("BoostMEC", 100) / _ms("crisprHAL 2", 100), 2.3, 1)
-    chk(P + "[28]   times FACER", _ms("BoostMEC", 100) / _ms("FACER tuned", 100), 33, 0)
+    chk(P + "[28]   times FACER", _ms("BoostMEC", 100) / _ms("FACER tuned", 100), 34, 0)
     chk(P + "[28] BoostMEC is the largest of the five on disk (1 = yes)",
         float(max(_FIVE_SZ, key=lambda m: float(_sz28.loc[m, "bytes_file"])) == "BoostMEC (released)"), 1, 0)
     # the released artifact against the model that was timed: different data, different tree count, so different file size
     chk(P + "[28] the released artifact: trees", float(_sz28.loc["BoostMEC (released)", "trees"]), 1582, 0)
     chk(P + "[28]   guides it was fitted on", float(_sz28.loc["BoostMEC (released)", "n_train"]), 23902, 0)
-    chk(P + "[28] the refit the table times: trees", float(_fit28[_fit28.model == "BoostMEC, final fit"].trees.median()), 908, 0)
+    chk(P + "[28] the refit the table times: trees", float(_fit28[_fit28.model == "BoostMEC, final fit"].trees.median()), 898, 0)
     chk(P + "[28]   guides it was fitted on", float(_fit28[_fit28.model == "BoostMEC, final fit"].n_train.median()), 26853, 0)
     chk(P + "[28]   percent of the released artifact's trees",
         100 * float(_fit28[_fit28.model == "BoostMEC, final fit"].trees.median()) / float(_sz28.loc["BoostMEC (released)", "trees"]), 57, 0)
     # the two fit figures in one file: the same tree count, the larger one including the ten-fold search that fixes it
-    chk(P + "[28] the quoted fit alone, s", _wall("BoostMEC, final fit"), 13.2, 1)
-    chk(P + "[28]   with the ten-fold cross-validation that fixes the tree count, s", _wall("BoostMEC, with its tree count"), 29.2, 1)
+    chk(P + "[28] the quoted fit alone, s", _wall("BoostMEC, final fit"), 13.1, 1)
+    chk(P + "[28]   with the ten-fold cross-validation that fixes the tree count, s", _wall("BoostMEC, with its tree count"), 29.3, 1)
     chk(P + "[28]   both rows carry the same tree count (1 = yes)",
         float(_fit28[_fit28.model == "BoostMEC, final fit"].trees.median()
               == _fit28[_fit28.model == "BoostMEC, with its tree count"].trees.median()), 1, 0)
     # what the column leaves out, at the per-guide rate the inference column measures at its largest batch
     _feat28 = lambda m: 26853 * _ms(m, 10000) / 1000
     chk(P + "[28] featurising the 26,853 training guides, FACER's path, s", _feat28("FACER tuned"), 2.6, 1)
-    chk(P + "[28]   BoostMEC's path, s", _feat28("BoostMEC"), 83.5, 1)
+    chk(P + "[28]   BoostMEC's path, s", _feat28("BoostMEC"), 86.1, 1)
     chk(P + "[28]   what the column leaves out, as a share of FACER's own fit", _feat28("FACER tuned") / _wall("FACER tuned"), 0.10, 2)
     chk(P + "[28] fitting from raw sequence, FACER, s", _feat28("FACER tuned") + _wall("FACER tuned"), 27.9, 1)
-    chk(P + "[28]   BoostMEC, with its own tree count, s", _feat28("BoostMEC") + _wall("BoostMEC, with its tree count"), 112.7, 1)
+    chk(P + "[28]   BoostMEC, with its own tree count, s", _feat28("BoostMEC") + _wall("BoostMEC, with its tree count"), 115.5, 1)
     chk(P + "[28]   times apart that way", (_feat28("BoostMEC") + _wall("BoostMEC, with its tree count"))
-        / (_feat28("FACER tuned") + _wall("FACER tuned")), 4.0, 1)
+        / (_feat28("FACER tuned") + _wall("FACER tuned")), 4.1, 1)
     chk(P + "[28]   and the row as printed makes BoostMEC this many times the faster",
         _wall("FACER tuned") / _wall("BoostMEC, final fit"), 1.92, 2)
 

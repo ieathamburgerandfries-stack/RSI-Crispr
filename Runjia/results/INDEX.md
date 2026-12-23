@@ -35,7 +35,7 @@ Within a group the order is alphabetical.
 | [Part 2 — Contributions](#part-2--contributions) | 5 | 52 |  | 5 |  |
 | [Part 3 — Where this stops](#part-3--where-this-stops) | 2 | 1 | 1 | 1 |  |
 | [Part 4 — The freeze, and what remains](#part-4--the-freeze-and-what-remains) | 9 | 31 | 4 | 5 |  |
-| [Part 5 — Where this sits in the field](#part-5--where-this-sits-in-the-field) | 89 | 1,182 | 26 | 59 | 4 |
+| [Part 5 — Where this sits in the field](#part-5--where-this-sits-in-the-field) | 89 | 1,183 | 26 | 59 | 4 |
 | [Appendix A — Controls and nulls](#appendix-a--controls-and-nulls) | 17 | 72 | 1 | 14 | 2 |
 | [Appendix B — The methods and controls behind the findings](#appendix-b--the-methods-and-controls-behind-the-findings) | 76 | 686 | 9 | 58 | 9 |
 | [Appendix B2 — Why the imported families failed, and why that is not a screen](#appendix-b2--why-the-imported-families-failed-and-why-that-is-not-a-screen) | 1 | 38 |  | 1 |  |
@@ -301,7 +301,7 @@ Within a group the order is alphabetical.
 | `cost_repeats_featurisers.csv` | 21.0 | cited | `cost/cost_repeats`, `paper/paper_numbers_D` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
 | `cost_repeats_fit.csv` | 5.1 | cited | `cost/cost_repeats`, `paper/paper_marks`, `paper/paper_numbers_D`, `paper/report_checks_R6` | model, rep, cpu_seconds, wall_seconds, n_train, session, load1_start … |
 | `cost_repeats_inference.csv` | 144.2 | cited | `cost/cost_repeats`, `paper/paper_marks`, `paper/paper_numbers_D`, `paper/report_checks_R6` | model, batch, rep, ms_per_guide, session, load1_start, load1_end |
-| `cost_repeats_machine.json` | 3.9 | cited | `cost/cost_repeats` |  |
+| `cost_repeats_machine.json` | 4.4 | cited | `cost/cost_repeats` |  |
 | `cost_trace.csv` | 122.7 | cited | `cost/cost` | config, rep, t_s, rss_gb, cpu_s, stage |
 | `cost_trace_summary.csv` | 0.8 | cited | `cost/cost`, `paper/report_checks_R6` | config, wall_s, peak_gb, cpu_s, samples, gb_seconds, cpu_per_wall … |
 | `cost_trace_summary_models.csv` | 1.4 | cited | `paper/report_checks_R6` | config, threads, wall_s, peak_gb, cpu_s, samples, gb_seconds … |
@@ -378,7 +378,7 @@ Within a group the order is alphabetical.
 | `ablation_label_published.csv` | 0.5 | cited | `harness/notebook`, `paper/paper_numbers_C`, `paper/report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
 | `ablation_nfeat600.csv` | 0.5 | receipt | `harness/notebook` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
 | `ablation_on_a_paper_folds.csv` | 8.8 | cited | `harness/notebook`, `cohorts/curated_ablation`, `paper/paper_numbers_D` | arm, seed, fold, rho, n_cols |
-| `ablation_on_a_paper_folds_summary.csv` | 2.3 | cited | `harness/notebook`, `cohorts/curated_ablation`, `paper/paper_numbers_D` | family, n_folds, seeds, rho, gain_on_a, gain_on_a_sd, folds_positive … |
+| `ablation_on_a_paper_folds_summary.csv` | 2.3 | cited | `harness/notebook`, `cohorts/curated_ablation`, `paper/paper_marks`, `paper/paper_numbers_D` | family, n_folds, seeds, rho, gain_on_a, gain_on_a_sd, folds_positive … |
 | `ablation_paper_folds.csv` | 8.6 | cited | `harness/notebook`, `cohorts/curated_ablation`, `compare/family_a_by_organism`, `paper/report_checks_R8` | arm, seed, fold, rho, n_cols |
 | `dissection_supercoiling.csv` | 1.5 | cited | `paper/paper_numbers_A`, `paper/report_checks_R5`, `paper/report_checks_R7`, `paper/report_checks_R8` | experiment, columns, grouping, seeds, folds, baseline_r2, r2 … |
 | `final_eval_metric_bootstrap.csv` | 0.6 | cited | `paper/report_checks_R7` | metric, diff, ci_lo, ci_hi, excludes_zero, favours |
@@ -489,7 +489,7 @@ Within a group the order is alphabetical.
 | `ablation_paper_folds_summary.csv` | 3.4 | cited | `harness/notebook`, `cohorts/curated_ablation`, `paper/paper_marks`, `paper/paper_numbers`, `paper/paper_numbers_D` | family, n_folds, seeds, rho, gain_same_selection, gain_same_selection_sd, folds_positive_same_selection … |
 | `ablation_shape_joint.csv` | 0.5 | cited | `harness/notebook`, `paper/paper_numbers_A`, `paper/report_checks_R8` | experiment, n_columns, r2, r2_sd, spearman, spearman_sd, pearson … |
 | `base_enrichment_published.csv` | 0.3 | cited | `interpret/representation`, `paper/report_checks_R8` | arm, n_cols, spearman, spearman_sd |
-| `curated_joint.csv` | 1.0 | cited | `cohorts/curated_ablation`, `paper/paper_marks`, `paper/paper_numbers_A`, `paper/report_checks_R1`, `paper/report_checks_R2`, `paper/report_checks_R5`, `paper/report_checks_R8` | arm, n_families, n_cols, spearman, spearman_sd, d_spearman, sum_of_singles … |
+| `curated_joint.csv` | 1.0 | cited | `cohorts/curated_ablation`, `paper/paper_numbers_A`, `paper/report_checks_R1`, `paper/report_checks_R2`, `paper/report_checks_R5`, `paper/report_checks_R8` | arm, n_families, n_cols, spearman, spearman_sd, d_spearman, sum_of_singles … |
 | `txn_interactions.csv` | 0.5 | cited | `cohorts/curated_ablation`, `paper/paper_numbers_A`, `paper/report_checks_R5`, `paper/report_checks_R7` | arm, n_family_cols, spearman, spearman_sd, d_spearman |
 
 ### Appendix B4 — The flank's shape and 3D structure add nothing that its composition does not already hold

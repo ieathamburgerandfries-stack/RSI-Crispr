@@ -42,10 +42,11 @@ comments and is exempt from both rules: a number the paper got wrong can satisfy
 
 *Rebuilt 22 December, after the Table 12 rewrite. The earlier version of this list was written on 21 December and most
 of it has since been resolved; it is replaced rather than appended to. This list is grounded in what is actually still
-wrong in the Doc: the **eleven marks** it carries at the read of 23 December, 11:20 (nine ♄ in the report and two in the
-appendix), plus the items that are wrong but unmarked because they are structural rather than prose. The two 🜸 of the earlier count came off on
-22 December: the authors rewrote both sentences in their own voice and moved the content to Appendix E.2, so **no text
-written from this side remains anywhere in the live document** (EXTENSION_LOG.md section 163).*
+wrong in the Doc: the **six marks** it carries at the read of 23 December, 12:45 -- two ♄ in the report (Table 12's BoostMEC row,
+entry 28, and the inference-times caption, entries 29 and 53), one in the appendix, and three 🜸 on appendix prose about the
+published-matrix ablation -- plus the items that are wrong but unmarked because they are structural rather than prose. The ♄ count
+fell from eleven to three between the 11:20 and 12:45 reads while the authors worked; the count here is re-read, never carried
+forward.*
 
 ### Wrong as printed, and not marked -- fix these first
 
@@ -84,11 +85,9 @@ written from this side remains anywhere in the live document** (EXTENSION_LOG.md
 
 ### Structure -- wrong, unmarked, and not fixable from this side without a collision
 
-* **Supplementary tables run S2-S10 and S12-S24: S1 and S11 do not exist**, and the descriptor table in A.3 has no
-  caption at all, almost certainly the orphaned S1. -> caption that table S1 and close the S11 gap. Not done here: the
-  S-tables were renumbered once this week and another session is editing the same tabs. (Entry 54e)
-* **Sections A.1 and E.1 do not exist**, while Appendix G cites "(D.1, E.1)" and the main text sends readers to
-  Appendix E for "the rest" of the families. -> restore them or repoint the references. (Entry 54e)
+* **One appendix table of twenty-four still has no caption** -- the descriptor table in A.2, between S1 and S2. The
+  numbering itself is now contiguous, S1-S23, and sections A.1 and E.1 both exist, so the two references that pointed
+  at a missing E.1 resolve. -> caption that table, or say why it has none. (Entries 54e, 55)
 * **Nine headings run straight into the text that follows** -- F.4, F.5.1, F.5.2, F.5.3, F.6.1, F.6.2, F.6.3, G and H:
   "H: FiguresFig. 1: Illustration of workflow...". Formatting only. (Entry 54f)
 
@@ -109,7 +108,8 @@ written from this side remains anywhere in the live document** (EXTENSION_LOG.md
 * **The ♄ on Table 12's BoostMEC row label** and **the ♄ on the repository line of the appendix** are both still there.
   (Entries 19, 28)
 * **The ♄ on Table 9's -0.010 [-0.026, +0.007] cell.** (Entry 27)
-* **Figures are not inserted**, deferred by the user until the text is final.
+* **Fig. 1 is inserted** at the end of Appendix H, as an inline image that a text read of the tab does not
+  show. (Entry 54, corrected)
 * **The training interval rests on n = 5** and no estimator repairs that; two more crisprHAL 2 fits are about 35
   minutes. (Entry 53)
 
@@ -255,34 +255,39 @@ the figure turns on.
 ### Entry 28 -- Table 12's BoostMEC row: three cells, three different measurements (one ♄)
 
 <!-- quoted:begin -->
-> BoostMEC — 3.07 — 13.2 — 11.46
+> BoostMEC — 3.1422 [3.1255, 3.1589] — 13.0 [12.3, 13.7] — 11.46 — 1.456 [1.439, 1.473]
 <!-- quoted:end -->
+
+**Figures updated 23 December**, when BoostMEC's three scoring cells and its two fit rows were re-timed under the protocol the
+rest of the table already used (EXTENSION_LOG.md section 166); the mark stays, because re-timing does not change what the row's
+cells are measurements *of*, which is what it marks. The FACER featurisation figure in the last paragraph read 2.13 s, which was
+its default model's rate, against totals built from its tuned one; it is now the tuned model's 2.6 s throughout.
 
 **Marked on 18 December, on instruction**, after the row was read as low-cost and low-accuracy and the question was put whether
 BoostMEC should be dropped from the paper altogether. It stays, for reasons recorded in EXTENSION_LOG.md §128, and the row is
 marked instead. **Every cell in it is a correct quotation of its file. That is the trouble:** the three are measurements of three
 different things, and nothing in the caption says so, so read across the row BoostMEC trains in half the time the table
 gives FACER and is therefore cheap. It is not. At the batch the table is measured at it is the slowest of the five to predict,
-2.3 times the CNN and 33 times FACER, and the largest of the five on disk.
+2.3 times the CNN and 34 times FACER, and the largest of the five on disk.
 
 **The cells do not describe one model.** The size is the *released* artifact -- 1,582 trees fitted on the authors' own 23,902
 guides (`model_size.csv`, row `BoostMEC (released)`). The training time is a refit on this paper's 26,853 training guides, which
-settles at about 908 trees (`cost_repeats_fit.csv`). A boosted ensemble's file size *is* its tree count, so the model that trains
+settles at about 898 trees (`cost_repeats_fit.csv`). A boosted ensemble's file size *is* its tree count, so the model that trains
 in the quoted time carries **57%** of the trees the quoted file holds; the two cells cannot both be the same model. Every other
 row of the table is one configuration throughout. crisprHAL 2's size is also its shipped file, but a CNN's parameter count is
 fixed by its architecture, so there shipped and refitted agree; for a boosted ensemble they do not.
 
 **The training cell is the smaller of two figures in its own file, and the larger is the one BoostMEC's own pipeline needs.**
-`cost_repeats_fit.csv` holds `BoostMEC, final fit` at 13.2 s and `BoostMEC, with its tree count` at **29.2 s** -- the same fit plus
-the ten-fold cross-validation that *fixes* the tree count, which is where the 908 comes from. The quoted figure is the refit alone,
-so it prices a model whose one free parameter has already been chosen. At 13.2 s BoostMEC trains faster than tuned FACER, LightGBM
-and CatBoost; at 29.2 s it is the slowest tree model in the table. The ranking the row supports turns on which of two figures in
+`cost_repeats_fit.csv` holds `BoostMEC, final fit` at 13.1 s and `BoostMEC, with its tree count` at **29.3 s** -- the same fit plus
+the ten-fold cross-validation that *fixes* the tree count, which is where the 898 comes from. The quoted figure is the refit alone,
+so it prices a model whose one free parameter has already been chosen. At 13.1 s BoostMEC trains faster than tuned FACER, LightGBM
+and CatBoost; at 29.3 s it is the slowest tree model in the table. The ranking the row supports turns on which of two figures in
 one file is read, and the table does not say which.
 
 **The column excludes featurisation for every row, which is even-handed in form and not in effect.** Featurising the 26,853
-training guides costs 2.13 s on FACER's path and **83.5 s** on BoostMEC's, both at the per-guide rate the inference column itself
-measures at a batch of 10,000. So the column leaves out a tenth of FACER's real cost and six times BoostMEC's.
-Fitting from raw sequence the two are 27.9 s and 112.7 s, **4.0 times apart in FACER's favour**, where the row as printed makes
+training guides costs 2.6 s on FACER's tuned path and **86.1 s** on BoostMEC's, both at the per-guide rate the inference column
+itself measures at a batch of 10,000. So the column leaves out a tenth of FACER's real cost and six times BoostMEC's.
+Fitting from raw sequence the two are 27.9 s and 115.5 s, **4.1 times apart in FACER's favour**, where the row as printed makes
 BoostMEC **1.92 times** the faster. The
 inference cell, by contrast, is end-to-end on both paths, featurisation included, which is why that cell is the honest one.
 
@@ -1041,3 +1046,48 @@ still speak of it -- "A high percentage of predictive performance was retained a
 (0.6664 / 0.7843 = 84.97%), so the number is sound; the first sentence has nothing in the table to point at. And
 Table 12's caption remains the bare "Comparisons of computational efficiency of sgRNA activity predictors", which is
 entry 53's first condition and now the most load-bearing omission in the paper.
+
+
+### 55. Appendix E.1 is restored as the published-matrix ablation (23 December; the user: "wait, what used to be in E1 was never in the report? oh dear, then we should put it back. undo the renumbering, and write a new E1 which is the ablations on published matrix")
+
+**What happened.** Earlier in the day E.2 to E.6 were pulled down to E.1 to E.5 to close the gap left by the missing
+E.1, and the two references reading "(D.1, E.1)" and "ablation_paper_folds_summary.csv (E.1)" moved with them. That
+closed the gap at the cost of pointing Table 10, which is the **published** matrix, at a section about the **curated**
+cohort. The renumbering is undone: E.2 to E.6 carry their old numbers again, the `ablation_paper_folds_summary.csv`
+reference reads E.2, and "(D.1, E.1)" now resolves to a section about the matrix Table 10 actually uses.
+
+**What the new E.1 holds.** Table S10, eight rows: the six families added one at a time to the 6,232-column published
+matrix on Noshay et al.'s own protocol of random-row five-fold CV over five seeds.
+
+<!-- quoted:begin -->
+| Family | ncols | rho | d-rho [95% CI] |
+| --- | --- | --- | --- |
+| Baseline (6,232 published columns) | 6232 | 0.5273 | 0 |
+| Baseline + A | 6580 | 0.6068 | +0.0795 [+0.0742, +0.0848] |
+| Baseline + B | 6242 | 0.5347 | +0.0074 [+0.0058, +0.0091] |
+| Baseline + C | 6241 | 0.5347 | +0.0074 [+0.0060, +0.0089] |
+| Baseline + D | 6262 | 0.5474 | +0.0201 [+0.0174, +0.0229] |
+| Baseline + F | 6249 | 0.5307 | +0.0034 [+0.0016, +0.0053] |
+| Baseline + H | 6245 | 0.5276 | +0.0003 [-0.0011, +0.0018] |
+<!-- quoted:end -->
+
+*(Wrapped in the quotation markers from the other session, 23 December: the table is a copy of what the Doc now shows, so
+the derivative check was asking its six interval ends to resolve to a project document and failing on all six. Every row was
+recomputed first and every one is right -- `ablation_main.csv` for the rho and d-rho, the paired t over the 25 fold
+differences of `folds_main.csv` for the intervals, and H positive in 14 of 25. Nothing in the table was changed.)*
+
+**Nothing was re-run and nothing moved.** Every rho and every delta reproduces `results/ablation_main.csv` to within
+5e-7, and the intervals are the paired t over the 25 fold differences in `results/folds_main.csv` -- the same file and
+the same convention section 157 used when E.1 last carried intervals, so the restored table is the one that was there.
+Family A's +0.0795 is the "+0.080" that Table 10's own text already quotes.
+
+**Two things worth the authors' eyes.** Family H's interval **includes zero** (+0.0003 [-0.0011, +0.0018], positive in
+14 of 25 folds). That is the honest reading and it agrees with E.2, where H is -0.0003 and positive in 7 of 15. And the
+three sentences of prose carry the written-in marker: they say what the table is, that A is the largest increment here
+too and H the one interval spanning zero, and that permuting Family A across guides takes its increment from +0.0795 to
+-0.0009, which is the negative control. **Never fix the wording ones** -- those three want rewriting in the authors'
+voice, after which the markers come out.
+
+**One cosmetic thing that could not be done.** A blank line sits between the Table S10 caption and its table, which the
+other sections do not have. The Docs API refuses to delete a paragraph mark directly before a table, so it wants one
+backspace in the editor.
