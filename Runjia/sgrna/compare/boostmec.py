@@ -57,6 +57,10 @@ Flags:
                         environment variable `BOOSTMEC_FEATURES`, and `shipped` when that is unset)
     --reps N N N        `time` only: how many times to run the whole pipeline at batches of 10, 100 and 10,000 guides (default 5 5 3); no other part reads it
                         (`fit` always repeats 5 times)
+    --trees N           `retrained` only: refit at this tree count instead of the one `converged_trees` pools over the fifteen fold models of `released`
+                        (default none, i.e. the pooled count, 919; with no `released` file on disk the module falls back to running the authors' own
+                        ten-fold rule once, which is the single-seed estimate the pooling replaced). `retrained_cost` reads it off `sys.argv` rather than
+                        from the parsed arguments, because `PARTS` calls each part with none
     environment variable BOOSTMEC_FEATURES   the same switch as `--features` (default shipped); `--features` overrides it, and any value other than `shipped`
                         makes `build` compute the Python features
     environment variable OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, VECLIB_MAXIMUM_THREADS, MKL_NUM_THREADS   set to 1 by the module itself when the part is

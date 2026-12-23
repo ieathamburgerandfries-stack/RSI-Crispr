@@ -13,9 +13,7 @@
   "undefined": [],
   "bad_calls": [],
   "duplicates": [],
-  "undocumented": [
-   "sgrna/compare/boostmec.py:863: argument --trees is not named in the docstring"
-  ],
+  "undocumented": [],
   "mislabelled": []
  }
 }

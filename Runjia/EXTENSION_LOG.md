@@ -7439,3 +7439,51 @@ own session of 24 November while every other model was timed on 19 and 22 Decemb
 superseded: BoostMEC's two rows were re-timed this morning and this evening, and the five FACER and library rows share
 one session of this evening. Dated records keep their numbers, so the two archived reads of 21 December still say what
 they said; the live list does not.
+
+## 170. The load guard, the pooled tree count, and the retrained BoostMEC row measured clean (23 December, in the parallel session; this entry written from the other side of it, because that session committed its code and its paper notes without a ledger entry)
+
+**Whose work this is.** Everything in this section was done in the second session working in `Runjia/` today (fork
+`a2ba73e`): `cost_repeats.settle`'s refusal, `compare.boostmec.converged_trees`, the clean re-timing of
+`BoostMEC (retrained)`, and `PAPER_EDITS.md`'s entry 59. It is recorded here because the working record is the source
+every derivative document resolves against, and that session left `PAPER_EDITS.md` quoting seven figures that appeared
+in no document at all -- which is what the audit reported the moment its commit landed. Each is re-derived below from
+the stored file rather than copied from its notes.
+
+**The guard.** Two of the afternoon's timing runs measured the machine. `retrained_cost` fitted before it timed, and
+the ten-fold tree-count search runs ten LightGBM fits at once, so the one-minute load average was **18.75** when the
+first timing started and **11.80** when the second gave up waiting -- both recorded in
+`cost_repeats_machine.json`, entries of 13:56 and 14:42, which is how the diagnosis was made rather than guessed.
+`settle` now raises instead of writing, the way `_purge` already refuses to return warm numbers under a cold label, and
+`--allow-load` overrides it for a run meant to be discarded. Its first version warned and carried on, which is how the
+11.80 rows reached `cost_repeats_inference.csv` at all.
+
+**The pooled tree count.** `converged_trees` averages over every fold model behind Table 11 instead of taking one
+seed's answer. Re-derived from `boostmec_released.csv`: fifteen fold models, trees 868 to 966, sd 28.5, mean 918.73,
+so the pooled count is **919**. Their rule already averages best iterations over ten inner folds, so one run of it is
+an estimate of a setting and not a model of its own. Pooling also takes the fit, and with it the load spike, out of the
+timing path.
+
+**The row, measured clean.** At load 2.44: **3.0465 [3.0412, 3.0519]** ms a guide at a batch of 100 against the
+released artefact's 3.1422, about 3% *faster*; 919 trees, 88,570 leaves, **7,614,933** bytes; 29.2 [27.7, 30.8] s to
+train; a purged cold start of 1.110 [1.099, 1.120] over twenty repetitions against 1.445. The direction is what a
+third fewer leaves and no `rules.rds` to read predict.
+
+**A withdrawal, and the two figures that survive only here.** The afternoon's reading that the refit scores *slower*
+is withdrawn: it was **3.6174** ms a guide from the 11.80-load run, whose own fingerprint said as much -- skew
+**+1.64** with one repetition at twice the median, against +0.10 and 1.04 for the released arm at load 2.32. Those two
+numbers are in no result file, because the guard's point is that the rows they describe were overwritten; this ledger
+is the only place they exist, which is the right place for the evidence of a discarded run. The explanation that had
+been offered for the slowdown -- that LightGBM's native categorical splits cost more to evaluate than the released
+model's integer-coded columns -- is withdrawn with it. **There was no slowdown to explain.**
+
+**The storage figures entry 59 quotes.** `facer.ubj` 10,454,987 B (**10.4550** MB) against crisprHAL 2's 9,633,304
+(**9.6333**), which is the Discussion's 8.5%; `lgb045x.txt` 6,349,426 (6.35); `cat167x.cbm` 1,448,168 (1.45);
+`d099x-pf2000.ubj` 10,683,739 (**10.68**). `model_size.csv`'s own `FACER tuned` row is 10,229,364 and is a fold fit on
+26,853 guides -- correct for what it is, and not the same object as the release, which `PAPER_EDITS.md` has recorded
+as a non-defect since 22 December. Table 11's rho for the retrained model, the figure that pairs it with the cost
+table, is the mean over those same fifteen fold models: **0.6201**, which `results/RESULTS.md` prints rounded to 0.620.
+
+**One flag was undocumented,** `--trees` in `compare/boostmec.py`, which was the audit's only failure for three hours
+across two sessions. Its header now names it, including that `retrained_cost` reads it off `sys.argv` rather than from
+the parsed arguments because `PARTS` calls each part with none. Audit **5,482 checks, 0 mismatches** -- the first clean
+run since this morning.
