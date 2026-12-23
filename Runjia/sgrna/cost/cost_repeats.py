@@ -100,7 +100,8 @@ INF = RESULTS / "cost_repeats_inference.csv"
 FIT = RESULTS / "cost_repeats_fit.csv"
 REPS = {1: 300, 100: 60, 10_000: 15}
 SPEC = {"FACER default": "champion", "FACER tuned": "d099x",                     # label in the two tables -> configuration name, for `inference`
-        "LightGBM (lgb045x)": "lgb045x", "CatBoost (cat167x)": "cat167x"}
+        "LightGBM (lgb045x)": "lgb045x", "CatBoost (cat167x)": "cat167x",
+        "FACER tuned, variance pre-filter": "d099x-pf2000"}                     # `--prefilter` is fit-only, so this arm is how that row gets a scoring figure of its own
 FITS = (("FACER default", "champion", 10), ("FACER tuned", "d099x", 5),          # the same, with the number of fits, for `fit`
         ("LightGBM (lgb045x)", "lgb045x", 5), ("CatBoost (cat167x)", "cat167x", 5))
 
@@ -110,6 +111,32 @@ SESSION = time.strftime("%Y-%m-%d %H:%M")
 
 def load1() -> float:
     return round(os.getloadavg()[0], 2)
+
+
+def settle(below: float = 2.5, cap: float = 900.0, poll: float = 15.0) -> float:
+    """Block until the one-minute load average falls below `below`, or `cap` seconds pass; returns the load it gave up at.
+
+    Timing a model straight after fitting it measures the fit as well: the ten-fold tree-count search runs ten
+    LightGBM fits at once, and the one-minute average was still 18.75 when the first retrained BoostMEC timing
+    started, against 2.32 for the released arm and 1.78 for the pre-filter. The rates came out 15% high with a
+    skew of +1.64 and one repetition at twice the median -- the shape of a disturbed run, not of a slower model.
+    Every arm in these tables has to be measured on the same machine state, so anything that fits first waits here.
+    """
+    t0 = time.time()
+    while load1() >= below and time.time() - t0 < cap:
+        time.sleep(poll)
+    l = load1()
+    waited = time.time() - t0
+    if waited > poll:
+        print(f"  waited {waited:.0f} s for the load average to fall to {l:.2f}", flush=True)
+    if l >= below:
+        msg = (f"the load average is {l:.2f} after waiting {waited:.0f} s, not below {below}. Something else on this "
+               f"machine is busy, so these timings would measure it and be written under a clean label. Wait for the "
+               f"machine to go quiet and run this again, or pass --allow-load to measure anyway and discard later.")
+        if "--allow-load" not in sys.argv:
+            raise SystemExit(f"cost_repeats.settle: {msg}")
+        print(f"  WARNING: {msg}", flush=True)
+    return l
 
 
 def _timings(fn, reps):

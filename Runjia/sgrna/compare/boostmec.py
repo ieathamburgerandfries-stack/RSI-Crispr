@@ -748,7 +748,110 @@ def rnafold(n=2000) -> None:
     pd.DataFrame(rows).to_csv(OUT / "boostmec_shipped_rnafold.csv", index=False)
 
 # ------------------------------------------------------------------------------------------------------------------------ the command line
-PARTS = dict(oracle=oracle, size=size, inference=inference, fit=fit, inspect=inspect, check=check, stages=stages, rnafold=rnafold, cohort=cohort, search=search, compare=compare, report=report)
+def converged_trees() -> int | None:
+    """The tree count the authors' rule settles on, pooled over every fold model behind Table 11's accuracy row.
+
+    Their rule fixes the count as the mean best iteration over ten inner folds, so one run of it is one estimate of a
+    setting, not a model of its own: across the fifteen fold models of `released` it ranges 868 to 966 with an sd of 28.5.
+    Reading one run's answer off a single seed therefore picks a point in that spread -- seed 41's 943 is the 80th
+    percentile of the fifteen -- and reports its file as though it were the configuration's. Pooling is the same
+    averaging their rule already does, one level up, so the size and the rate describe the converged setting.
+    """
+    try:
+        t = pd.read_csv(RES_RELEASED)["trees"]
+    except Exception:
+        return None
+    return int(round(t.mean())) if len(t) else None
+
+
+def retrained_model(seed: int = 41, n_trees: int | None = None, verbose: bool = True):
+    """The model retrained as its authors train it, on fold 1's training guides, at the converged tree count.
+
+    `fit` builds this model five times to time it and keeps none of them, and `inference`, `size` and the cold-start
+    child all read the *released* artifact instead, which is how Table 12's row came to hold four cells and two models.
+    This returns the refit itself, so that its rate, its file and its cold start are read off one object.
+
+    `n_trees` defaults to `converged_trees()`; only when that file is absent does this fall back to running their rule
+    once, which also loads the machine enough to spoil any timing taken straight afterwards (`cost_repeats.settle`).
+    """
+    from sklearn.model_selection import KFold
+
+    F, y, _, _ = build()
+    tr, _ = next(iter(KFold(5, shuffle=True, random_state=41).split(np.arange(len(y)))))
+    Ftr, ytr = F[tr], y[tr]
+    if n_trees is None:
+        n_trees = converged_trees()
+        if n_trees is None:
+            if verbose:
+                print("  no pooled tree count on disk; running their ten-fold rule once ...", flush=True)
+            _, best = _cv_trees(Ftr, ytr, HYPERPARAMETERS, seed)
+            n_trees = int(round(best))
+        elif verbose:
+            print(f"  tree count {n_trees}, pooled over the fold models of `released`", flush=True)
+    m = _fit(Ftr, ytr, HYPERPARAMETERS, int(n_trees), seed, threads=os.cpu_count())
+    if verbose:
+        print(f"  retrained: {n_trees} trees on {len(tr):,} guides, {F.shape[1]} features", flush=True)
+    return m, int(n_trees), int(len(tr))
+
+
+def retrained_cost() -> None:
+    """The retrained model's file size and scoring rate, under the protocol every other row of Table 12 uses.
+
+    Its predecessor in the table scored 3.14 ms a guide with 1,582 released trees; this one carries whatever its own
+    rule fixes, so the two rates are not interchangeable and the difference belongs in the table rather than in a
+    caption. Batches and repeat counts are `cost_repeats.REPS`, one thread, end to end from the raw 30-mer, as the
+    released arm is measured.
+    """
+    import tempfile
+    from pathlib import Path as _P
+
+    from ..cost.cost_repeats import INF, REPS as _REPS, SESSION, _timings, load1, machine, settle
+    from ..cost.model_size import upsert_rows
+
+    LABEL = "BoostMEC (retrained)"
+    forced = int(sys.argv[sys.argv.index("--trees") + 1]) if "--trees" in sys.argv else None
+    m, n_trees, n_train = retrained_model(n_trees=forced)
+    bst = m.booster_
+
+    df = bst.trees_to_dataframe()
+    leaves = int(df.split_feature.isna().sum())
+    nodes = int(len(df))
+    used = int(df.split_feature.dropna().nunique())
+    with tempfile.TemporaryDirectory() as d:
+        art = _P(d) / "boostmec_retrained.txt"
+        bst.save_model(str(art))
+        size, size_gz = art.stat().st_size, len(gzip.compress(art.read_bytes(), 9))
+    upsert_rows([dict(model=LABEL, trees=int(bst.num_trees()), nodes=nodes, leaves=leaves, inner_nodes=nodes - leaves,
+                      columns_used=used, columns_selected=149, max_depth=int(HYPERPARAMETERS.get("max_depth", -1)),
+                      bytes_file=size, bytes_json=float("nan"), bytes_gzip=size_gz, parameters=float("nan"),
+                      n_train=n_train)])
+    print(f"  {LABEL}: {bst.num_trees()} trees, {leaves:,} leaves, {size / 1e6:.2f} MB", flush=True)
+
+    s_all, _ = thirty_mers(max(_REPS))
+    settle()                                   # the ten-fold tree count search leaves the machine loaded; see cost_repeats.settle
+    machine(dict(model=LABEL, lightgbm_threads=1, trees=int(bst.num_trees()), n_train=n_train))
+    rows = []
+    for b, reps in _REPS.items():
+        sub = s_all[:b]
+
+        def run():
+            num, cat = [], []
+            for s30 in sub:
+                a, c = features_of(s30)
+                num.append(a); cat.append(c)
+            return bst.predict(np.hstack([np.asarray(num, np.float64), np.asarray(cat, np.float64)]), num_threads=1)
+
+        l0 = load1()
+        ts = _timings(run, reps)
+        l1 = load1()
+        rows += [dict(model=LABEL, batch=b, rep=i, ms_per_guide=1000 * t / b, session=SESSION, load1_start=l0, load1_end=l1)
+                 for i, t in enumerate(ts)]
+        print(f"  {LABEL} batch {b:6d}: median {np.median([r['ms_per_guide'] for r in rows if r['batch'] == b]):.3f} ms/guide", flush=True)
+    old = pd.read_csv(INF) if INF.exists() else pd.DataFrame()
+    pd.concat([old[old.model != LABEL] if len(old) else old, pd.DataFrame(rows)]).to_csv(INF, index=False)
+
+
+PARTS = dict(oracle=oracle, size=size, inference=inference, fit=fit, retrained=retrained_cost, inspect=inspect, check=check, stages=stages, rnafold=rnafold, cohort=cohort, search=search, compare=compare, report=report)
 
 
 def main(argv=None) -> int:
@@ -757,6 +860,7 @@ def main(argv=None) -> int:
     ap.add_argument("--seeds", type=int, nargs="*", default=[41, 42, 43], help="released: the seeds")
     ap.add_argument("--features", choices=["shipped", "python"], default=None, help="released, search: shipped = the authors' own pipeline's features (default); python = this module's reimplementation")
     ap.add_argument("--reps", type=int, nargs=3, default=[5, 5, 3], help="time: repeats at batches of 10, 100 and 10,000")
+    ap.add_argument("--trees", type=int, default=None, help="retrained: the tree count, overriding the one pooled from the fold models of `released`")
     a = ap.parse_args(argv)
     if a.features:
         globals()["FEATURES"] = a.features

@@ -115,6 +115,11 @@ themselves, which is why those are struck from the list rather than resolved fro
   **its ♄ is withdrawn** -- every cell of that row now describes one object. (Entries 56, 57, 58)
 * **The ♄ on Table 12's BoostMEC row label** and **the ♄ on the repository line of the appendix** are both still there.
   (Entries 19, 28)
+* **The retrained BoostMEC row is measured and unused.** Every cell it needs is on disk -- 919 trees, 88,570 leaves,
+  7,614,933 bytes, inference 3.0465 [3.0412, 3.0519] at load 2.44, training 29.2 [27.7, 30.8] s, and a purged cold
+  start of 1.110 [1.099, 1.120] over 20 repetitions -- while Table 12 still prints the released model, which is what
+  its ♄ marks. Swapping it in as it stands reopens the storage mix one row over: that artefact is a fold fit on
+  26,853 guides where `lgb045x`, `cat167x` and `d099x-pf2000` are minted on all 33,567. (Entry 59)
 * **The ♄ on Table 9's first row came off** (entry 27), and so did every 🜸 in both live tabs.
 * **Fig. 1 is inserted** at the end of Appendix H, as an inline image that a text read of the tab does not
   show. (Entry 54, corrected)
@@ -1167,3 +1172,43 @@ the borrowed cold-start cell stays defensible on the same reasoning, with more r
 it does touch is the storage column itself: read down that column the pre-filter looks 0.14 MB larger than the full
 model, while the measured difference between comparable fits is nearly three times that, and no released pre-filter
 artifact was ever built. -> say which storage figures are fold fits, or print FACER tuned's fold fit beside its release.
+
+
+### 59. The retrained BoostMEC row is measured and unused, and the afternoon's "slower" reading was load (23 December, 21:25)
+
+**Table 12 verifies whole against the minted artefacts.** Every storage cell is now the byte count of a file in
+`models/`: `facer.ubj` 10,454,987 (10.45), `lgb045x.txt` 6,349,426 (6.35), `cat167x.cbm` 1,448,168 (1.45),
+`d099x-pf2000.ubj` 10,683,739 (10.68). The discussion's three ratios hold on the re-timed cells: fitting
+1063.5 / 25.3 = 42.1 for "42 times", storage 10.4550 / 9.6333 = 8.5%, and the inference span across batches is
+12.7 to 19.4, which is the printed "13 to 19". Every timing in the table was taken at a load average between 1.50
+and 2.44.
+
+**What is left undone is a row that has already been paid for.** `BoostMEC (retrained)` has every cell it needs on
+disk and appears in none of them:
+
+| cell | measured | where |
+|---|---|---|
+| Inference, batch 100 | 3.0465 [3.0412, 3.0519] ms/guide, n = 60, load 2.44 | `cost_repeats_inference.csv` |
+| Training, their own rule | 29.2 [27.7, 30.8] s, n = 5 | `cost_repeats_fit.csv`, "with its tree count" |
+| Storage | 7,614,933 B = 7.61 MB, 919 trees, 88,570 leaves | `model_size.csv` |
+| Cold start, purged | 1.110 [1.099, 1.120] s, n = 20 | `cost_coldstart_purged.csv` |
+
+Table 12 still prints the released model in that row -- 3.1422, 13.0, 11.46, 1.445 -- which is what its ♄ marks. The
+retrained model is the one Table 11 scores at rho 0.6201, so putting it in the cost table is what pairs the two tables
+on one object.
+
+**The reading that the refit scores slower is withdrawn.** Measured at load 2.44 it is **3.0465** against the released
+model's 3.1422, about 3% faster, which is the direction a third fewer leaves predicts. The afternoon's figure of
+3.6174 came out of a run whose load average was 11.80 after `settle` had waited its full 900 s; its own fingerprint
+said so, skew +1.64 with one repetition at twice the median. The explanation floated for it -- that LightGBM's native
+categorical splits cost more to evaluate than the released model's integer-coded columns -- is **not needed and not
+supported**, and should not be carried into the paper. The purged cold start agrees: 1.110 against 1.445, faster, as
+a model with fewer leaves and no `rules.rds` to read should be.
+
+**One mix survives the framework, one row over.** That artefact is a fold fit on 26,853 guides, while `lgb045x`,
+`cat167x` and `d099x-pf2000` are minted on all 33,567. So swapping the row in as it stands reopens, for BoostMEC
+alone, exactly the inconsistency minting closed for everything else. Either mint it on the full cohort like the
+others, or state in the note that this one row is a fold fit and why.
+
+**Still open and unchanged:** the note under Table 12 gives no n for any column and does not say the page cache was
+dropped before each cold-start repetition, which is the second of the report's two remaining ♄.

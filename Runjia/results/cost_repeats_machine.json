@@ -264,5 +264,120 @@
   "RNA": "2.7.2",
   "model": "BoostMEC",
   "n_train": 26853
+ },
+ {
+  "session": "2026-12-23 13:39",
+  "cpu": "Apple M5",
+  "cores": 10,
+  "python": "3.12.15",
+  "load1_at_start": 1.78,
+  "argv": [
+   "inference",
+   "d099x-pf2000"
+  ],
+  "numpy": "2.5.3",
+  "xgboost": "3.4.1",
+  "lightgbm": "4.7.0",
+  "RNA": "2.7.2"
+ },
+ {
+  "session": "2026-12-23 13:56",
+  "cpu": "Apple M5",
+  "cores": 10,
+  "python": "3.12.15",
+  "load1_at_start": 18.75,
+  "argv": [
+   "retrained"
+  ],
+  "numpy": "2.5.3",
+  "xgboost": "3.4.1",
+  "lightgbm": "4.7.0",
+  "RNA": "2.7.2",
+  "model": "BoostMEC (retrained)",
+  "lightgbm_threads": 1,
+  "trees": 943,
+  "n_train": 26853
+ },
+ {
+  "session": "2026-12-23 14:42",
+  "cpu": "Apple M5",
+  "cores": 10,
+  "python": "3.12.15",
+  "load1_at_start": 11.8,
+  "argv": [
+   "retrained"
+  ],
+  "numpy": "2.5.3",
+  "xgboost": "3.4.1",
+  "lightgbm": "4.7.0",
+  "RNA": "2.7.2",
+  "model": "BoostMEC (retrained)",
+  "lightgbm_threads": 1,
+  "trees": 943,
+  "n_train": 26853
+ },
+ {
+  "session": "2026-12-23 16:06",
+  "cpu": "Apple M5",
+  "cores": 10,
+  "python": "3.12.15",
+  "load1_at_start": 1.75,
+  "argv": [
+   "inference",
+   "lgb045x",
+   "cat167x",
+   "d099x-pf2000"
+  ],
+  "numpy": "2.5.3",
+  "xgboost": "3.4.1",
+  "lightgbm": "4.7.0",
+  "RNA": "2.7.2"
+ },
+ {
+  "session": "2026-12-23 17:21",
+  "cpu": "Apple M5",
+  "cores": 10,
+  "python": "3.12.15",
+  "load1_at_start": 2.44,
+  "argv": [
+   "retrained"
+  ],
+  "numpy": "2.5.3",
+  "xgboost": "3.4.1",
+  "lightgbm": "4.7.0",
+  "RNA": "2.7.2",
+  "model": "BoostMEC (retrained)",
+  "lightgbm_threads": 1,
+  "trees": 919,
+  "n_train": 26853
+ },
+ {
+  "session": "2026-12-23 17:48",
+  "cpu": "Apple M5",
+  "cores": 10,
+  "python": "3.12.15",
+  "load1_at_start": 1.81,
+  "argv": [
+   "inference",
+   "champion"
+  ],
+  "numpy": "2.5.3",
+  "xgboost": "3.4.1",
+  "lightgbm": "4.7.0",
+  "RNA": "2.7.2"
+ },
+ {
+  "session": "2026-12-23 17:53",
+  "cpu": "Apple M5",
+  "cores": 10,
+  "python": "3.12.15",
+  "load1_at_start": 1.5,
+  "argv": [
+   "inference"
+  ],
+  "numpy": "2.5.3",
+  "xgboost": "3.4.1",
+  "lightgbm": "4.7.0",
+  "RNA": "2.7.2"
  }
 ]
