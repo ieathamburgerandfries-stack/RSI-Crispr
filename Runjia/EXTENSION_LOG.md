@@ -7420,3 +7420,22 @@ the deletion -- the cost of a claim that lives only in prose. Both now name the 
 
 Audit **5,482 checks, 1 mismatch** -- the mismatch is the other session's undocumented `--trees` in
 `sgrna/compare/boostmec.py`, which is their file and is left for them.
+
+**The evening read of the Doc, and two entries the authors closed themselves.** Finishing the day's work meant
+re-reading both live tabs rather than subtracting from the morning's count, which is the rule `PAPER_EDITS.md` sets for
+itself. Three ♄ remain, not five: Table 12's BoostMEC row label, the note under Table 12, and the appendix's repository
+line. The two withdrawn today -- Table 10's iRF row and Table 12's pre-filter row -- are off, and no 🜸 is left in
+either tab. **The authors edited between the two reads and closed two listed defects without being asked.** Appendix
+D.2's "Inference time is the median of 60 timed repeats" now says *mean*, which was the single highest-value sentence on
+the list because it is the only place in either tab that states the convention at all; and the note under Table 12 no
+longer says "significantly faster", but "substantially faster fitting and inference than crisprHAL 2 under tested
+conditions", which claims what was measured. The note also gained the convention, the thread and the batch size, so
+what is left of that entry is the three sample sizes, the page-cache purge, and which rows were timed together -- the
+last of which only became worth saying today. The transfer paragraph has also been rewritten around its own figures, so
+the sentence the list complains about now summarises the paragraph it sits in rather than nothing.
+
+**One stale sentence of my own went with it.** The list told the authors to write that BoostMEC's row "was timed in its
+own session of 24 November while every other model was timed on 19 and 22 December". Every date in that clause is
+superseded: BoostMEC's two rows were re-timed this morning and this evening, and the five FACER and library rows share
+one session of this evening. Dated records keep their numbers, so the two archived reads of 21 December still say what
+they said; the live list does not.

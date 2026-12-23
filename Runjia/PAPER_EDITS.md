@@ -42,34 +42,36 @@ comments and is exempt from both rules: a number the paper got wrong can satisfy
 
 *Rebuilt 22 December, after the Table 12 rewrite. The earlier version of this list was written on 21 December and most
 of it has since been resolved; it is replaced rather than appended to. This list is grounded in what is actually still
-wrong in the Doc: the **five marks** it carries at the read of 23 December, 12:35 -- four ♄ in the report (Table 10's iRF row and
-Table 12's variance pre-filter row, both new today, entries 56 and 57; Table 12's BoostMEC row, entry 28; and the inference-times caption,
-entries 29 and 53) and one in the appendix -- plus the items that are wrong but unmarked because they are structural rather than
-prose. **No 🜸 remains in either live tab**: the authors have rewritten every passage written from this side, the three on the
-published-matrix ablation included. The ♄ count has moved three times today, eleven to three to five, as marks came off and two
-went on; the count here is re-read, never carried forward.*
+wrong in the Doc: the **three marks** it carries at the read of 23 December, 20:35 -- two ♄ in the report (Table 12's BoostMEC
+row label, entry 28, and the note under Table 12, entries 29 and 53) and one in the appendix (the repository line, entry 19) --
+plus the items that are wrong but unmarked because they are structural rather than prose. **No 🜸 remains in either live tab**:
+the authors have rewritten every passage written from this side, the three on the published-matrix ablation included. The ♄
+count has moved four times today, eleven to three to five to three, as marks came off and two went on; the count here is
+re-read, never carried forward. The authors edited the Doc between the two reads and closed two of the entries below
+themselves, which is why those are struck from the list rather than resolved from this side.*
 
 ### Wrong as printed, and not marked -- fix these first
 
-* **Appendix D.2 states the wrong statistic for a whole column.** "Inference time is the median of 60 timed repeats at
-  the same batch of 100." Table 12 prints the **mean** with a 95% interval as of 22 December. This is the only place in
-  either tab that states the convention at all, so it is the single highest-value sentence in the paper to correct.
-  -> "the mean of 60 timed repeats, with a 95% confidence interval". (Entry 54c)
-* **Table 12's caption says nothing about how anything was measured.** It reads only "Comparisons of computational
-  efficiency of sgRNA activity predictors." -> it needs: mean with a 95% confidence interval; the page cache dropped
-  before every cold-start repetition; n = 60 inference, 5 training (3 for the GPU fit), 20 cold start; and that
-  BoostMEC's row was timed in its own session of 24 November while every other model was timed on 19 and 22 December.
-  (Entries 29, 53)
+* **The note under Table 12 still does not say how much was measured, or what was measured together.** As of the
+  evening read it does state the convention, the thread and the batch -- "Timing measurements are reported as mean with
+  95% confidence intervals. Inference times were measured using a single CPU thread at a batch size of 100 guides" --
+  which is new since 12:35 and closes the worst of this entry. What it still lacks: n = 60 inference, 5 training (3 for
+  the GPU fit), 20 cold start; that the page cache was dropped before every cold-start repetition; and which rows were
+  timed together, which matters because between-session variation is larger than the interval printed (section 168c).
+  As re-timed on 23 December the five FACER and library rows share one session, BoostMEC's two rows have one each
+  earlier the same day, and crisprHAL 2's is of 22 December. (Entries 29, 53)
 
 ### Framing -- claims the evidence does not carry (all marked)
 
-* **"a significantly faster fitting and inference"** (note under Table 12). No test is reported anywhere for
-  "significantly". -> drop the word, or support it. (Entry 54a)
-* **"The transfer experiments demonstrated a relatively high retention of predictive performance"** and **"A high
-  percentage of predictive performance was retained across bacterial systems"**. Table 7 no longer has a
-  "performance retained (%)" column, so neither sentence has anything in the table to point at. The companion figure,
-  "retaining 85.0% [84.7, 85.2]", is at least recomputable from the columns that remain (0.6664 / 0.7843 = 84.97%), and
-  that sentence is **unmarked**. -> name the two correlations, or restore a retained column. (Entries 42, 54g)
+* ~~**"a significantly faster fitting and inference"** (note under Table 12), with no test reported anywhere for
+  "significantly".~~ **Closed by the authors between the two reads of 23 December:** it now reads "substantially faster
+  fitting and inference than crisprHAL 2 under tested conditions", which claims what was measured. (Entry 54a)
+* ~~**"The transfer experiments demonstrated a relatively high retention of predictive performance"**~~ is gone from
+  the Doc. **"A high percentage of predictive performance was retained across bacterial systems"** remains, and Table 7
+  still has no "performance retained (%)" column for it to point at -- but the same paragraph now names both
+  correlations and the figure derived from them (0.6664 against 0.7843, an 85.0% [84.7, 85.2] retention), so the
+  sentence is a summary of its own paragraph rather than of nothing. Lowest priority of the framing entries.
+  (Entries 42, 54g)
 * **"The three tuned gradient-boosting implementations achieved comparable predictive performances"** (Table 11
   paragraph) and **"The comparable performance of alternative gradient boosting implementations suggests that the
   effectiveness of FACER's feature representation is not restricted to XGBoost"** (Discussion) and **"Under the same
