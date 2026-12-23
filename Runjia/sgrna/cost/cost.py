@@ -43,9 +43,9 @@ Flags:
                         configurations (imports only; all columns, reduced columns and reduced columns stored as such, each with the XGBoost and the LightGBM
                         selector); `coldstart` is what a user waits before the first guide is scored -- a fresh interpreter per model and per repetition, one thread,
                         timed in three phases (importing the library, loading the artifact, the first prediction), with `in_child_s` the child's own clock and
-                        `total_s` the parent's, which is the one to quote: the child's starts after `import numpy`, and a user waits for the interpreter too. FACER's two models are loaded from the released `models/facer*.ubj`, BoostMEC from its released `model.txt` and `rules.rds`, crisprHAL 2 from
-                        the released `WT-SPCAS9.keras`; LightGBM and CatBoost release nothing for this comparison, so a model of their finalist's width and tree count stands in
-                        (`_cold_surrogates`, built through `latency._surrogate` as `model_size` builds it, saved size reported beside `model_size.csv`'s). **Featurisation is
+                        `total_s` the parent's, which is the one to quote: the child's starts after `import numpy`, and a user waits for the interpreter too. Every model of ours is loaded from the artefact `cost.mint` wrote in `models/`, the same file its size and
+                        its scoring rate are read off; crisprHAL 2 loads the released `WT-SPCAS9.keras` and BoostMEC its released `model.txt`, as published, and BoostMEC's
+                        refit is built here on its authors' own fold because it ships no artefact (section 168). **Featurisation is
                         outside it**: the first prediction is made on a zero row of the model's own width, so what is timed is the software and the file and not the pipeline
                         that fills them -- these seconds and `cost_repeats inference`'s milliseconds must not be added without saying so;
                         `netcost` is the training time and peak memory of a dense network on all columns and on the reduced columns (needs PyTorch);
@@ -905,24 +905,33 @@ def _cold_body(label: str, kind: str, art: str) -> str:
     return _COLD.format(label=label, art=art, imp=imp, load=load.format(art=art), nf=nf, pred=pred)
 
 
-def _cold_surrogates(names, into: Path) -> dict:
-    """Fit LightGBM's and CatBoost's finalists on random data of their real width and tree count, and save each one.
 
-    Neither library ships an artifact for this comparison -- FACER releases `models/facer*.ubj`, BoostMEC `model.txt`
-    and crisprHAL 2 `WT-SPCAS9.keras`, and those are loaded as released -- so a model of the same shape stands in, built
-    through `latency._surrogate`, the same constructor `model_size` and the inference timings use. The saved size is
-    reported beside `model_size.csv`'s so the stand-in can be checked rather than trusted.
+
+
+PREFILTER_LABEL = "FACER tuned, variance pre-filter"
+
+
+
+
+
+BOOSTMEC_RETRAINED_LABEL = "BoostMEC (retrained)"
+
+
+def _cold_boostmec_retrained(into: Path) -> dict:
+    """Fit and save BoostMEC as its authors train it, so the retrained row's cold start is its own and not the released file's.
+
+    The released artifact loads an encoding table beside the booster (`rules.rds`, read by `compare.boostmec.Released`);
+    this one does not need it, because it was trained on this repository's own codes. So the two cold starts differ by
+    more than tree count, which is a property of the objects and not of the measurement, and is the reason the released
+    row's figure could not stand in for this one.
     """
-    from .latency import _registry, _surrogate
-    out = {}
-    for lab, member, ext in names:
-        sel, cfgs, fin, rng = _registry()                       # a fresh registry per model: the same draw for each
-        _, nf, kind, k, m = _surrogate(member, sel, cfgs, fin, rng, scatter=False, return_model=True)
-        path = into / f"{member}{ext}"
-        (m.booster_ if kind == "lgb" else m).save_model(str(path))
-        out[lab] = (kind, str(path))
-        print(f"  {lab}: {kind} surrogate, {k} trees on {nf} columns, {path.stat().st_size / 1e6:.2f} MB", flush=True)
-    return out
+    from ..compare.boostmec import retrained_model
+    m, n_trees, n_train = retrained_model()
+    path = into / "boostmec_retrained.txt"
+    m.booster_.save_model(str(path))
+    print(f"  {BOOSTMEC_RETRAINED_LABEL}: lgb, {n_trees} trees on {n_train:,} guides, "
+          f"{path.stat().st_size / 1e6:.2f} MB", flush=True)
+    return {BOOSTMEC_RETRAINED_LABEL: ("lgb", str(path))}
 
 
 _PURGE = ("/usr/sbin/purge",) if sys.platform == "darwin" else None
@@ -974,11 +983,19 @@ def coldstart(only=None, reps: int = 3, purge: bool = False) -> pd.DataFrame:
     """
     models_dir = PACKAGE_PARENT / "models"
     hal = config.EXTERNAL / "crisprHAL" / "models" / "WT-SPCAS9.keras"
+    # Our own configurations load the artefact `cost.mint` wrote, so a row's four cells describe one object. The two
+    # published models and BoostMEC's refit keep their authors' protocol -- their own release, and their own convergence
+    # rule on their own fold -- because a released tool reported under our training protocol is a model they never built.
     cases = [("FACER tuned", "xgb", str(models_dir / "facer.ubj")),
+             ("FACER tuned, variance pre-filter", "xgb", str(models_dir / "d099x-pf2000.ubj")),
              ("BoostMEC", "boostmec", None),
-             ("LightGBM (tuned)", "lgb", None),
-             ("CatBoost (tuned)", "cat", None),
+             ("BoostMEC (retrained)", "lgb", None),
+             ("LightGBM (tuned)", "lgb", str(models_dir / "lgb045x.txt")),
+             ("CatBoost (tuned)", "cat", str(models_dir / "cat167x.cbm")),
              ("crisprHAL 2", "hal", str(hal))]
+    for _lab, _kind, _art in cases:
+        if _art and not Path(_art).exists():
+            raise SystemExit(f"{_lab}: {_art} is missing; mint it first with `./run_ext.sh sgrna.cost.mint`")
     if only:
         missing = set(only) - {c[0] for c in cases}
         if missing:
@@ -987,13 +1004,18 @@ def coldstart(only=None, reps: int = 3, purge: bool = False) -> pd.DataFrame:
 
     rows, tmp = [], None
     try:
-        want = [(lab, m, e) for lab, m, e in (("LightGBM (tuned)", "lgb045x", ".txt"), ("CatBoost (tuned)", "cat167x", ".cbm"))
-                if lab in {c[0] for c in cases}]
+        # LightGBM, CatBoost and the variance pre-filter load the artefacts `cost.mint` wrote, fitted on all 33,567
+        # curated guides, so nothing is fitted here for them any more: the file a cold start opens is the file the
+        # scoring rate and the size are read off (section 168). BoostMEC's refit has no minted artefact on purpose --
+        # it keeps its authors' protocol, their convergence rule on their own fold -- so it is still built here.
         surr = {}
-        if want:
+        if BOOSTMEC_RETRAINED_LABEL in {c[0] for c in cases}:
             tmp = Path(tempfile.mkdtemp(prefix="coldstart_"))
-            print("  fitting the two stand-in models ...", flush=True)
-            surr = _cold_surrogates(want, tmp)
+            print("  retraining BoostMEC as its authors train it ...", flush=True)
+            surr.update(_cold_boostmec_retrained(tmp))
+        if surr:
+            from .cost_repeats import settle
+            settle()                           # anything fitted above leaves the machine loaded; see cost_repeats.settle
         for label, kind, art in cases:
             print(f"  {label} ...", flush=True)
             for rep_i in range(reps):

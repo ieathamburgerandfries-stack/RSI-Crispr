@@ -265,7 +265,6 @@ def load_shipped(kind: str, path):
     from catboost import CatBoostRegressor
     m = CatBoostRegressor(); m.load_model(str(path))            # a fitted model cannot be reparameterised: ask at predict time
     return m, (lambda A: m.predict(A, thread_count=1))
-PREFILTERED = {"d099x-pf2000": ("d099x", 2000)}         # scoring label -> (configuration, variance pre-filter width); see `prefiltered_model`
 
 
 def _curated_matrix():
@@ -286,45 +285,7 @@ def _scorer(m, cols, med, predict=None):
     return fn
 
 
-def prefiltered_model(member: str, pf: int, verbose: bool = True):
-    """The configuration refitted on the columns the label-free variance pre-filter leaves, on fold 1's training rows.
 
-    `--prefilter` is a `fit`-only flag, so until now the pre-filtered model had a training time and a file size and no
-    scoring figures at all: Table 12 carried its parent's inference and cold-start cells in their place. This rebuilds
-    the object `cost.model_size.facer --prefilter` sizes -- the same split, seed, ranker and parameters, line for line --
-    so that every cell of that row describes one model. The caller prints the bytes against `model_size.csv`, where a
-    disagreement means one of the two recipes has drifted.
-    """
-    import xgboost as xgb
-    from sklearn.model_selection import KFold
-
-    from ..compare.vs_crisprhal import member_specs
-    from ..harness.curated import load_base, load_block
-    from ..harness.run_ablation import _impute, top_columns
-    from ..tuning import tune_ecoli as T
-
-    kind, _, k, cfg = member_specs([member])[0]
-    if kind != "xgb":
-        raise ValueError(f"prefiltered_model: {member} is {kind!r}; only xgb is built this way")
-    X, y, _, protos = load_base()
-    A, _ = load_block("a_flank", protos)
-    X = np.hstack([X, A]).astype(np.float32)
-    tr, _ = next(iter(KFold(5, shuffle=True, random_state=41).split(np.arange(len(y)))))
-    Xtr, ytr = X[tr], y[tr]
-    Atr, _ = _impute(Xtr, Xtr[:1])                      # the ranker sees the imputed training block, as in model_size
-    top = top_columns(Atr, ytr, 41, 900, prefilter=pf)
-    cfg = dict(cfg, n_estimators=k)
-    cols = np.asarray(top[: int(cfg["nf"])])
-    Xa, _ = _impute(Xtr[:, cols], Xtr[:1, cols])
-    med = np.nanmedian(Xtr[:, cols], axis=0)            # the scorer's fill values: the same medians `_impute` just used
-    med = np.where(np.isnan(med), 0.0, med).astype(np.float32)
-    t0 = time.perf_counter()
-    m = xgb.XGBRegressor(**T.xgb_params(cfg, 41)).fit(Xa, T._target(ytr, cfg["target"]))
-    m.set_params(n_jobs=1)
-    if verbose:
-        print(f"  {member} on the var{pf} selector: {m.get_booster().num_boosted_rounds():,} trees, {len(cols)} columns, "
-              f"fitted on {len(tr):,} guides in {time.perf_counter() - t0:.0f} s", flush=True)
-    return m, cols, med
 
 
 def real_models(sets, verbose: bool = True):
@@ -346,7 +307,7 @@ The published model is loaded from `models/facer.ubj` -- the artefact `design.de
     from ..compare.vs_crisprhal import member_specs
 
     names = [n for ns in sets.values() for n in ns]
-    need_fit = [n for n in names if n not in SHIPPED and n not in PREFILTERED]
+    need_fit = [n for n in names if n not in SHIPPED]
     X = y = None
     if need_fit:
         t0 = time.perf_counter()
@@ -370,10 +331,6 @@ The published model is loaded from `models/facer.ubj` -- the artefact `design.de
             if verbose:
                 print(f"  {name:13s} shipped models/{tag}{ext}: {len(cols)} columns, "
                       f"fitted on {int(meta.get('n_train', 0)):,} guides", flush=True)
-            continue
-        if name in PREFILTERED:                                  # only until `cost.mint` has written its artefact
-            m, cols, med = prefiltered_model(*PREFILTERED[name], verbose=verbose)
-            built[name] = _scorer(m, cols, med)
             continue
         kind, _, k, cfg = member_specs([name])[0]
         nf = int(cfg["nf"])

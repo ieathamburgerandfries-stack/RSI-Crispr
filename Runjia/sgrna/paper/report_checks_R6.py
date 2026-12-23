@@ -191,8 +191,9 @@ def run(chk):
     chk(P + "Table 12, FACER tuned: the released artifact, MB", _shipped / 1e6, 10.45, 2)
     chk(P + "  which the discussion calls larger than crisprHAL 2's by, %",
         100 * (_shipped / float(_sz["crisprHAL 2"]) - 1), 8.5, 1)
-    chk(P + "  and is larger than the fold-fitted model it replaced, by MB",
-        (_shipped - float(_sz["FACER tuned"])) / 1e6, 0.226, 3)
+    # The pin that compared this release against `model_size.csv`'s fold fit is deleted: it set two different
+    # protocols beside each other, which is the fault this day's work existed to remove. 10.45 and the 8.5% above
+    # stand -- both are the released artefact against crisprHAL 2's released file.
     # Two measures Table 12 does not carry, both asked for on 18 December (section 129).
     #
     # (a) Memory, on the table's own instrument. The stored trace pins four threads; the table's training column does not pin
@@ -222,8 +223,9 @@ def run(chk):
     # process -- a fresh interpreter on a machine holding the libraries in memory -- which is not a cold start; it is
     # kept as cost_coldstart.csv, the evidence for the page-cache effect, and no longer feeds the paper.
     _cs = pd.read_csv(RES / "cost_coldstart_purged.csv").groupby("model", sort=False)[["t_import_s", "t_load_s", "total_s"]].median()
-    for _m, _tot, _imp in (("FACER tuned", 1.143, 0.837), ("LightGBM (tuned)", 1.091, 0.797),
-                           ("CatBoost (tuned)", 0.522, 0.277), ("BoostMEC", 1.462, 0.820), ("crisprHAL 2", 3.048, 2.496)):
+    for _m, _tot, _imp in (("FACER tuned", 1.109, 0.804), ("LightGBM (tuned)", 1.103, 0.787),
+                           ("CatBoost (tuned)", 0.518, 0.270), ("BoostMEC", 1.444, 0.798), ("crisprHAL 2", 3.048, 2.496),
+                           ("FACER tuned, variance pre-filter", 1.102, 0.830), ("BoostMEC (retrained)", 1.106, 0.799)):
         chk(P + f"cold start, {_m}, s", float(_cs.loc[_m, "total_s"]), _tot, 3)
         chk(P + "  of which importing the library", float(_cs.loc[_m, "t_import_s"]), _imp, 3)
     chk(P + "cold start: crisprHAL 2 over FACER", float(_cs.loc["crisprHAL 2", "total_s"]) / float(_cs.loc["FACER tuned", "total_s"]), 2.7, 1)
@@ -234,13 +236,13 @@ def run(chk):
     # the quantity this measures against the one Table 12 prices: at the table's batch, starting up costs more than scoring
     _infm = pd.read_csv(RES / "cost_repeats_inference.csv")
     _ms100 = lambda m: float(_infm[(_infm.model == m) & (_infm.batch == 100)].ms_per_guide.median())
-    for _m, _im, _r in (("FACER tuned", "FACER tuned", 123), ("crisprHAL 2", "crisprHAL 2", 23), ("BoostMEC", "BoostMEC", 4.7)):
+    for _m, _im, _r in (("FACER tuned", "FACER tuned", 119), ("crisprHAL 2", "crisprHAL 2", 23), ("BoostMEC", "BoostMEC", 4.6)):
         chk(P + f"cold start over scoring the table's 100 guides, {_m}",
             float(_cs.loc[_m, "total_s"]) / (_ms100(_im) * 100 / 1000), _r, 1 if _m == "BoostMEC" else 0)
     _ms10k = lambda m: float(_infm[(_infm.model == m) & (_infm.batch == 10000)].ms_per_guide.median())
     chk(P + "guides at which crisprHAL 2's startup equals its own scoring",
         float(_cs.loc["crisprHAL 2", "total_s"]) * 1000 / _ms10k("crisprHAL 2"), 2502, 0)
-    chk(P + "  the same for FACER", float(_cs.loc["FACER tuned", "total_s"]) * 1000 / _ms10k("FACER tuned"), 11787, 0)
+    chk(P + "  the same for FACER", float(_cs.loc["FACER tuned", "total_s"]) * 1000 / _ms10k("FACER tuned"), 11431, 0)
 
     # ------------------------------------------------------------------------------------------------------------
     # Table 12's own cells, 22 December. On the user's instruction the table's three measured columns carry **mean
@@ -261,8 +263,8 @@ def run(chk):
     for _m, _cell in (("FACER tuned", 25.3), ("LightGBM (lgb045x)", 21.5), ("CatBoost (cat167x)", 19.3),
                       ("crisprHAL 2", 1063.5), ("BoostMEC, final fit", 13.0), ("FACER tuned, var2000 selector", 17.5)):
         chk(P + f"Table 12 cell, {_m}: seconds to fit a fold (mean)", float(_t12f[_m]), _cell, 1)
-    for _m, _cell in (("FACER tuned", 1.146), ("LightGBM (tuned)", 1.096), ("CatBoost (tuned)", 0.528),
-                      ("crisprHAL 2", 3.070), ("BoostMEC", 1.456)):
+    for _m, _cell in (("FACER tuned", 1.109), ("LightGBM (tuned)", 1.102), ("CatBoost (tuned)", 0.510),
+                      ("crisprHAL 2", 3.070), ("BoostMEC", 1.445), ("FACER tuned, variance pre-filter", 1.113)):
         chk(P + f"Table 12 cell, {_m}: cold start, s (mean)", float(_t12c[_m]), _cell, 3)
     # Every printed interval, not just the means. The var2000 row's training cell read [17.4, 17.7] against a computed
     # [17.3475, 17.7317] -- 17.3475 rounded twice, through 17.35, to 17.4. Nothing was checking the ends, so nothing caught
@@ -285,9 +287,9 @@ def run(chk):
     _t12cs = pd.read_csv(RES / "cost_coldstart_purged.csv")
     PREFILTER, PREFILTER_SIZE = "FACER tuned, variance pre-filter", "FACER tuned, var2000 selector"
     _szl = pd.read_csv(RES / "model_size.csv").set_index("model")["leaves"]
-    for _m, _cell in (("FACER tuned", "1.146 [1.133, 1.159]"), ("LightGBM (tuned)", "1.096 [1.084, 1.109]"),
-                      ("CatBoost (tuned)", "0.528 [0.519, 0.537]"), ("crisprHAL 2", "3.070 [3.032, 3.107]"),
-                      ("BoostMEC", "1.456 [1.439, 1.473]")):
+    for _m, _cell in (("FACER tuned", "1.109 [1.099, 1.120]"), ("LightGBM (tuned)", "1.102 [1.093, 1.110]"),
+                      ("CatBoost (tuned)", "0.510 [0.496, 0.525]"), ("crisprHAL 2", "3.070 [3.032, 3.107]"),
+                      ("BoostMEC", "1.445 [1.426, 1.465]"), ("FACER tuned, variance pre-filter", "1.113 [1.085, 1.140]")):
         chk(P + f"Table 12 interval, {_m}: cold start (1 = as printed)",
             float(_mci(_t12cs[_t12cs.model == _m].total_s, 3) == _cell), 1, 0)
     # The pre-filter row has no scoring and no cold-start measurement of its own: those two cells are the parent model's,
@@ -308,9 +310,12 @@ def run(chk):
     chk(P + "  and the two printed intervals do not overlap (1 = they do not)",
         float(_hi_lo(PREFILTER)[1] < _hi_lo("FACER tuned")[0]), 1, 0)
     chk(P + "  leaves it carries against its parent's", float(_szl[PREFILTER_SIZE] - _szl["FACER tuned"]), 6682, 0)
-    # the cold start is the one cell still borrowed: `--purge` needs root, so that run waits on the machine's owner
-    chk(P + "Table 12: the pre-filter row still has no cold-start repeats of its own (1 = none)",
-        float((_t12cs.model.isin([PREFILTER, PREFILTER_SIZE])).sum() == 0), 1, 0)
+    chk(P + "Table 12: the pre-filter row's own cold-start repeats", float((_t12cs.model == PREFILTER).sum()), 20, 0)
+    # Unlike the scoring cell, the borrowed cold-start figure was right in value: its own 20 purged repetitions put it
+    # 0.0032 s from its parent, well inside either interval. Borrowing was still wrong -- nobody could have said so --
+    # but the correction moves the number by less than the measurement resolves (section 168).
+    chk(P + "  its own figure against its parent's, s",
+        float(_t12cs[_t12cs.model == PREFILTER].total_s.mean() - _t12cs[_t12cs.model == "FACER tuned"].total_s.mean()), 0.003, 3)
     # (how much larger that row's own artifact is, and that its load cost is inside the noise, is pinned below.)
     # and the two ratios the discussion states, on the same convention as the cells
     chk(P + "Table 12: crisprHAL 2 fits in N times FACER tuned's wall-clock",
@@ -319,40 +324,12 @@ def run(chk):
         float(_t12i[(_t12i.model == "crisprHAL 2") & (_t12i.batch == 100)].ms_per_guide.mean())
         / float(_t12i[(_t12i.model == "FACER tuned") & (_t12i.batch == 100)].ms_per_guide.mean()), 14.5, 1)
     # ------------------------------------------------------------------------------------------------------------
-    _szb = pd.read_csv(RES / "model_size.csv").set_index("model").bytes_file
-    # Table 12 carries this column from 21 December, so the five measured cells are the paper's own numbers (pinned above
-    # by value). The pre-filter row repeats its parent's figure, which is the convention that row already uses for
-    # inference: here it is justified rather than assumed. The old argument -- that the extra artifact bytes move the
-    # total by under half a unit in the third decimal -- does NOT survive the move to a purged measurement, because a
-    # cold load costs about 2.4x a warm one: the extra 0.140 MB is worth about 0.6 ms, which exceeds 0.0005 s. What
-    # justifies the cell is the comparison that actually matters, noise rather than rounding: 0.6 ms is some 200x
-    # smaller than the parent's own run-to-run spread of 0.112 s, so the two rows are indistinguishable at any precision
-    # this measurement supports. The rate is an upper bound -- total load over total size, so it carries the
-    # size-independent part of the load as well -- which is the conservative direction for the test.
-    # The sole surviving pre-filter row is the tuned one; the default model stopped being a file in section 149.
-    _csp = pd.read_csv(RES / "cost_coldstart_purged.csv")
-    _csl = _csp.groupby("model", sort=False)[["t_load_s", "artifact_mb"]].median()
-    _rate = float(_csl.loc["FACER tuned", "t_load_s"]) / float(_csl.loc["FACER tuned", "artifact_mb"])
-    chk(P + "the XGBoost artifact's cold load rate, ms per MB (an upper bound)", _rate * 1000, 3.97, 2)
-    _spread = float(_csp.query("model == 'FACER tuned'").total_s.max()
-                    - _csp.query("model == 'FACER tuned'").total_s.min())
-    chk(P + "  against the parent's own run-to-run spread, s", _spread, 0.112, 3)
-    # These two blocks describe the cold-start file as it stands *before* the re-run of section 168: the pre-filter row
-    # still borrows its parent's cold-start cell, and LightGBM's and CatBoost's cold starts are still stand-ins fitted on
-    # Gaussian noise. `cost.mint` has written real artefacts and `cost.coldstart` now points at them, so both blocks are
-    # due to be deleted in the same edit that lands the purged re-run -- they are kept until then so the file the paper
-    # actually quotes stays pinned.
-    for _row, _parent, _d in (("FACER tuned, var2000 selector", "FACER tuned", 0.229),):
-        _delta = float(_szb[_row]) / 1e6 - float(_csl.loc[_parent, "artifact_mb"])
-        chk(P + f"Table 12, {_row}: MB more to load than the artifact measured", _delta, _d, 3)
-        chk(P + "  whose load cost is far inside the measurement noise (1 = yes)",
-            float(abs(_delta * _rate) < _spread / 20), 1, 0)
-
-    # the two stand-in artifacts, so neither is taken on trust
-    _csa = _csp.groupby("model", sort=False).artifact_mb.first()
-    for _m, _stored, _r in (("LightGBM (tuned)", "LightGBM (lgb045x)", 0.76), ("CatBoost (tuned)", "CatBoost (cat167x)", 1.01)):
-        chk(P + f"stand-in artifact over the real one, {_m}", float(_csa[_m]) / (float(_szb[_stored]) / 1e6), _r, 2)
-
+    # Until the purged re-run of 23 December this stretch held two justifications that no longer have anything to
+    # justify: why the pre-filter row could show its parent's cold start (it now has its own 20 repetitions), and what
+    # the two stand-in artifacts were worth against the real files (`cost.mint` wrote the real files, so the ratio is 1
+    # by construction). Both sets of pins are deleted rather than re-pointed -- a pin that can only come out right is
+    # not a check. What the stand-ins cost is recorded once, in section 168: LightGBM's stood in at 4.83 MB against the
+    # real 6.35, a 24% understatement of the file, and yet its cold start moved only 1.096 -> 1.102 s.
     # Table 10's three rows are not on one support: iRF is five folds of seed 41, the two XGBoost rows are five seeds by
     # five folds. Paired on the folds all three share, the paper's conclusion holds and gains an interval (section 167).
     _no = pd.read_csv(RES / "noshay_original.csv")

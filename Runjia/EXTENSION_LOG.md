@@ -7310,3 +7310,43 @@ section's own iRF run -- and `inference` will not replace them, that model not b
 cannot currently be timed at all: its artefact stopped shipping in section 149, so it falls to the refit branch, where
 the assertion demands `facer.json`'s 450 columns against its own 300. No full `inference` run had happened since, so
 nothing had hit it.
+
+### 168b. The cold start, measured off the artefacts, and the last borrowed cell closed (23 December, evening)
+
+The purged re-run took three attempts, and the first two are the instructive ones. **The first would have measured the
+wrong thing**: `coldstart`'s `cases` had been pointed at the minted artefacts, but the surrogate-fitting block above
+them was still there, and `surr.get(label, (kind, art))` lets a stand-in win over an artefact -- so LightGBM and CatBoost
+were about to be timed on models fitted on Gaussian noise while the file recorded them as the artefacts. Wiring a path
+and deleting the override it bypasses are one edit, not two, and sequencing them as two is what made a correct-looking
+run wrong. `_cold_surrogates`, `_cold_prefiltered` and `latency.prefiltered_model` are now deleted outright, with
+`PREFILTERED` and its branch; `_cold_boostmec_retrained` stays, BoostMEC's refit having no minted artefact by design.
+**The second attempt died on sudo**: `purge` refreshes the ticket on every call, so a run self-sustains once it starts,
+but BoostMEC's refit plus `settle`'s wait for a quiet machine outlasts the five-minute window before the first purge.
+
+| row | before | after | what it had been |
+|---|---|---|---|
+| FACER tuned | 1.146 [1.133, 1.159] | **1.109 [1.099, 1.120]** | its own |
+| Tuned LightGBM | 1.096 [1.084, 1.109] | **1.102 [1.093, 1.110]** | a stand-in fitted on noise |
+| Tuned CatBoost | 0.528 [0.519, 0.537] | **0.510 [0.496, 0.525]** | a stand-in fitted on noise |
+| BoostMEC | 1.456 [1.439, 1.473] | **1.445 [1.426, 1.465]** | its own |
+| Tuned FACER, variance pre-filter | 1.146 [1.133, 1.159] | **1.113 [1.085, 1.140]** | the parent's, borrowed |
+| BoostMEC (retrained) | absent | **1.110 [1.099, 1.120]** | nothing |
+| crisprHAL 2 | 3.070 [3.032, 3.107] | unchanged, not re-run | its own |
+
+**The borrowed cold-start cell was right in value, and that is worth saying plainly.** Its own 20 repetitions put the
+pre-filter 0.0032 s from its parent, inside either interval -- so unlike the scoring cell, which was wrong by more than
+its interval, this correction moves the number by less than the measurement resolves. Borrowing was still the wrong
+thing to do, because nobody could have known which of the two cases they were in; being right by luck is not the same
+as being right. The ♄ on that row is withdrawn: every one of its cells is now its own.
+
+**The stand-ins were wrong about the file and right about the clock.** LightGBM's stood in at 4.83 MB against the real
+6.35, a 24% understatement, and yet the cold start moved only 1.096 to 1.102 s -- a tree model's start-up is dominated
+by importing the library (0.787 s of 1.102), not by reading the artefact. Two pin blocks are deleted rather than
+re-pointed: the one justifying the borrowed cell, and the one weighing the stand-ins against the real files, whose ratio
+is now 1 by construction. A pin that can only come out right is not a check.
+
+**BoostMEC's refit, re-timed clean.** Its 375 inference rows had been taken at load 11.80 to 19.84 -- spoiled by this
+day's own iRF run -- and `inference` cannot replace them, that model not being in `SPEC`; `compare.boostmec retrained`
+can. At load 2.24 to 2.44 it scores **3.0465 [3.0412, 3.0519]** ms a guide at a batch of 100 against the contaminated
+**4.9321 [4.7661, 5.0981]**, a 62% overstatement, on 919 trees and 88,570 leaves in 7.61 MB. Every other model's rows
+are bit-identical across that write.
