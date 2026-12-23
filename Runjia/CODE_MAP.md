@@ -48,7 +48,7 @@ Organised by what each module is *for* and not by when it was written; the exact
 | **the tool** | `sgrna/design` | What the project is for: a genome and a cut site in, the SpCas9 guide FACER predicts will cut best there out, with the family A table for any genome and the checks that both read the same DNA as training did. |
 | **the tooling** | `sgrna/paper` | The audit, the figures, the import and reference guards, and the generator of this map. |
 
-Plus `colab/` (the GPU runs that had to happen on Colab), `models/` (the two shipped models and their lookup tables), `results/` (every number the report cites, as CSV) and the documents: `PROGRESS_REPORT.md` (what is claimed),
+Plus `colab/` (the GPU runs that had to happen on Colab), `models/` (the shipped model, the artefacts minted only to be measured, and their lookup tables), `results/` (every number the report cites, as CSV) and the documents: `PROGRESS_REPORT.md` (what is claimed),
 `EXTENSION_LOG.md` (the working record, including what was merged and deleted and why) and this file.
 
 **Why there are many files, and fewer than there were.** The report makes many claims and each was tested with its own controls: a claim, its null, its shuffled control and its robustness check are separate questions, and each is the

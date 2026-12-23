@@ -30,7 +30,8 @@ Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv,
          data/interim/transfer_WT-SpCas9/meta.json; external_data/crisprHAL/data/{WT-SpCas9_training,WT-SpCas9_testing,eSpCas9_testing}_data.csv; tune_cheap_tuned_lr.csv, tune_cheap_tuned_sealed.csv, tune_cheap_tuned_cost.csv, tune_cheap_tuned_confirm.csv, tune_configs.json,
          gene_grouped_facer.csv; the source
          text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s); models/facer.json and .ubj (the shipped model's settings and
-         size, against the searches that chose them)
+         size, against the searches that chose them); every models/*.json sidecar and models/NOTICE.md (which of the files
+         there are minted to be measured, and that the notice names them)
 Writes:  nothing
 
 Provides: `run(chk)` makes the checks of Part 5 of the report (the frozen model against crisprHAL 2 on its own splits and on our folds, the two searches, data
@@ -561,6 +562,16 @@ def run(chk):
     chk(P + "  and neither it nor the cost cut is a file in models/",
         int(not any((_models / f"facer_{_t}{_e}").exists() for _t in ("default", "light") for _e in (".ubj", ".json"))), 1, 0)
     chk(P + "  which holds the one model, as two files", float(len([_f for _f in _models.glob("facer*") if _f.is_file()])), 2, 0)
+    # Section 169: models/ also holds the artefacts minted to be measured (section 168), which are not released and which no
+    # accuracy claim rests on. models/NOTICE.md has to say so for every one of them, and the mechanical difference is the
+    # sidecar: a minted .json records `minted_by`, the shipped one does not. A future mint that leaves the notice alone fails here.
+    _sidecars = sorted(_f.stem for _f in _models.glob("*.json"))
+    _minted = [_s for _s in _sidecars if "minted_by" in json.loads((_models / f"{_s}.json").read_text())]
+    _notice = (_models / "NOTICE.md").read_text()
+    chk(P + "  beside three artefacts minted only to be measured, of four sidecars in models/", float(len(_minted)), 3, 0)
+    chk(P + "    leaving the shipped model as the one sidecar that records no minting module",
+        int(len(_sidecars) - len(_minted) == 1 and "facer" not in _minted), 1, 0)
+    chk(P + "    and NOTICE.md names every file in the folder", float(sum(f"`{_s}." in _notice for _s in _sidecars)), float(len(_sidecars)), 0)
 
     # step 4 (section 68): a learning rate costs nothing to score, so a cheaper tuned model buys the same accuracy with fewer trees -- measured, then not deployed (section 69)
     _lr = pd.read_csv(OUT / "tune_cheap_tuned_lr.csv")

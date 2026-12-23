@@ -7394,3 +7394,29 @@ The claim is restored with today's figures rather than the old ones -- which is 
 ones everywhere" asks for when the phenomenon, and not merely the number, is what the appendix was describing. The
 largest coefficient of variation over the fifteen configurations is 84% because of it; the largest of the other fourteen
 is 5.0%, at loads 1.50 to 2.42.
+
+## 169. `models/` says which of its files ship and which exist only to be measured (23 December; the user: "add the notice line distinguishing the shipped model from measurement artifacts")
+
+Section 168 put three new files in `models/` -- `lgb045x.*`, `cat167x.*` and `d099x-pf2000.*`, minted so that each cost
+cell reads off one object -- next to the one model the project releases. `models/NOTICE.md` described `facer.*` and the
+two resource files and said nothing about the other three, so the folder read as four models of which one happened to be
+documented. The notice now has a paragraph for them: not released, not alternatives, nothing in `sgrna/design` loads
+them, and -- like `facer.*`, which is the point -- each saw every curated guide, so no held-out accuracy can be read off
+any of them. Because they are fitted on the same guides, the CC BY-NC term and the three citations of the paragraph
+above govern them too, which is the one part of this that is a licence question rather than a bookkeeping one.
+
+**The mechanical difference is the sidecar,** and that is what the three new checks key on rather than a file list that
+would need hand-editing at the next mint: a minted `.json` records `minted_by` and the artefact's `sha256`, and
+`facer.json` records neither. The checks are that exactly three of the four sidecars are minted, that the one that is
+not is the shipped model, and that `NOTICE.md` names every file the folder holds. A mint that leaves the notice behind
+now fails the audit instead of passing it quietly, which is the same failure mode section 167 found in the audit itself.
+
+**Two stale descriptions, found by reading the folder rather than the documents.** `CODE_MAP.md`'s hand-written tour
+still said `models/` holds "the two shipped models", which has been wrong since section 149 deleted `facer_default.*`
+two days ago, and `README.md`'s file tree said "the shipped model `facer` and the lookup tables it needs", which was
+right when written and is now incomplete. Neither is a number, so neither was audited, and neither had been read since
+the deletion -- the cost of a claim that lives only in prose. Both now name the minted artefacts. `NOTICE.md`'s own
+"use the models for non-commercial research" lost its plural for the same reason.
+
+Audit **5,482 checks, 1 mismatch** -- the mismatch is the other session's undocumented `--trees` in
+`sgrna/compare/boostmec.py`, which is their file and is left for them.

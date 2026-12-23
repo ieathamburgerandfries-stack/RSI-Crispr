@@ -39,6 +39,14 @@ Appendix Table 1 and the parsed facets (side, window, molecular unit, descriptor
 
 **`facer.*`** is a FACER model trained on the 33,567 curated guides of the *E. coli* SpCas9 screen: the curated release of Browne et al. (2026, CC BY,
 https://doi.org/10.7717/peerj.20706) of the screen of Guo et al. (2018, *Nucleic Acids Research* 46:7052, CC BY-NC, https://doi.org/10.1093/nar/gky572). Because the training guides and scores
-come from a CC BY-NC article, use the models for non-commercial research, and cite all three papers.
+come from a CC BY-NC article, use the model for non-commercial research, and cite all three papers.
+
+**`lgb045x.*`, `cat167x.*` and `d099x-pf2000.*`** are not released, and are not alternatives to the model above. They are three of this project's own
+configurations, fitted once each by `sgrna.cost.mint` so that every cell of the cost table reads off one object: a file whose bytes, trees and leaves can be
+counted and whose cold start can be timed. Before they existed, a single row of that table answered those questions from up to three different fits, and a reader
+comparing two cells of one row was comparing two models. Nothing in `sgrna/design` loads them -- `facer.*` is the one model the design tool scores with -- and,
+like it, each saw every curated guide, so no held-out accuracy can be read off any of them. The mechanical difference is the sidecar: each minted `.json` records
+`minted_by` and the `sha256` of the artefact it describes, and `facer.json` records neither. They are fitted on the same 33,567 curated guides, so the citation
+and non-commercial terms of the paragraph above govern them too.
 
 This is a reading of the source licences, not legal advice.

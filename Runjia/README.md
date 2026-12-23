@@ -7,7 +7,7 @@ This folder holds the pipeline, the shipped models, every result file the pipeli
 ```
 Runjia/
 ├── sgrna/        the pipeline, by function: build, features, harness, tuning, cohorts, controls, interpret, compare, cost, design, paper
-├── models/       the shipped model `facer` and the lookup tables it needs
+├── models/       the shipped model `facer`, the artefacts minted only to be measured, and the lookup tables they read
 ├── results/      every tracked result file, in one flat folder
 ├── colab/        the GPU runs that had to happen on Colab
 └── run_ext.sh, run_audit.sh      run any module with the environment it needs; the audit
